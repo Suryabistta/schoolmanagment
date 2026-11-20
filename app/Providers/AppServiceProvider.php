@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Providers;
+
+use App\Enums\Role;
+use App\Models\AcademicProgram;
+use App\Models\Achievement;
+use App\Models\AdmissionInquiry;
+use App\Models\ContactInquiry;
+use App\Models\Event;
+use App\Models\Facility;
+use App\Models\FacilityImage;
+use App\Models\Faq;
+use App\Models\GalleryAlbum;
+use App\Models\GalleryCategory;
+use App\Models\GalleryImage;
+use App\Models\HeroSlide;
+use App\Models\HomepageSection;
+use App\Models\NewsArticle;
+use App\Models\NewsCategory;
+use App\Models\Notice;
+use App\Models\NoticeCategory;
+use App\Models\Page;
+use App\Models\Statistic;
+use App\Models\Student;
+use App\Models\TeacherProfile;
+use App\Models\Testimonial;
+use App\Models\User;
+use App\Policies\ContentPolicy;
+use App\Policies\InquiryPolicy;
+use App\Policies\StudentPolicy;
+use App\Services\ModuleManager;
+use App\Services\SettingsService;
+use App\Tenancy\CurrentSchool;
+use App\View\Composers\SiteComposer;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(SettingsService::class);
+        $this->app->singleton(CurrentSchool::class);
+        $this->app->singleton(ModuleManager::class);
+    }
+
+    public function boot(): void
+    {
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        Password::defaults(fn () => Password::min(10)->letters()->mixedCase()->numbers());
+
+        // All website content shares one policy; see ContentPolicy.
+        foreach ([
+            Page::class, HomepageSection::class, HeroSlide::class, Statistic::class,
+            Faq::class, AcademicProgram::class, TeacherProfile::class, Facility::class,
+            FacilityImage::class, NewsCategory::class, NewsArticle::class, NoticeCategory::class,
+            Notice::class, Event::class, GalleryCategory::class, GalleryAlbum::class,
+            GalleryImage::class, Achievement::class, Testimonial::class,
+        ] as $model) {
+            Gate::policy($model, ContentPolicy::class);
+        }
+
+        Gate::policy(AdmissionInquiry::class, InquiryPolicy::class);
+        Gate::policy(ContactInquiry::class, InquiryPolicy::class);
+        Gate::policy(Student::class, StudentPolicy::class);
+
+        // School abilities limited to school admins (security-sensitive areas).
+        Gate::define('manage-users', fn (User $user) => $user->isSchoolAdmin());
+        Gate::define('manage-settings', fn (User $user) => $user->isSchoolAdmin());
+        Gate::define('view-audit-log', fn (User $user) => $user->isSchoolAdmin());
+        // Website content (CMS): admins and content editors. Used to hide CMS menus from teachers/accountants.
+        Gate::define('manage-content', fn (User $user) => $user->is_active && $user->role?->managesContent());
+
+        // School management (docs/05-SCHOOL-MANAGEMENT.md). Section-level scoping lives in Roster.
+        Gate::define('manage-school-structure', fn (User $user) => $user->is_active && $user->isSchoolAdmin()); // years, classes, sections
+        Gate::define('manage-students', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
+        Gate::define('view-students', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher, Role::Accountant));
+        // Date of birth, address, guardian contact details (Individual Privacy Act 2075).
+        Gate::define('view-student-details', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
+        Gate::define('manage-staff', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
+        Gate::define('manage-timetable', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
+        Gate::define('manage-homework', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher));
+        Gate::define('manage-library', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher));
+        Gate::define('manage-transport', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
+        Gate::define('manage-expenses', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Accountant));
+        Gate::define('manage-payroll', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Accountant));
+        Gate::define('manage-hostel', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
+        Gate::define('manage-outpass', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher));
+        // Platform console.
+        Gate::define('manage-platform', fn (User $user) => $user->isPlatformUser());
+
+        \App\Services\SchoolManagement\Roster::resolveSectionsUsing(function (User $user, ?\App\Models\AcademicYear $year): iterable {
+            if (! $user->hasRole(Role::Teacher)) {
+                return [];
+            }
+            $staffId = \App\Models\StaffMember::where('user_id', $user->id)->value('id');
+            if (! $staffId) {
+                return [];
+            }
+
+            $query = \App\Models\TimetableSlot::where('staff_id', $staffId);
+            if ($year) {
+                $query->where('academic_year_id', $year->id);
+            }
+
+            return $query->distinct()->pluck('section_id')->all();
+        });
+
+        ResetPassword::createUrlUsing(fn (User $user, string $token) => route($user->isPlatformUser() ? 'console.password.reset' : 'admin.password.reset', [
+            'token' => $token,
+            'email' => $user->getEmailForPasswordReset(),
+        ]));
+
+        // Per-account lockout is handled in LoginController (with a friendly message);
+        // this is a coarse per-IP ceiling against credential stuffing.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
+        // Mobile app reads: generous per device/IP and per school, so one school's app can't starve others.
+        RateLimiter::for('api', fn (Request $request) => [
+            Limit::perMinute(120)->by($request->getHost().'|'.$request->ip()),
+            Limit::perMinute(3000)->by('school|'.$request->getHost()),
+        ]);
+        RateLimiter::for('public-forms', fn (Request $request) => [
+            Limit::perMinute(3)->by($request->getHost().'|'.$request->ip()),
+            Limit::perDay(30)->by($request->getHost().'|'.$request->ip()),
+        ]);
+
+        View::composer(['layouts.*', 'site.*', 'admin.*', 'auth.*', 'console.*', 'errors.404'], SiteComposer::class);
+    }
+}

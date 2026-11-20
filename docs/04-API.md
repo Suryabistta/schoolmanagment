@@ -1,0 +1,86 @@
+# Public API v1 (for the mobile app)
+
+Read-only school content plus the two public forms. No login, no API keys. Everything here is already public on the school's website.
+
+## Finding a school
+The shared app starts with a school picker:
+
+```
+GET https://admin.{platform-domain}/api/v1/schools?q=everest
+```
+```json
+{"data": [{"code": "everest", "name": "Everest Academy",
+           "website_url": "https://everest.edu.np/", "api_url": "https://everest.edu.np/api/v1"}]}
+```
+It lists up to 50 schools that have the **Public API & mobile app** module switched on. Store `api_url` and use it for every other call. A white-label app for one school hard-codes its `api_url` instead.
+
+The API answers on all of a school's hosts (its subdomain and its custom domains) and never redirects. Links inside responses (`web_url`, image URLs) always use the school's primary domain.
+
+## Conventions
+- **Format:** send `Accept: application/json`. Responses are JSON and wrap their content in `data`.
+- **Errors:** `{"message": "..."}` with these statuses:
+  - `404`: not found, the section is switched off for this school, or the API module is off;
+  - `422`: validation failed, with errors listed under `errors.{field}`;
+  - `429`: rate limited (check the `Retry-After` header);
+  - `503`: the school is suspended.
+- **Dates:** every date is an object, so the app never converts to Bikram Sambat itself:
+  ```json
+  {"iso": "2026-11-17", "ad": "17 Nov 2026", "bs": "1 Mangsir 2083",
+   "bs_ne": "०१ मंसिर २०८३", "display": "17 Nov 2026 (1 Mangsir 2083 BS)"}
+  ```
+  `display` follows the school's AD/BS setting. Event times are full ISO 8601 with the Nepal offset, e.g. `2026-12-01T10:00:00+05:45`.
+- **Lists:** paginated with `?page=N&per_page=1..50` (default 15). Responses include `links` and `meta` (`current_page`, `last_page`, `total`).
+- **Content:** detail endpoints add `content_html`. It is cleaned on the server, so it's safe to render with an HTML widget, such as `flutter_html` or a WebView.
+- **Rate limits:** 120 requests a minute per device IP and school. Form endpoints allow 3 a minute and 30 a day.
+
+## Endpoints (relative to `api_url`)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/school` | Name (and `name_ne`), logo, colours, contact, social links, `modules` (sections switched on: hide the others in the app) |
+| GET | `/home` | Home screen in one call: 5 current notices, 5 news, 3 upcoming events |
+| GET | `/notices` | `?category=slug&q=search&archived=1`. Includes `categories` for filter chips. Pinned first |
+| GET | `/notices/{slug}` | Adds `content_html`; `attachment_url` for the PDF |
+| GET | `/news` | `?category=slug&q=search`. Includes `categories` |
+| GET | `/news/{slug}` | Adds `content_html` |
+| GET | `/events` | Upcoming events; `?show=past` for past events |
+| GET | `/events/{slug}` | Adds `content_html` and linked photo `albums` |
+| GET | `/gallery` | Albums, `?category=slug`. Includes `categories` |
+| GET | `/gallery/{slug}` | `items`: `type` image/video, `url`, `thumb_url`, `embed_url` (YouTube/Vimeo), `caption` |
+| POST | `/admission-inquiries` | `guardian_name`, `student_name`, `phone`, `applying_grade`, `consent: true`, plus optional `email`, `previous_school`, `message`. Returns `201 {"data": {"reference": "ADM-2083-0001", "message": "..."}}` |
+| POST | `/contact` | `name`, `subject`, `message` (10+ characters), and `phone` or `email`. Returns `201` with a reference |
+
+Phone numbers must be Nepali (mobile 96/97/98 plus 8 digits, or a landline with its area code); `+977`, spaces and dashes are accepted. Forms sent from the app go to the same admin inbox and emails as forms sent from the website.
+
+A section whose module is switched off returns `404`. For example, `/gallery` returns 404 if the school has no Gallery module; read `school.modules` to build the menu.
+
+## Versioning
+`/api/v1` changes only by adding things: new fields or endpoints. Breaking changes will go to `/api/v2`, with v1 kept running until old app versions are gone.
+
+## Where it lives in the code
+- Routes: `routes/api.php` (per school) and `routes/api-platform.php` (directory).
+- Controllers: `app/Http/Controllers/Api/V1`.
+- JSON shapes: `app/Http/Resources/V1` (`ApiDate` holds the date format).
+- Form requests: `app/Http/Requests/Api`. They reuse the website's rules without its browser-only spam checks.
+- Tests: `tests/Feature/Api`.
+
+## Push notifications
+Delivery uses Firebase Cloud Messaging **topics**, so the platform stores no device tokens or data about families. `GET /school` returns the topics when the school has the Push notifications module on:
+```json
+"push": {"topics": {"notices": "school-12-notices", "news": "school-12-news",
+                    "events": "school-12-events", "announcements": "school-12-announcements"}}
+```
+(`push` is `null` when the module is off.)
+
+**In the app:**
+- Subscribe to every topic with `FirebaseMessaging.instance.subscribeToTopic(...)`. Users may turn notices, news and events off in the app's settings. Keep `announcements` always on, because schools use it for closures and emergencies.
+- Unsubscribe when the user switches school.
+- Use the Android notification channel `school_updates`.
+
+**Message `data`** (all values are strings):
+- always: `school` (id) and `channel`;
+- for content: `type` (notice/news/event), `slug`, `api_url`, `web_url` — use `api_url` to open the right screen;
+- for announcements: `type`=announcement and `id`.
+
+## Not built yet
+- **Caching:** ETag / `If-None-Match` support for cheaper refreshes on slow mobile data.
+- **Other sections:** facilities, programmes, team and pages are not exposed yet.

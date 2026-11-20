@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+@import './theme.css';
+
+@source '../views/layouts/site.blade.php';
+@source '../views/site/**/*.blade.php';
+@source '../views/components/**/*.blade.php';
+@source '../views/errors/**/*.blade.php';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@layer components {
+    .btn {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-(--radius-control) px-5 text-sm font-semibold transition-colors;
+    }
+    .btn-primary { @apply bg-brand text-white hover:bg-brand-900; }
+    .btn-gold { @apply bg-gold text-brand-900 hover:brightness-95; }
+    .btn-outline { @apply border border-brand/25 text-brand hover:border-brand hover:bg-brand-50; }
+    .btn-light { @apply border border-white/40 text-white hover:bg-white/10; }
+
+    .prose-site { @apply max-w-[68ch] text-[1.0625rem] leading-relaxed text-ink; }
+    .prose-site :where(p, ul, ol) { @apply mt-4; }
+    .prose-site :where(h2) { @apply mt-10 text-2xl font-semibold tracking-tight text-brand; }
+    .prose-site :where(h3) { @apply mt-8 text-xl font-semibold text-brand; }
+    .prose-site :where(a) { @apply text-link underline underline-offset-2; }
+    .prose-site :where(ul) { @apply list-disc pl-6; }
+    .prose-site :where(ol) { @apply list-decimal pl-6; }
+}

@@ -1,0 +1,178 @@
+{
+  "@@locale": "en",
+  "appTitle": "School",
+  "tabHome": "Home",
+  "tabNotices": "Notices",
+  "tabEvents": "Events",
+  "tabNews": "News",
+  "tabMore": "More",
+  "gallery": "Gallery",
+  "admissionInquiry": "Admission inquiry",
+  "contactSchool": "Contact the school",
+  "aboutContactDetails": "About & contact details",
+  "settings": "Settings",
+  "latestNotices": "Latest notices",
+  "upcomingEvents": "Upcoming events",
+  "seeAll": "See all",
+  "noCurrentNotices": "No current notices.",
+  "noUpcomingEvents": "No upcoming events.",
+  "noNewsYet": "No news yet.",
+  "aboutContact": "About & contact",
+  "established": "Established {year}",
+  "@established": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "openInMaps": "Open in maps",
+  "call": "Call",
+  "admissions": "Admissions",
+  "officeHours": "Office hours",
+  "changeSchool": "Change school",
+  "changeSchoolQuestion": "Change school?",
+  "changeSchoolWarning": "You will stop getting notifications from this school.",
+  "cancel": "Cancel",
+  "change": "Change",
+  "notifications": "Notifications",
+  "pushNotSetUp": "Notifications are not set up in this build.",
+  "pushNotSent": "This school does not send notifications.",
+  "alwaysOn": "Always on",
+  "channelAnnouncements": "Announcements (closures, emergencies)",
+  "showDatesIn": "Show dates in",
+  "dateSchool": "School's default",
+  "dateAd": "AD (English)",
+  "dateBs": "BS (Bikram Sambat)",
+  "dateBsNe": "BS in Nepali (वि.सं.)",
+  "language": "Language",
+  "languageSystem": "Device language",
+  "languageEnglish": "English",
+  "languageNepali": "नेपाली",
+  "cancelled": "Cancelled",
+  "itemsCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchNotices": "Search notices",
+  "noNoticesFound": "No notices found.",
+  "searchNews": "Search news",
+  "noNewsFound": "No news found.",
+  "upcoming": "Upcoming",
+  "past": "Past",
+  "noPastEvents": "No past events.",
+  "openOnWebsite": "Open on website",
+  "notice": "Notice",
+  "validUntil": "Valid until {date}",
+  "@validUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pinned": "Pinned",
+  "expired": "Expired",
+  "openAttachment": "Open attachment (PDF)",
+  "event": "Event",
+  "until": "Until {date}",
+  "@until": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "photos": "Photos",
+  "noAlbumsYet": "No albums yet.",
+  "album": "Album",
+  "albumEmpty": "This album is empty.",
+  "sent": "Sent",
+  "sentReference": "{message}\n\nReference: {reference}",
+  "@sentReference": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "ok": "OK",
+  "consentRequired": "Please agree that the school may contact you about this inquiry.",
+  "admissionIntro": "Ask {school} about admission. The office will contact you.",
+  "@admissionIntro": {
+    "placeholders": {
+      "school": {
+        "type": "String"
+      }
+    }
+  },
+  "theSchool": "the school",
+  "guardianName": "Parent or guardian's name *",
+  "studentName": "Student's name *",
+  "phoneRequiredLabel": "Phone *",
+  "phone": "Phone",
+  "phoneHint": "98XXXXXXXX",
+  "email": "Email",
+  "applyingGrade": "Applying for grade *",
+  "applyingGradeHint": "e.g. Grade 5, Class 11 Science",
+  "previousSchool": "Previous school",
+  "message": "Message",
+  "messageRequiredLabel": "Message *",
+  "consentLabel": "I agree that the school may contact me about this inquiry.",
+  "sendInquiry": "Send inquiry",
+  "phoneOrEmailRequired": "Give a phone number or an email address so we can reply.",
+  "yourName": "Your name *",
+  "subject": "Subject *",
+  "messageTooShort": "Message must be at least 10 characters.",
+  "sendMessage": "Send message",
+  "nameRequired": "Name is required.",
+  "studentNameRequired": "Student's name is required.",
+  "gradeRequired": "Grade is required.",
+  "subjectRequired": "Subject is required.",
+  "messageRequired": "Message is required.",
+  "phoneRequired": "Phone number is required.",
+  "phoneInvalid": "Enter a Nepali mobile (e.g. 9841234567) or landline number (e.g. 01-5550000).",
+  "emailRequired": "Email is required.",
+  "emailInvalid": "Enter a valid email address.",
+  "couldNotOpenLink": "Could not open this link.",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "errorOffline": "No internet connection. Check your data or Wi-Fi and try again.",
+  "errorFormOffline": "No internet connection. Your form was not sent; please try again.",
+  "errorNotFound": "This section is not available for this school.",
+  "errorRateLimited": "Too many requests. Please wait {seconds} seconds and try again.",
+  "@errorRateLimited": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errorRateLimitedShort": "Too many requests. Please wait a moment and try again.",
+  "errorSuspended": "This school's website is temporarily unavailable.",
+  "tryAgain": "Try again",
+  "offlineBanner": "Offline: showing saved content",
+  "loadMoreFailed": "Could not load more. Tap to retry.",
+  "nothingHere": "Nothing here yet.",
+  "all": "All",
+  "findYourSchool": "Find your school",
+  "searchSchoolName": "Search by school name",
+  "noSchoolsFound": "No schools found. Try another name, or enter the website address below.",
+  "enterWebsiteAddress": "Enter school website address",
+  "websiteAddressTitle": "School website address",
+  "websiteAddressHint": "e.g. myschool.edu.np",
+  "websiteAddressInvalid": "Enter a website address like myschool.edu.np",
+  "continueLabel": "Continue",
+  "chooseDifferentSchool": "Choose a different school",
+  "open": "Open",
+  "appearance": "Appearance",
+  "reduceEffects": "Reduce visual effects",
+  "reduceEffectsHint": "Turns off background blur. Faster on older phones.",
+  "reduceEffectsDevice": "On because your device asks for reduced motion."
+}

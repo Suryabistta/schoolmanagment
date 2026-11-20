@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+@import './theme.css';
+@import 'trix/dist/trix.css';
+
+@source '../views/layouts/admin.blade.php';
+@source '../views/layouts/auth.blade.php';
+@source '../views/layouts/console.blade.php';
+@source '../views/console/**/*.blade.php';
+@source '../views/admin/**/*.blade.php';
+@source '../views/auth/**/*.blade.php';
+@source '../views/components/admin/**/*.blade.php';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@layer components {
+    .btn {
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-(--radius-control) px-4 text-sm font-semibold transition-colors disabled:opacity-60;
+    }
+    .btn-primary { @apply bg-brand text-white hover:bg-brand-900; }
+    .btn-secondary { @apply border border-line bg-white text-ink hover:bg-surface; }
+    .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+
+    .form-input {
+        @apply block w-full rounded-(--radius-control) border border-slate-300 bg-white px-3 py-2 text-sm text-ink shadow-xs
+            placeholder:text-slate-400 focus:border-link focus:ring-2 focus:ring-link/20 focus:outline-none;
+    }
+    .form-label { @apply mb-1.5 block text-sm font-medium text-ink; }
+    .form-help { @apply mt-1 text-xs text-muted; }
+    .form-error { @apply mt-1 text-xs font-medium text-red-600; }
+    .panel { @apply rounded-(--radius-card) border border-line bg-white; }
+
+    .prose-site { @apply text-[0.9375rem] leading-relaxed text-ink; }
+    .prose-site :where(p, ul, ol, blockquote, pre) { @apply mt-3 first:mt-0; }
+    .prose-site :where(h1, h2) { @apply mt-6 text-xl font-semibold text-brand; }
+    .prose-site :where(h3) { @apply mt-5 text-lg font-semibold text-brand; }
+    .prose-site :where(a) { @apply text-link underline; }
+    .prose-site :where(ul) { @apply list-disc pl-6; }
+    .prose-site :where(ol) { @apply list-decimal pl-6; }
+    .prose-site :where(blockquote) { @apply border-l-2 border-gold pl-4 italic; }
+
+    trix-editor { @apply min-h-48 rounded-b-(--radius-control) border-slate-300 bg-white; }
+}
+
+/* Outside the layer so it beats trix.css: uploads go through image fields, not the editor. */
+trix-toolbar .trix-button-group--file-tools { display: none; }

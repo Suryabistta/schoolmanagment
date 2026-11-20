@@ -1,0 +1,51 @@
+<?php
+
+use App\Http\Controllers\Admin\Fees\CollectController;
+use App\Http\Controllers\Admin\Fees\FeeDiscountController;
+use App\Http\Controllers\Admin\Fees\FeeHeadController;
+use App\Http\Controllers\Admin\Fees\FeeInvoiceController;
+use App\Http\Controllers\Admin\Fees\FeeReportController;
+use App\Http\Controllers\Admin\Fees\FeeSettingsController;
+use App\Http\Controllers\Admin\Fees\FeeStructureController;
+use App\Http\Controllers\Admin\Fees\ReceiptController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Fees module (docs/08-FEES.md). Accountants and school admins ("manage-fees");
+| settings, cancellations, deposit approvals and cash hand-over are admin-only ("administer-fees").
+*/
+
+Route::middleware(['module:fees', 'can:manage-fees'])->prefix('fees')->name('fees.')->group(function () {
+    // Counter collection (the main daily flow).
+    Route::get('/', [CollectController::class, 'index'])->name('index');
+    Route::get('collect/{student}', [CollectController::class, 'show'])->name('collect');
+    Route::post('collect/{student}', [CollectController::class, 'store'])->name('collect.store');
+
+    Route::get('receipts', [ReceiptController::class, 'index'])->name('receipts.index');
+    Route::get('receipts/{payment}', [ReceiptController::class, 'show'])->name('receipts.show');
+
+    Route::resource('heads', FeeHeadController::class)->except('show')->parameters(['heads' => 'feeHead']);
+    Route::get('structures', [FeeStructureController::class, 'edit'])->name('structures.edit');
+    Route::put('structures', [FeeStructureController::class, 'update'])->name('structures.update');
+    Route::get('discounts', [FeeDiscountController::class, 'index'])->name('discounts.index');
+    Route::post('discounts', [FeeDiscountController::class, 'store'])->name('discounts.store');
+    Route::delete('discounts/{feeDiscount}', [FeeDiscountController::class, 'destroy'])->name('discounts.destroy');
+
+    Route::get('invoices', [FeeInvoiceController::class, 'index'])->name('invoices.index');
+    Route::get('invoices/generate', [FeeInvoiceController::class, 'create'])->name('invoices.create');
+    Route::post('invoices/generate', [FeeInvoiceController::class, 'store'])->name('invoices.store');
+    Route::get('invoices/{invoice}', [FeeInvoiceController::class, 'show'])->name('invoices.show');
+
+    Route::get('reports/dues', [FeeReportController::class, 'dues'])->name('reports.dues');
+    Route::get('reports/collection', [FeeReportController::class, 'collection'])->name('reports.collection');
+    Route::get('reports/cash-book', [FeeReportController::class, 'cashBook'])->name('reports.cash-book');
+
+    Route::middleware('can:administer-fees')->group(function () {
+        Route::post('receipts/{payment}/cancel', [ReceiptController::class, 'cancel'])->name('receipts.cancel');
+        Route::post('receipts/{payment}/approve', [ReceiptController::class, 'approve'])->name('receipts.approve');
+        Route::post('receipts/{payment}/reject', [ReceiptController::class, 'reject'])->name('receipts.reject');
+        Route::post('reports/cash-book/hand-over', [FeeReportController::class, 'handOver'])->name('reports.hand-over');
+        Route::get('settings', [FeeSettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [FeeSettingsController::class, 'update'])->name('settings.update');
+    });
+});

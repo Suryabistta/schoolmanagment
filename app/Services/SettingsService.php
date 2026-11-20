@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Setting;
+use App\Tenancy\CurrentSchool;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Per-school key/value settings, cached as one array per school to avoid per-key queries.
+ */
+class SettingsService
+{
+    public function __construct(private CurrentSchool $current) {}
+
+    /**
+     * Defaults used when a key has never been saved. Seeded by ProductionSeeder.
+     *
+     * @var array<string, array{group: string, value: ?string}>
+     */
+    public const DEFAULTS = [
+        // General
+        'school_name' => ['group' => 'general', 'value' => 'Our School'],
+        'school_name_np' => ['group' => 'general', 'value' => null],
+        'tagline' => ['group' => 'general', 'value' => 'Excellence in Education'],
+        'description' => ['group' => 'general', 'value' => null],
+        'established_year' => ['group' => 'general', 'value' => null],
+        'date_display' => ['group' => 'general', 'value' => 'both'], // both | ad | bs
+        // Contact
+        'address' => ['group' => 'contact', 'value' => null],
+        'phone' => ['group' => 'contact', 'value' => null],
+        'phone_secondary' => ['group' => 'contact', 'value' => null],
+        'email' => ['group' => 'contact', 'value' => null],
+        'office_hours' => ['group' => 'contact', 'value' => 'Sun–Fri, 9:00 AM – 4:00 PM'],
+        'map_embed_url' => ['group' => 'contact', 'value' => null],
+        'admission_phone' => ['group' => 'contact', 'value' => null],
+        'admission_email' => ['group' => 'contact', 'value' => null],
+        'notification_email' => ['group' => 'contact', 'value' => null],
+        // Branding
+        'logo' => ['group' => 'branding', 'value' => null],
+        'favicon' => ['group' => 'branding', 'value' => null],
+        'color_primary' => ['group' => 'branding', 'value' => '#15365B'],
+        'color_secondary' => ['group' => 'branding', 'value' => '#2563EB'],
+        'color_accent' => ['group' => 'branding', 'value' => '#D6A84F'],
+        // Footer
+        'share_image' => ['group' => 'seo', 'value' => null],
+        'google_site_verification' => ['group' => 'seo', 'value' => null],
+
+        // App push notifications sent automatically when content goes live ('1' / '0').
+        'push_auto_notices' => ['group' => 'push', 'value' => '1'],
+        'push_auto_news' => ['group' => 'push', 'value' => '0'],
+        'push_auto_events' => ['group' => 'push', 'value' => '1'],
+
+        'footer_about' => ['group' => 'footer', 'value' => null],
+        'copyright_text' => ['group' => 'footer', 'value' => null],
+    ];
+
+    /** @var array<int, array<string, mixed>> loaded settings per school id */
+    private array $loaded = [];
+
+    public function all(): array
+    {
+        $schoolId = $this->current->getOrFail()->id;
+
+        if (isset($this->loaded[$schoolId])) {
+            return $this->loaded[$schoolId];
+        }
+
+        $defaults = array_map(fn (array $d) => $d['value'], self::DEFAULTS);
+
+        $stored = Cache::rememberForever($this->cacheKey($schoolId), function () {
+            if (! Schema::hasTable('settings')) {
+                return [];
+            }
+
+            return Setting::query()->pluck('value', 'key')->all();
+        });
+
+        return $this->loaded[$schoolId] = array_merge($defaults, $stored);
+    }
+
+    public function get(string $key, mixed $default = null): mixed
+    {
+        return $this->all()[$key] ?? $default;
+    }
+
+    /**
+     * @param  array<string, ?string>  $values
+     */
+    public function set(array $values): void
+    {
+        foreach ($values as $key => $value) {
+            Setting::updateOrCreate(
+                ['key' => $key],
+                ['value' => $value, 'group' => self::DEFAULTS[$key]['group'] ?? 'general'],
+            );
+        }
+
+        $this->flush();
+    }
+
+    public function flush(): void
+    {
+        $schoolId = $this->current->getOrFail()->id;
+        Cache::forget($this->cacheKey($schoolId));
+        unset($this->loaded[$schoolId]);
+    }
+
+    private function cacheKey(int $schoolId): string
+    {
+        return "school:{$schoolId}:settings";
+    }
+}

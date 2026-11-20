@@ -1,0 +1,46 @@
+@extends('layouts.admin')
+
+@php $editing = $program->exists; @endphp
+
+@section('title', $editing ? 'Edit program' : 'Add a program')
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Academic programs', 'url' => route('admin.academic-programs.index')], ['label' => $editing ? 'Edit' : 'New']]" />@endsection
+
+@section('content')
+    <x-admin.page-header :title="$editing ? 'Edit program' : 'Add a program'">
+        @if ($editing)
+            <x-admin.status-badge :model="$program" />
+            @if ($program->isPublished())<a href="{{ route('academics.program', $program) }}" target="_blank" class="btn btn-secondary">View on website</a>@endif
+        @endif
+    </x-admin.page-header>
+
+    <form method="POST" action="{{ $editing ? route('admin.academic-programs.update', $program) : route('admin.academic-programs.store') }}" enctype="multipart/form-data"
+          x-data="{ saving: false }" @submit="saving = true">
+        @csrf
+        @if ($editing) @method('PUT') @endif
+
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div class="panel space-y-5 p-5 sm:p-6">
+                <x-admin.field name="name" label="Program name" :value="$program->name" required maxlength="255" placeholder="e.g. Primary level" />
+                <x-admin.field name="grade_range" label="Grades" :value="$program->grade_range" maxlength="60" placeholder="e.g. Grades 1–5, or Nursery – UKG"
+                               help="Write the grades exactly as your school offers them." />
+                <x-admin.textarea name="summary" label="Summary" :value="$program->summary" rows="2" maxlength="500" help="Shown on program cards." />
+                <x-admin.rich-text name="description" label="Full description" :value="$program->description" help="Curriculum, subjects, teaching approach, timings." />
+                <x-admin.field name="slug" label="Web address" :value="$program->slug" placeholder="generated from the name" :help="'The end of the link: '.url('/academics/programs').'/…'" />
+            </div>
+            <div class="space-y-5">
+                <div class="panel p-5">
+                    <x-admin.select name="status" label="Status" :options="['draft' => 'Draft (not visible)', 'published' => 'Published']" :value="$program->status" />
+                </div>
+                <div class="panel p-5">
+                    <x-admin.image-field name="image" label="Image" :current="$program->image" help="JPG, PNG or WebP, up to 4 MB." />
+                </div>
+            </div>
+        </div>
+
+        <x-admin.form-actions :cancel="route('admin.academic-programs.index')" submit="Save program">
+            @if ($editing)
+                <x-admin.delete-button :action="route('admin.academic-programs.destroy', $program)" what="this program" class="mr-auto self-center" />
+            @endif
+        </x-admin.form-actions>
+    </form>
+@endsection

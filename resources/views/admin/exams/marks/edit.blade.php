@@ -1,0 +1,86 @@
+@extends('layouts.admin')
+
+@section('title', 'Marks entry')
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Exams & results', 'url' => route('admin.exams.index')], ['label' => 'Marks entry']]" />@endsection
+
+@section('content')
+    <x-admin.page-header title="Marks entry" description="Choose the exam, section and subject, then enter theory and practical marks. Leave a row blank if marks are not ready yet." />
+    @include('admin.exams._nav')
+
+    <form method="GET" class="mb-4 flex flex-wrap items-end gap-2">
+        @foreach (['term' => ['Exam', $terms, $term?->id], 'section' => ['Section', $sections, $section?->id], 'subject' => ['Subject', $subjectOptions, $subject?->id]] as $name => [$label, $options, $current])
+            <div>
+                <label for="g-{{ $name }}" class="form-label">{{ $label }}</label>
+                <select id="g-{{ $name }}" name="{{ $name }}" class="form-input w-full sm:w-56" onchange="this.form.submit()">
+                    <option value="">Choose…</option>
+                    @foreach ($options as $id => $text)<option value="{{ $id }}" @selected($current === $id)>{{ $text }}</option>@endforeach
+                </select>
+            </div>
+        @endforeach
+        <noscript><button class="btn btn-secondary">Show</button></noscript>
+    </form>
+
+    @if (! $year)
+        <x-admin.empty title="No current academic year" icon="calendar">An admin needs to mark an academic year as current first.</x-admin.empty>
+    @elseif (! $sections)
+        <x-admin.empty title="No subjects assigned to you" icon="clipboard-document-check">Ask an admin to assign you as a subject teacher for this year.</x-admin.empty>
+    @elseif (! ($term && $section && $subject))
+        <p class="panel px-5 py-4 text-sm text-muted">Pick an exam, a section and a subject to open the marks sheet.</p>
+    @elseif ($enrollments->isEmpty())
+        <x-admin.empty title="No students in {{ $section->label() }}" icon="identification" />
+    @else
+        @php $locked = $term->isPublished(); $pr = $subject->hasPractical(); @endphp
+        @if ($locked)
+            <p class="mb-4 rounded-(--radius-control) bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">{{ $term->name }} results are published, so marks are locked. An admin can unpublish to make changes.</p>
+        @endif
+        @error('marks')<p class="form-error mb-4">{{ $message }}</p>@enderror
+
+        <form method="POST" action="{{ route('admin.exams.marks.update') }}" x-data="{ saving: false }" @submit="saving = true">
+            @csrf @method('PUT')
+            <input type="hidden" name="term" value="{{ $term->id }}">
+            <input type="hidden" name="section" value="{{ $section->id }}">
+            <input type="hidden" name="subject" value="{{ $subject->id }}">
+
+            <x-admin.table>
+                <x-slot:head>
+                    <tr>
+                        <th class="px-4 py-3 font-medium">Roll</th>
+                        <th class="px-4 py-3 font-medium">Student</th>
+                        <th class="px-4 py-3 font-medium">Theory <span class="font-normal">(of {{ +$subject->theory_full_marks }}, pass {{ +$subject->theory_pass_marks }})</span></th>
+                        @if ($pr)<th class="px-4 py-3 font-medium">Practical <span class="font-normal">(of {{ +$subject->practical_full_marks }}, pass {{ +$subject->practical_pass_marks }})</span></th>@endif
+                        <th class="px-4 py-3 font-medium">Absent</th>
+                    </tr>
+                </x-slot:head>
+                @foreach ($enrollments as $e)
+                    @php $m = $marks[$e->id] ?? null; $key = "marks.{$e->id}"; @endphp
+                    <tr x-data="{ absent: {{ old("$key.absent", $m?->absent) ? 'true' : 'false' }} }">
+                        <td class="px-4 py-2 tabular-nums text-muted">{{ $e->roll_no ?? '—' }}</td>
+                        <td class="px-4 py-2 text-ink">{{ $e->student->fullName() }}</td>
+                        <td class="px-4 py-2">
+                            <label for="th-{{ $e->id }}" class="sr-only">Theory marks for {{ $e->student->fullName() }}</label>
+                            <input id="th-{{ $e->id }}" name="marks[{{ $e->id }}][theory]" type="number" step="0.01" min="0" max="{{ $subject->theory_full_marks }}" inputmode="decimal"
+                                   value="{{ old("$key.theory", $m && $m->theory !== null ? +$m->theory : '') }}" class="form-input w-24" @disabled($locked) x-bind:disabled="absent || {{ $locked ? 'true' : 'false' }}">
+                            @error("$key.theory")<p class="form-error">{{ $message }}</p>@enderror
+                        </td>
+                        @if ($pr)
+                            <td class="px-4 py-2">
+                                <label for="pr-{{ $e->id }}" class="sr-only">Practical marks for {{ $e->student->fullName() }}</label>
+                                <input id="pr-{{ $e->id }}" name="marks[{{ $e->id }}][practical]" type="number" step="0.01" min="0" max="{{ $subject->practical_full_marks }}" inputmode="decimal"
+                                       value="{{ old("$key.practical", $m && $m->practical !== null ? +$m->practical : '') }}" class="form-input w-24" @disabled($locked) x-bind:disabled="absent || {{ $locked ? 'true' : 'false' }}">
+                                @error("$key.practical")<p class="form-error">{{ $message }}</p>@enderror
+                            </td>
+                        @endif
+                        <td class="px-4 py-2">
+                            <input type="hidden" name="marks[{{ $e->id }}][absent]" value="0" @disabled($locked)>
+                            <input type="checkbox" name="marks[{{ $e->id }}][absent]" value="1" x-model="absent" aria-label="{{ $e->student->fullName() }} was absent" @checked(old("$key.absent", $m?->absent)) @disabled($locked) class="size-4">
+                        </td>
+                    </tr>
+                @endforeach
+            </x-admin.table>
+
+            @unless ($locked)
+                <x-admin.form-actions :cancel="route('admin.exams.index')" submit="Save marks" />
+            @endunless
+        </form>
+    @endif
+@endsection

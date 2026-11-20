@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Salary Payslip - {{ $payroll->staff?->name }} ({{ $monthName }} {{ $payroll->year_bs }} BS)</title>
+    <style>
+        @page { size: A4 portrait; margin: 15mm; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1e293b; margin: 0; padding: 20px; font-size: 13px; line-height: 1.5; background: #fff; }
+        .payslip-container { max-width: 750px; margin: 0 auto; border: 1px solid #cbd5e1; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .header { text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 15px; }
+        .school-name { font-size: 20px; font-weight: 800; color: #1e3a8a; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; }
+        .school-address { font-size: 12px; color: #64748b; margin-top: 2px; }
+        .title-badge { display: inline-block; background: #f1f5f9; padding: 4px 12px; border-radius: 4px; font-weight: 700; font-size: 13px; color: #0f172a; margin-top: 6px; }
+        .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; font-size: 12px; background: #f8fafc; padding: 10px 14px; border-radius: 6px; }
+        .meta-item { display: flex; justify-content: space-between; padding: 2px 0; }
+        .meta-label { color: #64748b; font-weight: 500; }
+        .meta-val { font-weight: 600; color: #0f172a; }
+        .salary-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .salary-table th { background: #f1f5f9; color: #475569; font-weight: 600; font-size: 12px; text-transform: uppercase; padding: 8px 12px; border: 1px solid #cbd5e1; }
+        .salary-table td { padding: 8px 12px; border: 1px solid #cbd5e1; vertical-align: top; }
+        .amount-col { text-align: right; font-family: monospace; font-size: 13px; }
+        .total-row { font-weight: 700; background: #f8fafc; }
+        .net-pay-box { background: #eff6ff; border: 2px solid #3b82f6; border-radius: 6px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .net-pay-amount { font-size: 18px; font-weight: 800; color: #1e40af; font-family: monospace; }
+        .sign-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; text-align: center; margin-top: 40px; }
+        .sign-line { border-top: 1px dashed #94a3b8; padding-top: 6px; font-size: 11px; color: #64748b; font-weight: 600; }
+        .no-print { margin-bottom: 15px; text-align: right; max-width: 750px; margin: 0 auto 15px; }
+        .btn { background: #2563eb; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+        @media print {
+            .no-print { display: none; }
+            body { padding: 0; }
+            .payslip-container { border: none; box-shadow: none; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print">
+        <button onclick="window.print()" class="btn">Print / Save as PDF</button>
+    </div>
+
+    <div class="payslip-container">
+        <div class="header">
+            <h1 class="school-name">{{ current_school()?->name ?? 'School Name' }}</h1>
+            <div class="school-address">{{ setting('address', 'Kathmandu, Nepal') }} | Tel: {{ setting('phone', '01-XXXXXXX') }}</div>
+            <div class="title-badge">SALARY PAYSLIP &bull; {{ strtoupper($monthName) }} {{ $payroll->year_bs }} BS</div>
+        </div>
+
+        <div class="meta-grid">
+            <div>
+                <div class="meta-item"><span class="meta-label">Employee Name:</span> <span class="meta-val">{{ $payroll->staff?->name }}</span></div>
+                <div class="meta-item"><span class="meta-label">Designation:</span> <span class="meta-val">{{ $payroll->staff?->designation }}</span></div>
+                <div class="meta-item"><span class="meta-label">Department:</span> <span class="meta-val">{{ $payroll->staff?->department ?? 'Academic' }}</span></div>
+            </div>
+            <div>
+                <div class="meta-item"><span class="meta-label">Pay Period:</span> <span class="meta-val">{{ $monthName }} {{ $payroll->year_bs }} BS</span></div>
+                <div class="meta-item"><span class="meta-label">Payment Status:</span> <span class="meta-val" style="color: {{ $payroll->payment_status === 'paid' ? '#16a34a' : '#d97706' }}; text-transform: uppercase;">{{ $payroll->payment_status }}</span></div>
+                <div class="meta-item"><span class="meta-label">Disbursement Date:</span> <span class="meta-val">{{ $payroll->paid_at ? $payroll->paid_at->format('Y-m-d') : 'Pending' }}</span></div>
+            </div>
+        </div>
+
+        <table class="salary-table">
+            <thead>
+                <tr>
+                    <th style="width: 50%;">Earnings</th>
+                    <th style="width: 50%;">Deductions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="padding: 0;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <tr><td style="border:none; padding: 6px 12px;">Basic Salary</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($payroll->basic_salary, 2) }}</td></tr>
+                            @if ($structure)
+                                @if ($structure->dearness_allowance > 0)
+                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">Dearness Allowance</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->dearness_allowance, 2) }}</td></tr>
+                                @endif
+                                @if ($structure->hra_allowance > 0)
+                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">House Rent Allowance (HRA)</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->hra_allowance, 2) }}</td></tr>
+                                @endif
+                                @if ($structure->other_allowance > 0)
+                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">Other Allowances</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->other_allowance, 2) }}</td></tr>
+                                @endif
+                            @endif
+                        </table>
+                    </td>
+                    <td style="padding: 0;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            @if ($structure)
+                                @if ($structure->pf_deduction > 0)
+                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">Provident Fund (PF)</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->pf_deduction, 2) }}</td></tr>
+                                @endif
+                                @if ($structure->cit_deduction > 0)
+                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">Citizen Inv. Trust (CIT)</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->cit_deduction, 2) }}</td></tr>
+                                @endif
+                                @if ($structure->tax_deduction > 0)
+                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">Income Tax / TDS</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->tax_deduction, 2) }}</td></tr>
+                                @endif
+                            @endif
+                            @if (!$structure || ($structure->pf_deduction == 0 && $structure->cit_deduction == 0 && $structure->tax_deduction == 0))
+                                <tr><td style="border:none; padding: 6px 12px; color: #94a3b8; font-style: italic;">No deductions recorded</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. 0.00</td></tr>
+                            @endif
+                        </table>
+                    </td>
+                </tr>
+                <tr class="total-row">
+                    <td>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Total Gross Earnings:</span>
+                            <span class="amount-col">Rs. {{ number_format($payroll->basic_salary + $payroll->total_allowance, 2) }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Total Deductions:</span>
+                            <span class="amount-col">Rs. {{ number_format($payroll->total_deduction, 2) }}</span>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="net-pay-box">
+            <div>
+                <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #1e3a8a;">Net Salary Disbursed / Payable</div>
+                <div style="font-size: 12px; color: #475569; margin-top: 2px;">Paid via {{ strtoupper(str_replace('_', ' ', $payroll->payment_mode)) }}</div>
+            </div>
+            <div class="net-pay-amount">
+                Rs. {{ number_format($payroll->net_salary, 2) }}
+            </div>
+        </div>
+
+        <div class="sign-grid">
+            <div class="sign-line">Prepared By (Accountant)</div>
+            <div class="sign-line">Checked &amp; Approved By (Principal)</div>
+            <div class="sign-line">Employee Signature</div>
+        </div>
+    </div>
+</body>
+</html>

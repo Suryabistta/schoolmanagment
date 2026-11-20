@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Console;
+
+use App\Enums\SchoolStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Console\StoreSchoolRequest;
+use App\Http\Requests\Console\UpdateSchoolRequest;
+use App\Models\Plan;
+use App\Models\School;
+use App\Services\AuditLogger;
+use App\Services\ModuleManager;
+use App\Services\SchoolProvisioner;
+use App\Tenancy\HostResolver;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class SchoolController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $search = mb_substr((string) $request->query('q'), 0, 100);
+        $status = SchoolStatus::tryFrom((string) $request->query('status'));
+
+        return view('console.schools.index', [
+            'schools' => School::with('plan', 'primaryDomain')
+                ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
+                    ->where('name', 'like', '%'.addcslashes($search, '%_\\').'%')
+                    ->orWhere('subdomain', 'like', '%'.addcslashes($search, '%_\\').'%')))
+                ->when($status, fn ($q) => $q->where('status', $status))
+                ->orderBy('name')
+                ->paginate(20)->withQueryString(),
+            'search' => $search,
+            'status' => $status,
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('console.schools.form', ['school' => new School(['status' => SchoolStatus::Active]), 'plans' => Plan::where('is_active', true)->get()]);
+    }
+
+    public function store(StoreSchoolRequest $request, SchoolProvisioner $provisioner, AuditLogger $audit): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $school = $provisioner->create(
+            [...collect($data)->only(['name', 'subdomain', 'plan_id', 'trial_ends_at', 'contact_email', 'contact_phone'])->all(), 'status' => SchoolStatus::from($data['status'])],
+            ['name' => $data['admin_name'], 'email' => $data['admin_email'], 'password' => $data['admin_password']],
+        );
+
+        $audit->log('school.created', $school, ['subdomain' => $school->subdomain, 'admin_email' => $data['admin_email']]);
+
+        return redirect()->route('console.schools.show', $school)->with('success', "School created. Its admin can sign in at {$school->url('admin')}.");
+    }
+
+    public function show(School $school, ModuleManager $modules): View
+    {
+        $school->load('plan', 'domains', 'moduleOverrides');
+
+        return view('console.schools.show', [
+            'school' => $school,
+            'catalogue' => collect($modules->catalogue())->groupBy(fn ($m) => $m['group'], preserveKeys: true),
+            'enabled' => $modules->resolve($school),
+            'overrides' => $school->moduleOverrides->pluck('enabled', 'module_key'),
+        ]);
+    }
+
+    public function edit(School $school): View
+    {
+        return view('console.schools.form', ['school' => $school, 'plans' => Plan::all()]);
+    }
+
+    public function update(UpdateSchoolRequest $request, School $school, ModuleManager $modules, AuditLogger $audit): RedirectResponse
+    {
+        $oldHost = $school->subdomainHost();
+        $school->update($request->validated());
+
+        HostResolver::forget($oldHost);
+        HostResolver::forget($school->subdomainHost());
+        $school->domains->each(fn ($d) => HostResolver::forget($d->domain));
+        $modules->flush($school);
+        $audit->log('school.updated', $school, $school->getChanges());
+
+        return redirect()->route('console.schools.show', $school)->with('success', 'School updated.');
+    }
+}

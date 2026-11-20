@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AuditLog;
+use App\Tenancy\CurrentSchool;
+use Illuminate\Database\Eloquent\Model;
+
+class AuditLogger
+{
+    private const REDACT = ['password', 'remember_token', 'mail_password'];
+
+    public function log(string $action, ?Model $subject = null, array $changes = []): AuditLog
+    {
+        foreach (self::REDACT as $key) {
+            if (array_key_exists($key, $changes)) {
+                $changes[$key] = '[redacted]';
+            }
+        }
+
+        return AuditLog::create([
+            'school_id' => app(CurrentSchool::class)->id(),
+            'user_id' => auth()->id(),
+            'action' => $action,
+            'auditable_type' => $subject?->getMorphClass(),
+            'auditable_id' => $subject?->getKey(),
+            'changes' => $changes ?: null,
+            'ip' => request()?->ip(),
+        ]);
+    }
+}

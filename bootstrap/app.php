@@ -1,0 +1,67 @@
+<?php
+
+use App\Http\Controllers\TlsCheckController;
+use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\IdentifyTenant;
+use App\Http\Middleware\RequireModule;
+use App\Http\Middleware\RequirePlatformUser;
+use App\Http\Middleware\RequireTenant;
+use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+$isConsole = fn (Request $request) => (bool) $request->attributes->get('platform_console');
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+        then: function () {
+            // Platform console: only on admin.{central_domain}.
+            Route::middleware('web')
+                ->domain(config('tenancy.console_subdomain').'.'.config('tenancy.central_domain'))
+                ->name('console.')
+                ->group(base_path('routes/platform.php'));
+
+            // Platform-wide API (school directory for the shared mobile app): console host, no school.
+            Route::middleware(['api', IdentifyTenant::class, 'throttle:api'])
+                ->domain(config('tenancy.console_subdomain').'.'.config('tenancy.central_domain'))
+                ->prefix('api/v1')->name('api.platform.')
+                ->group(base_path('routes/api-platform.php'));
+
+            // Per-school public API: same host as the school's website, behind the "api" module switch.
+            Route::middleware(['api', IdentifyTenant::class, 'tenant', 'module:api', 'throttle:api'])
+                ->prefix('api/v1')->name('api.')
+                ->group(base_path('routes/api.php'));
+
+            // School websites and school admin: any host that resolves to a school.
+            Route::middleware(['web', 'tenant'])->group(base_path('routes/web.php'));
+            Route::middleware(['web', 'tenant'])->prefix('admin')->name('admin.')->group(base_path('routes/admin.php'));
+
+            // Called by the web server (Caddy on-demand TLS) before issuing a certificate. No session, no tenant.
+            Route::get('internal/tls-check', TlsCheckController::class)
+                ->middleware('throttle:60,1')->name('tls-check');
+        },
+    )
+    ->withMiddleware(function (Middleware $middleware) use ($isConsole): void {
+        $middleware->alias([
+            'role' => EnsureRole::class,
+            'active' => EnsureUserIsActive::class,
+            'tenant' => RequireTenant::class,
+            'module' => RequireModule::class,
+            'platform' => RequirePlatformUser::class,
+        ]);
+        $middleware->web(prepend: [IdentifyTenant::class], append: [SecurityHeaders::class]);
+        $middleware->api(append: [SecurityHeaders::class]);
+        $middleware->redirectGuestsTo(fn (Request $r) => route($isConsole($r) ? 'console.login' : 'admin.login'));
+        $middleware->redirectUsersTo(fn (Request $r) => route($isConsole($r) ? 'console.dashboard' : 'admin.dashboard'));
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+    })->create();

@@ -1,0 +1,51 @@
+@extends('layouts.admin')
+
+@section('title', 'Academic years')
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Academic years']]" />@endsection
+
+@section('content')
+    <x-admin.page-header title="Academic years" description="Sessions named by their Bikram Sambat year. Exactly one is current; new admissions and class lists use it by default.">
+        <a href="{{ route('admin.academic-years.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> Add a year</a>
+    </x-admin.page-header>
+
+    @if ($years->isEmpty())
+        <x-admin.empty title="No academic years yet" :action="route('admin.academic-years.create')" action-label="Add the first year" icon="calendar">
+            Add the current session (e.g. 2083) before admitting students.
+        </x-admin.empty>
+    @else
+        <x-admin.table>
+            <x-slot:head>
+                <tr>
+                    <th class="px-4 py-3 font-medium">Year</th>
+                    <th class="px-4 py-3 font-medium">Dates</th>
+                    <th class="px-4 py-3 font-medium">Enrollments</th>
+                    <th class="px-4 py-3 font-medium"><span class="sr-only">Actions</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($years as $year)
+                <tr class="hover:bg-surface">
+                    <td class="px-4 py-3">
+                        <a href="{{ route('admin.academic-years.edit', $year) }}" class="font-medium text-ink hover:text-brand">{{ $year->name }}</a>
+                        @if ($year->is_current)<span class="ml-2 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">Current</span>@endif
+                    </td>
+                    <td class="px-4 py-3 text-muted">{{ $year->rangeLabel() }}</td>
+                    <td class="px-4 py-3">{{ number_format($year->enrollments_count) }}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        @unless ($year->is_current)
+                            <form method="POST" action="{{ route('admin.academic-years.current', $year) }}" class="inline">
+                                @csrf
+                                <button type="submit" class="text-sm font-medium text-link hover:underline">Make current</button>
+                            </form>
+                            <span class="mx-1.5 text-slate-300">|</span>
+                        @endunless
+                        <a href="{{ route('admin.academic-years.edit', $year) }}" class="text-sm font-medium text-link hover:underline">Edit</a>
+                        @if ($year->enrollments_count === 0)
+                            <span class="mx-1.5 text-slate-300">|</span>
+                            <x-admin.delete-button :action="route('admin.academic-years.destroy', $year)" what="academic year {{ $year->name }}" />
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-admin.table>
+    @endif
+@endsection

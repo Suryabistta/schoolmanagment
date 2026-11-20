@@ -1,0 +1,84 @@
+<?php
+
+use App\Enums\Role;
+use App\Models\AcademicYear;
+use App\Models\SchoolClass;
+use App\Models\Section;
+use App\Models\Student;
+use App\Models\User;
+use App\Services\SchoolManagement\StudentService;
+use App\Support\SpamGuard;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Tests\TestCase;
+
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
+    ->in('Feature');
+
+pest()->extend(TestCase::class)->in('Unit');
+
+/** School admin of the current test school. */
+function schoolAdmin(array $attributes = []): User
+{
+    return User::factory()->create(['role' => Role::SchoolAdmin, ...$attributes]);
+}
+
+function editor(array $attributes = []): User
+{
+    return User::factory()->create(['role' => Role::Editor, ...$attributes]);
+}
+
+function platformOwner(array $attributes = []): User
+{
+    return User::factory()->create(['role' => Role::PlatformOwner, 'school_id' => null, ...$attributes]);
+}
+
+/** Spam-guard fields as a real browser would send them (form shown 10 seconds ago). */
+function humanFormFields(int $secondsAgo = 10): array
+{
+    return [
+        SpamGuard::STARTED => Crypt::encryptString((string) now()->subSeconds($secondsAgo)->timestamp),
+        SpamGuard::HONEYPOT => '',
+    ];
+}
+
+function teacher(array $attributes = []): User
+{
+    return User::factory()->create(['role' => Role::Teacher, ...$attributes]);
+}
+
+function accountant(array $attributes = []): User
+{
+    return User::factory()->create(['role' => Role::Accountant, ...$attributes]);
+}
+
+/**
+ * School management fixture (fake data only): current year 2083 (+ next year 2084),
+ * Grade 5 and Grade 6 each with sections A and B.
+ *
+ * @return array{year: AcademicYear, next: AcademicYear, g5: SchoolClass, g6: SchoolClass, g5a: Section, g5b: Section, g6a: Section, g6b: Section}
+ */
+function schoolStructure(): array
+{
+    $year = AcademicYear::create(['name' => '2083', 'starts_on' => '2026-04-14', 'ends_on' => '2027-04-13', 'is_current' => true]);
+    $next = AcademicYear::create(['name' => '2084', 'starts_on' => '2027-04-14', 'ends_on' => '2028-04-12']);
+    $g5 = SchoolClass::create(['name' => 'Grade 5', 'sort_order' => 5]);
+    $g6 = SchoolClass::create(['name' => 'Grade 6', 'sort_order' => 6]);
+
+    return [
+        'year' => $year, 'next' => $next, 'g5' => $g5, 'g6' => $g6,
+        'g5a' => $g5->sections()->create(['name' => 'A']), 'g5b' => $g5->sections()->create(['name' => 'B']),
+        'g6a' => $g6->sections()->create(['name' => 'A']), 'g6b' => $g6->sections()->create(['name' => 'B']),
+    ];
+}
+
+/** A fake student placed in a section for a year. */
+function makeStudent(string $first, Section $section, AcademicYear $year, ?int $roll = null, array $attributes = []): Student
+{
+    return app(StudentService::class)->create(
+        ['first_name' => $first, 'last_name' => 'Testkumar', 'gender' => 'female', 'admitted_on' => '2026-04-20', 'status' => 'active', ...$attributes],
+        [],
+        ['academic_year_id' => $year->id, 'section_id' => $section->id, 'roll_no' => $roll],
+    );
+}

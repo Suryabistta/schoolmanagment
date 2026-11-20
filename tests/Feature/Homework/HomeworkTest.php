@@ -1,0 +1,142 @@
+<?php
+
+use App\Models\Homework;
+use App\Models\StaffMember;
+use App\Models\Subject;
+use App\Services\ModuleManager;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    $this->s = schoolStructure();
+    $this->teacherStaff = StaffMember::create([
+        'name' => 'Gita Sharma',
+        'designation' => 'Secondary Mathematics Teacher',
+        'department' => 'Mathematics',
+        'status' => 'active',
+    ]);
+
+    $this->subject = Subject::create([
+        'school_class_id' => $this->s['g5']->id,
+        'name' => 'Compulsory Mathematics',
+        'code' => 'MTH-5',
+        'credit_hours' => 4,
+        'theory_full_marks' => 75,
+        'theory_pass_marks' => 30,
+        'practical_full_marks' => 25,
+        'practical_pass_marks' => 10,
+    ]);
+});
+
+it('blocks access when homework module is disabled', function () {
+    app(ModuleManager::class)->override(current_school(), 'homework', false);
+    $this->actingAs(schoolAdmin());
+
+    $this->get(route('admin.homework.index'))->assertNotFound();
+});
+
+it('renders homework list for school admin and teachers', function () {
+    $this->actingAs(schoolAdmin());
+
+    Homework::create([
+        'school_id' => current_school()->id,
+        'academic_year_id' => $this->s['year']->id,
+        'school_class_id' => $this->s['g5']->id,
+        'section_id' => $this->s['g5a']->id,
+        'subject_id' => $this->subject->id,
+        'staff_id' => $this->teacherStaff->id,
+        'title' => 'Geometry Chapter 3 Exercise 3.1',
+        'description' => 'Complete questions 1 through 10 in your notebook.',
+        'assigned_on' => now()->toDateString(),
+        'due_on' => now()->addDay()->toDateString(),
+        'due_on_bs' => '2083-08-16',
+        'status' => 'assigned',
+    ]);
+
+    $this->get(route('admin.homework.index'))
+        ->assertOk()
+        ->assertSee('Daily Homework & Digital Diary')
+        ->assertSee('Geometry Chapter 3 Exercise 3.1')
+        ->assertSee('Compulsory Mathematics')
+        ->assertSee('Gita Sharma');
+});
+
+it('allows school admin or teacher to assign homework with attachment', function () {
+    Storage::fake('public');
+    $this->actingAs(schoolAdmin());
+
+    $response = $this->post(route('admin.homework.store'), [
+        'section_id' => $this->s['g5a']->id,
+        'subject_id' => $this->subject->id,
+        'title' => 'Fractions and Decimals Assignment',
+        'description' => 'Solve problems on page 45.',
+        'due_on_bs' => '2083-08-20',
+        'attachment' => UploadedFile::fake()->create('worksheet.pdf', 100, 'application/pdf'),
+    ]);
+
+    $homework = Homework::where('title', 'Fractions and Decimals Assignment')->first();
+    expect($homework)->not->toBeNull();
+
+    $response->assertRedirect(route('admin.homework.show', $homework));
+
+    expect($homework->due_on_bs)->toBe('2083-08-20')
+        ->and($homework->attachment)->not->toBeNull();
+
+    Storage::disk('public')->assertExists($homework->attachment);
+});
+
+it('displays homework details and allows marking as reviewed', function () {
+    $this->actingAs(schoolAdmin());
+
+    $homework = Homework::create([
+        'school_id' => current_school()->id,
+        'academic_year_id' => $this->s['year']->id,
+        'school_class_id' => $this->s['g5']->id,
+        'section_id' => $this->s['g5a']->id,
+        'subject_id' => $this->subject->id,
+        'staff_id' => $this->teacherStaff->id,
+        'title' => 'Algebra Linear Equations',
+        'description' => 'Practice textbook page 52.',
+        'assigned_on' => now()->toDateString(),
+        'due_on' => now()->addDay()->toDateString(),
+        'due_on_bs' => '2083-08-18',
+        'status' => 'assigned',
+    ]);
+
+    $this->get(route('admin.homework.show', $homework))
+        ->assertOk()
+        ->assertSee('Algebra Linear Equations')
+        ->assertSee('Practice textbook page 52.')
+        ->assertSee('Mark as Reviewed');
+
+    $this->post(route('admin.homework.toggle-status', $homework))
+        ->assertRedirect();
+
+    expect($homework->fresh()->status)->toBe('reviewed');
+});
+
+it('exposes homework via mobile API for students and parents', function () {
+    Homework::create([
+        'school_id' => current_school()->id,
+        'academic_year_id' => $this->s['year']->id,
+        'school_class_id' => $this->s['g5']->id,
+        'section_id' => $this->s['g5a']->id,
+        'subject_id' => $this->subject->id,
+        'staff_id' => $this->teacherStaff->id,
+        'title' => 'Mobile API Homework Test',
+        'description' => 'Test mobile app endpoint.',
+        'assigned_on' => now()->toDateString(),
+        'due_on' => now()->addDay()->toDateString(),
+        'due_on_bs' => '2083-08-19',
+        'status' => 'assigned',
+    ]);
+
+    $response = $this->getJson(route('api.homework.index', [
+        'section_id' => $this->s['g5a']->id,
+    ]));
+
+    $response->assertOk()
+        ->assertJsonPath('data.0.title', 'Mobile API Homework Test')
+        ->assertJsonPath('data.0.subject', 'Compulsory Mathematics')
+        ->assertJsonPath('data.0.due_on_bs', '2083-08-19');
+});

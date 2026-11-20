@@ -1,0 +1,67 @@
+<?php
+
+use App\Http\Controllers\Site\AboutController;
+use App\Http\Controllers\Site\AcademicController;
+use App\Http\Controllers\Site\AchievementController;
+use App\Http\Controllers\Site\AdmissionController;
+use App\Http\Controllers\Site\AdmissionInquiryController;
+use App\Http\Controllers\Site\ContactController;
+use App\Http\Controllers\Site\EventController;
+use App\Http\Controllers\Site\FacilityController;
+use App\Http\Controllers\Site\GalleryController;
+use App\Http\Controllers\Site\HomeController;
+use App\Http\Controllers\Site\NewsController;
+use App\Http\Controllers\Site\NoticeController;
+use App\Http\Controllers\Site\PageController;
+use App\Http\Controllers\Site\SeoController;
+use App\Http\Controllers\Site\TeamController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Public school website. Loaded with the "web" + "tenant" middleware (bootstrap/app.php).
+| Each optional section sits behind its module switch.
+*/
+
+Route::get('/', HomeController::class)->name('home');
+Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('robots.txt', [SeoController::class, 'robots'])->name('robots');
+
+Route::get('about', [AboutController::class, 'index'])->name('about');
+Route::get('about/{page:slug}', [AboutController::class, 'show'])->name('about.show');
+
+Route::get('academics', [AcademicController::class, 'index'])->name('academics.index')->middleware('module:academics');
+Route::get('academics/programs/{program:slug}', [AcademicController::class, 'program'])->name('academics.program')->middleware('module:academics');
+Route::get('academics/{page:slug}', [AcademicController::class, 'page'])->name('academics.page')->middleware('module:academics');
+
+Route::middleware('module:admissions')->group(function () {
+    Route::get('admissions', AdmissionController::class)->name('admissions');
+    Route::post('admissions/inquiry', [AdmissionInquiryController::class, 'store'])->middleware('throttle:public-forms')->name('admissions.inquiry');
+    Route::get('admissions/thank-you', [AdmissionInquiryController::class, 'thanks'])->name('admissions.thanks');
+});
+Route::get('our-team', TeamController::class)->name('team')->middleware('module:team');
+
+Route::get('facilities', [FacilityController::class, 'index'])->name('facilities.index')->middleware('module:facilities');
+Route::get('facilities/{facility:slug}', [FacilityController::class, 'show'])->name('facilities.show')->middleware('module:facilities');
+
+Route::get('news', [NewsController::class, 'index'])->name('news.index')->middleware('module:news');
+Route::get('news/{article:slug}', [NewsController::class, 'show'])->name('news.show')->middleware('module:news');
+
+Route::get('notices', [NoticeController::class, 'index'])->name('notices.index')->middleware('module:notices');
+Route::get('notices/{notice:slug}', [NoticeController::class, 'show'])->name('notices.show')->middleware('module:notices');
+Route::get('notices/{notice:slug}/download', [NoticeController::class, 'download'])->name('notices.download')->middleware('module:notices');
+
+Route::get('events', [EventController::class, 'index'])->name('events.index')->middleware('module:events');
+Route::get('events/{event:slug}', [EventController::class, 'show'])->name('events.show')->middleware('module:events');
+
+Route::get('gallery', [GalleryController::class, 'index'])->name('gallery.index')->middleware('module:gallery');
+Route::get('gallery/{album:slug}', [GalleryController::class, 'show'])->name('gallery.show')->middleware('module:gallery');
+
+Route::get('achievements', AchievementController::class)->name('achievements')->middleware('module:achievements');
+Route::get('contact', [ContactController::class, 'show'])->name('contact');
+Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:public-forms')->name('contact.store');
+Route::get('contact/thank-you', [ContactController::class, 'thanks'])->name('contact.thanks');
+
+// Public "pay your fee" pages (fees module).
+require __DIR__.'/fees-public.php';
+
+Route::get('page/{page:slug}', PageController::class)->name('page.show');

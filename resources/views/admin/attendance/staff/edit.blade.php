@@ -1,0 +1,54 @@
+@extends('layouts.admin')
+
+@section('title', 'Staff attendance')
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Attendance', 'url' => route('admin.attendance.index')], ['label' => 'Staff']]" />@endsection
+
+@section('content')
+    <x-admin.page-header title="Staff attendance" :description="\App\Support\NepaliDate::format($date)" />
+
+    @include('admin.attendance.partials.date-picker', ['action' => route('admin.attendance.staff.edit')])
+
+    @if ($holiday)
+        <p class="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Holiday: {{ $holiday }}.</p>
+    @endif
+
+    @if ($staff->isEmpty())
+        <x-admin.empty title="No active staff" icon="briefcase" />
+    @else
+        <form method="POST" action="{{ route('admin.attendance.staff.update') }}" x-data="{ saving: false }" @submit="saving = true">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="date" value="{{ $date->toDateString() }}">
+            <div class="mb-3 flex justify-end">
+                <button type="button" class="btn btn-secondary" @click="$root.querySelectorAll('input[type=radio][value=present]').forEach(r => r.checked = true)">Mark all present</button>
+            </div>
+            <x-admin.table>
+                <x-slot:head>
+                    <tr><th class="px-4 py-3 font-medium">Name</th><th class="px-4 py-3 font-medium">Status</th><th class="px-4 py-3 font-medium">Remark</th></tr>
+                </x-slot:head>
+                @foreach ($staff as $member)
+                    @php $record = $records->get($member->id); @endphp
+                    <tr>
+                        <td class="px-4 py-2 font-medium text-ink">{{ $member->name }}@if ($member->designation)<span class="block text-xs text-muted">{{ $member->designation }}</span>@endif</td>
+                        <td class="px-4 py-2">
+                            <fieldset class="flex flex-wrap gap-3">
+                                <legend class="sr-only">Status of {{ $member->name }}</legend>
+                                @foreach (\App\Enums\AttendanceStatus::cases() as $status)
+                                    <label class="inline-flex items-center gap-1 text-sm">
+                                        <input type="radio" name="attendance[{{ $member->id }}][status]" value="{{ $status->value }}" @checked($record?->status === $status) required>
+                                        {{ $status->label() }}
+                                    </label>
+                                @endforeach
+                            </fieldset>
+                        </td>
+                        <td class="px-4 py-2">
+                            <label for="sremark-{{ $member->id }}" class="sr-only">Remark</label>
+                            <input id="sremark-{{ $member->id }}" name="attendance[{{ $member->id }}][remark]" value="{{ $record?->remark }}" maxlength="150" class="form-input">
+                        </td>
+                    </tr>
+                @endforeach
+            </x-admin.table>
+            <div class="mt-4 flex justify-end"><button type="submit" class="btn btn-primary" :disabled="saving">Save staff attendance</button></div>
+        </form>
+    @endif
+@endsection
