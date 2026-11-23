@@ -7,11 +7,13 @@ import 'app_state.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/detail_screens.dart';
 import 'screens/notifications_screen.dart';
+import 'screens/portal/feature_screens.dart' show AttendanceScreen, FeesScreen;
 import 'screens/portal/more_screens.dart' show ChatScreen;
 import 'screens/portal_screen.dart';
 import 'screens/sign_in_screen.dart';
 import 'screens/school_picker_screen.dart';
 import 'screens/shell_screen.dart';
+import 'services/deep_links.dart';
 import 'services/push_service.dart';
 import 'services/response_cache.dart';
 import 'services/session_store.dart';
@@ -38,7 +40,7 @@ Future<void> main() async {
   runApp(ChangeNotifierProvider.value(value: app, child: const SchoolApp()));
   await app.bootstrap();
   await push.init(
-    onOpen: (data) => _openFromPush(app, data),
+    onOpen: (data) => openFromPush(app, data),
     onForeground: (data) {
       final title = data['_title'];
       if (title == null) return;
@@ -53,7 +55,7 @@ Future<void> main() async {
                   data['type'] == 'message'
               ? SnackBarAction(
                   label: open,
-                  onPressed: () => _openFromPush(app, data),
+                  onPressed: () => openFromPush(app, data),
                 )
               : null,
         ),
@@ -63,48 +65,52 @@ Future<void> main() async {
   if (push.available) await app.syncPush();
 }
 
-String _trim(String s) => s.replaceAll(RegExp(r'/+$'), '');
-
-/// Notification tap: `data.type` + `data.slug` pick the screen (only for the current school).
-void _openFromPush(AppState app, Map<String, String> data) {
+/// Notification tap: picks the screen (and the saved account it belongs to) and opens it.
+/// Waits for the app to finish starting when the tap launched it.
+Future<void> openFromPush(AppState app, Map<String, String> data) async {
+  for (
+    var i = 0;
+    i < 50 && (!app.ready || navigatorKey.currentState == null);
+    i++
+  ) {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  final plan = planDeepLink(
+    data,
+    accounts: app.accounts,
+    current: app.account,
+    currentApiUrl: app.apiUrl,
+    topicsOf: app.topicsOf,
+  );
+  if (plan.target == DeepTarget.none) return;
+  if (plan.switchTo != null) {
+    await app.useAccount(plan.switchTo!);
+    navigatorKey.currentState?.popUntil((r) => r.isFirst);
+  }
   final nav = navigatorKey.currentState;
-  if (nav == null || app.school == null) return;
-  // A link set by the school (form, page, video) opens directly.
-  final url = data['url'];
-  if (url != null && url.isNotEmpty) {
-    openExternal(nav.context, url);
-    return;
-  }
-  // A parent/teacher message: open that conversation (only once signed in).
-  if (data['type'] == 'message' && app.signedIn) {
-    final id = int.tryParse(data['conversation'] ?? '');
-    if (id != null) {
-      nav.push(
-        MaterialPageRoute(builder: (_) => ChatScreen(conversationId: id)),
-      );
-    }
-    return;
-  }
-  final slug = data['slug'];
-  if (slug == null || slug.isEmpty) {
-    // Announcements and absence alerts: show the inbox / the child's attendance via the inbox.
-    if (data['type'] == 'announcement') {
-      nav.push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
-    }
-    return;
-  }
-  final api = data['api_url'];
-  if (api != null && app.apiUrl != null && _trim(api) != _trim(app.apiUrl!)) {
-    return;
-  }
+  if (nav == null) return;
   final ctx = nav.context;
-  switch (data['type']) {
-    case 'notice':
-      openNotice(ctx, slug);
-    case 'news':
-      openArticle(ctx, slug);
-    case 'event':
-      openEvent(ctx, slug);
+  if (!ctx.mounted) return;
+  void push(Widget w) => nav.push(MaterialPageRoute<void>(builder: (_) => w));
+  switch (plan.target) {
+    case DeepTarget.url:
+      await openExternal(ctx, plan.url);
+    case DeepTarget.notice:
+      openNotice(ctx, plan.slug!);
+    case DeepTarget.news:
+      openArticle(ctx, plan.slug!);
+    case DeepTarget.event:
+      openEvent(ctx, plan.slug!);
+    case DeepTarget.inbox:
+      push(const NotificationsScreen());
+    case DeepTarget.conversation:
+      if (app.signedIn) push(ChatScreen(conversationId: plan.id!));
+    case DeepTarget.attendance:
+      if (app.signedIn) push(AttendanceScreen(studentId: plan.id));
+    case DeepTarget.fees:
+      if (app.signedIn) push(FeesScreen(studentId: plan.id));
+    case DeepTarget.none:
+      break;
   }
 }
 

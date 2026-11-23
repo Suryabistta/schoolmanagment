@@ -299,6 +299,10 @@ class AppState extends ChangeNotifier {
   /// Setting key for the per-child absence alerts.
   static const attendanceChannel = 'attendance';
 
+  /// One saved account's private push topics (to match an alert to its account).
+  List<String> topicsOf(PortalAccount a) =>
+      settings.accountTopics[accountKey(a)] ?? const [];
+
   /// Private topics of every saved account (children's absence alerts, staff topics),
   /// so a teacher who is also a parent keeps the children's alerts in the teacher view.
   List<String> get childTopics {
