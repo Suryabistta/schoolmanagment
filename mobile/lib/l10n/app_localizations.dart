@@ -2653,6 +2653,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n, plural, =1{day} other{days}}'**
   String examCountdownDays(int n);
+
+  /// No description provided for @defaultersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Defaulters'**
+  String get defaultersTitle;
+
+  /// No description provided for @collectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day\'s collection'**
+  String get collectionTitle;
+
+  /// No description provided for @overdueSince.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day overdue} other{{days} days overdue}}'**
+  String overdueSince(int days);
+
+  /// No description provided for @callGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callGuardian;
+
+  /// No description provided for @smsGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get smsGuardian;
+
+  /// No description provided for @feeReminderSms.
+  ///
+  /// In en, this message translates to:
+  /// **'Namaste, {name}\'s school fee of {amount} is overdue. Please pay at the school office or online. - {school}'**
+  String feeReminderSms(String name, String amount, String school);
+
+  /// No description provided for @noDefaulters.
+  ///
+  /// In en, this message translates to:
+  /// **'No overdue fees'**
+  String get noDefaulters;
+
+  /// No description provided for @noDefaultersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone has paid what\'s due. Nice!'**
+  String get noDefaultersHint;
+
+  /// No description provided for @searchStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Search student'**
+  String get searchStudent;
+
+  /// No description provided for @receiptsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 receipt} other{{n} receipts}}'**
+  String receiptsCount(int n);
+
+  /// No description provided for @pendingApprovals.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval'**
+  String get pendingApprovals;
+
+  /// No description provided for @paymentApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment approved.'**
+  String get paymentApproved;
+
+  /// No description provided for @paymentRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment rejected.'**
+  String get paymentRejected;
+
+  /// No description provided for @confirmApprovePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to approve this payment'**
+  String get confirmApprovePayment;
+
+  /// No description provided for @noCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing collected on this day'**
+  String get noCollection;
+
+  /// No description provided for @previousDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get previousDay;
+
+  /// No description provided for @nextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get nextDay;
+
+  /// No description provided for @allClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'All classes'**
+  String get allClasses;
+
+  /// No description provided for @seeDefaulters.
+  ///
+  /// In en, this message translates to:
+  /// **'See defaulters'**
+  String get seeDefaulters;
 }
 
 class _AppLocalizationsDelegate

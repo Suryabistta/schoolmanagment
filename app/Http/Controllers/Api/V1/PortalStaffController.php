@@ -157,8 +157,8 @@ class PortalStaffController extends ApiController
         $byClass = FeeInvoice::outstanding()
             ->join('enrollments', 'enrollments.id', '=', 'fee_invoices.enrollment_id')
             ->join('school_classes', 'school_classes.id', '=', 'enrollments.school_class_id')
-            ->selectRaw('school_classes.name as class, SUM(fee_invoices.amount + fee_invoices.fine - fee_invoices.paid) as due, COUNT(DISTINCT fee_invoices.student_id) as students')
-            ->groupBy('school_classes.name')->orderByDesc('due')->limit(10)->get();
+            ->selectRaw('school_classes.id as class_id, school_classes.name as class, SUM(fee_invoices.amount + fee_invoices.fine - fee_invoices.paid) as due, COUNT(DISTINCT fee_invoices.student_id) as students')
+            ->groupBy('school_classes.id', 'school_classes.name')->orderByDesc('due')->get();
 
         return response()->json(['data' => [
             'month' => AttendanceService::BS_MONTHS[$m].' '.$y,
@@ -167,7 +167,7 @@ class PortalStaffController extends ApiController
             'outstanding' => $rs((int) (clone $outstanding)->selectRaw('COALESCE(SUM(amount + fine - paid), 0) as d')->value('d')),
             'students_with_dues' => (clone $outstanding)->distinct()->count('student_id'),
             'pending_approval' => FeePayment::valid()->where('approval', 'pending')->count(),
-            'by_class' => $byClass->map(fn ($r) => ['class' => $r->class, 'due' => $rs((int) $r->due), 'students' => (int) $r->students])->values(),
+            'by_class' => $byClass->map(fn ($r) => ['class_id' => (int) $r->class_id, 'class' => $r->class, 'due' => $rs((int) $r->due), 'students' => (int) $r->students])->values(),
             'recent' => FeePayment::with('student')->valid()->latest('id')->limit(15)->get()->map(fn (FeePayment $p) => [
                 'receipt_no' => $p->receipt_no,
                 'student' => $p->student?->fullName(),

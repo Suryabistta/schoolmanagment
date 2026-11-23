@@ -125,6 +125,7 @@ class FakeApi {
 
   /// Leave decisions/cancellations posted by the app.
   final leaveActions = <String>[];
+  final decidedPayments = <String>[];
 
   /// Body of the last roll-call save.
   Map<String, dynamic>? savedRollCall;
@@ -233,6 +234,12 @@ class FakeApi {
         return _json({
           'data': {'id': 9},
         }, 201);
+      }
+      if (path.startsWith('/portal/accounts/payments/')) {
+        decidedPayments.add('$path ${r.body}');
+        return _json({
+          'data': {'id': 9, 'amount': 'Rs. 4,000.00', 'approval': 'approved'},
+        });
       }
       if (path.startsWith('/portal/leave/')) {
         leaveActions.add('$path ${r.body}');
@@ -376,7 +383,12 @@ class FakeApi {
         'students_with_dues': 14,
         'pending_approval': 2,
         'by_class': [
-          {'class': 'Grade 10', 'due': 'Rs. 45,000.00', 'students': 6},
+          {
+            'class_id': 10,
+            'class': 'Grade 10',
+            'due': 'Rs. 45,000.00',
+            'students': 6,
+          },
         ],
         'recent': [
           {
@@ -388,6 +400,88 @@ class FakeApi {
             'pending': false,
           },
         ],
+      }),
+      '/portal/accounts/defaulters' => _authed(r, {
+        'total': 'Rs. 8,000.00',
+        'count': 2,
+        'students': [
+          if (r.url.queryParameters['class'] == null ||
+              r.url.queryParameters['class'] == '10')
+            {
+              'student_id': 1,
+              'name': 'Aarav Sharma',
+              'class': 'Grade 10 – A',
+              'roll_no': 12,
+              'due': 'Rs. 5,000.00',
+              'due_paisa': 500000,
+              'invoices': 2,
+              'oldest_due_bs': '2083-07-15',
+              'days_overdue': 45,
+              'guardian': 'Ram Sharma',
+              'guardian_phone': '9801234567',
+            },
+          if (r.url.queryParameters['class'] == null)
+            {
+              'student_id': 2,
+              'name': 'Sita Sharma',
+              'class': 'Grade 6 – B',
+              'roll_no': 3,
+              'due': 'Rs. 3,000.00',
+              'due_paisa': 300000,
+              'invoices': 1,
+              'oldest_due_bs': '2083-08-01',
+              'days_overdue': 6,
+              'guardian': null,
+              'guardian_phone': null,
+            },
+        ],
+      }),
+      '/portal/accounts/collections' => _authed(r, {
+        'date':
+            r.url.queryParameters['date'] ??
+            DateTime.now().toIso8601String().substring(0, 10),
+        'date_bs': r.url.queryParameters['date'] == null
+            ? '2083-08-07'
+            : '2083-08-06',
+        'total': r.url.queryParameters['date'] == null
+            ? 'Rs. 12,500.00'
+            : 'Rs. 0.00',
+        'receipts': r.url.queryParameters['date'] == null ? 2 : 0,
+        'by_method': r.url.queryParameters['date'] == null
+            ? [
+                {'method': 'Cash', 'amount': 'Rs. 10,000.00', 'count': 1},
+                {'method': 'eSewa', 'amount': 'Rs. 2,500.00', 'count': 1},
+              ]
+            : [],
+        'payments': r.url.queryParameters['date'] == null
+            ? [
+                {
+                  'id': 7,
+                  'receipt_no': 'RC-0101',
+                  'student': 'Aarav Sharma',
+                  'amount': 'Rs. 10,000.00',
+                  'method': 'Cash',
+                  'reference': null,
+                  'paid_bs': '2083-08-07',
+                  'approval': 'approved',
+                },
+              ]
+            : [],
+        'pending': decidedPayments.isEmpty
+            ? [
+                {
+                  'id': 9,
+                  'receipt_no': 'RC-0102',
+                  'student': 'Sita Sharma',
+                  'amount': 'Rs. 4,000.00',
+                  'method': 'Bank deposit',
+                  'reference': 'DEP-77',
+                  'paid_bs': '2083-08-07',
+                  'approval': 'pending',
+                },
+              ]
+            : [],
+        'can_approve': (r.headers['Authorization'] ?? '').contains('admin'),
       }),
       '/portal/hostel' => _authed(r, {
         'allocated': true,

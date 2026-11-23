@@ -1463,4 +1463,80 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get defaultersTitle => 'Defaulters';
+
+  @override
+  String get collectionTitle => 'Day\'s collection';
+
+  @override
+  String overdueSince(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days overdue',
+      one: '1 day overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get callGuardian => 'Call';
+
+  @override
+  String get smsGuardian => 'SMS';
+
+  @override
+  String feeReminderSms(String name, String amount, String school) {
+    return 'Namaste, $name\'s school fee of $amount is overdue. Please pay at the school office or online. - $school';
+  }
+
+  @override
+  String get noDefaulters => 'No overdue fees';
+
+  @override
+  String get noDefaultersHint => 'Everyone has paid what\'s due. Nice!';
+
+  @override
+  String get searchStudent => 'Search student';
+
+  @override
+  String receiptsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n receipts',
+      one: '1 receipt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pendingApprovals => 'Waiting for approval';
+
+  @override
+  String get paymentApproved => 'Payment approved.';
+
+  @override
+  String get paymentRejected => 'Payment rejected.';
+
+  @override
+  String get confirmApprovePayment =>
+      'Confirm it\'s you to approve this payment';
+
+  @override
+  String get noCollection => 'Nothing collected on this day';
+
+  @override
+  String get previousDay => 'Previous day';
+
+  @override
+  String get nextDay => 'Next day';
+
+  @override
+  String get allClasses => 'All classes';
+
+  @override
+  String get seeDefaulters => 'See defaulters';
 }

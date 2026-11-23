@@ -736,5 +736,51 @@
         "type": "int"
       }
     }
+  },
+  "defaultersTitle": "Defaulters",
+  "collectionTitle": "Day's collection",
+  "overdueSince": "{days, plural, =1{1 day overdue} other{{days} days overdue}}",
+  "callGuardian": "Call",
+  "smsGuardian": "SMS",
+  "feeReminderSms": "Namaste, {name}'s school fee of {amount} is overdue. Please pay at the school office or online. - {school}",
+  "noDefaulters": "No overdue fees",
+  "noDefaultersHint": "Everyone has paid what's due. Nice!",
+  "searchStudent": "Search student",
+  "receiptsCount": "{n, plural, =1{1 receipt} other{{n} receipts}}",
+  "pendingApprovals": "Waiting for approval",
+  "paymentApproved": "Payment approved.",
+  "paymentRejected": "Payment rejected.",
+  "confirmApprovePayment": "Confirm it's you to approve this payment",
+  "noCollection": "Nothing collected on this day",
+  "previousDay": "Previous day",
+  "nextDay": "Next day",
+  "allClasses": "All classes",
+  "seeDefaulters": "See defaulters",
+  "@overdueSince": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@feeReminderSms": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "school": {
+        "type": "String"
+      }
+    }
+  },
+  "@receiptsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

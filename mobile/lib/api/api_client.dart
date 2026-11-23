@@ -467,6 +467,29 @@ class ApiClient {
   Future<void> cancelLeave(int id) =>
       postJson('/portal/leave/$id/cancel', const {}, isForm: false);
 
+  Future<Loaded<DefaultersList>> defaulters({int? classId}) => _get(
+    '/portal/accounts/defaulters',
+    (j) => DefaultersList.fromJson(_data(j)),
+    query: {'class': classId?.toString()},
+    cacheable: false,
+  );
+
+  Future<Loaded<DayCollection>> collections({DateTime? date}) => _get(
+    '/portal/accounts/collections',
+    (j) => DayCollection.fromJson(_data(j)),
+    query: {
+      'date': date == null
+          ? null
+          : '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+    },
+    cacheable: false,
+  );
+
+  Future<Map<String, dynamic>> decidePayment(int id, {required bool approve}) =>
+      postJson('/portal/accounts/payments/$id/decision', {
+        'approve': approve,
+      }, isForm: false);
+
   Future<void> decideLeave(int id, {required bool approve, String? note}) =>
       postJson('/portal/leave/$id/decision', {
         'decision': approve ? 'approve' : 'reject',

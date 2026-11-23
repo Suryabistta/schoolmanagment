@@ -1469,7 +1469,9 @@ class AccountsOverview {
   });
   final String month, today, thisMonth, outstanding;
   final int studentsWithDues, pendingApproval;
-  final List<(String, String, int)> byClass;
+
+  /// (class name, amount due, students, class id for the defaulters list)
+  final List<(String, String, int, int?)> byClass;
   final List<Map<String, dynamic>> recent;
 
   factory AccountsOverview.fromJson(Map<String, dynamic> j) => AccountsOverview(
@@ -1481,7 +1483,12 @@ class AccountsOverview {
     pendingApproval: _int(j['pending_approval']),
     byClass: [
       for (final r in _list(j['by_class']).whereType<Map<String, dynamic>>())
-        (_str(r['class']) ?? '', _str(r['due']) ?? '', _int(r['students'])),
+        (
+          _str(r['class']) ?? '',
+          _str(r['due']) ?? '',
+          _int(r['students']),
+          r['class_id'] == null ? null : _int(r['class_id']),
+        ),
     ],
     recent: _list(j['recent']).whereType<Map<String, dynamic>>().toList(),
   );
@@ -1874,4 +1881,124 @@ class NextExam {
     paper: ExamPaper.fromJson(j),
     daysLeft: _int(j['days_left']),
   );
+}
+
+/// A student with overdue fees, for the accountant's call list.
+class Defaulter {
+  const Defaulter({
+    required this.studentId,
+    required this.name,
+    required this.due,
+    required this.daysOverdue,
+    required this.invoices,
+    this.className,
+    this.rollNo,
+    this.oldestDueBs,
+    this.guardian,
+    this.guardianPhone,
+  });
+  final int studentId, daysOverdue, invoices;
+  final String name, due;
+  final String? className, oldestDueBs, guardian, guardianPhone;
+  final int? rollNo;
+
+  factory Defaulter.fromJson(Map<String, dynamic> j) => Defaulter(
+    studentId: _int(j['student_id']),
+    name: _str(j['name']) ?? '',
+    due: _str(j['due']) ?? '',
+    daysOverdue: _int(j['days_overdue']),
+    invoices: _int(j['invoices']),
+    className: _str(j['class']),
+    rollNo: j['roll_no'] == null ? null : _int(j['roll_no']),
+    oldestDueBs: _str(j['oldest_due_bs']),
+    guardian: _str(j['guardian']),
+    guardianPhone: _str(j['guardian_phone']),
+  );
+}
+
+class DefaultersList {
+  const DefaultersList({
+    required this.total,
+    required this.count,
+    required this.students,
+  });
+  final String total;
+  final int count;
+  final List<Defaulter> students;
+
+  factory DefaultersList.fromJson(Map<String, dynamic> j) => DefaultersList(
+    total: _str(j['total']) ?? '',
+    count: _int(j['count']),
+    students: _list(
+      j['students'],
+    ).whereType<Map<String, dynamic>>().map(Defaulter.fromJson).toList(),
+  );
+}
+
+class CollectedPayment {
+  const CollectedPayment({
+    required this.id,
+    required this.amount,
+    required this.approval,
+    this.receiptNo,
+    this.student,
+    this.method,
+    this.reference,
+    this.paidBs,
+  });
+  final int id;
+  final String amount, approval;
+  final String? receiptNo, student, method, reference, paidBs;
+
+  bool get pending => approval == 'pending';
+
+  factory CollectedPayment.fromJson(Map<String, dynamic> j) => CollectedPayment(
+    id: _int(j['id']),
+    amount: _str(j['amount']) ?? '',
+    approval: _str(j['approval']) ?? 'approved',
+    receiptNo: _str(j['receipt_no']),
+    student: _str(j['student']),
+    method: _str(j['method']),
+    reference: _str(j['reference']),
+    paidBs: _str(j['paid_bs']),
+  );
+}
+
+/// One day's fee collection.
+class DayCollection {
+  const DayCollection({
+    required this.date,
+    required this.dateBs,
+    required this.total,
+    required this.receipts,
+    required this.byMethod,
+    required this.payments,
+    required this.pending,
+    required this.canApprove,
+  });
+  final DateTime date;
+  final String dateBs, total;
+  final int receipts;
+  final List<(String, String, int)> byMethod;
+  final List<CollectedPayment> payments, pending;
+  final bool canApprove;
+
+  factory DayCollection.fromJson(Map<String, dynamic> j) {
+    List<CollectedPayment> list(dynamic v) => _list(
+      v,
+    ).whereType<Map<String, dynamic>>().map(CollectedPayment.fromJson).toList();
+    return DayCollection(
+      date: DateTime.tryParse(_str(j['date']) ?? '') ?? DateTime.now(),
+      dateBs: _str(j['date_bs']) ?? '',
+      total: _str(j['total']) ?? '',
+      receipts: _int(j['receipts']),
+      byMethod: [
+        for (final r in _list(j['by_method']).whereType<Map<String, dynamic>>())
+          (_str(r['method']) ?? '', _str(r['amount']) ?? '', _int(r['count'])),
+      ],
+      payments: list(j['payments']),
+      pending: list(j['pending']),
+      canApprove: _bool(j['can_approve']),
+    );
+  }
 }

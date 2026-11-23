@@ -1,3 +1,4 @@
+import 'accounts_screens.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
@@ -108,6 +109,20 @@ class AdminPortal extends StatelessWidget {
                         l.tabNotices,
                         () => const PortalNoticesScreen(),
                       ),
+                    if (data.has('fees')) ...[
+                      QuickAction(
+                        Icons.today_outlined,
+                        l.collectionTitle,
+                        () => const CollectionScreen(),
+                        color: StatusColors.success,
+                      ),
+                      QuickAction(
+                        Icons.warning_amber_outlined,
+                        l.defaultersTitle,
+                        () => const DefaultersScreen(),
+                        color: StatusColors.warning,
+                      ),
+                    ],
                   ],
                 ),
                 SectionHeader(l.tabOverview),

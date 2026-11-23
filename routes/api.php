@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\MobileAuthController;
 use App\Http\Controllers\Api\V1\NewsController;
 use App\Http\Controllers\Api\V1\NoticeController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PortalAccountsController;
 use App\Http\Controllers\Api\V1\PortalAttendanceController;
 use App\Http\Controllers\Api\V1\PortalChildController;
 use App\Http\Controllers\Api\V1\PortalController;
@@ -73,6 +74,9 @@ Route::middleware(['auth:sanctum', 'module:portal'])->group(function () {
 
     // Accountants/admins: money overview
     Route::get('portal/accounts', [PortalStaffController::class, 'accounts'])->middleware('module:fees')->name('portal.accounts');
+    Route::get('portal/accounts/defaulters', [PortalAccountsController::class, 'defaulters'])->middleware('module:fees')->name('portal.accounts.defaulters');
+    Route::get('portal/accounts/collections', [PortalAccountsController::class, 'collections'])->middleware('module:fees')->name('portal.accounts.collections');
+    Route::post('portal/accounts/payments/{payment}/decision', [PortalAccountsController::class, 'decide'])->middleware(['module:fees', 'throttle:30,1'])->name('portal.accounts.decide');
 
     // Parent ↔ teacher messages
     Route::get('portal/messages', [PortalMessageController::class, 'index'])->name('portal.messages.index');

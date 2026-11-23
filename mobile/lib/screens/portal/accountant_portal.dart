@@ -1,3 +1,4 @@
+import 'accounts_screens.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
@@ -40,6 +41,11 @@ class AccountantPortal extends StatelessWidget {
                     children: [
                       StatTile(
                         label: l.collectedToday,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const CollectionScreen(),
+                          ),
+                        ),
                         value: a.today,
                         icon: Icons.today,
                         color: StatusColors.success,
@@ -52,14 +58,56 @@ class AccountantPortal extends StatelessWidget {
                       ),
                       StatTile(
                         label: l.outstandingDues,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const DefaultersScreen(),
+                          ),
+                        ),
                         value: a.outstanding,
                         icon: Icons.warning_amber_outlined,
                         color: StatusColors.warning,
                       ),
                       StatTile(
                         label: l.awaitingApproval,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const CollectionScreen(),
+                          ),
+                        ),
                         value: '${a.pendingApproval}',
                         icon: Icons.hourglass_top,
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('open-defaulters'),
+                          icon: const Icon(Icons.warning_amber_outlined),
+                          label: Text(l.defaultersTitle),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const DefaultersScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('open-collection'),
+                          icon: const Icon(Icons.today_outlined),
+                          label: Text(l.collectionTitle),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CollectionScreen(),
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -70,7 +118,21 @@ class AccountantPortal extends StatelessWidget {
                     child: Column(
                       children: [
                         for (final c in a.byClass)
-                          InfoRow('${c.$1} · ${l.studentsCount(c.$3)}', c.$2),
+                          InkWell(
+                            key: Key('dues-class-${c.$4}'),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => DefaultersScreen(
+                                  classId: c.$4,
+                                  className: c.$1,
+                                ),
+                              ),
+                            ),
+                            child: InfoRow(
+                              '${c.$1} · ${l.studentsCount(c.$3)}',
+                              c.$2,
+                            ),
+                          ),
                       ],
                     ),
                   ),

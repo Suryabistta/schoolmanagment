@@ -1417,4 +1417,68 @@ class AppLocalizationsNe extends AppLocalizations {
   String examCountdownDays(int n) {
     return 'दिन';
   }
+
+  @override
+  String get defaultersTitle => 'बक्यौता';
+
+  @override
+  String get collectionTitle => 'दैनिक संकलन';
+
+  @override
+  String overdueSince(int days) {
+    return '$days दिन नाघेको';
+  }
+
+  @override
+  String get callGuardian => 'फोन';
+
+  @override
+  String get smsGuardian => 'SMS';
+
+  @override
+  String feeReminderSms(String name, String amount, String school) {
+    return 'नमस्ते, $name को $amount विद्यालय शुल्क बाँकी छ। कृपया विद्यालय कार्यालयमा वा अनलाइन तिर्नुहोस्। - $school';
+  }
+
+  @override
+  String get noDefaulters => 'बक्यौता छैन';
+
+  @override
+  String get noDefaultersHint => 'सबैले तिर्नुपर्ने शुल्क तिरेका छन्।';
+
+  @override
+  String get searchStudent => 'विद्यार्थी खोज्नुहोस्';
+
+  @override
+  String receiptsCount(int n) {
+    return '$n रसिद';
+  }
+
+  @override
+  String get pendingApprovals => 'स्वीकृति बाँकी';
+
+  @override
+  String get paymentApproved => 'भुक्तानी स्वीकृत भयो।';
+
+  @override
+  String get paymentRejected => 'भुक्तानी अस्वीकार भयो।';
+
+  @override
+  String get confirmApprovePayment =>
+      'यो भुक्तानी स्वीकृत गर्न आफू नै हो भनी पुष्टि गर्नुहोस्';
+
+  @override
+  String get noCollection => 'यो दिन कुनै संकलन भएन';
+
+  @override
+  String get previousDay => 'अघिल्लो दिन';
+
+  @override
+  String get nextDay => 'अर्को दिन';
+
+  @override
+  String get allClasses => 'सबै कक्षा';
+
+  @override
+  String get seeDefaulters => 'बक्यौता हेर्नुहोस्';
 }

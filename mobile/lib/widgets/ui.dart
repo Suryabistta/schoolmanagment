@@ -324,11 +324,15 @@ class StatTile extends StatelessWidget {
     required this.value,
     required this.icon,
     this.color,
+    this.onTap,
   });
   final String label;
   final String value;
   final IconData icon;
   final Color? color;
+
+  /// Opens the detail behind the number (e.g. the defaulters list).
+  final VoidCallback? onTap;
 
   /// Grid cell height that fits icon, value and label at the user's font size.
   static double heightFor(BuildContext context) =>
@@ -343,29 +347,33 @@ class StatTile extends StatelessWidget {
       child: Text(value, style: t.headlineSmall, maxLines: 1),
     );
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: LayoutBuilder(
-          builder: (context, c) {
-            final bounded = c.hasBoundedHeight;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
-              children: [
-                IconBadge(icon, color: color, size: 30),
-                const SizedBox(height: 8),
-                // Fits any grid cell: long NPR amounts / large fonts shrink instead of overflowing.
-                if (bounded) Expanded(child: valueText) else valueText,
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: t.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            );
-          },
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final bounded = c.hasBoundedHeight;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
+                children: [
+                  IconBadge(icon, color: color, size: 30),
+                  const SizedBox(height: 8),
+                  // Fits any grid cell: long NPR amounts / large fonts shrink instead of overflowing.
+                  if (bounded) Expanded(child: valueText) else valueText,
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    style: t.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
