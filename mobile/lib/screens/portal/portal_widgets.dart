@@ -1,3 +1,4 @@
+import '../../services/home_screen_widget.dart';
 import '../sign_in_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -72,6 +73,7 @@ class _PortalShellState extends State<PortalShell> {
             if (r.data.staffPushTopic != null) {
               await app.setChildTopics([r.data.staffPushTopic!]);
             } else if (r.data.role == 'guardian' || r.data.role == 'student') {
+              if (context.mounted) await _updateWidget(context, app, r.data);
               await app.setChildTopics([
                 if (r.data.guardianPushTopic != null) r.data.guardianPushTopic!,
                 for (final c in r.data.children) ...[
@@ -803,4 +805,42 @@ class _AccountSwitcher extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Keeps the "Today" home-screen widget in step with the child shown in the portal.
+Future<void> _updateWidget(
+  BuildContext context,
+  AppState app,
+  PortalData d,
+) async {
+  final child = d.student;
+  if (child == null) return;
+  final l = AppLocalizations.of(context);
+  final first = child.name.split(' ').first;
+  final exam = d.nextExam;
+  await app.updateTodayWidget(
+    TodayWidgetData(
+      title: '${child.name} · ${app.school?.name ?? ''}',
+      attendance: switch (d.todayAttendance) {
+        'present' => l.widgetPresent(first),
+        'absent' => l.widgetAbsent(first),
+        'late' => l.widgetLate(first),
+        'leave' => l.widgetLeave(first),
+        _ => d.isSaturday ? l.widgetDayOff : l.widgetNotMarked,
+      },
+      fees: d.feesDue == null
+          ? l.widgetNoFees
+          : (d.feesOverdue
+                ? l.widgetFeesOverdue(d.feesDue!)
+                : l.widgetFeesDue(d.feesDue!)),
+      exam: exam == null
+          ? null
+          : switch (exam.daysLeft) {
+              0 => l.widgetExamToday(exam.paper.subject),
+              1 => l.widgetExamTomorrow(exam.paper.subject),
+              _ => l.widgetExamIn(exam.paper.subject, exam.daysLeft),
+            },
+    ),
+    prompt: l.widgetLockedPrompt,
+  );
 }

@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:school_app/services/home_screen_widget.dart';
 import 'package:school_app/services/network_status.dart';
 import 'package:school_app/services/device_auth.dart';
 import 'package:school_app/app_state.dart';
@@ -1145,6 +1146,12 @@ class FakeApi {
             'teacher': 'Hari Prasad',
           },
         ],
+        'today_attendance': role == 'guardian' || role == 'student'
+            ? 'absent'
+            : null,
+        'fees_due': role == 'guardian' || role == 'student'
+            ? {'amount': 'Rs. 2,500.00', 'overdue': true}
+            : null,
         'next_exam': role == 'guardian' || role == 'student'
             ? {
                 'term': 'Second Terminal',
@@ -1198,6 +1205,7 @@ Future<AppState> schoolState(
   Map<String, Object> prefs = const {},
   FakeDeviceAuth? auth,
   ManualNetworkStatus? network,
+  FakeHomeScreenWidget? homeWidget,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final p = await SharedPreferences.getInstance();
@@ -1209,6 +1217,7 @@ Future<AppState> schoolState(
     httpClient: api.client,
     deviceAuth: auth ?? FakeDeviceAuth(),
     network: network ?? ManualNetworkStatus(),
+    homeWidget: homeWidget ?? FakeHomeScreenWidget(),
   );
   await app.selectSchool(apiUrl, name: 'Everest Academy');
   app.ready = true;

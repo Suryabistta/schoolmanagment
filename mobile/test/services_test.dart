@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:school_app/services/home_screen_widget.dart';
 import 'package:school_app/services/network_status.dart';
 import 'package:school_app/api/models.dart';
 import 'package:school_app/app_state.dart';
@@ -62,6 +63,7 @@ void main() {
         cache: MemoryResponseCache(),
         push: push,
         network: ManualNetworkStatus(),
+        homeWidget: FakeHomeScreenWidget(),
         httpClient: MockClient(
           (r) async => http.Response(
             '{"data":{"name":"Everest","modules":["notices"],"push":{"topics":{"notices":"s-notices","announcements":"s-ann"}}}}',

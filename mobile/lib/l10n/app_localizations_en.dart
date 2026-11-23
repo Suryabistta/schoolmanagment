@@ -1671,4 +1671,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String rejectPaymentConfirm(String amount, String name) {
     return 'Reject $amount from $name?';
   }
+
+  @override
+  String widgetPresent(String name) {
+    return '$name is in school today';
+  }
+
+  @override
+  String widgetAbsent(String name) {
+    return '$name was marked absent today';
+  }
+
+  @override
+  String widgetLate(String name) {
+    return '$name came late today';
+  }
+
+  @override
+  String widgetLeave(String name) {
+    return '$name is on leave today';
+  }
+
+  @override
+  String get widgetNotMarked => 'Attendance not marked yet';
+
+  @override
+  String get widgetDayOff => 'No school today';
+
+  @override
+  String get widgetNoFees => 'No fees due';
+
+  @override
+  String widgetFeesDue(String amount) {
+    return 'Fees due: $amount';
+  }
+
+  @override
+  String widgetFeesOverdue(String amount) {
+    return 'Fees overdue: $amount';
+  }
+
+  @override
+  String widgetExamToday(String subject) {
+    return '$subject exam today';
+  }
+
+  @override
+  String widgetExamTomorrow(String subject) {
+    return '$subject exam tomorrow';
+  }
+
+  @override
+  String widgetExamIn(String subject, int n) {
+    return '$subject exam in $n days';
+  }
+
+  @override
+  String get widgetLockedPrompt => 'Open the app to see today';
 }

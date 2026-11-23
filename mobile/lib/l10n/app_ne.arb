@@ -480,5 +480,18 @@
   "gateLeaves": "{time} मा निस्कने",
   "gateMarkedLeft": "{name} निस्कियो भनी जनाइयो।",
   "gateMarkedReturned": "{name} फर्कियो।",
-  "rejectPaymentConfirm": "{name} को {amount} अस्वीकार गर्ने?"
+  "rejectPaymentConfirm": "{name} को {amount} अस्वीकार गर्ने?",
+  "widgetPresent": "{name} आज विद्यालयमा छ",
+  "widgetAbsent": "{name} आज अनुपस्थित",
+  "widgetLate": "{name} आज ढिलो आयो",
+  "widgetLeave": "{name} आज बिदामा",
+  "widgetNotMarked": "हाजिरी अझै भएको छैन",
+  "widgetDayOff": "आज विद्यालय बिदा",
+  "widgetNoFees": "शुल्क बाँकी छैन",
+  "widgetFeesDue": "बाँकी शुल्क: {amount}",
+  "widgetFeesOverdue": "म्याद नाघेको शुल्क: {amount}",
+  "widgetExamToday": "आज {subject} परीक्षा",
+  "widgetExamTomorrow": "भोलि {subject} परीक्षा",
+  "widgetExamIn": "{n} दिनमा {subject} परीक्षा",
+  "widgetLockedPrompt": "आजको विवरण हेर्न एप खोल्नुहोस्"
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Models\AcademicYear;
 use App\Models\Conversation;
 use App\Models\Event;
+use App\Models\Fees\FeeInvoice;
 use App\Models\Guardian;
 use App\Models\Homework;
 use App\Models\HostelRoom;
@@ -13,12 +14,14 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffMember;
 use App\Models\Student;
+use App\Models\StudentAttendance;
 use App\Models\StudentOutpass;
 use App\Models\TimetableSlot;
 use App\Models\TransportRoute;
 use App\Models\User;
 use App\Services\Attendance\AttendanceService;
 use App\Services\Exams\ExamRoutine;
+use App\Services\Fees\Money;
 use App\Services\Messaging\ConversationService;
 use App\Services\Mobile\PortalAccess;
 use App\Services\ModuleManager;
@@ -84,6 +87,8 @@ class PortalController extends ApiController
             'recent_homework' => [],
             'today_routine' => [],
             'next_exam' => null,
+            'today_attendance' => null,
+            'fees_due' => null,
         ];
 
         if (PortalAccess::isFamily($role)) {
@@ -96,6 +101,18 @@ class PortalController extends ApiController
                 $data['today_routine'] = $modules->enabled('timetable') ? $this->routine(TimetableSlot::query()->tap($scope), $day) : [];
                 $data['recent_homework'] = $modules->enabled('homework') ? $this->homework(Homework::query()->tap($scope)) : [];
                 $data['next_exam'] = $modules->enabled('exams') ? app(ExamRoutine::class)->next($enrollment) : null;
+                // For the home-screen widget: today's mark (null = not marked yet) and what's owed.
+                $data['today_attendance'] = $modules->enabled('attendance')
+                    ? StudentAttendance::where('enrollment_id', $enrollment->id)->whereDate('date', today())->first()?->status->value
+                    : null;
+                if ($modules->enabled('fees')) {
+                    $owed = FeeInvoice::outstanding()->where('student_id', $student->id)->get();
+                    $due = (int) $owed->sum(fn (FeeInvoice $i) => $i->balance());
+                    $data['fees_due'] = $due > 0 ? [
+                        'amount' => Money::format($due),
+                        'overdue' => $owed->contains(fn (FeeInvoice $i) => $i->due_on?->lt(today())),
+                    ] : null;
+                }
             }
         } elseif ($role === 'teacher') {
             $staff = StaffMember::where('user_id', $account->id)->first();

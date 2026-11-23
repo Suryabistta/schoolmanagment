@@ -2983,6 +2983,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reject {amount} from {name}?'**
   String rejectPaymentConfirm(String amount, String name);
+
+  /// No description provided for @widgetPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is in school today'**
+  String widgetPresent(String name);
+
+  /// No description provided for @widgetAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was marked absent today'**
+  String widgetAbsent(String name);
+
+  /// No description provided for @widgetLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} came late today'**
+  String widgetLate(String name);
+
+  /// No description provided for @widgetLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on leave today'**
+  String widgetLeave(String name);
+
+  /// No description provided for @widgetNotMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance not marked yet'**
+  String get widgetNotMarked;
+
+  /// No description provided for @widgetDayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No school today'**
+  String get widgetDayOff;
+
+  /// No description provided for @widgetNoFees.
+  ///
+  /// In en, this message translates to:
+  /// **'No fees due'**
+  String get widgetNoFees;
+
+  /// No description provided for @widgetFeesDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees due: {amount}'**
+  String widgetFeesDue(String amount);
+
+  /// No description provided for @widgetFeesOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees overdue: {amount}'**
+  String widgetFeesOverdue(String amount);
+
+  /// No description provided for @widgetExamToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} exam today'**
+  String widgetExamToday(String subject);
+
+  /// No description provided for @widgetExamTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} exam tomorrow'**
+  String widgetExamTomorrow(String subject);
+
+  /// No description provided for @widgetExamIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} exam in {n} days'**
+  String widgetExamIn(String subject, int n);
+
+  /// No description provided for @widgetLockedPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to see today'**
+  String get widgetLockedPrompt;
 }
 
 class _AppLocalizationsDelegate

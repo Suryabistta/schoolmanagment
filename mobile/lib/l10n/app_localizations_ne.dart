@@ -1614,4 +1614,61 @@ class AppLocalizationsNe extends AppLocalizations {
   String rejectPaymentConfirm(String amount, String name) {
     return '$name को $amount अस्वीकार गर्ने?';
   }
+
+  @override
+  String widgetPresent(String name) {
+    return '$name आज विद्यालयमा छ';
+  }
+
+  @override
+  String widgetAbsent(String name) {
+    return '$name आज अनुपस्थित';
+  }
+
+  @override
+  String widgetLate(String name) {
+    return '$name आज ढिलो आयो';
+  }
+
+  @override
+  String widgetLeave(String name) {
+    return '$name आज बिदामा';
+  }
+
+  @override
+  String get widgetNotMarked => 'हाजिरी अझै भएको छैन';
+
+  @override
+  String get widgetDayOff => 'आज विद्यालय बिदा';
+
+  @override
+  String get widgetNoFees => 'शुल्क बाँकी छैन';
+
+  @override
+  String widgetFeesDue(String amount) {
+    return 'बाँकी शुल्क: $amount';
+  }
+
+  @override
+  String widgetFeesOverdue(String amount) {
+    return 'म्याद नाघेको शुल्क: $amount';
+  }
+
+  @override
+  String widgetExamToday(String subject) {
+    return 'आज $subject परीक्षा';
+  }
+
+  @override
+  String widgetExamTomorrow(String subject) {
+    return 'भोलि $subject परीक्षा';
+  }
+
+  @override
+  String widgetExamIn(String subject, int n) {
+    return '$n दिनमा $subject परीक्षा';
+  }
+
+  @override
+  String get widgetLockedPrompt => 'आजको विवरण हेर्न एप खोल्नुहोस्';
 }

@@ -7,6 +7,7 @@ import 'api/api_client.dart';
 import 'api/models.dart';
 import 'config.dart';
 import 'services/device_auth.dart';
+import 'services/home_screen_widget.dart';
 import 'services/network_status.dart';
 import 'services/push_service.dart';
 import 'services/response_cache.dart';
@@ -23,7 +24,9 @@ class AppState extends ChangeNotifier {
     this.httpClient,
     DeviceAuth? deviceAuth,
     NetworkStatus? network,
-  }) : sessions = sessions ?? MemorySessionStore(),
+    HomeScreenWidget? homeWidget,
+  }) : homeWidget = homeWidget ?? DeviceHomeScreenWidget(),
+       sessions = sessions ?? MemorySessionStore(),
        deviceAuth = deviceAuth ?? LocalDeviceAuth(),
        network = network ?? DeviceNetworkStatus() {
     _watchNetwork();
@@ -36,6 +39,21 @@ class AppState extends ChangeNotifier {
   final http.Client? httpClient;
   final DeviceAuth deviceAuth;
   final NetworkStatus network;
+  final HomeScreenWidget homeWidget;
+
+  /// Last "Today" summary, so locking/unlocking the app can re-hide or re-show it.
+  TodayWidgetData? _widgetData;
+  String _widgetPrompt = '';
+
+  /// Updates the home-screen widget from the portal (parents and students).
+  Future<void> updateTodayWidget(
+    TodayWidgetData data, {
+    required String prompt,
+  }) {
+    _widgetData = data;
+    _widgetPrompt = prompt;
+    return homeWidget.show(data, hidden: appLock, prompt: prompt);
+  }
 
   /// False while the phone has no network at all (shows the offline strip).
   bool online = true;
@@ -238,6 +256,8 @@ class AppState extends ChangeNotifier {
     client?.token = null;
     await sessions.clear();
     await settings.setAccountTopics({});
+    _widgetData = null;
+    await homeWidget.show(null, hidden: true, prompt: '');
     await syncPush();
     notifyListeners();
   }
@@ -384,6 +404,9 @@ class AppState extends ChangeNotifier {
     }
     await settings.setAppLock(on);
     await settings.setAppLockOffered();
+    if (_widgetData != null) {
+      await homeWidget.show(_widgetData, hidden: on, prompt: _widgetPrompt);
+    }
     notifyListeners();
     return true;
   }

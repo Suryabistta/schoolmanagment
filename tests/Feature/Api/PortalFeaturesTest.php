@@ -14,6 +14,7 @@ use App\Models\Student;
 use App\Models\StudentAttendance;
 use App\Models\Subject;
 use App\Services\Attendance\AttendanceService;
+use App\Services\Fees\Money;
 use App\Services\ModuleManager;
 use App\Services\Push\FcmClient;
 use App\Services\Push\PushService;
@@ -83,6 +84,9 @@ it('gives parents a month of their child\'s attendance with a summary', function
         ->and($trend[0]['percent'])->toBeNull();
 
     $this->getJson('/api/v1/portal/attendance?student='.$this->other->id)->assertForbidden();
+
+    // Home-screen widget: today's mark in the overview.
+    $this->getJson('/api/v1/portal/overview')->assertJsonPath('data.today_attendance', 'late');
 });
 
 it('shows dues and a signed link that opens the school\'s pay page for that child', function () {
@@ -97,7 +101,10 @@ it('shows dues and a signed link that opens the school\'s pay page for that chil
         ->assertOk()
         ->assertJsonPath('data.total_due', 200000)
         ->assertJsonPath('data.year_billed', 250000)
-        ->assertJsonPath('data.year_paid', 50000)
+        ->assertJsonPath('data.year_paid', 50000);
+    $this->getJson('/api/v1/portal/overview')->assertJsonPath('data.fees_due.amount', Money::format(200000))
+        ->assertJsonPath('data.fees_due.overdue', false);
+    $this->getJson('/api/v1/portal/fees')
         ->assertJsonPath('data.dues.0.invoice_no', 'INV-1')
         ->assertJsonPath('data.dues.0.is_overdue', false)
         ->assertJsonPath('data.pay_url', null); // no gateway configured in tests

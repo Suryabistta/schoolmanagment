@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_widget_name">आज विद्यालय</string>
+    <string name="today_widget_description">बच्चाको हाजिरी, शुल्क र अर्को परीक्षा</string>
+    <string name="today_widget_signed_out">विद्यालय एपमा साइन इन गर्नुहोस्</string>
+</resources>

@@ -904,5 +904,84 @@
         "type": "String"
       }
     }
+  },
+  "widgetPresent": "{name} is in school today",
+  "widgetAbsent": "{name} was marked absent today",
+  "widgetLate": "{name} came late today",
+  "widgetLeave": "{name} is on leave today",
+  "widgetNotMarked": "Attendance not marked yet",
+  "widgetDayOff": "No school today",
+  "widgetNoFees": "No fees due",
+  "widgetFeesDue": "Fees due: {amount}",
+  "widgetFeesOverdue": "Fees overdue: {amount}",
+  "widgetExamToday": "{subject} exam today",
+  "widgetExamTomorrow": "{subject} exam tomorrow",
+  "widgetExamIn": "{subject} exam in {n} days",
+  "widgetLockedPrompt": "Open the app to see today",
+  "@widgetPresent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@widgetAbsent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@widgetLate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@widgetLeave": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@widgetFeesDue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@widgetFeesOverdue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@widgetExamToday": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "@widgetExamTomorrow": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "@widgetExamIn": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -463,6 +463,9 @@ class PortalData {
     required this.recentHomework,
     required this.todayRoutine,
     this.nextExam,
+    this.todayAttendance,
+    this.feesDue,
+    this.feesOverdue = false,
     this.role = '',
     this.features = const [],
     this.staffPushTopic,
@@ -504,6 +507,13 @@ class PortalData {
   /// Next exam paper (parents/students), for the countdown card.
   final NextExam? nextExam;
 
+  /// Today's mark for the child ('present', 'absent', 'late', 'leave'), null if not marked.
+  final String? todayAttendance;
+
+  /// Outstanding fees, formatted (null when nothing is owed).
+  final String? feesDue;
+  final bool feesOverdue;
+
   factory PortalData.fromJson(Map<String, dynamic> j) {
     final today = _map(j['today']);
     final rawStats = _map(j['stats']);
@@ -541,6 +551,9 @@ class PortalData {
       stats: stats,
       recentHomework: homeworkList,
       todayRoutine: routineList,
+      todayAttendance: _str(j['today_attendance']),
+      feesDue: _str(_map(j['fees_due'])['amount']),
+      feesOverdue: _bool(_map(j['fees_due'])['overdue']),
       nextExam: j['next_exam'] is Map<String, dynamic>
           ? NextExam.fromJson(j['next_exam'] as Map<String, dynamic>)
           : null,
