@@ -70,6 +70,7 @@ Route::get('page/{page:slug}', PageController::class)->name('page.show');
 
 // Student ID card QR: any phone camera can check a card (signature checked in the controller).
 Route::get('verify/student/{enrollment}', [VerifyIdController::class, 'student'])->middleware('throttle:60,1')->name('verify.student');
+Route::get('verify/staff/{staff}', [VerifyIdController::class, 'staff'])->middleware('throttle:60,1')->name('verify.staff');
 
 // PDF documents from the mobile app: short-lived signed links (see PortalChildController).
 Route::middleware(['signed', 'throttle:30,1'])->prefix('documents')->name('documents.')->group(function () {

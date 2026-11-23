@@ -2,7 +2,9 @@
 
 use App\Enums\StudentStatus;
 use App\Models\Guardian;
+use App\Models\StaffMember;
 use App\Models\StudentOutpass;
+use App\Services\IdCards\StaffIdLink;
 use App\Services\IdCards\StudentIdLink;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
@@ -62,4 +64,17 @@ it('prints the signed verify link in the card QR instead of personal details', f
         ->get(route('admin.students.id-cards', ['year' => $this->s['year']->id, 'class' => $this->s['g5']->id, 'section' => $this->s['g5a']->id]))
         ->assertOk()->assertSee('<svg', false);
     $this->actingAs(schoolAdmin())->get(route('admin.students.id-card', $this->child))->assertOk()->assertSee('<svg', false);
+});
+
+it('verifies staff ID cards by signed link without exposing their phone', function () {
+    $staff = StaffMember::create(['name' => 'Narayan Pradhan', 'designation' => 'Maths Teacher', 'phone' => '9851000001', 'status' => 'active']);
+    $link = app(StaffIdLink::class)->url($staff);
+
+    $this->get($link)->assertOk()->assertSee('Current staff member')->assertSee('Narayan Pradhan')->assertDontSee('9851000001');
+    $this->get(route('verify.staff', $staff))->assertSee('Not a valid school ID');
+
+    $staff->update(['status' => 'left']);
+    $this->get($link)->assertSee('Not currently working here');
+
+    $this->actingAs(schoolAdmin())->get(route('admin.staff.id-cards'))->assertOk()->assertDontSee('"phone":', false);
 });

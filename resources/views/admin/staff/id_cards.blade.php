@@ -127,14 +127,8 @@
             <div class="id-card-sheet flex flex-wrap gap-4 justify-center">
                 @foreach ($staffList as $staff)
                     @php
-                        $qrPayload = json_encode([
-                            'type' => 'staff',
-                            'id' => $staff->id,
-                            'name' => $staff->name,
-                            'designation' => $staff->designation ?? 'Teacher',
-                            'dept' => $staff->department ?? 'Academic',
-                            'phone' => $staff->phone ?? '',
-                        ]);
+                        // Signed verify link: no phone or other details inside the code, and it cannot be forged.
+                        $qrPayload = app(\App\Services\IdCards\StaffIdLink::class)->url($staff);
                     @endphp
 
                     @if ($side === 'front' || $side === 'both')

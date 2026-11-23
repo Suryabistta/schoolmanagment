@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Enums\StaffStatus;
 use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
+use App\Models\StaffMember;
 use App\Models\StudentOutpass;
+use App\Services\MediaService;
 use App\Services\ModuleManager;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -39,6 +42,21 @@ class VerifyIdController extends Controller
             'student' => $student,
             'enrollment' => $enrollment,
             'pass' => $pass,
+        ]);
+    }
+
+    public function staff(Request $request, StaffMember $staff): View
+    {
+        if (! $request->hasValidSignature()) {
+            return view('site.verify-staff', ['forged' => true]);
+        }
+        $staff->load('teacherProfile');
+
+        return view('site.verify-staff', [
+            'forged' => false,
+            'staff' => $staff,
+            'valid' => $staff->status === StaffStatus::Active,
+            'photo' => $staff->teacherProfile?->photo ? MediaService::url($staff->teacherProfile->photo) : null,
         ]);
     }
 }
