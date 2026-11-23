@@ -808,5 +808,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "slowConnection": "Slow connection, still trying…",
+  "noNetwork": "No internet. Showing what's saved on this phone.",
+  "backOnline": "Back online",
+  "loading": "Loading…"
 }

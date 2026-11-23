@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
+import '../app_state.dart';
 import '../l10n/app_localizations.dart';
+import 'skeleton.dart';
 
 /// Opens a link outside the app (browser, PDF viewer, dialer, mail, maps, YouTube).
 /// [inApp] opens an in-app browser tab (e.g. the school's eSewa/Khalti payment page) so the
@@ -209,10 +214,18 @@ class HtmlContent extends StatelessWidget {
 
 /// Loads one resource with loading / error / offline states and pull-to-refresh.
 class LoadView<T> extends StatefulWidget {
-  const LoadView({super.key, required this.load, required this.builder});
+  const LoadView({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.skeletonCards = 5,
+  });
 
   final Future<Loaded<T>> Function() load;
   final Widget Function(BuildContext context, T data) builder;
+
+  /// Placeholder cards shown while loading.
+  final int skeletonCards;
 
   @override
   State<LoadView<T>> createState() => _LoadViewState<T>();
@@ -222,16 +235,46 @@ class _LoadViewState<T> extends State<LoadView<T>> {
   Loaded<T>? _result;
   Object? _error;
   bool _loading = true;
+  bool _slow = false;
+  Timer? _slowTimer;
+  int _seenReconnects = 0;
 
   @override
   void initState() {
     super.initState();
+    _seenReconnects = context.read<AppState>().reconnects;
     _fetch();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Network came back: reload what was shown from the saved copy or failed.
+    final n = context.watch<AppState>().reconnects;
+    if (n != _seenReconnects) {
+      _seenReconnects = n;
+      if (!_loading && (_error != null || (_result?.fromCache ?? false))) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _fetch();
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _slowTimer?.cancel();
+    super.dispose();
+  }
+
   Future<void> _fetch() async {
+    _slowTimer?.cancel();
+    _slowTimer = Timer(const Duration(seconds: 8), () {
+      if (mounted && _loading) setState(() => _slow = true);
+    });
     setState(() {
       _loading = true;
+      _slow = false;
       _error = null;
     });
     try {
@@ -242,6 +285,7 @@ class _LoadViewState<T> extends State<LoadView<T>> {
       if (!mounted) return;
       setState(() => _error = e);
     } finally {
+      _slowTimer?.cancel();
       if (mounted) setState(() => _loading = false);
     }
   }
@@ -250,7 +294,9 @@ class _LoadViewState<T> extends State<LoadView<T>> {
   Widget build(BuildContext context) {
     final r = _result;
     if (r == null) {
-      if (_loading) return const Center(child: CircularProgressIndicator());
+      if (_loading) {
+        return SkeletonList(cards: widget.skeletonCards, slow: _slow);
+      }
       return ErrorView(error: _error ?? 'error', onRetry: _fetch);
     }
     return Column(
@@ -297,11 +343,27 @@ class _PagedListState<T> extends State<PagedList<T>> {
   bool _loading = false;
   bool _fromCache = false;
   Object? _error;
+  int _seenReconnects = 0;
 
   @override
   void initState() {
     super.initState();
+    _seenReconnects = context.read<AppState>().reconnects;
     _next();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final n = context.watch<AppState>().reconnects;
+    if (n != _seenReconnects) {
+      _seenReconnects = n;
+      if (!_loading && (_error != null || _fromCache)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _refresh();
+        });
+      }
+    }
   }
 
   Future<void> _refresh() async {
@@ -371,6 +433,12 @@ class _PagedListState<T> extends State<PagedList<T>> {
                         );
                 }
                 if (_loading || _hasMore) {
+                  if (_items.isEmpty) {
+                    return const SizedBox(
+                      height: 420,
+                      child: SkeletonList(cards: 4),
+                    );
+                  }
                   return const Padding(
                     padding: EdgeInsets.all(24),
                     child: Center(child: CircularProgressIndicator()),

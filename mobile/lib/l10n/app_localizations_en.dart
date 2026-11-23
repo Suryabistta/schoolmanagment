@@ -1571,4 +1571,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String switchedTo(String name) {
     return 'Switched to $name';
   }
+
+  @override
+  String get slowConnection => 'Slow connection, still trying…';
+
+  @override
+  String get noNetwork => 'No internet. Showing what\'s saved on this phone.';
+
+  @override
+  String get backOnline => 'Back online';
+
+  @override
+  String get loading => 'Loading…';
 }

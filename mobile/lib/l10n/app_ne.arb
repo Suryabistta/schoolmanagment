@@ -453,5 +453,9 @@
   "addAccountHint": "शिक्षक पनि र अभिभावक पनि? दुवै थप्नुहोस्।",
   "removeAccount": "यो खाताबाट साइन आउट",
   "removeAccountConfirm": "{name} ({role}) लाई यो फोनबाट साइन आउट गर्ने?",
-  "switchedTo": "{name} मा फेरियो"
+  "switchedTo": "{name} मा फेरियो",
+  "slowConnection": "इन्टरनेट ढिलो छ, प्रयास जारी छ…",
+  "noNetwork": "इन्टरनेट छैन। यो फोनमा सुरक्षित जानकारी देखाउँदै।",
+  "backOnline": "इन्टरनेट फेरि जोडियो",
+  "loading": "लोड हुँदैछ…"
 }

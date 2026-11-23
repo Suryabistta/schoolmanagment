@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:school_app/services/network_status.dart';
 import 'package:school_app/services/device_auth.dart';
 import 'package:school_app/app_state.dart';
 import 'package:school_app/l10n/app_localizations.dart';
@@ -1088,6 +1089,7 @@ Future<AppState> schoolState(
   FakeApi api, {
   Map<String, Object> prefs = const {},
   FakeDeviceAuth? auth,
+  ManualNetworkStatus? network,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final p = await SharedPreferences.getInstance();
@@ -1098,6 +1100,7 @@ Future<AppState> schoolState(
     sessions: MemorySessionStore(),
     httpClient: api.client,
     deviceAuth: auth ?? FakeDeviceAuth(),
+    network: network ?? ManualNetworkStatus(),
   );
   await app.selectSchool(apiUrl, name: 'Everest Academy');
   app.ready = true;

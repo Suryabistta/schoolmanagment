@@ -7,6 +7,7 @@ import 'api/api_client.dart';
 import 'api/models.dart';
 import 'config.dart';
 import 'services/device_auth.dart';
+import 'services/network_status.dart';
 import 'services/push_service.dart';
 import 'services/response_cache.dart';
 import 'services/session_store.dart';
@@ -21,8 +22,12 @@ class AppState extends ChangeNotifier {
     SessionStore? sessions,
     this.httpClient,
     DeviceAuth? deviceAuth,
+    NetworkStatus? network,
   }) : sessions = sessions ?? MemorySessionStore(),
-       deviceAuth = deviceAuth ?? LocalDeviceAuth();
+       deviceAuth = deviceAuth ?? LocalDeviceAuth(),
+       network = network ?? DeviceNetworkStatus() {
+    _watchNetwork();
+  }
 
   final SettingsStore settings;
   final SessionStore sessions;
@@ -30,6 +35,24 @@ class AppState extends ChangeNotifier {
   final PushService push;
   final http.Client? httpClient;
   final DeviceAuth deviceAuth;
+  final NetworkStatus network;
+
+  /// False while the phone has no network at all (shows the offline strip).
+  bool online = true;
+
+  /// Bumped each time the network comes back, so screens showing saved data or an error reload.
+  int reconnects = 0;
+
+  Future<void> _watchNetwork() async {
+    online = await network.isOnline();
+    network.changes.listen((now) {
+      if (now == online) return;
+      online = now;
+      if (now) reconnects++;
+      notifyListeners();
+    });
+    if (!online) notifyListeners();
+  }
 
   String? apiUrl;
   ApiClient? client;

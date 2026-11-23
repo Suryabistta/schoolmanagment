@@ -18,6 +18,7 @@ import 'services/session_store.dart';
 import 'services/settings_store.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_lock_gate.dart';
+import 'widgets/network_gate.dart';
 import 'widgets/common.dart';
 import 'widgets/ui.dart';
 
@@ -139,7 +140,10 @@ class SchoolApp extends StatelessWidget {
       ),
       // Reduced effects also when the device asks for less motion.
       builder: (ctx, child) {
-        final locked = AppLockGate(navigatorKey: navigatorKey, child: child!);
+        final locked = AppLockGate(
+          navigatorKey: navigatorKey,
+          child: NetworkGate(child: child!),
+        );
         final deviceReduced = MediaQuery.maybeDisableAnimationsOf(ctx) ?? false;
         if (!deviceReduced || app.reduceEffects) return locked;
         return Theme(

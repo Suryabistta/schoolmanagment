@@ -2821,6 +2821,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switched to {name}'**
   String switchedTo(String name);
+
+  /// No description provided for @slowConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow connection, still trying…'**
+  String get slowConnection;
+
+  /// No description provided for @noNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Showing what\'s saved on this phone.'**
+  String get noNetwork;
+
+  /// No description provided for @backOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Back online'**
+  String get backOnline;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get loading;
 }
 
 class _AppLocalizationsDelegate

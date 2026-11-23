@@ -1513,4 +1513,16 @@ class AppLocalizationsNe extends AppLocalizations {
   String switchedTo(String name) {
     return '$name मा फेरियो';
   }
+
+  @override
+  String get slowConnection => 'इन्टरनेट ढिलो छ, प्रयास जारी छ…';
+
+  @override
+  String get noNetwork => 'इन्टरनेट छैन। यो फोनमा सुरक्षित जानकारी देखाउँदै।';
+
+  @override
+  String get backOnline => 'इन्टरनेट फेरि जोडियो';
+
+  @override
+  String get loading => 'लोड हुँदैछ…';
 }
