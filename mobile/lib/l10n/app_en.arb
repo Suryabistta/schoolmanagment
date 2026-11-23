@@ -782,5 +782,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "myTimetable": "My timetable"
 }

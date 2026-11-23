@@ -1539,4 +1539,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seeDefaulters => 'See defaulters';
+
+  @override
+  String get myTimetable => 'My timetable';
 }

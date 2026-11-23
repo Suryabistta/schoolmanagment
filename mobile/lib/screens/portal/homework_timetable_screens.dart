@@ -128,8 +128,11 @@ class _HomeworkCard extends StatelessWidget {
 
 /// A child's weekly class routine, one school day (Sunday–Friday) at a time.
 class TimetableScreen extends StatefulWidget {
-  const TimetableScreen({super.key, this.studentId});
+  const TimetableScreen({super.key, this.studentId, this.mine = false});
   final int? studentId;
+
+  /// A teacher's own week: each period shows the class instead of the teacher.
+  final bool mine;
 
   @override
   State<TimetableScreen> createState() => _TimetableScreenState();
@@ -149,10 +152,12 @@ class _TimetableScreenState extends State<TimetableScreen> {
     final l = AppLocalizations.of(context);
     final days = [l.daySun, l.dayMon, l.dayTue, l.dayWed, l.dayThu, l.dayFri];
     return AppScaffold(
-      title: Text(l.timetableScreenTitle),
+      title: Text(widget.mine ? l.myTimetable : l.timetableScreenTitle),
       body: LoadView<List<TimetableSlot>>(
-        load: () =>
-            portalLoad(context, (c) => c.timetable(student: widget.studentId)),
+        load: () => portalLoad(
+          context,
+          (c) => c.timetable(student: widget.studentId, mine: widget.mine),
+        ),
         builder: (context, slots) {
           if (slots.isEmpty) {
             return EmptyState(
@@ -199,7 +204,11 @@ class _TimetableScreenState extends State<TimetableScreen> {
                         padding: listPadding(context, top: 4),
                         children: [
                           for (final s in ofDay)
-                            _PeriodCard(s, now: _day == today ? _now() : null),
+                            _PeriodCard(
+                              s,
+                              now: _day == today ? _now() : null,
+                              showClass: widget.mine,
+                            ),
                         ],
                       ),
               ),
@@ -217,8 +226,9 @@ class _TimetableScreenState extends State<TimetableScreen> {
 }
 
 class _PeriodCard extends StatelessWidget {
-  const _PeriodCard(this.s, {this.now});
+  const _PeriodCard(this.s, {this.now, this.showClass = false});
   final TimetableSlot s;
+  final bool showClass;
 
   /// Current time "HH:mm" when showing today, to highlight the running period.
   final String? now;
@@ -278,7 +288,7 @@ class _PeriodCard extends StatelessWidget {
                 Text(
                   [
                     time,
-                    s.teacher,
+                    showClass ? s.classLabel : s.teacher,
                     if (s.room != null && s.room!.isNotEmpty)
                       l.roomNumber(s.room!),
                   ].whereType<String>().where((x) => x.isNotEmpty).join(' · '),

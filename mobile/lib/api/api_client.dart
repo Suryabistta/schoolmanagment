@@ -519,12 +519,16 @@ class ApiClient {
     cacheable: false,
   );
 
-  Future<Loaded<List<TimetableSlot>>> timetable({int? student}) => _get(
+  /// [mine]: a teacher's own periods across all their classes.
+  Future<Loaded<List<TimetableSlot>>> timetable({
+    int? student,
+    bool mine = false,
+  }) => _get(
     '/timetable',
     (j) => _list(
       j['data'],
     ).whereType<Map<String, dynamic>>().map(TimetableSlot.fromJson).toList(),
-    query: {'student': student?.toString()},
+    query: {'student': student?.toString(), if (mine) 'mine': '1'},
   );
 
   /// Cached: the routine is checked often and rarely changes.

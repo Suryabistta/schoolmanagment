@@ -1,3 +1,4 @@
+import 'homework_timetable_screens.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
@@ -93,7 +94,17 @@ class TeacherPortal extends StatelessWidget {
                   ],
                 ),
               ),
-              SectionHeader(l.teachingToday),
+              SectionHeader(
+                l.teachingToday,
+                actionLabel: data.has('timetable') ? l.fullWeek : null,
+                onAction: data.has('timetable')
+                    ? () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TimetableScreen(mine: true),
+                        ),
+                      )
+                    : null,
+              ),
               ...routineSection(context, data, showClass: true),
             ],
           ),

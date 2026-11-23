@@ -1748,9 +1748,16 @@ class TimetableSlot {
     this.startsAt,
     this.endsAt,
     this.type = 'class',
+    this.className,
+    this.section,
   });
   final int day, period;
-  final String? subject, teacher, room, startsAt, endsAt;
+  final String? subject, teacher, room, startsAt, endsAt, className, section;
+
+  String get classLabel => [
+    className,
+    section,
+  ].whereType<String>().where((s) => s.isNotEmpty).join(' – ');
   final String type;
 
   bool get isBreak => type == 'break';
@@ -1764,6 +1771,8 @@ class TimetableSlot {
     startsAt: _str(j['starts_at']),
     endsAt: _str(j['ends_at']),
     type: _str(j['type']) ?? 'class',
+    className: _str(j['class']),
+    section: _str(j['section']),
   );
 }
 

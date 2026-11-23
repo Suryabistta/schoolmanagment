@@ -1481,4 +1481,7 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get seeDefaulters => 'बक्यौता हेर्नुहोस्';
+
+  @override
+  String get myTimetable => 'मेरो समय तालिका';
 }

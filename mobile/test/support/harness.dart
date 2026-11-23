@@ -630,6 +630,8 @@ class FakeApi {
             'starts_at': '10:00',
             'ends_at': '10:45',
             'type': 'class',
+            'class': 'Grade 5',
+            'section': 'A',
           },
           {
             'day_of_week': d,
@@ -652,6 +654,8 @@ class FakeApi {
             'starts_at': '11:00',
             'ends_at': '11:45',
             'type': 'class',
+            'class': 'Grade 8',
+            'section': 'B',
           },
         ],
       ]),

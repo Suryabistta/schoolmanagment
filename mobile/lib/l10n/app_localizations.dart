@@ -2767,6 +2767,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See defaulters'**
   String get seeDefaulters;
+
+  /// No description provided for @myTimetable.
+  ///
+  /// In en, this message translates to:
+  /// **'My timetable'**
+  String get myTimetable;
 }
 
 class _AppLocalizationsDelegate

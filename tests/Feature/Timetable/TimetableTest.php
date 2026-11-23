@@ -238,3 +238,27 @@ it('exposes class timetable via mobile API', function () {
         ->assertJsonPath('data.0.teacher', 'Bikram Adhikari')
         ->assertJsonPath('data.0.room_no', 'Room 201');
 });
+
+it('gives a teacher their own week across classes in the app, and only to staff', function () {
+    $user = teacher();
+    $me = StaffMember::create(['name' => 'Gita Karki', 'user_id' => $user->id, 'status' => 'active']);
+    $other = StaffMember::create(['name' => 'Hari', 'status' => 'active']);
+    $slot = fn ($staff, $section, $day, $period) => TimetableSlot::create([
+        'school_id' => current_school()->id, 'academic_year_id' => $this->s['year']->id, 'school_class_id' => $this->s['g5']->id,
+        'section_id' => $this->s[$section]->id, 'staff_id' => $staff->id, 'day_of_week' => $day, 'period_number' => $period,
+        'type' => 'class', 'starts_at' => '10:00', 'ends_at' => '10:45',
+    ]);
+    $slot($me, 'g5b', 3, 2);
+    $slot($me, 'g5a', 1, 1);
+    $slot($other, 'g5a', 1, 2);
+    Sanctum::actingAs($user, ['portal']);
+
+    $rows = $this->getJson('/api/v1/timetable?mine=1')->assertOk()->json('data');
+    expect($rows)->toHaveCount(2)
+        ->and($rows[0])->toMatchArray(['day_of_week' => 1, 'section' => $this->s['g5a']->name, 'class' => $this->s['g5']->name])
+        ->and($rows[1]['day_of_week'])->toBe(3);
+
+    $student = makeStudent('Sita', $this->s['g5a'], $this->s['year'], 1);
+    Sanctum::actingAs($student, ['portal']);
+    $this->getJson('/api/v1/timetable?mine=1')->assertForbidden();
+});
