@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SupportSessionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use Illuminate\Support\Facades\Route;
@@ -22,7 +23,12 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:5,1')->name('password.update');
 });
 
+// Platform support access: one-time signed link from the console (relative signature: the console makes it for this host).
+Route::get('support/enter/{user}', [SupportSessionController::class, 'enter'])
+    ->middleware(['signed:relative', 'throttle:10,1'])->name('support.enter');
+
 Route::middleware(['auth', 'active'])->group(function () {
+    Route::post('support/end', [SupportSessionController::class, 'end'])->name('support.end');
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');
 

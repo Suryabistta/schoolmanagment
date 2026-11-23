@@ -1,6 +1,7 @@
+@php($route ??= null)
 @extends('layouts.admin')
 
-@section('title', 'Create Transport Route')
+@section('title', $route ? 'Edit route' : 'Create Transport Route')
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
         ['label' => 'Transport', 'url' => route('admin.transport.index')],
@@ -26,12 +27,13 @@
     @endif
 
     <div class="max-w-2xl">
-        <form method="POST" action="{{ route('admin.transport.routes.store') }}" class="card p-6 space-y-4">
+        <form method="POST" action="{{ $route ? route('admin.transport.routes.update', $route) : route('admin.transport.routes.store') }}" class="card p-6 space-y-4">
             @csrf
+            @if ($route) @method('PUT') @endif
 
             <div>
                 <label for="name" class="form-label required">Route Name / Identifier</label>
-                <input type="text" name="name" id="name" value="{{ old('name') }}" placeholder="e.g. Route 1 - Koteshwor / Gwarko Express" class="form-input w-full font-semibold" required>
+                <input type="text" name="name" id="name" value="{{ old('name', $route?->name) }}" placeholder="e.g. Route 1 - Koteshwor / Gwarko Express" class="form-input w-full font-semibold" required>
             </div>
 
             <div>
@@ -39,7 +41,7 @@
                 <select name="vehicle_id" id="vehicle_id" class="form-select w-full">
                     <option value="">-- No vehicle assigned yet --</option>
                     @foreach ($vehicles as $v)
-                        <option value="{{ $v->id }}" {{ old('vehicle_id') == $v->id ? 'selected' : '' }}>
+                        <option value="{{ $v->id }}" {{ old('vehicle_id', $route?->vehicle_id) == $v->id ? 'selected' : '' }}>
                             Bus {{ $v->bus_no }} ({{ $v->driver_name }} - {{ $v->capacity }} seats)
                         </option>
                     @endforeach
@@ -49,17 +51,17 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label for="start_point" class="form-label required">Start Location</label>
-                    <input type="text" name="start_point" id="start_point" value="{{ old('start_point') }}" placeholder="e.g. Jadibuti Chowk" class="form-input w-full" required>
+                    <input type="text" name="start_point" id="start_point" value="{{ old('start_point', $route?->start_point) }}" placeholder="e.g. Jadibuti Chowk" class="form-input w-full" required>
                 </div>
                 <div>
                     <label for="end_point" class="form-label required">End Location (Destination)</label>
-                    <input type="text" name="end_point" id="end_point" value="{{ old('end_point', 'School Campus') }}" class="form-input w-full" required>
+                    <input type="text" name="end_point" id="end_point" value="{{ old('end_point', $route?->end_point ?? 'School Campus') }}" class="form-input w-full" required>
                 </div>
             </div>
 
             <div>
                 <label for="description" class="form-label">Route Notes / Description</label>
-                <textarea name="description" id="description" rows="2" class="form-input w-full" placeholder="Morning pickup starts at 07:00 AM...">{{ old('description') }}</textarea>
+                <textarea name="description" id="description" rows="2" class="form-input w-full" placeholder="Morning pickup starts at 07:00 AM...">{{ old('description', $route?->description) }}</textarea>
             </div>
 
             <div class="pt-4 border-t border-border flex justify-end gap-3">

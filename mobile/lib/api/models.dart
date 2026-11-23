@@ -1,8 +1,10 @@
 // Models mirroring app/Http/Resources/V1 and the API controllers.
 
-Map<String, dynamic> _map(dynamic v) => v is Map<String, dynamic> ? v : const {};
+Map<String, dynamic> _map(dynamic v) =>
+    v is Map<String, dynamic> ? v : const {};
 List<dynamic> _list(dynamic v) => v is List ? v : const [];
-String? _str(dynamic v) => v == null ? null : (v is String ? (v.isEmpty ? null : v) : v.toString());
+String? _str(dynamic v) =>
+    v == null ? null : (v is String ? (v.isEmpty ? null : v) : v.toString());
 bool _bool(dynamic v) => v == true || v == 1 || v == '1';
 
 /// How dates are shown. `school` uses the server's `display` (the school's AD/BS setting).
@@ -10,7 +12,13 @@ enum DateMode { school, ad, bs, bsNe }
 
 /// Every API date: {iso, ad, bs, bs_ne, display}. Never converted client-side.
 class ApiDate {
-  const ApiDate({required this.iso, required this.ad, required this.bs, required this.bsNe, required this.display});
+  const ApiDate({
+    required this.iso,
+    required this.ad,
+    required this.bs,
+    required this.bsNe,
+    required this.display,
+  });
 
   final String iso;
   final String ad;
@@ -33,11 +41,11 @@ class ApiDate {
   DateTime? get dateTime => DateTime.tryParse(iso);
 
   String format(DateMode mode) => switch (mode) {
-        DateMode.school => display,
-        DateMode.ad => ad,
-        DateMode.bs => '$bs BS',
-        DateMode.bsNe => bsNe,
-      };
+    DateMode.school => display,
+    DateMode.ad => ad,
+    DateMode.bs => '$bs BS',
+    DateMode.bsNe => bsNe,
+  };
 }
 
 class Category {
@@ -51,12 +59,19 @@ class Category {
     return slug == null ? null : Category(slug, _str(m['name']) ?? slug);
   }
 
-  static List<Category> listFrom(dynamic json) => _list(json).map(Category.fromJson).whereType<Category>().toList();
+  static List<Category> listFrom(dynamic json) =>
+      _list(json).map(Category.fromJson).whereType<Category>().toList();
 }
 
 /// A Laravel paginated resource collection: data + links + meta (+ categories).
 class Paginated<T> {
-  const Paginated({required this.items, required this.currentPage, required this.lastPage, required this.total, this.categories = const []});
+  const Paginated({
+    required this.items,
+    required this.currentPage,
+    required this.lastPage,
+    required this.total,
+    this.categories = const [],
+  });
 
   final List<T> items;
   final int currentPage;
@@ -66,9 +81,14 @@ class Paginated<T> {
 
   bool get hasMore => currentPage < lastPage;
 
-  factory Paginated.fromJson(Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) {
+  factory Paginated.fromJson(
+    Map<String, dynamic> json,
+    T Function(Map<String, dynamic>) parse,
+  ) {
     final meta = _map(json['meta']);
-    final items = _list(json['data']).whereType<Map<String, dynamic>>().map(parse).toList();
+    final items = _list(
+      json['data'],
+    ).whereType<Map<String, dynamic>>().map(parse).toList();
     return Paginated(
       items: items,
       currentPage: (meta['current_page'] as num?)?.toInt() ?? 1,
@@ -80,7 +100,18 @@ class Paginated<T> {
 }
 
 class Notice {
-  const Notice({required this.slug, required this.title, this.category, this.isPinned = false, this.isExpired = false, this.publishedAt, this.expiresAt, this.attachmentUrl, this.webUrl, this.contentHtml});
+  const Notice({
+    required this.slug,
+    required this.title,
+    this.category,
+    this.isPinned = false,
+    this.isExpired = false,
+    this.publishedAt,
+    this.expiresAt,
+    this.attachmentUrl,
+    this.webUrl,
+    this.contentHtml,
+  });
 
   final String slug;
   final String title;
@@ -94,21 +125,31 @@ class Notice {
   final String? contentHtml;
 
   factory Notice.fromJson(Map<String, dynamic> j) => Notice(
-        slug: _str(j['slug']) ?? '',
-        title: _str(j['title']) ?? '',
-        category: Category.fromJson(j['category']),
-        isPinned: _bool(j['is_pinned']),
-        isExpired: _bool(j['is_expired']),
-        publishedAt: ApiDate.fromJson(j['published_at']),
-        expiresAt: ApiDate.fromJson(j['expires_at']),
-        attachmentUrl: _str(j['attachment_url']),
-        webUrl: _str(j['web_url']),
-        contentHtml: _str(j['content_html']),
-      );
+    slug: _str(j['slug']) ?? '',
+    title: _str(j['title']) ?? '',
+    category: Category.fromJson(j['category']),
+    isPinned: _bool(j['is_pinned']),
+    isExpired: _bool(j['is_expired']),
+    publishedAt: ApiDate.fromJson(j['published_at']),
+    expiresAt: ApiDate.fromJson(j['expires_at']),
+    attachmentUrl: _str(j['attachment_url']),
+    webUrl: _str(j['web_url']),
+    contentHtml: _str(j['content_html']),
+  );
 }
 
 class NewsArticle {
-  const NewsArticle({required this.slug, required this.title, this.excerpt, this.category, this.isFeatured = false, this.imageUrl, this.publishedAt, this.webUrl, this.contentHtml});
+  const NewsArticle({
+    required this.slug,
+    required this.title,
+    this.excerpt,
+    this.category,
+    this.isFeatured = false,
+    this.imageUrl,
+    this.publishedAt,
+    this.webUrl,
+    this.contentHtml,
+  });
 
   final String slug;
   final String title;
@@ -121,20 +162,31 @@ class NewsArticle {
   final String? contentHtml;
 
   factory NewsArticle.fromJson(Map<String, dynamic> j) => NewsArticle(
-        slug: _str(j['slug']) ?? '',
-        title: _str(j['title']) ?? '',
-        excerpt: _str(j['excerpt']),
-        category: Category.fromJson(j['category']),
-        isFeatured: _bool(j['is_featured']),
-        imageUrl: _str(j['image_url']),
-        publishedAt: ApiDate.fromJson(j['published_at']),
-        webUrl: _str(j['web_url']),
-        contentHtml: _str(j['content_html']),
-      );
+    slug: _str(j['slug']) ?? '',
+    title: _str(j['title']) ?? '',
+    excerpt: _str(j['excerpt']),
+    category: Category.fromJson(j['category']),
+    isFeatured: _bool(j['is_featured']),
+    imageUrl: _str(j['image_url']),
+    publishedAt: ApiDate.fromJson(j['published_at']),
+    webUrl: _str(j['web_url']),
+    contentHtml: _str(j['content_html']),
+  );
 }
 
 class SchoolEvent {
-  const SchoolEvent({required this.slug, required this.title, this.location, this.imageUrl, this.startsAt, this.endsAt, this.isCancelled = false, this.webUrl, this.contentHtml, this.albums = const []});
+  const SchoolEvent({
+    required this.slug,
+    required this.title,
+    this.location,
+    this.imageUrl,
+    this.startsAt,
+    this.endsAt,
+    this.isCancelled = false,
+    this.webUrl,
+    this.contentHtml,
+    this.albums = const [],
+  });
 
   final String slug;
   final String title;
@@ -148,21 +200,29 @@ class SchoolEvent {
   final List<Album> albums;
 
   factory SchoolEvent.fromJson(Map<String, dynamic> j) => SchoolEvent(
-        slug: _str(j['slug']) ?? '',
-        title: _str(j['title']) ?? '',
-        location: _str(j['location']),
-        imageUrl: _str(j['image_url']),
-        startsAt: ApiDate.fromJson(j['starts_at']),
-        endsAt: ApiDate.fromJson(j['ends_at']),
-        isCancelled: _bool(j['is_cancelled']),
-        webUrl: _str(j['web_url']),
-        contentHtml: _str(j['content_html']),
-        albums: _list(j['albums']).whereType<Map<String, dynamic>>().map(Album.fromJson).toList(),
-      );
+    slug: _str(j['slug']) ?? '',
+    title: _str(j['title']) ?? '',
+    location: _str(j['location']),
+    imageUrl: _str(j['image_url']),
+    startsAt: ApiDate.fromJson(j['starts_at']),
+    endsAt: ApiDate.fromJson(j['ends_at']),
+    isCancelled: _bool(j['is_cancelled']),
+    webUrl: _str(j['web_url']),
+    contentHtml: _str(j['content_html']),
+    albums: _list(
+      j['albums'],
+    ).whereType<Map<String, dynamic>>().map(Album.fromJson).toList(),
+  );
 }
 
 class AlbumItem {
-  const AlbumItem({required this.type, this.url, this.thumbUrl, this.embedUrl, this.caption});
+  const AlbumItem({
+    required this.type,
+    this.url,
+    this.thumbUrl,
+    this.embedUrl,
+    this.caption,
+  });
 
   final String type;
   final String? url;
@@ -173,16 +233,26 @@ class AlbumItem {
   bool get isVideo => type == 'video';
 
   factory AlbumItem.fromJson(Map<String, dynamic> j) => AlbumItem(
-        type: _str(j['type']) ?? 'image',
-        url: _str(j['url']),
-        thumbUrl: _str(j['thumb_url']),
-        embedUrl: _str(j['embed_url']),
-        caption: _str(j['caption']),
-      );
+    type: _str(j['type']) ?? 'image',
+    url: _str(j['url']),
+    thumbUrl: _str(j['thumb_url']),
+    embedUrl: _str(j['embed_url']),
+    caption: _str(j['caption']),
+  );
 }
 
 class Album {
-  const Album({required this.slug, required this.title, this.description, this.category, this.coverUrl, this.albumDate, this.itemsCount, this.webUrl, this.items = const []});
+  const Album({
+    required this.slug,
+    required this.title,
+    this.description,
+    this.category,
+    this.coverUrl,
+    this.albumDate,
+    this.itemsCount,
+    this.webUrl,
+    this.items = const [],
+  });
 
   final String slug;
   final String title;
@@ -195,20 +265,30 @@ class Album {
   final List<AlbumItem> items;
 
   factory Album.fromJson(Map<String, dynamic> j) => Album(
-        slug: _str(j['slug']) ?? '',
-        title: _str(j['title']) ?? '',
-        description: _str(j['description']),
-        category: Category.fromJson(j['category']),
-        coverUrl: _str(j['cover_url']),
-        albumDate: ApiDate.fromJson(j['album_date']),
-        itemsCount: (j['items_count'] as num?)?.toInt(),
-        webUrl: _str(j['web_url']),
-        items: _list(j['items']).whereType<Map<String, dynamic>>().map(AlbumItem.fromJson).toList(),
-      );
+    slug: _str(j['slug']) ?? '',
+    title: _str(j['title']) ?? '',
+    description: _str(j['description']),
+    category: Category.fromJson(j['category']),
+    coverUrl: _str(j['cover_url']),
+    albumDate: ApiDate.fromJson(j['album_date']),
+    itemsCount: (j['items_count'] as num?)?.toInt(),
+    webUrl: _str(j['web_url']),
+    items: _list(
+      j['items'],
+    ).whereType<Map<String, dynamic>>().map(AlbumItem.fromJson).toList(),
+  );
 }
 
 class SchoolContact {
-  const SchoolContact({this.address, this.phone, this.phoneSecondary, this.email, this.officeHours, this.admissionPhone, this.admissionEmail});
+  const SchoolContact({
+    this.address,
+    this.phone,
+    this.phoneSecondary,
+    this.email,
+    this.officeHours,
+    this.admissionPhone,
+    this.admissionEmail,
+  });
 
   final String? address;
   final String? phone;
@@ -219,14 +299,14 @@ class SchoolContact {
   final String? admissionEmail;
 
   factory SchoolContact.fromJson(Map<String, dynamic> j) => SchoolContact(
-        address: _str(j['address']),
-        phone: _str(j['phone']),
-        phoneSecondary: _str(j['phone_secondary']),
-        email: _str(j['email']),
-        officeHours: _str(j['office_hours']),
-        admissionPhone: _str(j['admission_phone']),
-        admissionEmail: _str(j['admission_email']),
-      );
+    address: _str(j['address']),
+    phone: _str(j['phone']),
+    phoneSecondary: _str(j['phone_secondary']),
+    email: _str(j['email']),
+    officeHours: _str(j['office_hours']),
+    admissionPhone: _str(j['admission_phone']),
+    admissionEmail: _str(j['admission_email']),
+  );
 }
 
 class SocialLink {
@@ -300,7 +380,9 @@ class School {
       social: _list(j['social'])
           .whereType<Map<String, dynamic>>()
           .where((s) => _str(s['url']) != null)
-          .map((s) => SocialLink(_str(s['platform']) ?? 'link', _str(s['url'])!))
+          .map(
+            (s) => SocialLink(_str(s['platform']) ?? 'link', _str(s['url'])!),
+          )
           .toList(),
       websiteUrl: _str(j['website_url']),
       modules: _list(j['modules']).map((e) => e.toString()).toList(),
@@ -310,22 +392,37 @@ class School {
 }
 
 class HomeData {
-  const HomeData({this.notices = const [], this.news = const [], this.events = const []});
+  const HomeData({
+    this.notices = const [],
+    this.news = const [],
+    this.events = const [],
+  });
 
   final List<Notice> notices;
   final List<NewsArticle> news;
   final List<SchoolEvent> events;
 
   factory HomeData.fromJson(Map<String, dynamic> j) => HomeData(
-        notices: _list(j['notices']).whereType<Map<String, dynamic>>().map(Notice.fromJson).toList(),
-        news: _list(j['news']).whereType<Map<String, dynamic>>().map(NewsArticle.fromJson).toList(),
-        events: _list(j['events']).whereType<Map<String, dynamic>>().map(SchoolEvent.fromJson).toList(),
-      );
+    notices: _list(
+      j['notices'],
+    ).whereType<Map<String, dynamic>>().map(Notice.fromJson).toList(),
+    news: _list(
+      j['news'],
+    ).whereType<Map<String, dynamic>>().map(NewsArticle.fromJson).toList(),
+    events: _list(
+      j['events'],
+    ).whereType<Map<String, dynamic>>().map(SchoolEvent.fromJson).toList(),
+  );
 }
 
 /// One row of the platform school directory.
 class DirectorySchool {
-  const DirectorySchool({required this.code, required this.name, required this.apiUrl, this.websiteUrl});
+  const DirectorySchool({
+    required this.code,
+    required this.name,
+    required this.apiUrl,
+    this.websiteUrl,
+  });
 
   final String code;
   final String name;
@@ -333,11 +430,11 @@ class DirectorySchool {
   final String? websiteUrl;
 
   factory DirectorySchool.fromJson(Map<String, dynamic> j) => DirectorySchool(
-        code: _str(j['code']) ?? '',
-        name: _str(j['name']) ?? '',
-        apiUrl: _str(j['api_url']) ?? '',
-        websiteUrl: _str(j['website_url']),
-      );
+    code: _str(j['code']) ?? '',
+    name: _str(j['name']) ?? '',
+    apiUrl: _str(j['api_url']) ?? '',
+    websiteUrl: _str(j['website_url']),
+  );
 }
 
 /// 201 response of the two forms.
@@ -348,7 +445,10 @@ class InquiryResult {
 
   factory InquiryResult.fromJson(Map<String, dynamic> j) {
     final d = _map(j['data']);
-    return InquiryResult(_str(d['reference']) ?? '', _str(d['message']) ?? 'Thank you.');
+    return InquiryResult(
+      _str(d['reference']) ?? '',
+      _str(d['message']) ?? 'Thank you.',
+    );
   }
 }
 
@@ -362,7 +462,34 @@ class PortalData {
     required this.stats,
     required this.recentHomework,
     required this.todayRoutine,
+    this.role = '',
+    this.features = const [],
+    this.staffPushTopic,
+    this.guardianPushTopic,
+    this.unreadMessages = 0,
+    this.children = const [],
+    this.student,
   });
+
+  /// 'guardian', 'teacher' or 'admin', as decided by the server.
+  final String role;
+
+  /// School modules the app may show (attendance, fees, exams, …).
+  final List<String> features;
+
+  /// Staff: private topic for new-message pushes on this phone.
+  final String? staffPushTopic;
+
+  /// Parents: private topic for teacher messages meant only for them.
+  final String? guardianPushTopic;
+
+  /// Unread parent/teacher messages (badge on the Messages tile).
+  final int unreadMessages;
+  bool has(String feature) => features.contains(feature);
+
+  /// Guardian only: their children and the one this data is for.
+  final List<PortalChild> children;
+  final PortalChild? student;
 
   final String academicYear;
   final String dateAd;
@@ -381,10 +508,9 @@ class PortalData {
       if (v is num) stats[k] = v.toInt();
     });
 
-    final homeworkList = _list(j['recent_homework'])
-        .whereType<Map<String, dynamic>>()
-        .map(PortalHomework.fromJson)
-        .toList();
+    final homeworkList = _list(
+      j['recent_homework'],
+    ).whereType<Map<String, dynamic>>().map(PortalHomework.fromJson).toList();
 
     final routineList = _list(j['today_routine'])
         .whereType<Map<String, dynamic>>()
@@ -392,11 +518,22 @@ class PortalData {
         .toList();
 
     return PortalData(
+      role: _str(j['role']) ?? '',
+      features: _list(j['features']).map((e) => e.toString()).toList(),
+      staffPushTopic: _str(j['staff_push_topic']),
+      guardianPushTopic: _str(j['guardian_push_topic']),
+      unreadMessages: (j['unread_messages'] as num?)?.toInt() ?? 0,
+      children: _list(
+        j['children'],
+      ).whereType<Map<String, dynamic>>().map(PortalChild.fromJson).toList(),
+      student: j['student'] is Map<String, dynamic>
+          ? PortalChild.fromJson(j['student'] as Map<String, dynamic>)
+          : null,
       academicYear: _str(j['academic_year']) ?? '',
       dateAd: _str(today['date_ad']) ?? '',
       dateBs: _str(today['date_bs']) ?? '',
       dayName: _str(today['day_name']) ?? '',
-      isSaturday: _bool(today['is_saturday']),
+      isSaturday: _bool(today['is_day_off'] ?? today['is_saturday']),
       stats: stats,
       recentHomework: homeworkList,
       todayRoutine: routineList,
@@ -428,16 +565,16 @@ class PortalHomework {
   final String status;
 
   factory PortalHomework.fromJson(Map<String, dynamic> j) => PortalHomework(
-        id: (j['id'] as num?)?.toInt() ?? 0,
-        className: _str(j['class']) ?? '',
-        sectionName: _str(j['section']) ?? '',
-        subject: _str(j['subject']) ?? '',
-        teacher: _str(j['teacher']) ?? '',
-        title: _str(j['title']) ?? '',
-        description: _str(j['description']),
-        dueOnBs: _str(j['due_on_bs']) ?? '',
-        status: _str(j['status']) ?? 'assigned',
-      );
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    className: _str(j['class']) ?? '',
+    sectionName: _str(j['section']) ?? '',
+    subject: _str(j['subject']) ?? '',
+    teacher: _str(j['teacher']) ?? '',
+    title: _str(j['title']) ?? '',
+    description: _str(j['description']),
+    dueOnBs: _str(j['due_on_bs']) ?? '',
+    status: _str(j['status']) ?? 'assigned',
+  );
 }
 
 class PortalRoutineSlot {
@@ -461,7 +598,8 @@ class PortalRoutineSlot {
   final String startsAt;
   final String endsAt;
 
-  factory PortalRoutineSlot.fromJson(Map<String, dynamic> j) => PortalRoutineSlot(
+  factory PortalRoutineSlot.fromJson(Map<String, dynamic> j) =>
+      PortalRoutineSlot(
         period: (j['period'] as num?)?.toInt() ?? 1,
         className: _str(j['class']) ?? '',
         sectionName: _str(j['section']) ?? '',
@@ -473,26 +611,1142 @@ class PortalRoutineSlot {
       );
 }
 
-class PortalUser {
-  const PortalUser({
-    required this.name,
-    required this.identifier,
-    required this.role,
-    required this.subtitle,
+/// One signed-in account (a person at one school), as returned by the central sign-in.
+class PortalAccount {
+  const PortalAccount({
     required this.token,
+    required this.role,
+    required this.name,
+    required this.subtitle,
+    required this.schoolCode,
+    required this.schoolName,
+    required this.apiUrl,
   });
 
-  final String name;
-  final String identifier;
-  final String role; // 'student', 'teacher', 'admin'
-  final String subtitle;
   final String token;
 
-  factory PortalUser.fromJson(Map<String, dynamic> j) => PortalUser(
-        name: _str(j['name']) ?? 'User',
-        identifier: _str(j['identifier']) ?? '',
-        role: _str(j['role']) ?? 'student',
-        subtitle: _str(j['subtitle']) ?? '',
-        token: _str(j['token']) ?? '',
+  /// 'guardian', 'teacher' or 'admin'.
+  final String role;
+  final String name;
+  final String subtitle;
+  final String schoolCode;
+  final String schoolName;
+  final String apiUrl;
+
+  factory PortalAccount.fromJson(Map<String, dynamic> j) {
+    final school = j['school'] is Map<String, dynamic>
+        ? j['school'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    return PortalAccount(
+      token: _str(j['token']) ?? '',
+      role: _str(j['role']) ?? 'guardian',
+      name: _str(j['name']) ?? '',
+      subtitle: _str(j['subtitle']) ?? '',
+      schoolCode: _str(school['code']) ?? '',
+      schoolName: _str(school['name']) ?? '',
+      apiUrl: _str(school['api_url']) ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'token': token,
+    'role': role,
+    'name': name,
+    'subtitle': subtitle,
+    'school': {'code': schoolCode, 'name': schoolName, 'api_url': apiUrl},
+  };
+}
+
+/// A guardian's child as listed by the portal.
+class PortalChild {
+  const PortalChild({
+    required this.id,
+    required this.name,
+    this.className,
+    this.section,
+    this.rollNo,
+    this.pushTopic,
+    this.sectionPushTopic,
+  });
+
+  /// Private FCM topic for announcements sent to this child's class or section.
+  final String? sectionPushTopic;
+  final int id;
+
+  /// Private FCM topic for this child's absence alerts (null when the school has no push).
+  final String? pushTopic;
+  final String name;
+  final String? className;
+  final String? section;
+  final int? rollNo;
+
+  String get classLabel => [
+    className,
+    section,
+  ].whereType<String>().where((s) => s.isNotEmpty).join(' – ');
+
+  factory PortalChild.fromJson(Map<String, dynamic> j) => PortalChild(
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    name: _str(j['name']) ?? '',
+    className: _str(j['class']),
+    section: _str(j['section']),
+    rollNo: (j['roll_no'] as num?)?.toInt(),
+    pushTopic: _str(j['push_topic']),
+    sectionPushTopic: _str(j['section_push_topic']),
+  );
+}
+
+// ---- Portal features ----------------------------------------------------------
+
+int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+double? _double(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v');
+
+/// A BS month, e.g. 2083-08 (Mangsir).
+class BsMonth {
+  const BsMonth(this.year, this.month, [this.name = '']);
+  final int year;
+  final int month;
+  final String name;
+
+  String get param => '$year-${month.toString().padLeft(2, '0')}';
+  BsMonth get previous =>
+      month == 1 ? BsMonth(year - 1, 12) : BsMonth(year, month - 1);
+  BsMonth get next =>
+      month == 12 ? BsMonth(year + 1, 1) : BsMonth(year, month + 1);
+
+  factory BsMonth.fromJson(Map<String, dynamic> j) =>
+      BsMonth(_int(j['year']), _int(j['month']), _str(j['name']) ?? '');
+}
+
+class AttendanceDay {
+  const AttendanceDay({
+    required this.date,
+    required this.dateBs,
+    required this.dayName,
+    this.status,
+    this.remark,
+    this.holiday,
+  });
+  final String date;
+  final String dateBs;
+  final String dayName;
+
+  /// present | absent | late | leave, or null if not marked.
+  final String? status;
+  final String? remark;
+  final String? holiday;
+
+  factory AttendanceDay.fromJson(Map<String, dynamic> j) => AttendanceDay(
+    date: _str(j['date']) ?? '',
+    dateBs: _str(j['date_bs']) ?? '',
+    dayName: _str(j['day_name']) ?? '',
+    status: _str(j['status']),
+    remark: _str(j['remark']),
+    holiday: _str(j['holiday']),
+  );
+}
+
+class ChildAttendance {
+  const ChildAttendance({
+    required this.month,
+    required this.counts,
+    required this.daysMarked,
+    this.percent,
+    required this.days,
+  });
+  final BsMonth month;
+  final Map<String, int> counts;
+  final int daysMarked;
+  final double? percent;
+  final List<AttendanceDay> days;
+
+  factory ChildAttendance.fromJson(Map<String, dynamic> j) {
+    final s = _map(j['summary']);
+    return ChildAttendance(
+      month: BsMonth.fromJson(_map(j['month'])),
+      counts: {
+        for (final k in ['present', 'absent', 'late', 'leave']) k: _int(s[k]),
+      },
+      daysMarked: _int(s['days_marked']),
+      percent: _double(s['percent']),
+      days: _list(
+        j['days'],
+      ).whereType<Map<String, dynamic>>().map(AttendanceDay.fromJson).toList(),
+    );
+  }
+}
+
+class FeeDue {
+  const FeeDue({
+    required this.invoiceNo,
+    required this.period,
+    required this.dueFormatted,
+    this.dueOnBs,
+    required this.isOverdue,
+    required this.fine,
+  });
+  final String invoiceNo;
+  final String period;
+  final String dueFormatted;
+  final String? dueOnBs;
+  final bool isOverdue;
+
+  /// Late fine in paisa (0 if none).
+  final int fine;
+
+  factory FeeDue.fromJson(Map<String, dynamic> j) => FeeDue(
+    invoiceNo: _str(j['invoice_no']) ?? '',
+    period: _str(j['period']) ?? '',
+    dueFormatted: _str(j['due_formatted']) ?? '',
+    dueOnBs: _str(j['due_on_bs']),
+    isOverdue: _bool(j['is_overdue']),
+    fine: _int(j['fine']),
+  );
+}
+
+class FeeReceipt {
+  const FeeReceipt({
+    required this.receiptNo,
+    this.paidOnBs,
+    required this.amountFormatted,
+    required this.isPending,
+    this.pdfUrl,
+  });
+
+  /// Short-lived signed link to the PDF receipt.
+  final String? pdfUrl;
+  final String receiptNo;
+  final String? paidOnBs;
+  final String amountFormatted;
+  final bool isPending;
+
+  factory FeeReceipt.fromJson(Map<String, dynamic> j) => FeeReceipt(
+    receiptNo: _str(j['receipt_no']) ?? '',
+    paidOnBs: _str(j['paid_on_bs']),
+    amountFormatted: _str(j['amount_formatted']) ?? '',
+    isPending: _bool(j['is_pending']),
+    pdfUrl: _str(j['pdf_url']),
+  );
+}
+
+class ChildFees {
+  const ChildFees({
+    required this.totalDue,
+    required this.totalDueFormatted,
+    required this.dues,
+    required this.payments,
+    this.payUrl,
+  });
+
+  /// Paisa.
+  final int totalDue;
+  final String totalDueFormatted;
+  final List<FeeDue> dues;
+  final List<FeeReceipt> payments;
+
+  /// Short-lived link to the school's eSewa/Khalti page (null when online payment is off or nothing is due).
+  final String? payUrl;
+
+  factory ChildFees.fromJson(Map<String, dynamic> j) => ChildFees(
+    totalDue: _int(j['total_due']),
+    totalDueFormatted: _str(j['total_due_formatted']) ?? '',
+    dues: _list(
+      j['dues'],
+    ).whereType<Map<String, dynamic>>().map(FeeDue.fromJson).toList(),
+    payments: _list(
+      j['payments'],
+    ).whereType<Map<String, dynamic>>().map(FeeReceipt.fromJson).toList(),
+    payUrl: _str(j['pay_url']),
+  );
+}
+
+class SubjectResult {
+  const SubjectResult({
+    required this.name,
+    this.theory,
+    this.practical,
+    required this.absent,
+    required this.grade,
+    required this.passed,
+  });
+  final String name;
+  final double? theory;
+  final double? practical;
+  final bool absent;
+  final String grade;
+  final bool passed;
+
+  factory SubjectResult.fromJson(Map<String, dynamic> j) => SubjectResult(
+    name: _str(j['name']) ?? '',
+    theory: _double(j['theory']),
+    practical: _double(j['practical']),
+    absent: _bool(j['absent']),
+    grade: _str(j['grade']) ?? '',
+    passed: _bool(j['passed']),
+  );
+}
+
+class TermResult {
+  const TermResult({
+    this.pdfUrl,
+    required this.term,
+    this.gpa,
+    required this.grade,
+    this.remark,
+    required this.percent,
+    this.rank,
+    required this.passed,
+    required this.subjects,
+  });
+  final String term;
+
+  /// Short-lived signed link to the PDF report card.
+  final String? pdfUrl;
+  final double? gpa;
+  final String grade;
+  final String? remark;
+  final double percent;
+  final int? rank;
+  final bool passed;
+  final List<SubjectResult> subjects;
+
+  factory TermResult.fromJson(Map<String, dynamic> j) => TermResult(
+    term: _str(j['term']) ?? '',
+    pdfUrl: _str(j['pdf_url']),
+    gpa: _double(j['gpa']),
+    grade: _str(j['grade']) ?? '',
+    remark: _str(j['remark']),
+    percent: _double(j['percent']) ?? 0,
+    rank: j['rank'] == null ? null : _int(j['rank']),
+    passed: _bool(j['passed']),
+    subjects: _list(
+      j['subjects'],
+    ).whereType<Map<String, dynamic>>().map(SubjectResult.fromJson).toList(),
+  );
+}
+
+class CalendarEntry {
+  const CalendarEntry({
+    required this.date,
+    required this.dateBs,
+    required this.title,
+    required this.kind,
+    this.location,
+    this.slug,
+    this.cancelled = false,
+  });
+  final String date;
+  final String dateBs;
+  final String title;
+
+  /// weekly_off | holiday | event
+  final String kind;
+  final String? location;
+  final String? slug;
+  final bool cancelled;
+}
+
+class SchoolCalendar {
+  const SchoolCalendar({required this.month, required this.entries});
+  final BsMonth month;
+
+  /// Holidays (not weekly days off) and events, by date.
+  final List<CalendarEntry> entries;
+
+  factory SchoolCalendar.fromJson(Map<String, dynamic> j) {
+    final entries = <CalendarEntry>[
+      for (final h in _list(j['holidays']).whereType<Map<String, dynamic>>())
+        if (h['type'] != 'weekly_off')
+          CalendarEntry(
+            date: _str(h['date']) ?? '',
+            dateBs: _str(h['date_bs']) ?? '',
+            title: _str(h['title']) ?? '',
+            kind: 'holiday',
+          ),
+      for (final e in _list(j['events']).whereType<Map<String, dynamic>>())
+        CalendarEntry(
+          date: (_str(e['starts_at']) ?? '').split('T').first,
+          dateBs: _str(e['date_bs']) ?? '',
+          title: _str(e['title']) ?? '',
+          kind: 'event',
+          location: _str(e['location']),
+          slug: _str(e['slug']),
+          cancelled: _bool(e['is_cancelled']),
+        ),
+    ]..sort((a, b) => a.date.compareTo(b.date));
+    return SchoolCalendar(
+      month: BsMonth.fromJson(_map(j['month'])),
+      entries: entries,
+    );
+  }
+}
+
+class PortalNotice {
+  const PortalNotice({
+    required this.slug,
+    required this.title,
+    required this.isPinned,
+    this.audience,
+    this.publishedBs,
+    this.contentHtml,
+    this.attachmentUrl,
+  });
+  final String slug;
+  final String title;
+  final bool isPinned;
+
+  /// Class/section the notice is for; null = everyone.
+  final String? audience;
+  final String? publishedBs;
+  final String? contentHtml;
+  final String? attachmentUrl;
+
+  factory PortalNotice.fromJson(Map<String, dynamic> j) => PortalNotice(
+    slug: _str(j['slug']) ?? '',
+    title: _str(j['title']) ?? '',
+    isPinned: _bool(j['is_pinned']),
+    audience: _str(j['audience']),
+    publishedBs: _str(j['published_bs']),
+    contentHtml: _str(j['content_html']),
+    attachmentUrl: _str(j['attachment_url']),
+  );
+}
+
+class RollCallSection {
+  const RollCallSection({
+    required this.id,
+    required this.name,
+    required this.students,
+    required this.marked,
+  });
+  final int id;
+  final String name;
+  final int students;
+  final int marked;
+
+  factory RollCallSection.fromJson(Map<String, dynamic> j) => RollCallSection(
+    id: _int(j['id']),
+    name: _str(j['name']) ?? '',
+    students: _int(j['students']),
+    marked: _int(j['marked']),
+  );
+}
+
+class RollCallSections {
+  const RollCallSections({
+    required this.dateBs,
+    this.holiday,
+    required this.sections,
+  });
+  final String dateBs;
+  final String? holiday;
+  final List<RollCallSection> sections;
+
+  factory RollCallSections.fromJson(Map<String, dynamic> j) => RollCallSections(
+    dateBs: _str(j['date_bs']) ?? '',
+    holiday: _str(j['holiday']),
+    sections: _list(
+      j['sections'],
+    ).whereType<Map<String, dynamic>>().map(RollCallSection.fromJson).toList(),
+  );
+}
+
+class RollCallStudent {
+  RollCallStudent({
+    required this.enrollmentId,
+    this.rollNo,
+    required this.name,
+    this.status,
+  });
+  final int enrollmentId;
+  final int? rollNo;
+  final String name;
+  String? status;
+
+  factory RollCallStudent.fromJson(Map<String, dynamic> j) => RollCallStudent(
+    enrollmentId: _int(j['enrollment_id']),
+    rollNo: j['roll_no'] == null ? null : _int(j['roll_no']),
+    name: _str(j['name']) ?? '',
+    status: _str(j['status']),
+  );
+}
+
+class RollCall {
+  const RollCall({
+    required this.sectionName,
+    required this.date,
+    required this.dateBs,
+    this.holiday,
+    required this.locked,
+    required this.students,
+  });
+  final String sectionName;
+  final String date;
+  final String dateBs;
+  final String? holiday;
+  final bool locked;
+  final List<RollCallStudent> students;
+
+  factory RollCall.fromJson(Map<String, dynamic> j) => RollCall(
+    sectionName: _str(_map(j['section'])['name']) ?? '',
+    date: _str(j['date']) ?? '',
+    dateBs: _str(j['date_bs']) ?? '',
+    holiday: _str(j['holiday']),
+    locked: _bool(j['locked']),
+    students: _list(
+      j['students'],
+    ).whereType<Map<String, dynamic>>().map(RollCallStudent.fromJson).toList(),
+  );
+}
+
+/// One sent notification in the app's inbox.
+class AppNotification {
+  const AppNotification({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.type,
+    this.slug,
+    this.linkUrl,
+    this.imageUrl,
+    this.audience,
+    this.sentBs,
+  });
+  final int id;
+  final String title;
+  final String body;
+
+  /// announcement | notices | news | events
+  final String type;
+  final String? slug;
+  final String? linkUrl;
+  final String? imageUrl;
+
+  /// Class/section it was sent to; null = everyone.
+  final String? audience;
+  final String? sentBs;
+
+  factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
+    id: _int(j['id']),
+    title: _str(j['title']) ?? '',
+    body: _str(j['body']) ?? '',
+    type: _str(j['type']) ?? 'announcement',
+    slug: _str(j['slug']),
+    linkUrl: _str(j['link_url']),
+    imageUrl: _str(j['image_url']),
+    audience: _str(j['audience']),
+    sentBs: _str(j['sent_bs']),
+  );
+}
+
+/// A leave request (child's or the staff member's own).
+class LeaveItem {
+  const LeaveItem({
+    required this.id,
+    required this.type,
+    required this.name,
+    required this.fromBs,
+    required this.toBs,
+    required this.days,
+    required this.reason,
+    required this.status,
+    this.reviewNote,
+    this.reviewedBy,
+  });
+  final int id;
+
+  /// student | staff
+  final String type;
+  final String name;
+  final String fromBs;
+  final String toBs;
+  final int days;
+  final String reason;
+
+  /// pending | approved | rejected | cancelled
+  final String status;
+  final String? reviewNote;
+  final String? reviewedBy;
+
+  bool get isPending => status == 'pending';
+
+  factory LeaveItem.fromJson(Map<String, dynamic> j) => LeaveItem(
+    id: _int(j['id']),
+    type: _str(j['type']) ?? 'student',
+    name: _str(j['name']) ?? '',
+    fromBs: _str(j['from_bs']) ?? '',
+    toBs: _str(j['to_bs']) ?? '',
+    days: _int(j['days']),
+    reason: _str(j['reason']) ?? '',
+    status: _str(j['status']) ?? 'pending',
+    reviewNote: _str(j['review_note']),
+    reviewedBy: _str(j['reviewed_by']),
+  );
+}
+
+class LeaveOverview {
+  const LeaveOverview({required this.mine, required this.toReview});
+  final List<LeaveItem> mine;
+  final List<LeaveItem> toReview;
+
+  factory LeaveOverview.fromJson(Map<String, dynamic> j) => LeaveOverview(
+    mine: _list(
+      j['mine'],
+    ).whereType<Map<String, dynamic>>().map(LeaveItem.fromJson).toList(),
+    toReview: _list(
+      j['to_review'],
+    ).whereType<Map<String, dynamic>>().map(LeaveItem.fromJson).toList(),
+  );
+}
+
+class ChildTransport {
+  const ChildTransport({
+    required this.assigned,
+    this.routeName,
+    this.routeFrom,
+    this.routeTo,
+    this.busNo,
+    this.driverName,
+    this.driverPhone,
+    this.helperName,
+    this.helperPhone,
+    this.stopName,
+    this.pickupTime,
+    this.dropTime,
+    this.fare,
+  });
+  final bool assigned;
+  final String? routeName,
+      routeFrom,
+      routeTo,
+      busNo,
+      driverName,
+      driverPhone,
+      helperName,
+      helperPhone,
+      stopName,
+      pickupTime,
+      dropTime,
+      fare;
+
+  factory ChildTransport.fromJson(Map<String, dynamic> j) {
+    final r = _map(j['route']), v = _map(j['vehicle']), s = _map(j['stop']);
+    return ChildTransport(
+      assigned: _bool(j['assigned']),
+      routeName: _str(r['name']),
+      routeFrom: _str(r['from']),
+      routeTo: _str(r['to']),
+      busNo: _str(v['bus_no']),
+      driverName: _str(v['driver_name']),
+      driverPhone: _str(v['driver_phone']),
+      helperName: _str(v['helper_name']),
+      helperPhone: _str(v['helper_phone']),
+      stopName: _str(s['name']),
+      pickupTime: _str(s['pickup_time']),
+      dropTime: _str(s['drop_time']),
+      fare: _str(s['monthly_fare_formatted']),
+    );
+  }
+}
+
+class LibraryLoan {
+  const LibraryLoan({
+    required this.title,
+    this.author,
+    this.issuedBs,
+    this.dueBs,
+    this.returnedBs,
+    required this.overdueDays,
+    this.fine,
+    required this.finePaid,
+  });
+  final String title;
+  final String? author, issuedBs, dueBs, returnedBs, fine;
+  final int overdueDays;
+  final bool finePaid;
+
+  factory LibraryLoan.fromJson(Map<String, dynamic> j) => LibraryLoan(
+    title: _str(j['title']) ?? '',
+    author: _str(j['author']),
+    issuedBs: _str(j['issued_bs']),
+    dueBs: _str(j['due_bs']),
+    returnedBs: _str(j['returned_bs']),
+    overdueDays: _int(j['overdue_days']),
+    fine: _str(j['fine_formatted']),
+    finePaid: _bool(j['fine_paid']),
+  );
+}
+
+class ChildLibrary {
+  const ChildLibrary({required this.borrowed, required this.returned});
+  final List<LibraryLoan> borrowed;
+  final List<LibraryLoan> returned;
+
+  factory ChildLibrary.fromJson(Map<String, dynamic> j) => ChildLibrary(
+    borrowed: _list(
+      j['borrowed'],
+    ).whereType<Map<String, dynamic>>().map(LibraryLoan.fromJson).toList(),
+    returned: _list(
+      j['returned'],
+    ).whereType<Map<String, dynamic>>().map(LibraryLoan.fromJson).toList(),
+  );
+}
+
+class Payslip {
+  const Payslip({
+    required this.month,
+    required this.basic,
+    required this.allowances,
+    required this.deductions,
+    required this.net,
+    required this.paid,
+    this.paidBs,
+  });
+  final String month, basic, allowances, deductions, net;
+  final bool paid;
+  final String? paidBs;
+
+  factory Payslip.fromJson(Map<String, dynamic> j) => Payslip(
+    month: _str(j['month']) ?? '',
+    basic: _str(j['basic']) ?? '',
+    allowances: _str(j['allowances']) ?? '',
+    deductions: _str(j['deductions']) ?? '',
+    net: _str(j['net']) ?? '',
+    paid: j['status'] == 'paid',
+    paidBs: _str(j['paid_bs']),
+  );
+}
+
+class MyPayslips {
+  const MyPayslips({
+    required this.linked,
+    required this.breakdown,
+    required this.payslips,
+  });
+  final bool linked;
+  final Map<String, String> breakdown;
+  final List<Payslip> payslips;
+
+  factory MyPayslips.fromJson(Map<String, dynamic> j) => MyPayslips(
+    linked: _bool(j['linked']),
+    breakdown: {
+      for (final e in _map(j['breakdown']).entries) e.key: '${e.value}',
+    },
+    payslips: _list(
+      j['payslips'],
+    ).whereType<Map<String, dynamic>>().map(Payslip.fromJson).toList(),
+  );
+}
+
+class HomeworkSectionOption {
+  const HomeworkSectionOption({
+    required this.id,
+    required this.name,
+    required this.subjects,
+  });
+  final int id;
+  final String name;
+
+  /// subject id → name
+  final Map<int, String> subjects;
+
+  factory HomeworkSectionOption.fromJson(Map<String, dynamic> j) =>
+      HomeworkSectionOption(
+        id: _int(j['id']),
+        name: _str(j['name']) ?? '',
+        subjects: {
+          for (final s in _list(
+            j['subjects'],
+          ).whereType<Map<String, dynamic>>())
+            _int(s['id']): _str(s['name']) ?? '',
+        },
       );
+}
+
+// ---- Marks entry --------------------------------------------------------------
+
+class MarksSubject {
+  const MarksSubject({
+    required this.sectionId,
+    required this.subjectId,
+    required this.name,
+  });
+  final int sectionId, subjectId;
+  final String name;
+}
+
+class MarksOptions {
+  const MarksOptions({required this.terms, required this.subjects});
+
+  /// id → (name, published)
+  final List<(int, String, bool)> terms;
+  final List<MarksSubject> subjects;
+
+  factory MarksOptions.fromJson(Map<String, dynamic> j) => MarksOptions(
+    terms: [
+      for (final t in _list(j['terms']).whereType<Map<String, dynamic>>())
+        (_int(t['id']), _str(t['name']) ?? '', _bool(t['published'])),
+    ],
+    subjects: [
+      for (final s in _list(j['subjects']).whereType<Map<String, dynamic>>())
+        MarksSubject(
+          sectionId: _int(s['section_id']),
+          subjectId: _int(s['subject_id']),
+          name: _str(s['name']) ?? '',
+        ),
+    ],
+  );
+}
+
+class MarkRow {
+  MarkRow({
+    required this.enrollmentId,
+    this.rollNo,
+    required this.name,
+    this.theory,
+    this.practical,
+    required this.absent,
+  });
+  final int enrollmentId;
+  final int? rollNo;
+  final String name;
+  double? theory, practical;
+  bool absent;
+
+  factory MarkRow.fromJson(Map<String, dynamic> j) => MarkRow(
+    enrollmentId: _int(j['enrollment_id']),
+    rollNo: j['roll_no'] == null ? null : _int(j['roll_no']),
+    name: _str(j['name']) ?? '',
+    theory: _double(j['theory']),
+    practical: _double(j['practical']),
+    absent: _bool(j['absent']),
+  );
+}
+
+class MarkSheet {
+  const MarkSheet({
+    required this.locked,
+    required this.theoryFull,
+    this.practicalFull,
+    required this.rows,
+  });
+  final bool locked;
+  final double theoryFull;
+  final double? practicalFull;
+  final List<MarkRow> rows;
+
+  factory MarkSheet.fromJson(Map<String, dynamic> j) => MarkSheet(
+    locked: _bool(j['locked']),
+    theoryFull: _double(j['theory_full']) ?? 0,
+    practicalFull: _double(j['practical_full']),
+    rows: _list(
+      j['students'],
+    ).whereType<Map<String, dynamic>>().map(MarkRow.fromJson).toList(),
+  );
+}
+
+// ---- Accountant ---------------------------------------------------------------
+
+class AccountsOverview {
+  const AccountsOverview({
+    required this.month,
+    required this.today,
+    required this.thisMonth,
+    required this.outstanding,
+    required this.studentsWithDues,
+    required this.pendingApproval,
+    required this.byClass,
+    required this.recent,
+  });
+  final String month, today, thisMonth, outstanding;
+  final int studentsWithDues, pendingApproval;
+  final List<(String, String, int)> byClass;
+  final List<Map<String, dynamic>> recent;
+
+  factory AccountsOverview.fromJson(Map<String, dynamic> j) => AccountsOverview(
+    month: _str(j['month']) ?? '',
+    today: _str(j['today']) ?? '',
+    thisMonth: _str(j['this_month']) ?? '',
+    outstanding: _str(j['outstanding']) ?? '',
+    studentsWithDues: _int(j['students_with_dues']),
+    pendingApproval: _int(j['pending_approval']),
+    byClass: [
+      for (final r in _list(j['by_class']).whereType<Map<String, dynamic>>())
+        (_str(r['class']) ?? '', _str(r['due']) ?? '', _int(r['students'])),
+    ],
+    recent: _list(j['recent']).whereType<Map<String, dynamic>>().toList(),
+  );
+}
+
+// ---- Hostel & gate passes -------------------------------------------------------
+
+class ChildHostel {
+  const ChildHostel({
+    required this.allocated,
+    this.building,
+    this.room,
+    this.bed,
+    this.wardenName,
+    this.wardenPhone,
+    this.fee,
+  });
+  final bool allocated;
+  final String? building, room, bed, wardenName, wardenPhone, fee;
+
+  factory ChildHostel.fromJson(Map<String, dynamic> j) => ChildHostel(
+    allocated: _bool(j['allocated']),
+    building: _str(j['building']),
+    room: _str(j['room']),
+    bed: _str(j['bed']),
+    wardenName: _str(j['warden_name']),
+    wardenPhone: _str(j['warden_phone']),
+    fee: _str(j['monthly_fee']),
+  );
+}
+
+class GatePass {
+  const GatePass({
+    required this.type,
+    required this.reason,
+    required this.status,
+    this.departure,
+    this.expectedReturn,
+    this.returned,
+  });
+  final String type, reason, status;
+  final String? departure, expectedReturn, returned;
+
+  factory GatePass.fromJson(Map<String, dynamic> j) => GatePass(
+    type: _str(j['type']) ?? '',
+    reason: _str(j['reason']) ?? '',
+    status: _str(j['status']) ?? '',
+    departure: _str(j['departure']),
+    expectedReturn: _str(j['expected_return']),
+    returned: _str(j['returned']),
+  );
+}
+
+// ---- Messages -----------------------------------------------------------------
+
+class ConversationSummary {
+  const ConversationSummary({
+    required this.id,
+    required this.student,
+    required this.withName,
+    required this.unread,
+    this.lastBs,
+    this.preview,
+  });
+  final int id;
+  final String student, withName;
+  final int unread;
+  final String? lastBs, preview;
+
+  factory ConversationSummary.fromJson(Map<String, dynamic> j) =>
+      ConversationSummary(
+        id: _int(j['id']),
+        student: _str(j['student']) ?? '',
+        withName: _str(j['with']) ?? '',
+        unread: _int(j['unread']),
+        lastBs: _str(j['last_bs']),
+        preview: _str(j['preview']),
+      );
+}
+
+class MessageInbox {
+  const MessageInbox({
+    required this.conversations,
+    required this.canStart,
+    this.teachers = const {},
+    this.quietFrom,
+    this.quietTo,
+  });
+  final List<ConversationSummary> conversations;
+
+  /// Parents: (student id, student name, class teacher name or null)
+  final List<(int, String, String?)> canStart;
+
+  /// Parents: student id → teachers they can write to (user id, name, role).
+  final Map<int, List<(int, String, String)>> teachers;
+
+  /// Teachers' phones are not buzzed between these times.
+  final String? quietFrom, quietTo;
+
+  factory MessageInbox.fromJson(Map<String, dynamic> j) {
+    final starts = _list(
+      j['can_start'],
+    ).whereType<Map<String, dynamic>>().toList();
+    final quiet = _map(j['quiet_hours']);
+    return MessageInbox(
+      conversations: _list(j['conversations'])
+          .whereType<Map<String, dynamic>>()
+          .map(ConversationSummary.fromJson)
+          .toList(),
+      canStart: [
+        for (final c in starts)
+          (_int(c['student_id']), _str(c['student']) ?? '', _str(c['teacher'])),
+      ],
+      teachers: {
+        for (final c in starts)
+          _int(c['student_id']): [
+            for (final t in _list(
+              c['teachers'],
+            ).whereType<Map<String, dynamic>>())
+              (_int(t['id']), _str(t['name']) ?? '', _str(t['role']) ?? ''),
+          ],
+      },
+      quietFrom: _str(quiet['from']),
+      quietTo: _str(quiet['to']),
+    );
+  }
+}
+
+class ChatMessage {
+  const ChatMessage({
+    required this.mine,
+    required this.from,
+    required this.body,
+    required this.sentBs,
+    this.photoUrl,
+  });
+  final bool mine;
+  final String from, body, sentBs;
+  final String? photoUrl;
+
+  factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
+    mine: _bool(j['mine']),
+    from: _str(j['from']) ?? '',
+    body: _str(j['body']) ?? '',
+    sentBs: _str(j['sent_bs']) ?? '',
+    photoUrl: _str(j['photo_url']),
+  );
+}
+
+class BroadcastOptions {
+  const BroadcastOptions({required this.remaining, required this.sections});
+  final int remaining;
+  final List<(int, String)> sections;
+
+  factory BroadcastOptions.fromJson(Map<String, dynamic> j) => BroadcastOptions(
+    remaining: _int(j['remaining_today']),
+    sections: [
+      for (final s in _list(j['sections']).whereType<Map<String, dynamic>>())
+        (_int(s['id']), _str(s['name']) ?? ''),
+    ],
+  );
+}
+
+class ChatThread {
+  const ChatThread({
+    required this.withName,
+    required this.student,
+    required this.canReply,
+    required this.messages,
+    this.closed = false,
+  });
+  final String withName, student;
+  final bool canReply;
+
+  /// Student, parent or teacher changed: the thread is kept for reading only.
+  final bool closed;
+  final List<ChatMessage> messages;
+
+  factory ChatThread.fromJson(Map<String, dynamic> j) => ChatThread(
+    withName: _str(j['with']) ?? '',
+    student: _str(j['student']) ?? '',
+    canReply: _bool(j['can_reply']),
+    closed: _bool(j['closed']),
+    messages: _list(
+      j['messages'],
+    ).whereType<Map<String, dynamic>>().map(ChatMessage.fromJson).toList(),
+  );
+}
+
+/// A teacher's student with their parents (for starting a conversation).
+class MessageContact {
+  const MessageContact({
+    required this.studentId,
+    required this.student,
+    required this.className,
+    required this.guardians,
+  });
+  final int studentId;
+  final String student, className;
+
+  /// (guardian id, name, relation)
+  final List<(int, String, String)> guardians;
+
+  factory MessageContact.fromJson(Map<String, dynamic> j) => MessageContact(
+    studentId: _int(j['student_id']),
+    student: _str(j['student']) ?? '',
+    className: _str(j['class']) ?? '',
+    guardians: [
+      for (final g in _list(j['guardians']).whereType<Map<String, dynamic>>())
+        (_int(g['id']), _str(g['name']) ?? '', _str(g['relation']) ?? ''),
+    ],
+  );
+}
+
+/// One homework assignment for a class section.
+class HomeworkItem {
+  const HomeworkItem({
+    required this.id,
+    required this.subject,
+    required this.title,
+    this.description,
+    this.teacher,
+    this.classLabel,
+    this.dueOn,
+    this.dueBs,
+    this.attachmentUrl,
+  });
+  final int id;
+  final String subject, title;
+  final String? description, teacher, classLabel, dueBs, attachmentUrl;
+  final DateTime? dueOn;
+
+  factory HomeworkItem.fromJson(Map<String, dynamic> j) => HomeworkItem(
+    id: _int(j['id']),
+    subject: _str(j['subject']) ?? '',
+    title: _str(j['title']) ?? '',
+    description: _str(j['description']),
+    teacher: _str(j['teacher']),
+    classLabel: [
+      _str(j['class']),
+      _str(j['section']),
+    ].whereType<String>().join(' – '),
+    dueOn: DateTime.tryParse(_str(j['due_on']) ?? ''),
+    dueBs: _str(j['due_on_bs']),
+    attachmentUrl: _str(j['attachment_url']),
+  );
+}
+
+/// One period in a section's weekly timetable. [day] is 1 = Sunday … 6 = Friday.
+class TimetableSlot {
+  const TimetableSlot({
+    required this.day,
+    required this.period,
+    this.subject,
+    this.teacher,
+    this.room,
+    this.startsAt,
+    this.endsAt,
+    this.type = 'class',
+  });
+  final int day, period;
+  final String? subject, teacher, room, startsAt, endsAt;
+  final String type;
+
+  bool get isBreak => type == 'break';
+
+  factory TimetableSlot.fromJson(Map<String, dynamic> j) => TimetableSlot(
+    day: _int(j['day_of_week']),
+    period: _int(j['period_number']),
+    subject: _str(j['subject']),
+    teacher: _str(j['teacher']),
+    room: _str(j['room_no']),
+    startsAt: _str(j['starts_at']),
+    endsAt: _str(j['ends_at']),
+    type: _str(j['type']) ?? 'class',
+  );
 }

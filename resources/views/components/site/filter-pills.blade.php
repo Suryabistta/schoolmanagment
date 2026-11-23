@@ -1,6 +1,6 @@
 {{-- Category filter links. $options = [['label' => .., 'url' => .., 'active' => bool], ...] --}}
 @props(['options', 'label' => 'Filter'])
-<nav aria-label="{{ $label }}" class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+<nav aria-label="{{ __($label) }}" class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
     <ul class="flex gap-2 pb-1 sm:flex-wrap">
         @foreach ($options as $option)
             <li class="shrink-0">

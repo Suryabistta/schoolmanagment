@@ -9,6 +9,7 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffMember;
 use App\Models\Subject;
+use App\Services\Homework\HomeworkService;
 use App\Services\MediaService;
 use App\Services\SchoolManagement\Roster;
 use App\Support\NepaliDate;
@@ -106,25 +107,14 @@ class HomeworkController extends Controller
         $this->authorize('manage-homework');
 
         $validated = $request->validate([
-            'section_id' => ['required', 'exists:sections,id'],
-            'subject_id' => ['required', 'exists:subjects,id'],
+            'section_id' => ['required', 'integer'],
+            'subject_id' => ['required', 'integer'],
             'title' => ['required', 'string', 'max:200'],
             'description' => ['required', 'string'],
             'assigned_on_bs' => ['nullable', 'string'],
             'due_on_bs' => ['required', 'string'],
             'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
         ]);
-
-        $year = $this->roster->currentYear();
-        $section = Section::findOrFail($validated['section_id']);
-        $subject = Subject::findOrFail($validated['subject_id']);
-
-        $user = $request->user();
-        $staff = StaffMember::where('user_id', $user->id)->first()
-            ?? StaffMember::where('id', $section->class_teacher_id)->first()
-            ?? StaffMember::active()->first();
-
-        abort_if(! $staff, 422, 'A valid staff record is required to assign homework.');
 
         // Convert BS dates to AD
         $assignedOn = (! empty($validated['assigned_on_bs']) ? NepaliDate::toAd($validated['assigned_on_bs']) : null) ?? Carbon::today();
@@ -141,21 +131,10 @@ class HomeworkController extends Controller
             }
         }
 
-        $homework = Homework::create([
-            'school_id' => current_school()->id,
-            'academic_year_id' => $year->id,
-            'school_class_id' => $section->school_class_id,
-            'section_id' => $section->id,
-            'subject_id' => $subject->id,
-            'staff_id' => $staff->id,
-            'title' => $validated['title'],
-            'description' => $validated['description'],
-            'assigned_on' => $assignedOn,
-            'due_on' => $dueOn,
-            'due_on_bs' => $validated['due_on_bs'],
-            'attachment' => $attachmentPath,
-            'status' => 'assigned',
-        ]);
+        $homework = app(HomeworkService::class)->assign(
+            $request->user(), (int) $validated['section_id'], (int) $validated['subject_id'],
+            $validated['title'], $validated['description'], Carbon::instance($assignedOn), Carbon::instance($dueOn), $attachmentPath,
+        );
 
         return redirect()
             ->route('admin.homework.show', $homework)
@@ -174,6 +153,7 @@ class HomeworkController extends Controller
     public function edit(Homework $homework): View
     {
         $this->authorize('manage-homework');
+        $this->authorizeOwn($homework);
 
         $homework->load(['schoolClass', 'section', 'subject', 'teacher']);
         $subjects = Subject::where('school_class_id', $homework->school_class_id)->get();
@@ -187,9 +167,10 @@ class HomeworkController extends Controller
     public function update(Homework $homework, Request $request): RedirectResponse
     {
         $this->authorize('manage-homework');
+        $this->authorizeOwn($homework);
 
         $validated = $request->validate([
-            'subject_id' => ['required', 'exists:subjects,id'],
+            'subject_id' => ['required', 'integer'],
             'title' => ['required', 'string', 'max:200'],
             'description' => ['required', 'string'],
             'due_on_bs' => ['required', 'string'],
@@ -197,6 +178,7 @@ class HomeworkController extends Controller
             'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
         ]);
 
+        Subject::where('school_class_id', $homework->school_class_id)->findOrFail($validated['subject_id']);
         $dueOn = NepaliDate::toAd($validated['due_on_bs']) ?? $homework->due_on;
 
         if ($request->hasFile('attachment')) {
@@ -225,6 +207,7 @@ class HomeworkController extends Controller
     public function destroy(Homework $homework): RedirectResponse
     {
         $this->authorize('manage-homework');
+        $this->authorizeOwn($homework);
 
         if ($homework->attachment) {
             $this->media->delete($homework->attachment);
@@ -240,10 +223,22 @@ class HomeworkController extends Controller
     public function toggleStatus(Homework $homework): RedirectResponse
     {
         $this->authorize('manage-homework');
+        $this->authorizeOwn($homework);
 
         $newStatus = $homework->status === 'reviewed' ? 'assigned' : 'reviewed';
         $homework->update(['status' => $newStatus]);
 
         return back()->with('status', 'Homework status changed to '.ucfirst($newStatus).'.');
+    }
+
+    /** School admins manage all homework; teachers only what they assigned themselves. */
+    private function authorizeOwn(Homework $homework): void
+    {
+        $user = request()->user();
+        if ($user->isSchoolAdmin()) {
+            return;
+        }
+        $staffId = StaffMember::where('user_id', $user->id)->value('id');
+        abort_unless($staffId !== null && $homework->staff_id === $staffId, 403, 'You can only change homework you assigned.');
     }
 }

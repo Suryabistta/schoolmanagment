@@ -107,6 +107,10 @@
                                     @else
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">Inactive</span>
                                     @endif
+                                    <div class="mt-2 flex gap-3">
+                                        <a href="{{ route('admin.transport.vehicles.edit', $vehicle) }}" class="text-xs font-medium text-link hover:underline">Edit</a>
+                                        <form method="POST" action="{{ route('admin.transport.vehicles.destroy', $vehicle) }}" class="inline" onsubmit="return confirm('Remove this vehicle? Its routes stay, without a bus.')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Delete</button></form>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach

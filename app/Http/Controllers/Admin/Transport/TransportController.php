@@ -11,6 +11,7 @@ use App\Models\TransportRoute;
 use App\Models\Vehicle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TransportController extends Controller
@@ -39,18 +40,7 @@ class TransportController extends Controller
 
     public function storeVehicle(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'bus_no' => ['required', 'string', 'max:50'],
-            'model' => ['nullable', 'string', 'max:100'],
-            'capacity' => ['required', 'integer', 'min:1'],
-            'driver_name' => ['required', 'string', 'max:100'],
-            'driver_phone' => ['required', 'string', 'max:20'],
-            'helper_name' => ['nullable', 'string', 'max:100'],
-            'helper_phone' => ['nullable', 'string', 'max:20'],
-            'status' => ['required', 'in:active,maintenance,inactive'],
-        ]);
-
-        Vehicle::create($validated);
+        Vehicle::create($request->validate($this->vehicleRules()));
 
         return redirect()->route('admin.transport.index')->with('status', 'Vehicle added to school fleet successfully.');
     }
@@ -77,15 +67,7 @@ class TransportController extends Controller
 
     public function storeRoute(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'vehicle_id' => ['nullable', 'exists:vehicles,id'],
-            'start_point' => ['required', 'string', 'max:100'],
-            'end_point' => ['required', 'string', 'max:100'],
-            'description' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        TransportRoute::create($validated);
+        TransportRoute::create($request->validate($this->routeRules()));
 
         return redirect()->route('admin.transport.routes')->with('status', 'Bus route created successfully.');
     }
@@ -140,5 +122,94 @@ class TransportController extends Controller
         );
 
         return redirect()->route('admin.transport.assign')->with('status', 'Student bus transport assigned successfully.');
+    }
+
+    public function editVehicle(Vehicle $vehicle): View
+    {
+        return view('admin.transport.vehicle_create', ['vehicle' => $vehicle]);
+    }
+
+    public function updateVehicle(Request $request, Vehicle $vehicle): RedirectResponse
+    {
+        $vehicle->update($request->validate($this->vehicleRules()));
+
+        return redirect()->route('admin.transport.index')->with('status', 'Vehicle updated.');
+    }
+
+    public function destroyVehicle(Vehicle $vehicle): RedirectResponse
+    {
+        // Routes keep running without a bus until one is assigned again.
+        TransportRoute::where('vehicle_id', $vehicle->id)->update(['vehicle_id' => null]);
+        $vehicle->delete();
+
+        return redirect()->route('admin.transport.index')->with('status', 'Vehicle removed.');
+    }
+
+    public function editRoute(TransportRoute $route): View
+    {
+        return view('admin.transport.route_create', ['route' => $route, 'vehicles' => Vehicle::orderBy('bus_no')->get()]);
+    }
+
+    public function updateRoute(Request $request, TransportRoute $route): RedirectResponse
+    {
+        $route->update($request->validate($this->routeRules()));
+
+        return redirect()->route('admin.transport.routes')->with('status', 'Route updated.');
+    }
+
+    public function destroyRoute(TransportRoute $route): RedirectResponse
+    {
+        if ($route->studentTransports()->where('status', 'active')->exists()) {
+            return back()->with('error', 'Students are still assigned to this route. Move or remove them first.');
+        }
+        $route->pickupPoints()->delete();
+        $route->delete();
+
+        return redirect()->route('admin.transport.routes')->with('status', 'Route deleted.');
+    }
+
+    public function destroyPickupPoint(TransportRoute $route, PickupPoint $stop): RedirectResponse
+    {
+        abort_unless($stop->transport_route_id === $route->id, 404);
+        if (StudentTransport::where('pickup_point_id', $stop->id)->where('status', 'active')->exists()) {
+            return back()->with('error', 'Students still use this stop. Move them to another stop first.');
+        }
+        $stop->delete();
+
+        return back()->with('status', 'Stop removed.');
+    }
+
+    /** Ends a student's bus assignment (kept for history as "discontinued"). */
+    public function destroyAssign(StudentTransport $assignment): RedirectResponse
+    {
+        $assignment->update(['status' => 'discontinued']);
+
+        return back()->with('status', 'Student removed from the bus.');
+    }
+
+    private function vehicleRules(): array
+    {
+        return [
+            'bus_no' => ['required', 'string', 'max:50'],
+            'model' => ['nullable', 'string', 'max:100'],
+            'capacity' => ['required', 'integer', 'min:1'],
+            'driver_name' => ['required', 'string', 'max:100'],
+            'driver_phone' => ['required', 'string', 'max:20'],
+            'helper_name' => ['nullable', 'string', 'max:100'],
+            'helper_phone' => ['nullable', 'string', 'max:20'],
+            'status' => ['required', 'in:active,maintenance,inactive'],
+        ];
+    }
+
+    private function routeRules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:100'],
+            // Only this school's vehicles.
+            'vehicle_id' => ['nullable', Rule::exists('vehicles', 'id')->where('school_id', current_school()->id)],
+            'start_point' => ['required', 'string', 'max:100'],
+            'end_point' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:500'],
+        ];
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Site\AchievementController;
 use App\Http\Controllers\Site\AdmissionController;
 use App\Http\Controllers\Site\AdmissionInquiryController;
 use App\Http\Controllers\Site\ContactController;
+use App\Http\Controllers\Site\DocumentController;
 use App\Http\Controllers\Site\EventController;
 use App\Http\Controllers\Site\FacilityController;
 use App\Http\Controllers\Site\GalleryController;
@@ -65,3 +66,9 @@ Route::get('contact/thank-you', [ContactController::class, 'thanks'])->name('con
 require __DIR__.'/fees-public.php';
 
 Route::get('page/{page:slug}', PageController::class)->name('page.show');
+
+// PDF documents from the mobile app: short-lived signed links (see PortalChildController).
+Route::middleware(['signed', 'throttle:30,1'])->prefix('documents')->name('documents.')->group(function () {
+    Route::get('receipt/{payment}', [DocumentController::class, 'receipt'])->middleware('module:fees')->name('receipt');
+    Route::get('report-card/{enrollment}/{term}', [DocumentController::class, 'reportCard'])->middleware('module:exams')->name('report-card');
+});

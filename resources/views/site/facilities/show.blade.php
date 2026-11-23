@@ -8,7 +8,7 @@
 @endif
 
 @section('content')
-    <x-site.page-header :title="$facility->title" :intro="$facility->summary" :crumbs="[['label' => 'Facilities', 'url' => route('facilities.index')], ['label' => $facility->title, 'url' => url()->current()]]" />
+    <x-site.page-header :title="$facility->title" :intro="$facility->summary" :crumbs="[['label' => __('Facilities'), 'url' => route('facilities.index')], ['label' => $facility->title, 'url' => url()->current()]]" />
 
     <div class="container-site py-14 sm:py-16">
         @if ($facility->imageUrl())
@@ -19,7 +19,7 @@
         @if ($facility->images->isNotEmpty())
             @php $photos = $facility->images->map(fn ($img) => ['src' => $img->url(), 'caption' => $img->caption])->values(); @endphp
             <section class="mt-14" x-data="lightbox(@js($photos))">
-                <h2 class="text-xl font-semibold text-brand">Photos</h2>
+                <h2 class="text-xl font-semibold text-brand">{{ __('Photos') }}</h2>
                 <ul class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
                     @foreach ($facility->images as $i => $img)
                         <li>
@@ -37,7 +37,7 @@
     @if ($others->isNotEmpty())
         <section class="border-t border-line bg-white py-14">
             <div class="container-site">
-                <x-site.section-heading title="Other facilities" :link="route('facilities.index')" link-label="All facilities" />
+                <x-site.section-heading :title="__('Other facilities')" :link="route('facilities.index')" :link-label="__('All facilities')" />
                 <div class="mt-8 grid gap-6 sm:grid-cols-3">
                     @foreach ($others as $other)
                         <a href="{{ route('facilities.show', $other) }}" class="group block">

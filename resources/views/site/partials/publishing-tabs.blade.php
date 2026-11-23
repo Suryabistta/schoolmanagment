@@ -4,9 +4,9 @@
     <div class="mt-6 flex gap-5 text-sm font-semibold">
         @foreach ($tabs as $module => [$label, $route])
             @if ($module === $current)
-                <span class="border-b-2 border-gold pb-1 text-brand" aria-current="page">{{ $label }}</span>
+                <span class="border-b-2 border-gold pb-1 text-brand" aria-current="page">{{ __($label) }}</span>
             @else
-                <a href="{{ route($route) }}" class="pb-1 text-muted hover:text-brand">{{ $label }}</a>
+                <a href="{{ route($route) }}" class="pb-1 text-muted hover:text-brand">{{ __($label) }}</a>
             @endif
         @endforeach
     </div>

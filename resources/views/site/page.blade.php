@@ -25,10 +25,10 @@
         <article>
             @if ($isPrincipal)
                 <div class="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end">
-                    <x-site.image :src="$page->imageUrl()" :alt="$page->datum('name', 'Principal')" icon="user" class="aspect-[4/5] w-48 shrink-0 rounded-(--radius-card)" eager />
+                    <x-site.image :src="$page->imageUrl()" :alt="$page->datum('name', __('Principal'))" icon="user" class="aspect-[4/5] w-48 shrink-0 rounded-(--radius-card)" eager />
                     <div>
                         @if ($page->datum('name'))<p class="text-xl font-semibold text-ink">{{ $page->datum('name') }}</p>@endif
-                        <p class="text-gold">{{ $page->datum('designation', 'Principal') }}</p>
+                        <p class="text-gold">{{ $page->datum('designation', __('Principal')) }}</p>
                         @if ($page->datum('qualification'))<p class="mt-1 text-sm text-muted">{{ $page->datum('qualification') }}</p>@endif
                     </div>
                 </div>
@@ -39,7 +39,7 @@
         </article>
 
         @if ($siblings->count() > 1)
-            <aside aria-label="In this section">
+            <aside aria-label="{{ __('In this section') }}">
                 <nav class="lg:sticky lg:top-40">
                     <p class="text-sm font-semibold text-ink">{{ $section['label'] ?? 'Pages' }}</p>
                     <ul class="mt-3 space-y-1 border-l border-line">

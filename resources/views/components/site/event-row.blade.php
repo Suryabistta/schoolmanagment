@@ -9,7 +9,7 @@
             <li class="flex items-center gap-2">
                 <x-heroicon-o-clock class="size-4 shrink-0" aria-hidden="true" />
                 <span>
-                    {{ $event->starts_at->format('g:i A') }}
+                    {{ $event->starts_at->copy()->locale(app()->getLocale())->translatedFormat('g:i A') }}
                     @if ($event->isMultiDay()) – <x-site.date :date="$event->ends_at" mode="ad" /> @endif
                 </span>
             </li>
@@ -18,7 +18,7 @@
             @endif
         </ul>
         @if ($event->is_cancelled)
-            <p class="mt-2 text-sm font-medium text-red-700">This event has been cancelled.</p>
+            <p class="mt-2 text-sm font-medium text-red-700">{{ __('This event has been cancelled.') }}</p>
         @endif
     </div>
 </article>

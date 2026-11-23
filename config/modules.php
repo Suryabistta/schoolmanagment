@@ -40,5 +40,5 @@ return [
     'hostel' => ['name' => 'Hostel & Boarding', 'group' => 'School management', 'depends' => ['students']],
     'outpass' => ['name' => 'Gate Pass & Outpass', 'group' => 'School management', 'depends' => ['students']],
     'messaging' => ['name' => 'SMS & messaging', 'group' => 'School management'],
-    'portal' => ['name' => 'Parent & student portal', 'group' => 'School management', 'depends' => ['students'], 'available' => false],
+    'portal' => ['name' => 'Parent & staff mobile app sign-in', 'group' => 'Apps', 'depends' => ['students', 'api']],
 ];

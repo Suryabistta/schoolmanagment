@@ -13,9 +13,13 @@ Route::middleware('module:hostel')->prefix('hostel')->name('hostel.')->group(fun
         Route::get('/', [HostelController::class, 'index'])->name('index');
         Route::get('buildings/create', [HostelController::class, 'createBuilding'])->name('buildings.create');
         Route::post('buildings', [HostelController::class, 'storeBuilding'])->name('buildings.store');
+        Route::get('buildings/{building}/edit', [HostelController::class, 'editBuilding'])->name('buildings.edit');
+        Route::put('buildings/{building}', [HostelController::class, 'updateBuilding'])->name('buildings.update');
+        Route::delete('buildings/{building}', [HostelController::class, 'destroyBuilding'])->name('buildings.destroy');
 
         Route::get('buildings/{building}/rooms', [HostelController::class, 'rooms'])->name('rooms');
         Route::post('buildings/{building}/rooms', [HostelController::class, 'storeRoom'])->name('rooms.store');
+        Route::delete('buildings/{building}/rooms/{room}', [HostelController::class, 'destroyRoom'])->name('rooms.destroy');
 
         Route::get('allocations', [HostelController::class, 'allocations'])->name('allocations');
         Route::get('allocations/create', [HostelController::class, 'createAllocation'])->name('allocations.create');

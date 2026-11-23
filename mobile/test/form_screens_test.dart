@@ -14,13 +14,17 @@ Future<void> send(WidgetTester tester, String label) async {
   await tester.tap(find.text(label));
   await tester.pump();
   // Let the fake HTTP call complete outside fake time, then settle the UI.
-  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 20)),
+  );
   await tester.pump();
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('contact form validates locally, posts and shows the reference', (tester) async {
+  testWidgets('contact form validates locally, posts and shows the reference', (
+    tester,
+  ) async {
     tallView(tester);
     final api = FakeApi();
     final app = await schoolState(api);
@@ -30,7 +34,10 @@ void main() {
     await send(tester, 'Send message');
     expect(find.text('Name is required.'), findsOneWidget);
     expect(find.text('Subject is required.'), findsOneWidget);
-    expect(find.text('Give a phone number or an email address so we can reply.'), findsOneWidget);
+    expect(
+      find.text('Give a phone number or an email address so we can reply.'),
+      findsOneWidget,
+    );
     expect(api.requests.where((r) => r.method == 'POST'), isEmpty);
 
     await tester.enterText(field('Your name *'), 'Sita Sharma');
@@ -39,7 +46,10 @@ void main() {
     await tester.enterText(field('Message *'), 'Short');
     await send(tester, 'Send message');
     expect(find.textContaining('Enter a Nepali mobile'), findsOneWidget);
-    expect(find.text('Message must be at least 10 characters.'), findsOneWidget);
+    expect(
+      find.text('Message must be at least 10 characters.'),
+      findsOneWidget,
+    );
 
     await tester.enterText(field('Phone'), '+977 984-123-4567');
     await tester.enterText(field('Message *'), 'Does the bus go to Koteshwor?');
@@ -55,15 +65,28 @@ void main() {
     expect(find.textContaining('Reference: CNT-2083-0007'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(find.text('Sita Sharma'), findsNothing, reason: 'form is cleared after sending');
+    expect(
+      find.text('Sita Sharma'),
+      findsNothing,
+      reason: 'form is cleared after sending',
+    );
   });
 
-  testWidgets('contact form shows server 422 errors under the field', (tester) async {
+  testWidgets('contact form shows server 422 errors under the field', (
+    tester,
+  ) async {
     tallView(tester);
     final api = FakeApi()
       ..posts['/contact'] = (_) => http.Response(
-          jsonEncode({'message': 'The email is invalid.', 'errors': {'email': ['The email domain does not exist.']}}), 422,
-          headers: {'content-type': 'application/json'});
+        jsonEncode({
+          'message': 'The email is invalid.',
+          'errors': {
+            'email': ['The email domain does not exist.'],
+          },
+        }),
+        422,
+        headers: {'content-type': 'application/json'},
+      );
     final app = await schoolState(api);
     await tester.pumpWidget(harness(const ContactScreen(), app: app));
     await tester.pumpAndSettle();
@@ -76,20 +99,32 @@ void main() {
     expect(find.text('Sent'), findsNothing);
   });
 
-  testWidgets('admission form requires consent and sends consent: true', (tester) async {
+  testWidgets('admission form requires consent and sends consent: true', (
+    tester,
+  ) async {
     tallView(tester);
     final api = FakeApi();
     final app = await schoolState(api);
     await tester.pumpWidget(harness(const AdmissionScreen(), app: app));
     await tester.pumpAndSettle();
-    expect(find.text('Ask Everest Academy about admission. The office will contact you.'), findsOneWidget);
+    expect(
+      find.text(
+        'Ask Everest Academy about admission. The office will contact you.',
+      ),
+      findsOneWidget,
+    );
 
     await tester.enterText(field("Parent or guardian's name *"), 'Hari Thapa');
     await tester.enterText(field("Student's name *"), 'Maya Thapa');
     await tester.enterText(field('Phone *'), '9801234567');
     await tester.enterText(field('Applying for grade *'), 'Grade 5');
     await send(tester, 'Send inquiry');
-    expect(find.text('Please agree that the school may contact you about this inquiry.'), findsOneWidget);
+    expect(
+      find.text(
+        'Please agree that the school may contact you about this inquiry.',
+      ),
+      findsOneWidget,
+    );
     expect(api.requests.where((r) => r.method == 'POST'), isEmpty);
 
     await tester.ensureVisible(find.byType(CheckboxListTile));
@@ -104,10 +139,14 @@ void main() {
     expect(find.text('Sent'), findsOneWidget);
   });
 
-  testWidgets('admission form is in Nepali when the locale is ne', (tester) async {
+  testWidgets('admission form is in Nepali when the locale is ne', (
+    tester,
+  ) async {
     tallView(tester);
     final app = await schoolState(FakeApi());
-    await tester.pumpWidget(harness(const AdmissionScreen(), app: app, locale: const Locale('ne')));
+    await tester.pumpWidget(
+      harness(const AdmissionScreen(), app: app, locale: const Locale('ne')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('भर्ना सोधपुछ'), findsOneWidget);
     expect(find.text('अभिभावकको नाम *'), findsOneWidget);

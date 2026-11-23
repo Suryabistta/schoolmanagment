@@ -70,8 +70,9 @@ it('rejects reserved, invalid and duplicate subdomains', function (string $subdo
 })->with(['admin', 'api', 'test', '-bad', 'bad-', 'has space', 'a.b', 'ab']);
 
 it('switches a module on and off for one school', function () {
+    config(['modules.planned' => ['name' => 'Planned', 'group' => 'Test', 'available' => false]]);
     $this->actingAs(platformOwner())
-        ->put("/schools/{$this->school->id}/modules", ['modules' => ['gallery' => 'off', 'news' => 'plan', 'website' => 'off', 'portal' => 'on']])
+        ->put("/schools/{$this->school->id}/modules", ['modules' => ['gallery' => 'off', 'news' => 'plan', 'website' => 'off', 'planned' => 'on']])
         ->assertRedirect();
 
     $enabled = fn (string $m) => app(ModuleManager::class)->enabled($m, $this->school);
@@ -79,7 +80,7 @@ it('switches a module on and off for one school', function () {
     expect($enabled('gallery'))->toBeFalse()      // overridden off
         ->and($enabled('news'))->toBeTrue()       // follows plan
         ->and($enabled('website'))->toBeTrue()    // core: cannot be turned off
-        ->and($enabled('portal'))->toBeFalse(); // not built yet: cannot be turned on
+        ->and($enabled('planned'))->toBeFalse(); // not built yet: cannot be turned on
 
     $this->actAsSchool($this->school);
     $this->get('/gallery')->assertNotFound();
@@ -121,6 +122,7 @@ it('suspends a school', function () {
 });
 
 it('shows a school\'s detail page, including trial date, modules and domains', function () {
+    config(['modules.planned' => ['name' => 'Planned', 'group' => 'Test', 'available' => false]]);
     $this->school->update(['status' => 'trial', 'trial_ends_at' => now()->addDays(10)]);
     SchoolDomain::create(['school_id' => $this->school->id, 'domain' => 'pending.edu.np']);
 

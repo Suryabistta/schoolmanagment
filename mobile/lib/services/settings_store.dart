@@ -24,25 +24,53 @@ class SettingsStore {
     await _prefs.remove('school_api_url');
     await _prefs.remove('school_name');
     await _prefs.remove('subscribed_topics');
+    await _prefs.remove('browse_as_guest');
   }
 
+  /// The user chose to browse the school without signing in to the portal.
+  bool get browseAsGuest => _prefs.getBool('browse_as_guest') ?? false;
+  Future<void> setBrowseAsGuest(bool v) => v
+      ? _prefs.setBool('browse_as_guest', true)
+      : _prefs.remove('browse_as_guest');
+
   /// Channels the user switched off (notices / news / events). Announcements can't be.
-  Set<String> get disabledChannels => (_prefs.getStringList('push_disabled') ?? const []).toSet();
-  Future<void> setDisabledChannels(Set<String> c) => _prefs.setStringList('push_disabled', c.toList());
+  Set<String> get disabledChannels =>
+      (_prefs.getStringList('push_disabled') ?? const []).toSet();
+  Future<void> setDisabledChannels(Set<String> c) =>
+      _prefs.setStringList('push_disabled', c.toList());
 
   /// Topics we are currently subscribed to, so they can be dropped on school switch.
-  List<String> get subscribedTopics => _prefs.getStringList('subscribed_topics') ?? const [];
-  Future<void> setSubscribedTopics(List<String> t) => _prefs.setStringList('subscribed_topics', t);
+  List<String> get subscribedTopics =>
+      _prefs.getStringList('subscribed_topics') ?? const [];
+  Future<void> setSubscribedTopics(List<String> t) =>
+      _prefs.setStringList('subscribed_topics', t);
 
   /// UI language: 'en', 'ne', or null to follow the device.
   String? get languageCode => _prefs.getString('language');
-  Future<void> setLanguageCode(String? code) =>
-      code == null ? _prefs.remove('language') : _prefs.setString('language', code);
+  Future<void> setLanguageCode(String? code) => code == null
+      ? _prefs.remove('language')
+      : _prefs.setString('language', code);
+
+  /// Ask for fingerprint / face / phone PIN when opening the app while signed in.
+  bool get appLock => _prefs.getBool('app_lock') ?? false;
+  Future<void> setAppLock(bool v) => _prefs.setBool('app_lock', v);
+
+  /// How long the app may sit in the background before it locks again.
+  int get lockAfterSeconds => _prefs.getInt('lock_after_seconds') ?? 60;
+  Future<void> setLockAfterSeconds(int v) =>
+      _prefs.setInt('lock_after_seconds', v);
+
+  /// The "turn on app lock?" offer is shown once, after the first sign-in.
+  bool get appLockOffered => _prefs.getBool('app_lock_offered') ?? false;
+  Future<void> setAppLockOffered() => _prefs.setBool('app_lock_offered', true);
 
   /// Solid surfaces instead of blur (low-end phones).
   bool get reduceEffects => _prefs.getBool('reduce_effects') ?? false;
   Future<void> setReduceEffects(bool v) => _prefs.setBool('reduce_effects', v);
 
-  DateMode get dateMode => DateMode.values.firstWhere((m) => m.name == _prefs.getString('date_mode'), orElse: () => DateMode.school);
+  DateMode get dateMode => DateMode.values.firstWhere(
+    (m) => m.name == _prefs.getString('date_mode'),
+    orElse: () => DateMode.school,
+  );
   Future<void> setDateMode(DateMode m) => _prefs.setString('date_mode', m.name);
 }

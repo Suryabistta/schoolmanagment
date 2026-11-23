@@ -6,28 +6,38 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:school_app/services/device_auth.dart';
 import 'package:school_app/app_state.dart';
 import 'package:school_app/l10n/app_localizations.dart';
 import 'package:school_app/services/push_service.dart';
 import 'package:school_app/services/response_cache.dart';
+import 'package:school_app/services/session_store.dart';
 import 'package:school_app/services/settings_store.dart';
 import 'package:school_app/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const apiUrl = 'https://everest.edu.np/api/v1';
 
-Map<String, dynamic> date(String iso, String ad, String bs) =>
-    {'iso': iso, 'ad': ad, 'bs': bs, 'bs_ne': bs, 'display': '$ad ($bs BS)'};
+Map<String, dynamic> date(String iso, String ad, String bs) => {
+  'iso': iso,
+  'ad': ad,
+  'bs': bs,
+  'bs_ne': bs,
+  'display': '$ad ($bs BS)',
+};
 
 final d1 = date('2026-11-17', '17 Nov 2026', '1 Mangsir 2083');
 final d2 = date('2026-12-15', '15 Dec 2026', '29 Mangsir 2083');
 
-Map<String, dynamic> page(List<Map<String, dynamic>> items, {List<Map<String, String>> categories = const []}) => {
-      'data': items,
-      'links': {},
-      'meta': {'current_page': 1, 'last_page': 1, 'total': items.length},
-      if (categories.isNotEmpty) 'categories': categories,
-    };
+Map<String, dynamic> page(
+  List<Map<String, dynamic>> items, {
+  List<Map<String, String>> categories = const [],
+}) => {
+  'data': items,
+  'links': {},
+  'meta': {'current_page': 1, 'last_page': 1, 'total': items.length},
+  if (categories.isNotEmpty) 'categories': categories,
+};
 
 final notice = {
   'slug': 'exam-routine',
@@ -50,7 +60,13 @@ final article = {
   'published_at': d1,
   'web_url': 'https://everest.edu.np/news/science-fair',
 };
-final album = {'slug': 'sports-day-2083', 'title': 'Sports day 2083', 'cover_url': null, 'album_date': d1, 'items_count': 2};
+final album = {
+  'slug': 'sports-day-2083',
+  'title': 'Sports day 2083',
+  'cover_url': null,
+  'album_date': d1,
+  'items_count': 2,
+};
 final event = {
   'slug': 'sports-day',
   'title': 'Annual sports day',
@@ -62,114 +78,823 @@ final event = {
   'web_url': 'https://everest.edu.np/events/sports-day',
 };
 
+final announcement = {
+  'id': 7,
+  'title': 'School closed tomorrow',
+  'body': 'Due to heavy rain the school stays closed on Monday.',
+  'type': 'announcement',
+  'image_url': 'https://everest.edu.np/storage/push/rain.jpg',
+  'sent_bs': '2083-08-07',
+};
+
 /// In-memory stand-in for the school's Public API v1. Records every request.
 class FakeApi {
   final requests = <http.Request>[];
 
+  /// Central sign-in: login => role, login => secret.
+  static const loginRoles = {
+    'acc@everest.np': 'accountant',
+    '2083-0042': 'student',
+    '9801234567': 'guardian',
+    '9812345678': 'guardian',
+    'teacher@everest.np': 'teacher',
+    'admin@everest.np': 'admin',
+  };
+  static const secrets = {
+    'acc@everest.np': 'secret',
+    '2083-0042': '112233',
+    '9801234567': '246810',
+    '9812345678': '135790',
+    'teacher@everest.np': 'secret',
+    'admin@everest.np': 'secret',
+  };
+
+  /// This parent also has a child at a second school.
+  static const multiSchoolLogin = '9812345678';
+
+  int signedOut = 0;
+
+  /// Bodies sent by the app: marks saves and message replies.
+  Map<String, dynamic>? savedMarks;
+  final sentMessages = <String>[];
+  final broadcasts = <Map<String, dynamic>>[];
+  final startedConversations = <Map<String, dynamic>>[];
+
+  /// Body of the last homework assigned from the app.
+  Map<String, dynamic>? assignedHomework;
+
+  /// Leave decisions/cancellations posted by the app.
+  final leaveActions = <String>[];
+
+  /// Body of the last roll-call save.
+  Map<String, dynamic>? savedRollCall;
+
   /// Overrides for POST endpoints: path => response.
   final posts = <String, http.Response Function(Map<String, dynamic> body)>{};
 
-  http.Response _json(Object body, [int status = 200]) =>
-      http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
+  http.Response _json(Object body, [int status = 200]) => http.Response.bytes(
+    utf8.encode(jsonEncode(body)),
+    status,
+    headers: {'content-type': 'application/json'},
+  );
 
   late final client = MockClient((r) async {
     requests.add(r);
     final path = r.url.path.replaceFirst('/api/v1', '');
+    if (r.method == 'PUT' && path == '/portal/marks') {
+      savedMarks = jsonDecode(r.body) as Map<String, dynamic>;
+      return _json({
+        'data': {'saved': 2},
+      });
+    }
+    if (r.method == 'PUT' && path.startsWith('/portal/roll-call/')) {
+      savedRollCall = jsonDecode(r.body) as Map<String, dynamic>;
+      return _json({
+        'data': {'created': 2, 'changed': 0, 'alerted': 1},
+      });
+    }
     if (r.method == 'POST') {
       final handler = posts[path];
-      final body = jsonDecode(r.body) as Map<String, dynamic>;
+      final body = (r.headers['content-type'] ?? '').startsWith('multipart/')
+          ? _multipartFields(r.body)
+          : jsonDecode(r.body) as Map<String, dynamic>;
       if (handler != null) return handler(body);
-      if (path == '/portal/login') {
-        final login = (body['login'] as String?)?.trim() ?? '';
-        final isAdmin = login.toLowerCase() == 'admin';
-        final isTeacher = login.toLowerCase() == 'teacher';
+      if (path == '/auth/login') {
+        final login = (body['login'] as String?)?.trim().toLowerCase() ?? '';
+        final role = loginRoles[login];
+        if (role == null || body['secret'] != secrets[login]) {
+          return _json({
+            'message': 'Those details did not match.',
+            'errors': {
+              'login': ['Those details did not match.'],
+            },
+          }, 422);
+        }
+        Map<String, dynamic> account(
+          String role,
+          String name,
+          String school,
+          String url,
+        ) => {
+          'token': 'tok-$role',
+          'role': role,
+          'name': name,
+          'subtitle': role,
+          'school': {
+            'code': school.toLowerCase(),
+            'name': school,
+            'api_url': url,
+          },
+        };
         return _json({
           'data': {
-            'name': isAdmin ? 'School Administrator' : (isTeacher ? 'Senior Teacher' : 'Aarav Sharma'),
-            'identifier': login,
-            'role': isAdmin ? 'admin' : (isTeacher ? 'teacher' : 'student'),
-            'subtitle': isAdmin ? 'Administration Desk' : (isTeacher ? 'Faculty Member' : 'Roll #12 • Grade 10'),
-            'token': 'portal_mock_token_1234',
-          }
-        }, 200);
+            'accounts': [
+              account(
+                role,
+                role == 'guardian'
+                    ? 'Ram Sharma'
+                    : role == 'student'
+                    ? 'Aarav Sharma'
+                    : (role == 'teacher' ? 'Hari Prasad' : 'Head Teacher'),
+                'Everest Academy',
+                apiUrl,
+              ),
+              if (login == multiSchoolLogin)
+                account(
+                  role,
+                  'Ram Sharma',
+                  'Himalayan Valley',
+                  'https://hvs.edu.np/api/v1',
+                ),
+            ],
+          },
+        });
       }
-      return _json({'data': {'reference': 'CNT-2083-0007', 'message': 'Thank you, we will reply soon.'}}, 201);
+      if (path == '/portal/broadcast') {
+        broadcasts.add(body);
+        return _json({
+          'data': {'sent': true},
+        }, 201);
+      }
+      if (path == '/portal/messages') {
+        startedConversations.add(body);
+        return _json({
+          'data': {'id': 3},
+        }, 201);
+      }
+      if (path.startsWith('/portal/messages/')) {
+        sentMessages.add(body['body'] as String);
+        return _json({
+          'data': {'sent': true},
+        }, 201);
+      }
+      if (path == '/homework') {
+        assignedHomework = body;
+        return _json({
+          'data': {'id': 9},
+        }, 201);
+      }
+      if (path.startsWith('/portal/leave/')) {
+        leaveActions.add('$path ${r.body}');
+        return _json({
+          'data': {'id': 3, 'status': 'approved'},
+        });
+      }
+      if (path == '/auth/logout') {
+        signedOut++;
+        return _json({
+          'data': {'signed_out': true},
+        });
+      }
+      return _json({
+        'data': {
+          'reference': 'CNT-2083-0007',
+          'message': 'Thank you, we will reply soon.',
+        },
+      }, 201);
     }
     return switch (path) {
       '/school' => _json({
-          'data': {
-            'name': 'Everest Academy',
-            'name_ne': 'एभरेस्ट एकेडेमी',
-            'modules': ['admissions', 'news', 'notices', 'events', 'gallery'],
-            'contact': {'phone': '01-5550000'},
-            'push': {'topics': {'notices': 'school-1-notices', 'announcements': 'school-1-announcements'}},
-          }
-        }),
-      '/home' => _json({'data': {'notices': [notice], 'news': [article], 'events': [event]}}),
-      '/notices' => _json(page([notice], categories: [{'slug': 'exams', 'name': 'Exams'}])),
-      '/notices/exam-routine' => _json({'data': {...notice, 'content_html': '<p>Exams start on 1 Poush.</p>'}}),
+        'data': {
+          'name': 'Everest Academy',
+          'name_ne': 'एभरेस्ट एकेडेमी',
+          'modules': [
+            'admissions',
+            'news',
+            'notices',
+            'events',
+            'gallery',
+            'push',
+          ],
+          'contact': {'phone': '01-5550000'},
+          'push': {
+            'topics': {
+              'notices': 'school-1-notices',
+              'announcements': 'school-1-announcements',
+            },
+          },
+        },
+      }),
+      '/home' => _json({
+        'data': {
+          'notices': [notice],
+          'news': [article],
+          'events': [event],
+        },
+      }),
+      '/notices' => _json(
+        page(
+          [notice],
+          categories: [
+            {'slug': 'exams', 'name': 'Exams'},
+          ],
+        ),
+      ),
+      '/notices/exam-routine' => _json({
+        'data': {...notice, 'content_html': '<p>Exams start on 1 Poush.</p>'},
+      }),
       '/news' => _json(page([article])),
-      '/news/science-fair' => _json({'data': {...article, 'content_html': '<p>Congratulations to all participants.</p>'}}),
-      '/events' => _json(page(r.url.queryParameters['show'] == 'past' ? [] : [event])),
-      '/events/sports-day' => _json({'data': {...event, 'content_html': '<p>Bring your house T-shirt.</p>', 'albums': [album]}}),
+      '/news/science-fair' => _json({
+        'data': {
+          ...article,
+          'content_html': '<p>Congratulations to all participants.</p>',
+        },
+      }),
+      '/events' => _json(
+        page(r.url.queryParameters['show'] == 'past' ? [] : [event]),
+      ),
+      '/events/sports-day' => _json({
+        'data': {
+          ...event,
+          'content_html': '<p>Bring your house T-shirt.</p>',
+          'albums': [album],
+        },
+      }),
       '/gallery' => _json(page([album])),
       '/gallery/sports-day-2083' => _json({
-          'data': {
-            ...album,
-            'description': 'Races and relays',
-            'items': [
-              {'type': 'image', 'url': null, 'thumb_url': null, 'caption': 'Relay'},
-              {'type': 'video', 'url': 'https://youtu.be/x', 'embed_url': 'https://www.youtube.com/embed/x'},
-            ],
-          }
-        }),
-      '/portal/overview' => _json({
-          'data': {
-            'academic_year': '2083/84',
-            'today': {
-              'date_ad': '2026-11-20',
-              'date_bs': '2083-08-05',
-              'day_name': 'Friday',
-              'is_saturday': false,
+        'data': {
+          ...album,
+          'description': 'Races and relays',
+          'items': [
+            {
+              'type': 'image',
+              'url': null,
+              'thumb_url': null,
+              'caption': 'Relay',
             },
-            'stats': {
-              'total_students': 420,
-              'total_teachers': 28,
-              'total_classes': 12,
-              'total_bus_routes': 4,
-              'total_hostel_rooms': 16,
-              'pending_outpasses': 3,
+            {
+              'type': 'video',
+              'url': 'https://youtu.be/x',
+              'embed_url': 'https://www.youtube.com/embed/x',
             },
-            'recent_homework': [
+          ],
+        },
+      }),
+      '/portal/overview' => _overview(r),
+      '/portal/marks/options' => _authed(r, {
+        'terms': [
+          {'id': 1, 'name': 'First Terminal', 'published': false},
+        ],
+        'subjects': [
+          {
+            'section_id': 5,
+            'subject_id': 11,
+            'name': 'Grade 10 – A · Science',
+            'theory_full': 75,
+            'practical_full': 25,
+          },
+        ],
+      }),
+      '/portal/marks' => _authed(r, {
+        'locked': false,
+        'theory_full': 75,
+        'practical_full': 25,
+        'students': [
+          {
+            'enrollment_id': 41,
+            'roll_no': 1,
+            'name': 'Aarav Sharma',
+            'theory': 60,
+            'practical': 20,
+            'absent': false,
+          },
+          {
+            'enrollment_id': 42,
+            'roll_no': 2,
+            'name': 'Sita Sharma',
+            'theory': null,
+            'practical': null,
+            'absent': false,
+          },
+        ],
+      }),
+      '/portal/accounts' => _authed(r, {
+        'month': 'Mangsir 2083',
+        'today': 'Rs. 12,500.00',
+        'this_month': 'Rs. 3,40,000.00',
+        'outstanding': 'Rs. 1,20,000.00',
+        'students_with_dues': 14,
+        'pending_approval': 2,
+        'by_class': [
+          {'class': 'Grade 10', 'due': 'Rs. 45,000.00', 'students': 6},
+        ],
+        'recent': [
+          {
+            'receipt_no': 'RC-0101',
+            'student': 'Aarav Sharma',
+            'amount': 'Rs. 2,500.00',
+            'method': 'Cash',
+            'paid_bs': '2083-08-07',
+            'pending': false,
+          },
+        ],
+      }),
+      '/portal/hostel' => _authed(r, {
+        'allocated': true,
+        'building': 'Girls Hostel',
+        'room': '12',
+        'bed': 'B',
+        'warden_name': 'Maya',
+        'warden_phone': '9800000002',
+        'monthly_fee': 'Rs. 5,000.00',
+      }),
+      '/portal/outpasses' => _authed(r, {
+        'passes': [
+          {
+            'type': 'homepass',
+            'reason': 'Dashain',
+            'status': 'approved',
+            'departure': '2083-06-20 10:00',
+          },
+        ],
+      }),
+      '/portal/broadcast' => _authed(r, {
+        'remaining_today': 5,
+        'sections': [
+          {'id': 4, 'name': 'Grade 10 A'},
+        ],
+      }),
+      '/portal/messages/contacts' => _authedList(r, [
+        {
+          'student_id': 1,
+          'student': 'Aarav Sharma',
+          'class': 'Grade 10 A',
+          'guardians': [
+            {'id': 7, 'name': 'Ram Sharma', 'relation': 'father'},
+          ],
+        },
+      ]),
+      '/portal/messages' => _authed(r, {
+        'conversations': [
+          {
+            'id': 3,
+            'student': 'Aarav Sharma',
+            'with': 'Gita Miss',
+            'unread': 1,
+            'last_bs': '2083-08-07',
+            'preview': 'Please sign the diary.',
+          },
+        ],
+        'can_start': [
+          {'student_id': 2, 'student': 'Sita Sharma', 'teacher': 'Hari Sir'},
+        ],
+      }),
+      '/portal/messages/3' => _authed(r, {
+        'with': 'Gita Miss',
+        'student': 'Aarav Sharma',
+        'can_reply': true,
+        'messages': [
+          {
+            'mine': false,
+            'from': 'Gita Miss',
+            'body': 'Please sign the diary.',
+            'sent_bs': '2083-08-07 09:10',
+          },
+        ],
+      }),
+      '/homework/options' => _authedList(r, [
+        {
+          'id': 5,
+          'name': 'Grade 10 – A',
+          'subjects': [
+            {'id': 11, 'name': 'Science'},
+            {'id': 12, 'name': 'Mathematics'},
+          ],
+        },
+      ]),
+      '/portal/payslips' => _authed(r, {
+        'linked': true,
+        'breakdown': {'Dearness allowance': 'Rs. 4,500.00'},
+        'payslips': [
+          {
+            'id': 1,
+            'month': 'Kartik 2083',
+            'basic': 'Rs. 38,000.00',
+            'allowances': 'Rs. 4,500.00',
+            'deductions': 'Rs. 3,800.00',
+            'net': 'Rs. 38,700.00',
+            'status': 'paid',
+            'paid_bs': '2083-07-30',
+          },
+        ],
+      }),
+      '/portal/transport' => _authed(r, {
+        'assigned': true,
+        'route': {'name': 'Route 3', 'from': 'Kalanki', 'to': 'School'},
+        'vehicle': {
+          'bus_no': 'Ba 2 Kha 1234',
+          'driver_name': 'Hari Bahadur',
+          'driver_phone': '9841000000',
+        },
+        'stop': {
+          'name': 'Chabahil Chowk',
+          'pickup_time': '08:15',
+          'drop_time': '16:45',
+          'monthly_fare_formatted': 'Rs. 1,500.00',
+        },
+      }),
+      '/homework' => _authedList(r, [
+        {
+          'id': 1,
+          'class': 'Grade 5',
+          'section': 'A',
+          'subject': 'Mathematics',
+          'teacher': 'Gita Karki',
+          'title': 'Exercise 4.2, Q1–10',
+          'description': 'Show all working in the copy.',
+          'assigned_on': '2026-11-23',
+          'due_on': DateTime.now().toIso8601String().substring(0, 10),
+          'due_on_bs': '2083-08-07',
+          'status': 'active',
+          'attachment_url': 'https://example.test/hw.pdf',
+        },
+        {
+          'id': 2,
+          'class': 'Grade 5',
+          'section': 'A',
+          'subject': 'Nepali',
+          'teacher': 'Hari Adhikari',
+          'title': 'निबन्ध: मेरो विद्यालय',
+          'description': null,
+          'assigned_on': '2026-11-01',
+          'due_on': '2026-11-02',
+          'due_on_bs': '2083-07-16',
+          'status': 'active',
+          'attachment_url': null,
+        },
+      ]),
+      '/timetable' => _authedList(r, [
+        for (var d = 1; d <= 6; d++) ...[
+          {
+            'day_of_week': d,
+            'day_name': 'Day $d',
+            'period_number': 1,
+            'subject': 'Mathematics',
+            'teacher': 'Gita Karki',
+            'room_no': '5A',
+            'starts_at': '10:00',
+            'ends_at': '10:45',
+            'type': 'class',
+          },
+          {
+            'day_of_week': d,
+            'day_name': 'Day $d',
+            'period_number': 2,
+            'subject': null,
+            'teacher': null,
+            'room_no': null,
+            'starts_at': '10:45',
+            'ends_at': '11:00',
+            'type': 'break',
+          },
+          {
+            'day_of_week': d,
+            'day_name': 'Day $d',
+            'period_number': 3,
+            'subject': 'Science',
+            'teacher': 'Ram Thapa',
+            'room_no': 'Lab 1',
+            'starts_at': '11:00',
+            'ends_at': '11:45',
+            'type': 'class',
+          },
+        ],
+      ]),
+      '/portal/library' => _authed(r, {
+        'borrowed': [
+          {
+            'title': 'Muna Madan',
+            'author': 'Laxmi Prasad Devkota',
+            'due_bs': '2083-08-04',
+            'overdue_days': 3,
+            'fine_formatted': 'Rs. 15.00',
+            'fine_paid': false,
+          },
+        ],
+        'returned': [],
+      }),
+      '/portal/leave' => _authed(r, {
+        'mine': [
+          {
+            'id': 1,
+            'type': 'student',
+            'name': 'Aarav Sharma',
+            'from_bs': '2083-08-10',
+            'to_bs': '2083-08-12',
+            'days': 3,
+            'reason': 'Family wedding',
+            'status': 'pending',
+          },
+        ],
+        'to_review': (r.headers['Authorization'] ?? '').contains('teacher')
+            ? [
+                {
+                  'id': 3,
+                  'type': 'student',
+                  'name': 'Sita Sharma',
+                  'from_bs': '2083-08-11',
+                  'to_bs': '2083-08-11',
+                  'days': 1,
+                  'reason': 'Fever',
+                  'status': 'pending',
+                },
+              ]
+            : [],
+      }),
+      '/notifications' => _json({
+        'data': [announcement],
+      }),
+      '/portal/notifications' => _authedList(r, [
+        {
+          'id': 8,
+          'title': 'Grade 10 A: science fair forms',
+          'body': 'Fill the form by Friday.',
+          'type': 'announcement',
+          'audience': 'Grade 10 – A',
+          'link_url': 'https://forms.example/fair',
+          'sent_bs': '2083-08-06',
+        },
+        announcement,
+      ]),
+      '/portal/attendance' => _authed(r, {
+        'student': {'id': 1, 'name': 'Aarav Sharma'},
+        'month': {'year': 2083, 'month': 8, 'name': 'Mangsir'},
+        'summary': {
+          'present': 18,
+          'absent': 1,
+          'late': 1,
+          'leave': 0,
+          'days_marked': 20,
+          'percent': 95.0,
+        },
+        'days': [
+          {
+            'date': '2026-11-23',
+            'date_bs': '2083-08-07',
+            'day_name': 'Monday',
+            'status': 'absent',
+          },
+          {
+            'date': '2026-11-22',
+            'date_bs': '2083-08-06',
+            'day_name': 'Sunday',
+            'status': 'present',
+          },
+          {
+            'date': '2026-11-21',
+            'date_bs': '2083-08-05',
+            'day_name': 'Saturday',
+            'status': null,
+            'holiday': 'Saturday',
+          },
+        ],
+      }),
+      '/portal/fees' => _authed(r, {
+        'total_due': 250000,
+        'total_due_formatted': 'Rs. 2,500.00',
+        'dues': [
+          {
+            'invoice_no': 'INV-2083-0012',
+            'period': 'Mangsir 2083',
+            'due_on_bs': '2083-08-15',
+            'due_formatted': 'Rs. 2,500.00',
+            'is_overdue': true,
+            'fine': 10000,
+          },
+        ],
+        'payments': [
+          {
+            'receipt_no': 'RC-0099',
+            'paid_on_bs': '2083-07-10',
+            'amount_formatted': 'Rs. 2,500.00',
+            'is_pending': false,
+            'pdf_url': 'https://everest.edu.np/documents/receipt/9?signature=x',
+          },
+        ],
+        'pay_url': 'https://everest.edu.np/pay-fees/app/1?signature=x',
+      }),
+      '/portal/results' => _authed(r, {
+        'terms': [
+          {
+            'term': 'First Terminal',
+            'pdf_url':
+                'https://everest.edu.np/documents/report-card/1/1?signature=x',
+            'gpa': 3.6,
+            'grade': 'A',
+            'remark': 'Excellent',
+            'percent': 86.5,
+            'rank': 3,
+            'passed': true,
+            'subjects': [
               {
-                'id': 101,
-                'class': 'Grade 10',
-                'section': 'Section A',
-                'subject': 'Science',
-                'teacher': 'Ram Sharma',
-                'title': 'Optics numericals',
-                'description': 'Solve problems 1 to 5 from chapter 4',
-                'due_on_bs': '2083-08-08',
-                'status': 'assigned',
-              }
-            ],
-            'today_routine': [
+                'name': 'Mathematics',
+                'grade': 'A+',
+                'passed': true,
+                'absent': false,
+              },
               {
-                'period': 1,
-                'starts_at': '10:00 AM',
-                'ends_at': '10:45 AM',
-                'subject': 'Mathematics',
-                'class': 'Grade 10',
-                'section': 'Section A',
-                'room_no': '204',
-                'teacher': 'Hari Prasad',
-              }
+                'name': 'Science',
+                'grade': 'B+',
+                'passed': true,
+                'absent': false,
+              },
             ],
-          }
-        }),
+          },
+        ],
+      }),
+      '/portal/calendar' => _authed(r, {
+        'month': {'year': 2083, 'month': 8, 'name': 'Mangsir'},
+        'holidays': [
+          {
+            'date': '2026-11-21',
+            'date_bs': '2083-08-05',
+            'title': 'Saturday',
+            'type': 'weekly_off',
+          },
+          {
+            'date': '2026-11-25',
+            'date_bs': '2083-08-09',
+            'title': 'Chhath',
+            'type': 'holiday',
+          },
+        ],
+        'events': [
+          {
+            'slug': 'sports-day',
+            'title': 'Annual sports day',
+            'starts_at': '2026-11-27T10:00:00+05:45',
+            'date_bs': '2083-08-11',
+            'location': 'Ground',
+          },
+        ],
+      }),
+      '/portal/notices' => _authedList(r, [
+        {
+          'slug': 'picnic',
+          'title': 'Grade 10 A picnic',
+          'is_pinned': false,
+          'audience': 'Grade 10 – A',
+          'published_bs': '2083-08-01',
+          'content_html': '<p>Bring lunch.</p>',
+        },
+      ]),
+      '/portal/roll-call' => _authed(r, {
+        'date': '2026-11-23',
+        'date_bs': '2083-08-07',
+        'holiday': null,
+        'sections': [
+          {'id': 5, 'name': 'Grade 10 – A', 'students': 2, 'marked': 0},
+        ],
+      }),
+      '/portal/roll-call/5' => _authed(r, {
+        'section': {'id': 5, 'name': 'Grade 10 – A'},
+        'date': '2026-11-23',
+        'date_bs': '2083-08-07',
+        'holiday': null,
+        'locked': false,
+        'students': [
+          {
+            'enrollment_id': 41,
+            'roll_no': 1,
+            'name': 'Aarav Sharma',
+            'status': null,
+          },
+          {
+            'enrollment_id': 42,
+            'roll_no': 2,
+            'name': 'Sita Sharma',
+            'status': null,
+          },
+        ],
+      }),
       _ => _json({'message': 'Not Found'}, 404),
     };
   });
+
+  bool _signedIn(http.Request r) =>
+      (r.headers['Authorization'] ?? '').startsWith('Bearer tok-');
+
+  http.Response _authed(http.Request r, Map<String, dynamic> data) =>
+      _signedIn(r)
+      ? _json({'data': data})
+      : _json({'message': 'Unauthenticated.'}, 401);
+
+  http.Response _authedList(http.Request r, List<Map<String, dynamic>> data) =>
+      _signedIn(r)
+      ? _json({'data': data})
+      : _json({'message': 'Unauthenticated.'}, 401);
+
+  http.Response _overview(http.Request r) {
+    final auth = r.headers['Authorization'] ?? '';
+    if (!auth.startsWith('Bearer tok-'))
+      return _json({'message': 'Unauthenticated.'}, 401);
+    final role = auth.substring('Bearer tok-'.length);
+    final children = [
+      {
+        'id': 1,
+        'name': 'Aarav Sharma',
+        'class': 'Grade 10',
+        'section': 'A',
+        'roll_no': 12,
+        'push_topic': 'school-1-student-1-abc',
+        'section_push_topic': 'school-1-section-5-def',
+      },
+      {
+        'id': 2,
+        'name': 'Sita Sharma',
+        'class': 'Grade 6',
+        'section': 'B',
+        'roll_no': 3,
+      },
+    ];
+    final wanted = int.tryParse(r.url.queryParameters['student'] ?? '');
+    return _json({
+      'data': {
+        'role': role,
+        'features': [
+          'attendance',
+          'fees',
+          'exams',
+          'homework',
+          'timetable',
+          'notices',
+          'events',
+          'push',
+          'transport',
+          'library',
+          'payroll',
+          'hostel',
+          'outpass',
+        ],
+        if (role == 'guardian' || role == 'student')
+          'children': role == 'student' ? children.take(1).toList() : children,
+        if (role == 'guardian' || role == 'student')
+          'student': children.firstWhere(
+            (c) => c['id'] == wanted,
+            orElse: () => children.first,
+          ),
+        'academic_year': '2083/84',
+        'today': {
+          'date_ad': '2026-11-20',
+          'date_bs': '2083-08-05',
+          'day_name': 'Friday',
+          'is_saturday': false,
+        },
+        'stats': role != 'admin'
+            ? <String, int>{}
+            : {
+                'total_students': 420,
+                'total_teachers': 28,
+                'total_classes': 12,
+                'total_bus_routes': 4,
+                'total_hostel_rooms': 16,
+                'pending_outpasses': 3,
+              },
+        'recent_homework': [
+          {
+            'id': 101,
+            'class': 'Grade 10',
+            'section': 'Section A',
+            'subject': 'Science',
+            'teacher': 'Ram Sharma',
+            'title': 'Optics numericals',
+            'description': 'Solve problems 1 to 5 from chapter 4',
+            'due_on_bs': '2083-08-08',
+            'status': 'assigned',
+          },
+        ],
+        'today_routine': [
+          {
+            'period': 1,
+            'starts_at': '10:00 AM',
+            'ends_at': '10:45 AM',
+            'subject': 'Mathematics',
+            'class': 'Grade 10',
+            'section': 'Section A',
+            'room_no': '204',
+            'teacher': 'Hari Prasad',
+          },
+        ],
+      },
+    });
+  }
+}
+
+/// Fingerprint/face stand-in. By default the phone has no lock, so nothing prompts.
+class FakeDeviceAuth implements DeviceAuth {
+  FakeDeviceAuth({this.supported = false, this.approve = true});
+  bool supported;
+  bool approve;
+  final reasons = <String>[];
+
+  @override
+  Future<bool> available() async => supported;
+
+  @override
+  Future<bool> authenticate(String reason) async {
+    reasons.add(reason);
+    return supported && approve;
+  }
 }
 
 class FakePush extends PushService {
@@ -178,21 +903,39 @@ class FakePush extends PushService {
   }
 
   @override
-  Future<List<String>> sync({required List<String> current, required List<String> wanted}) async => wanted;
+  Future<List<String>> sync({
+    required List<String> current,
+    required List<String> wanted,
+  }) async => wanted;
 }
 
 /// AppState with a school already selected, talking to [api].
-Future<AppState> schoolState(FakeApi api, {Map<String, Object> prefs = const {}}) async {
+Future<AppState> schoolState(
+  FakeApi api, {
+  Map<String, Object> prefs = const {},
+  FakeDeviceAuth? auth,
+}) async {
   SharedPreferences.setMockInitialValues(prefs);
   final p = await SharedPreferences.getInstance();
-  final app = AppState(settings: SettingsStore(p), cache: MemoryResponseCache(), push: FakePush(), httpClient: api.client);
+  final app = AppState(
+    settings: SettingsStore(p),
+    cache: MemoryResponseCache(),
+    push: FakePush(),
+    sessions: MemorySessionStore(),
+    httpClient: api.client,
+    deviceAuth: auth ?? FakeDeviceAuth(),
+  );
   await app.selectSchool(apiUrl, name: 'Everest Academy');
   app.ready = true;
   return app;
 }
 
 /// Localized, themed app around [child] with [app] provided.
-Widget harness(Widget child, {AppState? app, Locale locale = const Locale('en')}) {
+Widget harness(
+  Widget child, {
+  AppState? app,
+  Locale locale = const Locale('en'),
+}) {
   final material = MaterialApp(
     locale: locale,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -205,7 +948,9 @@ Widget harness(Widget child, {AppState? app, Locale locale = const Locale('en')}
     theme: AppTheme.build(app?.school),
     home: child,
   );
-  return app == null ? material : ChangeNotifierProvider.value(value: app, child: material);
+  return app == null
+      ? material
+      : ChangeNotifierProvider.value(value: app, child: material);
 }
 
 /// A tall phone viewport so a whole form or detail page fits on screen.
@@ -213,4 +958,16 @@ void tallView(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 4000);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
+}
+
+/// Text fields of a multipart/form-data body (numbers as ints, like the JSON tests expect).
+Map<String, dynamic> _multipartFields(String body) {
+  final out = <String, dynamic>{};
+  for (final m in RegExp(
+    r'name="([^"]+)"\r\n\r\n([^\r]*)\r\n',
+  ).allMatches(body)) {
+    final v = m.group(2)!;
+    out[m.group(1)!] = int.tryParse(v) ?? v;
+  }
+  return out;
 }

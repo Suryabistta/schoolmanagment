@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\SchoolManagement\Roster;
 use App\Support\NepaliDate;
+use App\Support\SchoolWeek;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -21,7 +22,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Rules of the attendance module (docs/06-ATTENDANCE.md):
- *  - Saturday is the weekly holiday; school holidays come from the holidays table.
+ *  - Weekly days off come from the school's settings (App\Support\SchoolWeek, Saturday by default);
+ *    other holidays come from the holidays table.
  *  - Admins mark any section; teachers only sections the Roster gives them; accountants only read.
  *  - Days older than lockDays() are locked for everyone except school admins.
  */
@@ -59,25 +61,26 @@ class AttendanceService
             && $this->roster->canAccessSection($user, $section);
     }
 
-    /** "Saturday", a holiday title, or null for a school day. */
+    /** A weekly day off ("Saturday"), a holiday title, or null for a school day. */
     public function holidayOn(Carbon $date): ?string
     {
-        if ($date->isSaturday()) {
-            return 'Saturday';
+        if (SchoolWeek::isOff($date)) {
+            return SchoolWeek::offDayName($date);
         }
 
         return Holiday::whereDate('date', $date->toDateString())->value('title');
     }
 
-    /** @return array<string, string> Y-m-d => title, including Saturdays */
+    /** @return array<string, string> Y-m-d => title, including weekly days off */
     public function holidaysBetween(Carbon $from, Carbon $to): array
     {
         $days = Holiday::where('date', '>=', $from->toDateString())->where('date', '<', $to->copy()->addDay()->toDateString())->get()
             ->mapWithKeys(fn (Holiday $h) => [$h->date->toDateString() => $h->title])->all();
 
+        $off = SchoolWeek::offDays();
         foreach (CarbonPeriod::create($from, $to) as $day) {
-            if ($day->isSaturday()) {
-                $days[$day->toDateString()] ??= 'Saturday';
+            if (in_array($day->dayOfWeek, $off, true)) {
+                $days[$day->toDateString()] ??= SchoolWeek::offDayName($day);
             }
         }
 
@@ -109,7 +112,7 @@ class AttendanceService
      * Save a section's day. $entries = [enrollment_id => ['status' => ..., 'remark' => ...]].
      * Unknown enrollments are ignored. Changes to existing records are audited.
      *
-     * @return array{created: int, changed: int}
+     * @return array{created: int, changed: int, newly_absent: list<int>} newly_absent = enrollment ids that just became absent
      */
     public function saveSection(Section $section, AcademicYear $year, Carbon $date, array $entries, User $user): array
     {
@@ -117,8 +120,9 @@ class AttendanceService
         $existing = $this->recordsFor($section, $date);
         $created = 0;
         $changes = [];
+        $newlyAbsent = [];
 
-        DB::transaction(function () use ($entries, $enrollments, $existing, $section, $year, $date, $user, &$created, &$changes) {
+        DB::transaction(function () use ($entries, $enrollments, $existing, $section, $year, $date, $user, &$created, &$changes, &$newlyAbsent) {
             foreach ($entries as $enrollmentId => $entry) {
                 if (! $enrollments->has((int) $enrollmentId)) {
                     continue;
@@ -126,6 +130,9 @@ class AttendanceService
                 $status = AttendanceStatus::from($entry['status']);
                 $remark = filled($entry['remark'] ?? null) ? trim($entry['remark']) : null;
                 $record = $existing->get((int) $enrollmentId);
+                if ($status === AttendanceStatus::Absent && $record?->status !== AttendanceStatus::Absent) {
+                    $newlyAbsent[] = (int) $enrollmentId;
+                }
 
                 if (! $record) {
                     StudentAttendance::create([
@@ -151,7 +158,7 @@ class AttendanceService
             $this->audit->log('attendance.updated', $section, ['date' => $date->toDateString(), 'changes' => $changes]);
         }
 
-        return ['created' => $created, 'changed' => count($changes)];
+        return ['created' => $created, 'changed' => count($changes), 'newly_absent' => $newlyAbsent];
     }
 
     /** First and last AD day of a BS month; null if outside the converter's range. */

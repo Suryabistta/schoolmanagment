@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Tenancy\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 
-/** A school holiday (Dashain, Tihar, local festivals …). Saturdays are always off and are not stored. */
+/** A school holiday (Dashain, Tihar, local festivals …). Weekly days off (App\Support\SchoolWeek) are not stored. */
 class Holiday extends Model
 {
     use BelongsToSchool;

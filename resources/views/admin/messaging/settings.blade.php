@@ -72,7 +72,7 @@
                     <input type="checkbox" name="sms_fee_due_enabled" value="1" @checked(old('sms_fee_due_enabled', $feeDueAlertEnabled)) class="rounded border-slate-300 mt-1">
                     <div>
                         <div class="font-semibold text-xs text-ink">Invoice Due Date Reminders</div>
-                        <p class="text-2xs text-muted">Sends automated SMS reminder to parents with the outstanding balance before fee due dates.</p>
+                        <p class="text-2xs text-muted">Sends an SMS to the primary guardian 3 days before an invoice is due and again 7 days after it becomes overdue. Parents with the app also get a free push notification.</p>
                     </div>
                 </label>
             </div>

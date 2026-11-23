@@ -7,6 +7,7 @@ use App\Models\AcademicYear;
 use App\Models\Certificate;
 use App\Models\Student;
 use App\Services\AuditLogger;
+use App\Services\Fees\BsCalendar;
 use App\Support\NepaliDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,7 @@ class CertificateController extends Controller
             default => 'CERT',
         };
 
-        $yearName = AcademicYear::find($data['academic_year_id'] ?? null)?->name ?? date('Y');
+        $yearName = AcademicYear::find($data['academic_year_id'] ?? null)?->name ?? (string) (BsCalendar::parts(today())[0] ?? date('Y'));
         $count = Certificate::where('type', $data['type'])->count() + 1;
         $certificateNo = sprintf('%s-%s-%04d', $prefix, $yearName, $count);
 

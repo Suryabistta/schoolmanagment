@@ -62,6 +62,11 @@ class HomepageController extends Controller
                 if ($key === 'welcome') {
                     $data['content'] = $values['content'] ?? null;
                 }
+                $data['translations'] = $section->setTranslations(['ne' => [
+                    'title' => $values['ne_title'] ?? null,
+                    'subtitle' => $values['ne_subtitle'] ?? null,
+                    'content' => $key === 'welcome' ? ($values['ne_content'] ?? null) : null,
+                ]])->translations;
                 if ($key === 'why_choose') {
                     $data['data'] = ['items' => array_values(array_map(
                         fn ($r) => ['icon' => $r['icon'], 'title' => $r['title'], 'text' => $r['text']],

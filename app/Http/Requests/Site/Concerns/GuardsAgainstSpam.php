@@ -12,7 +12,7 @@ trait GuardsAgainstSpam
     {
         return [function (Validator $validator) {
             if (! SpamGuard::isHoneypotFilled($this) && ($error = SpamGuard::timingError($this))) {
-                $validator->errors()->add('form', $error);
+                $validator->errors()->add('form', __($error));
             }
         }];
     }

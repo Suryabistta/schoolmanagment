@@ -83,7 +83,7 @@ class StructuredData
     /** @param  array<int, array{label: string, url: string}>  $crumbs  trail after "Home" */
     public static function breadcrumbs(array $crumbs): array
     {
-        $items = [['label' => 'Home', 'url' => '/'], ...$crumbs];
+        $items = [['label' => __('Home'), 'url' => '/'], ...$crumbs];
 
         return [
             '@context' => 'https://schema.org',

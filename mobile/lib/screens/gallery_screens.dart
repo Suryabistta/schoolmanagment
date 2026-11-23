@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../widgets/glass.dart';
+import '../widgets/ui.dart';
 import '../l10n/app_localizations.dart';
 import '../api/models.dart';
 import '../app_state.dart';
@@ -23,26 +23,40 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Widget build(BuildContext context) {
     final client = context.read<AppState>().client!;
     final l = AppLocalizations.of(context);
-    return GlassScaffold(
+    return AppScaffold(
       title: Text(l.gallery),
-      body: Column(children: [
-        CategoryChips(names: _categories, selected: _category, onSelected: (c) => setState(() => _category = c)),
-        Expanded(
-          child: PagedList<Album>(
-            key: ValueKey(_category),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            emptyText: l.noAlbumsYet,
-            load: (page) async {
-              final r = await client.albums(page: page, category: _category);
-              if (page == 1 && mounted && _categories.isEmpty && r.data.categories.isNotEmpty) {
-                setState(() => _categories = {for (final c in r.data.categories) c.slug: c.name});
-              }
-              return r;
-            },
-            itemBuilder: (context, a) => SizedBox(height: 230, child: AlbumCard(a)),
+      body: Column(
+        children: [
+          CategoryChips(
+            names: _categories,
+            selected: _category,
+            onSelected: (c) => setState(() => _category = c),
           ),
-        ),
-      ]),
+          Expanded(
+            child: PagedList<Album>(
+              key: ValueKey(_category),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              emptyText: l.noAlbumsYet,
+              load: (page) async {
+                final r = await client.albums(page: page, category: _category);
+                if (page == 1 &&
+                    mounted &&
+                    _categories.isEmpty &&
+                    r.data.categories.isNotEmpty) {
+                  setState(
+                    () => _categories = {
+                      for (final c in r.data.categories) c.slug: c.name,
+                    },
+                  );
+                }
+                return r;
+              },
+              itemBuilder: (context, a) =>
+                  SizedBox(height: 230, child: AlbumCard(a)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -55,7 +69,7 @@ class AlbumScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final l = AppLocalizations.of(context);
-    return GlassScaffold(
+    return AppScaffold(
       title: Text(l.album),
       body: LoadView<Album>(
         load: () => app.client!.album(slug),
@@ -67,26 +81,49 @@ class AlbumScreen extends StatelessWidget {
               sliver: SliverToBoxAdapter(
                 child: DetailHeader(
                   title: album.title,
-                  subtitle: [app.date(album.albumDate), if (album.description != null) album.description!].where((s) => s.isNotEmpty).join('\n'),
+                  subtitle: [
+                    app.date(album.albumDate),
+                    if (album.description != null) album.description!,
+                  ].where((s) => s.isNotEmpty).join('\n'),
                 ),
               ),
             ),
-            if (album.items.isEmpty) SliverToBoxAdapter(child: EmptyView(l.albumEmpty)),
+            if (album.items.isEmpty)
+              SliverToBoxAdapter(child: EmptyView(l.albumEmpty)),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               sliver: SliverGrid.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 4,
+                  crossAxisSpacing: 4,
+                ),
                 itemCount: album.items.length,
                 itemBuilder: (context, i) {
                   final item = album.items[i];
                   return GestureDetector(
                     onTap: () => item.isVideo
                         ? openExternal(context, item.url ?? item.embedUrl)
-                        : Navigator.of(context).push(MaterialPageRoute(builder: (_) => PhotoViewer(items: album.items, initial: i))),
-                    child: Stack(fit: StackFit.expand, children: [
-                      NetImage(item.thumbUrl ?? item.url, cacheWidth: 300),
-                      if (item.isVideo) const Center(child: Icon(Icons.play_circle_fill, color: Colors.white, size: 40)),
-                    ]),
+                        : Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  PhotoViewer(items: album.items, initial: i),
+                            ),
+                          ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        NetImage(item.thumbUrl ?? item.url, cacheWidth: 300),
+                        if (item.isVideo)
+                          const Center(
+                            child: Icon(
+                              Icons.play_circle_fill,
+                              color: Colors.white,
+                              size: 40,
+                            ),
+                          ),
+                      ],
+                    ),
                   );
                 },
               ),
@@ -110,8 +147,14 @@ class PhotoViewer extends StatefulWidget {
 }
 
 class _PhotoViewerState extends State<PhotoViewer> {
-  late final List<AlbumItem> _images = widget.items.where((i) => !i.isVideo).toList();
-  late final PageController _controller = PageController(initialPage: _images.indexOf(widget.items[widget.initial]).clamp(0, _images.length - 1));
+  late final List<AlbumItem> _images = widget.items
+      .where((i) => !i.isVideo)
+      .toList();
+  late final PageController _controller = PageController(
+    initialPage: _images
+        .indexOf(widget.items[widget.initial])
+        .clamp(0, _images.length - 1),
+  );
   late int _index = _controller.initialPage;
 
   @override
@@ -125,29 +168,40 @@ class _PhotoViewerState extends State<PhotoViewer> {
     final caption = _images.isEmpty ? null : _images[_index].caption;
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text('${_index + 1} / ${_images.length}')),
-      body: Stack(children: [
-        PageView.builder(
-          controller: _controller,
-          itemCount: _images.length,
-          onPageChanged: (i) => setState(() => _index = i),
-          itemBuilder: (_, i) => InteractiveViewer(
-            maxScale: 5,
-            child: Center(child: NetImage(_images[i].url, fit: BoxFit.contain)),
-          ),
-        ),
-        if (caption != null)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              color: Colors.black54,
-              padding: const EdgeInsets.all(12),
-              child: Text(caption, style: const TextStyle(color: Colors.white)),
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: Text('${_index + 1} / ${_images.length}'),
+      ),
+      body: Stack(
+        children: [
+          PageView.builder(
+            controller: _controller,
+            itemCount: _images.length,
+            onPageChanged: (i) => setState(() => _index = i),
+            itemBuilder: (_, i) => InteractiveViewer(
+              maxScale: 5,
+              child: Center(
+                child: NetImage(_images[i].url, fit: BoxFit.contain),
+              ),
             ),
           ),
-      ]),
+          if (caption != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                color: Colors.black54,
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  caption,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

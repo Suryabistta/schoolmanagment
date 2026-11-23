@@ -1,0 +1,472 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/material.dart';
+
+import '../theme/app_theme.dart';
+
+/// Standard page: neutral background, flat app bar, optional bottom navigation.
+class AppScaffold extends StatelessWidget {
+  const AppScaffold({
+    super.key,
+    this.title,
+    this.leading,
+    this.actions,
+    this.appBarBottom,
+    required this.body,
+    this.bottomNavigationBar,
+  });
+
+  final Widget? title;
+  final Widget? leading;
+  final List<Widget>? actions;
+  final PreferredSizeWidget? appBarBottom;
+  final Widget body;
+  final Widget? bottomNavigationBar;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: title == null
+        ? null
+        : AppBar(
+            leading: leading,
+            title: title,
+            actions: actions == null
+                ? null
+                : [...actions!, const SizedBox(width: 4)],
+            bottom: appBarBottom,
+          ),
+    body: body,
+    // Content scrolls under the glass nav; Scaffold pads the body's MediaQuery.
+    extendBody: bottomNavigationBar is AppBottomNav,
+    bottomNavigationBar: bottomNavigationBar,
+  );
+}
+
+/// White card with a hairline border. Tappable when [onTap] is set.
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(16),
+    this.margin = const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    this.color,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: margin,
+    child: Card(
+      color: color,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
+      ),
+    ),
+  );
+}
+
+/// Frosted-glass bottom navigation; solid when visual effects are reduced.
+class AppBottomNav extends StatelessWidget {
+  const AppBottomNav({
+    super.key,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.destinations,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final List<NavigationDestination> destinations;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final reduced = AppEffects.reducedOf(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    final bar = DecoratedBox(
+      decoration: BoxDecoration(
+        color: reduced
+            ? scheme.surface
+            : scheme.surface.withValues(alpha: dark ? 0.72 : 0.75),
+        border: Border(
+          top: BorderSide(
+            color: reduced
+                ? scheme.outlineVariant
+                : (dark ? Colors.white : Colors.black).withValues(alpha: 0.08),
+          ),
+        ),
+      ),
+      child: NavigationBar(
+        backgroundColor: Colors.transparent,
+        selectedIndex: selectedIndex,
+        onDestinationSelected: onSelected,
+        destinations: destinations,
+      ),
+    );
+
+    if (reduced) return bar;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: bar,
+      ),
+    );
+  }
+}
+
+/// Full-width button. [primary] is the filled brand-colour call to action.
+class AppButton extends StatelessWidget {
+  const AppButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.primary = false,
+    this.loading = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool primary;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final child = loading
+        ? SizedBox(
+            height: 20,
+            width: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: primary ? scheme.onPrimary : scheme.primary,
+            ),
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 20),
+                const SizedBox(width: 8),
+              ],
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
+            ],
+          );
+    final press = loading ? null : onPressed;
+    return SizedBox(
+      width: double.infinity,
+      child: primary
+          ? FilledButton(onPressed: press, child: child)
+          : OutlinedButton(onPressed: press, child: child),
+    );
+  }
+}
+
+/// Scrollable page whose content sits on one card (detail pages, forms).
+class AppPage extends StatelessWidget {
+  const AppPage({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: const EdgeInsets.only(top: 8, bottom: 24),
+    children: [
+      AppCard(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Grouped rows (ListTiles, switches) on one card, like a settings list.
+class AppGroup extends StatelessWidget {
+  const AppGroup({super.key, required this.children, this.title});
+  final List<Widget> children;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (title != null) SectionHeader(title!),
+      AppCard(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) const Divider(indent: 72),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// Section title with an optional trailing action.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.title, {super.key, this.actionLabel, this.onAction});
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(20, 20, onAction != null ? 8 : 20, 6),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        if (onAction != null)
+          Flexible(
+            child: TextButton(
+              onPressed: onAction,
+              child: Text(
+                actionLabel ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Icon on a soft tinted square.
+class IconBadge extends StatelessWidget {
+  const IconBadge(this.icon, {super.key, this.color, this.size = 40});
+  final IconData icon;
+  final Color? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Theme.of(context).colorScheme.primary;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(size * 0.3),
+      ),
+      child: Icon(icon, color: c, size: size * 0.5),
+    );
+  }
+}
+
+/// Small coloured label, e.g. a status or subject.
+class StatusPill extends StatelessWidget {
+  const StatusPill(this.label, {super.key, this.color, this.icon});
+  final String label;
+  final Color? color;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Theme.of(context).colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: c),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                color: c,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Number + label tile for dashboards.
+class StatTile extends StatelessWidget {
+  const StatTile({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.color,
+  });
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color? color;
+
+  /// Grid cell height that fits icon, value and label at the user's font size.
+  static double heightFor(BuildContext context) =>
+      84 + 56 * MediaQuery.textScalerOf(context).scale(1);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final valueText = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.bottomLeft,
+      child: Text(value, style: t.headlineSmall, maxLines: 1),
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final bounded = c.hasBoundedHeight;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                IconBadge(icon, color: color, size: 30),
+                const SizedBox(height: 8),
+                // Fits any grid cell: long NPR amounts / large fonts shrink instead of overflowing.
+                if (bounded) Expanded(child: valueText) else valueText,
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: t.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Label on the left, value on the right.
+class InfoRow extends StatelessWidget {
+  const InfoRow(this.label, this.value, {super.key});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: t.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Friendly empty or "not available yet" state.
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.compact = false,
+  });
+  final IconData icon;
+  final String title;
+  final String? message;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: 32,
+        vertical: compact ? 20 : 48,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 14),
+          Text(title, textAlign: TextAlign.center, style: t.titleSmall),
+          if (message != null) ...[
+            const SizedBox(height: 4),
+            Text(message!, textAlign: TextAlign.center, style: t.bodySmall),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Colours for statuses, independent of the school brand.
+abstract final class StatusColors {
+  static const success = AppTheme.success;
+  static const warning = AppTheme.warning;
+  static const info = AppTheme.info;
+  static const danger = AppTheme.crimson;
+}
+
+/// Bottom padding for scrolling lists: keeps the last item clear of the
+/// glass bottom nav (and the home indicator) while content scrolls beneath it.
+EdgeInsets listPadding(BuildContext context, {double top = 0}) =>
+    EdgeInsets.only(
+      top: top,
+      bottom: 24 + MediaQuery.paddingOf(context).bottom,
+    );

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../api/models.dart';
-import 'glass_theme.dart';
 
+/// Clean, light-first design system.
+///
+/// Neutral surfaces with one brand colour (the school's own colour when it is readable,
+/// otherwise Himalayan blue). Status colours are fixed so meaning never depends on the brand.
 class AppTheme {
   static Color? parseHex(String? hex) {
     if (hex == null) return null;
@@ -13,97 +16,258 @@ class AppTheme {
     return v == null ? null : Color(0xFF000000 | v);
   }
 
-  /// Glass theme for [brightness]. Content is always light-on-dark glass, so the Material
-  /// colour scheme is dark in both modes; light mode differs by a brighter, more vivid gradient.
-  static ThemeData build(School? school, {Brightness brightness = Brightness.light, bool reduced = false}) {
-    final glass = GlassTheme.forBrightness(brightness, reduced: reduced, brand: parseHex(school?.primaryColor));
-    const onGlass = Colors.white;
-    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF1E3A8A), brightness: Brightness.dark).copyWith(
-      primary: GlassTheme.accent,
-      onPrimary: const Color(0xFF1A1300),
-      secondary: GlassTheme.crimson,
-      onSecondary: Colors.white,
-      surface: glass.solid.withValues(alpha: 1),
-      onSurface: onGlass,
-      onSurfaceVariant: Colors.white.withValues(alpha: 0.82),
-      outline: Colors.white.withValues(alpha: 0.72),
-      outlineVariant: glass.border,
-      error: const Color(0xFFFFB4AB),
-      primaryContainer: Colors.white.withValues(alpha: 0.18),
-      onPrimaryContainer: onGlass,
-      surfaceContainerHighest: Colors.white.withValues(alpha: 0.12),
+  /// Default brand: Himalayan blue.
+  static const fallbackBrand = Color(0xFF1D4ED8);
+
+  /// Nepal crimson, used sparingly for destructive or urgent accents.
+  static const crimson = Color(0xFFC8102E);
+
+  static const success = Color(0xFF15803D);
+  static const warning = Color(0xFFB45309);
+  static const info = Color(0xFF0369A1);
+
+  static const radius = 16.0;
+
+  /// The school colour is used as-is only when white text on it stays readable (dark enough).
+  static Color brandFor(School? school) {
+    final c = parseHex(school?.primaryColor);
+    if (c == null || c.computeLuminance() > 0.35) return fallbackBrand;
+    return c;
+  }
+
+  static ThemeData build(
+    School? school, {
+    Brightness brightness = Brightness.light,
+    bool reduced = false,
+  }) {
+    final dark = brightness == Brightness.dark;
+    final brand = brandFor(school);
+    final base = ColorScheme.fromSeed(seedColor: brand, brightness: brightness);
+    final scheme = base.copyWith(
+      primary: dark ? base.primary : brand,
+      onPrimary: dark ? base.onPrimary : Colors.white,
+      error: dark ? const Color(0xFFFFB4AB) : crimson,
+      surface: dark ? const Color(0xFF16181D) : Colors.white,
+      onSurface: dark ? const Color(0xFFE8EAED) : const Color(0xFF111827),
+      onSurfaceVariant: dark
+          ? const Color(0xFFA6ADBB)
+          : const Color(0xFF5B6472),
+      outline: dark ? const Color(0xFF8B93A1) : const Color(0xFF6B7280),
+      outlineVariant: dark ? const Color(0xFF2A2E36) : const Color(0xFFE5E7EB),
+      surfaceContainerLowest: dark
+          ? const Color(0xFF0E0F12)
+          : const Color(0xFFF5F6F8),
+      surfaceContainerLow: dark
+          ? const Color(0xFF1B1E24)
+          : const Color(0xFFF9FAFB),
+      surfaceContainer: dark
+          ? const Color(0xFF1F2229)
+          : const Color(0xFFF3F4F6),
+      surfaceContainerHighest: dark
+          ? const Color(0xFF2A2E36)
+          : const Color(0xFFEEF0F3),
     );
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(glass.radius), side: BorderSide(color: glass.border));
-    final input = OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: glass.border));
+
+    final typography = Typography.material2021();
+    final text = (dark ? typography.white : typography.black).apply(
+      bodyColor: scheme.onSurface,
+      displayColor: scheme.onSurface,
+    );
+    final textTheme = text.copyWith(
+      headlineSmall: text.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+      ),
+      titleLarge: text.titleLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.2,
+      ),
+      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      bodyLarge: text.bodyLarge?.copyWith(height: 1.45),
+      bodyMedium: text.bodyMedium?.copyWith(height: 1.4),
+      bodySmall: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+      labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+    );
+
+    final border = BorderSide(color: scheme.outlineVariant);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: border,
+    );
+    final input = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: border,
+    );
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    );
+    const buttonSize = Size(48, 50);
+
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
       colorScheme: scheme,
-      extensions: [glass],
-      scaffoldBackgroundColor: Colors.transparent,
-      canvasColor: Colors.transparent,
-      appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, foregroundColor: onGlass, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent),
-      cardTheme: CardThemeData(color: glass.surface, elevation: 0, shape: shape, margin: const EdgeInsets.all(4)),
-      dialogTheme: DialogThemeData(backgroundColor: glass.solid.withValues(alpha: 1), shape: shape),
-      listTileTheme: const ListTileThemeData(textColor: onGlass, iconColor: onGlass),
-      dividerTheme: DividerThemeData(color: glass.border),
+      textTheme: textTheme,
+      scaffoldBackgroundColor: scheme.surfaceContainerLowest,
+      canvasColor: scheme.surface,
+      extensions: [AppEffects(reduced: reduced)],
+      pageTransitionsTheme: reduced
+          ? const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+                TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+              },
+            )
+          : const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+                TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+              },
+            ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: scheme.surfaceContainerLowest,
+        foregroundColor: scheme.onSurface,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
+        titleTextStyle: textTheme.titleLarge?.copyWith(fontSize: 20),
+      ),
+      cardTheme: CardThemeData(
+        color: scheme.surface,
+        elevation: 0,
+        shape: shape,
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: scheme.onSurfaceVariant,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      ),
+      dividerTheme: DividerThemeData(
+        color: scheme.outlineVariant,
+        thickness: 1,
+        space: 1,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.10),
+        fillColor: scheme.surface,
         border: input,
         enabledBorder: input,
-        focusedBorder: input.copyWith(borderSide: const BorderSide(color: GlassTheme.accent, width: 2)),
-        labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
-        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.65)),
+        focusedBorder: input.copyWith(
+          borderSide: BorderSide(color: scheme.primary, width: 2),
+        ),
+        errorBorder: input.copyWith(
+          borderSide: BorderSide(color: scheme.error),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        hintStyle: TextStyle(color: scheme.outline),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: GlassTheme.crimson,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          minimumSize: const Size(48, 48),
+          shape: buttonShape,
+          minimumSize: buttonSize,
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: GlassTheme.accent)),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: onGlass,
-          side: BorderSide(color: glass.border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          minimumSize: const Size(48, 48),
+          foregroundColor: scheme.onSurface,
+          side: border,
+          shape: buttonShape,
+          minimumSize: buttonSize,
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: scheme.primary,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: Colors.white.withValues(alpha: 0.10),
-        selectedColor: GlassTheme.accent,
-        labelStyle: const TextStyle(color: onGlass),
-        secondaryLabelStyle: const TextStyle(color: Color(0xFF1A1300)),
-        side: BorderSide(color: glass.border),
-        checkmarkColor: const Color(0xFF1A1300),
+        backgroundColor: scheme.surface,
+        selectedColor: scheme.primary,
+        labelStyle: TextStyle(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.w500,
+        ),
+        secondaryLabelStyle: TextStyle(
+          color: scheme.onPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+        checkmarkColor: scheme.onPrimary,
+        side: border,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        showCheckmark: false,
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: onGlass,
-        unselectedLabelColor: Colors.white.withValues(alpha: 0.75),
-        indicatorColor: GlassTheme.accent,
-        dividerColor: Colors.transparent,
+        labelColor: scheme.primary,
+        unselectedLabelColor: scheme.onSurfaceVariant,
+        indicatorColor: scheme.primary,
+        dividerColor: scheme.outlineVariant,
+        labelStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.transparent,
+        backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: Colors.white.withValues(alpha: 0.22),
-        iconTheme: WidgetStateProperty.all(const IconThemeData(color: onGlass)),
-        labelTextStyle: WidgetStateProperty.all(const TextStyle(color: onGlass, fontSize: 12, fontWeight: FontWeight.w600)),
+        indicatorColor: scheme.primary.withValues(alpha: dark ? 0.28 : 0.12),
+        height: 68,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (s) => IconThemeData(
+            color: s.contains(WidgetState.selected)
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (s) => TextStyle(
+            fontSize: 12,
+            fontWeight: s.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: s.contains(WidgetState.selected)
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
+          ),
+        ),
       ),
-      snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: glass.solid.withValues(alpha: 1), contentTextStyle: const TextStyle(color: onGlass)),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: GlassTheme.accent),
-      switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? const Color(0xFF1A1300) : Colors.white),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? GlassTheme.accent : Colors.white.withValues(alpha: 0.25)),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
       ),
-      checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? GlassTheme.accent : Colors.transparent),
-        checkColor: WidgetStateProperty.all(const Color(0xFF1A1300)),
-        side: const BorderSide(color: onGlass, width: 1.5),
-      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
     );
   }
+}
+
+/// Visual-effects level, so widgets can drop blur on low-end phones.
+class AppEffects extends ThemeExtension<AppEffects> {
+  const AppEffects({required this.reduced});
+
+  final bool reduced;
+
+  static bool reducedOf(BuildContext context) =>
+      Theme.of(context).extension<AppEffects>()?.reduced ?? false;
+
+  @override
+  AppEffects copyWith({bool? reduced}) =>
+      AppEffects(reduced: reduced ?? this.reduced);
+
+  @override
+  AppEffects lerp(AppEffects? other, double t) =>
+      t < 0.5 ? this : (other ?? this);
 }

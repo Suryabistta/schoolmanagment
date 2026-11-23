@@ -7,9 +7,9 @@
 @endif
 <section class="border-b border-line bg-white">
     <div class="container-site py-10 sm:py-14">
-        <nav aria-label="Breadcrumb">
+        <nav aria-label="{{ __('Breadcrumb') }}">
             <ol class="flex flex-wrap items-center gap-1.5 text-sm text-muted">
-                <li><a href="{{ route('home') }}" class="hover:text-brand">Home</a></li>
+                <li><a href="{{ route('home') }}" class="hover:text-brand">{{ __('Home') }}</a></li>
                 @foreach ($crumbs as $crumb)
                     <li aria-hidden="true"><x-heroicon-m-chevron-right class="size-4 text-slate-400" /></li>
                     <li><a href="{{ $crumb['url'] }}" class="hover:text-brand">{{ $crumb['label'] }}</a></li>

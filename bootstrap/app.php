@@ -8,6 +8,9 @@ use App\Http\Middleware\RequireModule;
 use App\Http\Middleware\RequirePlatformUser;
 use App\Http\Middleware\RequireTenant;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetApiLocale;
+use App\Http\Middleware\SetSiteLocale;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -39,7 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/api.php'));
 
             // School websites and school admin: any host that resolves to a school.
-            Route::middleware(['web', 'tenant'])->group(base_path('routes/web.php'));
+            Route::middleware(['web', 'tenant', SetSiteLocale::class])->group(base_path('routes/web.php'));
             Route::middleware(['web', 'tenant'])->prefix('admin')->name('admin.')->group(base_path('routes/admin.php'));
 
             // Called by the web server (Caddy on-demand TLS) before issuing a certificate. No session, no tenant.
@@ -55,8 +58,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'module' => RequireModule::class,
             'platform' => RequirePlatformUser::class,
         ]);
+        // Read by error pages that render before the session starts; holds only 'en' or 'ne'.
+        $middleware->encryptCookies(except: [SetSiteLocale::COOKIE]);
         $middleware->web(prepend: [IdentifyTenant::class], append: [SecurityHeaders::class]);
-        $middleware->api(append: [SecurityHeaders::class]);
+        // The school must be known before a token's owner is loaded (owners are school-scoped).
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: IdentifyTenant::class);
+        $middleware->api(append: [SecurityHeaders::class, SetApiLocale::class]);
         $middleware->redirectGuestsTo(fn (Request $r) => route($isConsole($r) ? 'console.login' : 'admin.login'));
         $middleware->redirectUsersTo(fn (Request $r) => route($isConsole($r) ? 'console.dashboard' : 'admin.dashboard'));
     })

@@ -12,8 +12,11 @@
 
     // One canonical URL per page: primary domain, no filters or tracking parameters; page 2+ keeps its number.
     $page = (int) request()->query('page', 1);
+    // Each language is its own URL (?lang=en|ne); the bare URL follows the visitor's choice or the school default.
+    $alternate = fn (?string $lang) => public_url(request()->getPathInfo())
+        .(($q = http_build_query(array_filter(['page' => $page > 1 ? $page : null, 'lang' => $lang]))) ? '?'.$q : '');
     $canonical = trim($__env->yieldContent('canonical'))
-        ?: public_url(request()->getPathInfo()).($page > 1 ? '?page='.$page : '');
+        ?: $alternate(request()->query('lang') === app()->getLocale() ? app()->getLocale() : null);
 
     $noindex = ! config('seo.indexable')
         || ! empty($preview)
@@ -29,6 +32,9 @@
 @endif
 <meta name="robots" content="{{ $noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large' }}">
 <link rel="canonical" href="{{ $canonical }}">
+<link rel="alternate" hreflang="en" href="{{ $alternate('en') }}">
+<link rel="alternate" hreflang="ne" href="{{ $alternate('ne') }}">
+<link rel="alternate" hreflang="x-default" href="{{ $alternate(null) }}">
 @if ($site['google_site_verification'] ?? null)
     <meta name="google-site-verification" content="{{ $site['google_site_verification'] }}">
 @endif
@@ -37,7 +43,8 @@
 <meta property="og:site_name" content="{{ $site['school_name'] }}">
 <meta property="og:title" content="{{ $fullTitle }}">
 <meta property="og:url" content="{{ $canonical }}">
-<meta property="og:locale" content="en_US">
+<meta property="og:locale" content="{{ app()->getLocale() === 'ne' ? 'ne_NP' : 'en_US' }}">
+<meta property="og:locale:alternate" content="{{ app()->getLocale() === 'ne' ? 'en_US' : 'ne_NP' }}">
 @if ($description)
     <meta property="og:description" content="{{ $description }}">
 @endif

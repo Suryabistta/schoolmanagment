@@ -28,12 +28,16 @@ class AdmissionInquiryRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['guardian_name' => "parent or guardian's name", 'student_name' => "student's name", 'applying_grade' => 'grade'];
+        return [
+            'guardian_name' => __("parent or guardian's name"),
+            'student_name' => __("student's name"),
+            'applying_grade' => __('grade'),
+        ];
     }
 
     public function messages(): array
     {
-        return ['consent.accepted' => 'Please agree that the school may contact you about this inquiry.'];
+        return ['consent.accepted' => __('Please agree that the school may contact you about this inquiry.')];
     }
 
     public function inquiryData(): array

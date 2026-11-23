@@ -2,10 +2,14 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Console\AnnouncementController;
 use App\Http\Controllers\Console\DashboardController;
 use App\Http\Controllers\Console\SchoolController;
 use App\Http\Controllers\Console\SchoolDomainController;
+use App\Http\Controllers\Console\SchoolInvoiceController;
 use App\Http\Controllers\Console\SchoolModuleController;
+use App\Http\Controllers\Console\SupportAccessController;
+use App\Http\Controllers\Site\SeoController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 | Only platform staff (users without a school) can sign in here.
 */
 
-Route::get('robots.txt', [\App\Http\Controllers\Site\SeoController::class, 'consoleRobots'])->name('robots');
+Route::get('robots.txt', [SeoController::class, 'consoleRobots'])->name('robots');
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'create'])->name('login');
@@ -29,6 +33,14 @@ Route::middleware(['auth', 'active', 'platform'])->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
 
     Route::resource('schools', SchoolController::class)->except(['destroy']);
+    Route::post('schools/{school}/support', SupportAccessController::class)->middleware('throttle:10,1')->name('schools.support');
+    Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+    Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+    Route::delete('announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+    Route::post('schools/{school}/invoices', [SchoolInvoiceController::class, 'store'])->name('schools.invoices.store');
+    Route::post('schools/{school}/invoices/{invoice}/pay', [SchoolInvoiceController::class, 'pay'])->name('schools.invoices.pay')->scopeBindings();
+    Route::post('schools/{school}/invoices/{invoice}/void', [SchoolInvoiceController::class, 'void'])->name('schools.invoices.void')->scopeBindings();
+    Route::get('schools/{school}/invoices/{invoice}/pdf', [SchoolInvoiceController::class, 'pdf'])->name('schools.invoices.pdf')->scopeBindings();
     Route::put('schools/{school}/modules', [SchoolModuleController::class, 'update'])->name('schools.modules.update');
     Route::post('schools/{school}/domains', [SchoolDomainController::class, 'store'])->name('schools.domains.store');
     Route::post('schools/{school}/domains/{domain}/verify', [SchoolDomainController::class, 'verify'])->name('schools.domains.verify')->scopeBindings();

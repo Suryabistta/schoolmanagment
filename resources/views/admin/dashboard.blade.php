@@ -7,6 +7,13 @@
         <a href="{{ route('home') }}" target="_blank" class="btn btn-secondary"><x-heroicon-o-arrow-top-right-on-square class="size-4" aria-hidden="true" /> View website</a>
     </x-admin.page-header>
 
+    @if ($kpis)
+        <div class="mb-8">
+            @include('admin.partials.kpis', ['kpis' => $kpis])
+            <a href="{{ route('admin.analytics') }}" class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-link hover:underline">See all analytics <x-heroicon-o-arrow-right class="size-4" aria-hidden="true" /></a>
+        </div>
+    @endif
+
     @php $cols = [2 => 'lg:grid-cols-2', 3 => 'lg:grid-cols-3', 4 => 'lg:grid-cols-4', 5 => 'lg:grid-cols-5'][max(2, min($cards->count(), 5))]; @endphp
     <dl class="grid grid-cols-2 gap-4 {{ $cols }}">
         @foreach ($cards as $card)

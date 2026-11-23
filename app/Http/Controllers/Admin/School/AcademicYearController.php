@@ -7,7 +7,9 @@ use App\Http\Requests\Admin\School\AcademicYearRequest;
 use App\Models\AcademicYear;
 use App\Services\AuditLogger;
 use App\Services\SchoolManagement\StudentService;
+use App\Services\SchoolManagement\YearRollover;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
@@ -78,5 +80,21 @@ class AcademicYearController extends Controller
         $this->audit->log('academic_year.deleted', $academicYear, ['name' => $academicYear->name]);
 
         return redirect()->route('admin.academic-years.index')->with('success', 'Academic year deleted.');
+    }
+
+    /** Copy fee structures and/or the timetable from another year into this one. */
+    public function copy(Request $request, AcademicYear $academicYear, YearRollover $rollover): RedirectResponse
+    {
+        $data = $request->validate([
+            'from' => ['required', 'integer'],
+            'fees' => ['boolean'],
+            'timetable' => ['boolean'],
+        ]);
+        if (! $request->boolean('fees') && ! $request->boolean('timetable')) {
+            return back()->with('error', 'Choose what to copy.');
+        }
+        $copied = $rollover->copy(AcademicYear::findOrFail($data['from']), $academicYear, $request->boolean('fees'), $request->boolean('timetable'));
+
+        return back()->with('success', "Copied into {$academicYear->name}: {$copied['fees']} fee amounts, {$copied['timetable']} timetable periods. Existing entries were kept.");
     }
 }

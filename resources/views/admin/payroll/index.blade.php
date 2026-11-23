@@ -54,9 +54,9 @@
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
             <form method="GET" action="{{ route('admin.payroll.index') }}" class="flex items-center gap-3">
                 <select name="year_bs" class="form-select text-xs font-mono">
-                    @for ($y = 2080; $y <= 2085; $y++)
+                    @foreach ($years as $y)
                         <option value="{{ $y }}" {{ $selectedYear == $y ? 'selected' : '' }}>{{ $y }} BS</option>
-                    @endfor
+                    @endforeach
                 </select>
 
                 <select name="month_bs" class="form-select text-xs">

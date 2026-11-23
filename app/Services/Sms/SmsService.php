@@ -111,8 +111,8 @@ class SmsService
         }
 
         $schoolName = current_school()?->name ?? 'School';
-        $dueRupees = number_format($invoice->balance_due / 100, 2);
-        $dueBs = $invoice->due_date ? (NepaliDate::bs($invoice->due_date, 'Y-m-d') ?? $invoice->due_date->toDateString()) : 'soon';
+        $dueRupees = number_format($invoice->balance() / 100, 2);
+        $dueBs = $invoice->due_on ? (NepaliDate::bs($invoice->due_on, 'Y-m-d') ?? $invoice->due_on->toDateString()) : 'soon';
 
         $message = "Dear Guardian, fee reminder for {$student->fullName()}: Rs. {$dueRupees} is due by {$dueBs} BS. Please clear dues at the earliest. - {$schoolName}";
 
@@ -141,6 +141,7 @@ class SmsService
             $phone = $recipient['phone'] ?? '';
             if (empty($phone)) {
                 $failed++;
+
                 continue;
             }
 

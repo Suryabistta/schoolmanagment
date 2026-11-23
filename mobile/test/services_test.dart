@@ -15,7 +15,10 @@ class FakePush extends PushService {
   final calls = <List<String>>[];
 
   @override
-  Future<List<String>> sync({required List<String> current, required List<String> wanted}) async {
+  Future<List<String>> sync({
+    required List<String> current,
+    required List<String> wanted,
+  }) async {
     calls.add(wanted);
     return wanted;
   }
@@ -48,32 +51,39 @@ void main() {
     expect(s.subscribedTopics, isEmpty);
   });
 
-  test('AppState loads a school, syncs push topics and respects opt-outs', () async {
-    final prefs = await SharedPreferences.getInstance();
-    final push = FakePush();
-    final app = AppState(
-      settings: SettingsStore(prefs),
-      cache: MemoryResponseCache(),
-      push: push,
-      httpClient: MockClient((r) async => http.Response(
-          '{"data":{"name":"Everest","modules":["notices"],"push":{"topics":{"notices":"s-notices","announcements":"s-ann"}}}}', 200)),
-    );
-    await app.bootstrap();
-    expect(app.ready, isTrue);
-    expect(app.apiUrl, isNull);
+  test(
+    'AppState loads a school, syncs push topics and respects opt-outs',
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      final push = FakePush();
+      final app = AppState(
+        settings: SettingsStore(prefs),
+        cache: MemoryResponseCache(),
+        push: push,
+        httpClient: MockClient(
+          (r) async => http.Response(
+            '{"data":{"name":"Everest","modules":["notices"],"push":{"topics":{"notices":"s-notices","announcements":"s-ann"}}}}',
+            200,
+          ),
+        ),
+      );
+      await app.bootstrap();
+      expect(app.ready, isTrue);
+      expect(app.apiUrl, isNull);
 
-    await app.selectSchool('https://e.np/api/v1', name: 'Everest');
-    expect(app.school!.name, 'Everest');
-    expect(push.calls.last, unorderedEquals(['s-notices', 's-ann']));
+      await app.selectSchool('https://e.np/api/v1', name: 'Everest');
+      expect(app.school!.name, 'Everest');
+      expect(push.calls.last, unorderedEquals(['s-notices', 's-ann']));
 
-    await app.setChannel('notices', false);
-    expect(push.calls.last, ['s-ann']);
-    await app.setChannel('announcements', false);
-    expect(app.channelEnabled('announcements'), isTrue);
+      await app.setChannel('notices', false);
+      expect(push.calls.last, ['s-ann']);
+      await app.setChannel('announcements', false);
+      expect(app.channelEnabled('announcements'), isTrue);
 
-    await app.switchSchool();
-    expect(push.calls.last, isEmpty);
-    expect(app.apiUrl, isNull);
-    expect(SettingsStore(prefs).apiUrl, isNull);
-  });
+      await app.switchSchool();
+      expect(push.calls.last, isEmpty);
+      expect(app.apiUrl, isNull);
+      expect(SettingsStore(prefs).apiUrl, isNull);
+    },
+  );
 }

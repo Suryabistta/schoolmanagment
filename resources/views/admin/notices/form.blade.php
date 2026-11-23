@@ -34,8 +34,12 @@
                     <x-admin.field name="expires_at" label="Expiry date" type="date" :value="$notice->expires_at?->format('Y-m-d')" help="Optional. After this date the notice moves to the archive." />
                     <x-admin.checkbox name="is_pinned" label="Pin as important" :checked="$notice->is_pinned" help="Pinned notices stay at the top of the list." />
                 </div>
-                <div class="panel p-5">
+                <div class="panel space-y-5 p-5">
                     <x-admin.select name="category_id" label="Category" :options="$categories" :value="$notice->category_id" placeholder="No category" />
+                    @if ($audiences)
+                        <x-admin.select name="audience" label="Who can see this" :options="$audiences" :value="$audience" placeholder="Everyone (website and app)"
+                                        help="A class or section notice is not shown on the public website; parents of that class see it in the app." />
+                    @endif
                 </div>
             </div>
         </div>

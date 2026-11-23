@@ -69,6 +69,7 @@
 
         {{-- Allocations Table --}}
         <div class="mt-6">
+            <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="border-b border-line font-semibold text-muted">
                     <tr>
@@ -106,6 +107,7 @@
                     </tr>
                 </tfoot>
             </table>
+            </div>
         </div>
 
         {{-- Payment Method details --}}

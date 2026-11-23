@@ -3,16 +3,16 @@
 @section('title', $activeCategory ? $activeCategory->name.' photos' : 'Gallery')
 
 @section('content')
-    <x-site.page-header title="Gallery" intro="Moments from classrooms, celebrations, sports and trips." :crumbs="[['label' => 'Gallery', 'url' => route('gallery.index')]]" />
+    <x-site.page-header :title="__('Gallery')" :intro="__('Moments from classrooms, celebrations, sports and trips.')" :crumbs="[['label' => __('Gallery'), 'url' => route('gallery.index')]]" />
 
     <div class="container-site py-12 sm:py-14">
         @if ($categories->count() > 1)
-            <x-site.filter-pills label="Album categories" :options="collect([['label' => 'All albums', 'url' => route('gallery.index'), 'active' => ! $activeCategory]])
+            <x-site.filter-pills :label="__('Album categories')" :options="collect([['label' => __('All albums'), 'url' => route('gallery.index'), 'active' => ! $activeCategory]])
                 ->concat($categories->map(fn ($c) => ['label' => $c->name, 'url' => route('gallery.index', ['category' => $c->slug]), 'active' => $activeCategory?->is($c)]))" />
         @endif
 
         @if ($albums->isEmpty())
-            <x-site.empty title="No photo albums have been published yet" icon="photo" class="mt-8" />
+            <x-site.empty :title="__('No photo albums have been published yet')" icon="photo" class="mt-8" />
         @else
             <div class="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($albums as $album)

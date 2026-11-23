@@ -174,5 +174,519 @@
   "appearance": "Appearance",
   "reduceEffects": "Reduce visual effects",
   "reduceEffectsHint": "Turns off background blur. Faster on older phones.",
-  "reduceEffectsDevice": "On because your device asks for reduced motion."
+  "reduceEffectsDevice": "On because your device asks for reduced motion.",
+  "schoolSection": "School",
+  "portal": "School portal",
+  "portalTagline": "Routine, homework and your account",
+  "portalShowPin": "Show PIN",
+  "portalHidePin": "Hide PIN",
+  "portalSignIn": "Sign in",
+  "tabToday": "Today",
+  "tabRoutine": "Routine",
+  "tabHomework": "Homework",
+  "tabProfile": "Profile",
+  "tabAttendance": "Attendance",
+  "tabOverview": "Overview",
+  "greeting": "Namaste, {name}",
+  "@greeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dateBsSuffix": "{date} BS",
+  "@dateBsSuffix": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "todayRoutine": "Today's routine",
+  "teachingToday": "Your classes today",
+  "noClassesToday": "No classes today",
+  "saturdayHoliday": "It's Saturday. Enjoy the holiday!",
+  "noHomework": "No homework",
+  "dueOn": "Due {date}",
+  "@dueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "roomNumber": "Room {room}",
+  "@roomNumber": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "periodsToday": "Periods today",
+  "homeworkSetToday": "Homework set today",
+  "academicYear": "Academic year",
+  "roleTeacher": "Teacher",
+  "roleAdmin": "Administrator",
+  "signOut": "Sign out",
+  "signOutQuestion": "Sign out of the portal?",
+  "signOutBody": "You will need your PIN to sign in again.",
+  "comingSoon": "Coming soon",
+  "servicesSection": "More features",
+  "statStudents": "Students",
+  "statStaff": "Staff",
+  "statClasses": "Classes",
+  "statOutpasses": "Active gate passes",
+  "statBusRoutes": "Bus routes",
+  "statHostelRooms": "Hostel rooms",
+  "campusSection": "Campus",
+  "adminWebHint": "To manage records, use the web admin panel.",
+  "tabPortal": "Portal",
+  "or": "or",
+  "schoolSite": "School news & notices",
+  "schoolNotListed": "School not listed?",
+  "signInTitle": "Sign in",
+  "signInSubtitle": "Parents: your phone number and app PIN. Students: your admission number and PIN. Staff: your school email and password.",
+  "signInLoginLabel": "Phone, admission no. or email",
+  "signInLoginHint": "e.g. 9801234567",
+  "signInSecretLabel": "PIN or password",
+  "signInLoginRequired": "Enter your phone number, admission number or email.",
+  "signInSecretRequired": "Enter your PIN or password.",
+  "signInFailed": "Those details did not match. Check them and try again.",
+  "signInHelp": "No PIN yet? Ask your school office to give you app access.",
+  "browseWithoutSignIn": "Browse a school without signing in",
+  "browseSchoolTitle": "Find a school",
+  "browseSchoolSubtitle": "Read a school's notices, news and events without signing in.",
+  "chooseSchoolTitle": "Choose a school",
+  "chooseSchoolSubtitle": "Your details are linked to more than one school. Which one do you want to open?",
+  "switchSchool": "Switch school",
+  "roleGuardian": "Parent",
+  "noChildrenTitle": "No children linked yet",
+  "noChildrenBody": "Ask the school office to link your children to your phone number.",
+  "attendanceTitle": "Attendance",
+  "feesTitle": "Fees",
+  "resultsTitle": "Results",
+  "calendarTitle": "Calendar",
+  "rollCallTitle": "Roll call",
+  "statusPresent": "Present",
+  "statusAbsent": "Absent",
+  "statusLate": "Late",
+  "statusLeave": "Leave",
+  "notMarked": "Not marked",
+  "attendanceRate": "Attendance this month",
+  "attendanceNone": "No school days yet this month",
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "totalDue": "Total due",
+  "noDues": "All fees are paid. Thank you!",
+  "payOnline": "Pay online (eSewa / Khalti)",
+  "payOnlineHint": "Opens the school's secure payment page in your browser.",
+  "feesDue": "Due",
+  "includesLateFine": "Includes late fine",
+  "overdue": "Overdue",
+  "recentPayments": "Recent payments",
+  "awaitingApproval": "Awaiting approval",
+  "resultsNone": "No results published yet",
+  "resultsNoneHint": "Results appear here when the school publishes them.",
+  "gpa": "GPA",
+  "grade": "Grade",
+  "rankN": "Rank {rank}",
+  "@rankN": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "remark": "Remark",
+  "calendarNone": "No holidays or events this month",
+  "holidayLabel": "Holiday",
+  "eventLabel": "Event",
+  "forClass": "For {name}",
+  "@forClass": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rollCallNone": "You have no classes to take attendance for.",
+  "rollCallNoStudents": "No students in this section.",
+  "markedCount": "{marked} of {total} marked",
+  "@markedCount": {
+    "placeholders": {
+      "marked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "markAllPresent": "All present",
+  "saveAttendance": "Save attendance",
+  "unmarkedLeft": "{count} not marked yet",
+  "@unmarkedLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attendanceSaved": "Attendance saved.",
+  "attendanceSavedAlerted": "Attendance saved. {count} parents were alerted about absences.",
+  "@attendanceSavedAlerted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attendanceLocked": "This day is locked. Ask a school admin to change it.",
+  "holidayNoAttendance": "{holiday}: no attendance is taken.",
+  "@holidayNoAttendance": {
+    "placeholders": {
+      "holiday": {
+        "type": "String"
+      }
+    }
+  },
+  "attendanceOffTitle": "Attendance is not used by your school",
+  "attendanceOffBody": "Ask the school office if you expected to take roll call here.",
+  "absenceAlerts": "Absence alerts",
+  "absenceAlertsHint": "Tell me when my child is marked absent",
+  "notificationsTitle": "Notifications",
+  "notificationsNone": "No notifications yet",
+  "notificationsNoneHint": "Messages from the school will appear here.",
+  "openLink": "Open link",
+  "leaveTitle": "Leave",
+  "leaveRequests": "Leave requests",
+  "myLeave": "My leave",
+  "leaveToReview": "Waiting for your decision",
+  "leaveNone": "No leave requested yet",
+  "requestLeave": "Request leave",
+  "leaveChooseDates": "Choose dates",
+  "leaveReason": "Reason",
+  "sendRequest": "Send request",
+  "leaveFormIncomplete": "Choose the dates and write a reason.",
+  "leaveRequested": "Leave requested.",
+  "leaveApproved": "Leave approved.",
+  "leaveRejected": "Leave rejected.",
+  "leaveCancelled": "Request cancelled.",
+  "approve": "Approve",
+  "reject": "Reject",
+  "leaveStatusPending": "Pending",
+  "leaveStatusApproved": "Approved",
+  "leaveStatusRejected": "Rejected",
+  "leaveStatusCancelled": "Cancelled",
+  "daysCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@daysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transportTitle": "Bus",
+  "transportNone": "No bus assigned",
+  "transportNoneHint": "If your child uses the school bus, ask the office to add them to a route.",
+  "busStop": "Stop",
+  "pickupTime": "Pickup",
+  "dropTime": "Drop",
+  "monthlyFare": "Monthly fare",
+  "busNumber": "Bus number",
+  "contacts": "Contacts",
+  "driver": "Driver",
+  "helper": "Helper",
+  "libraryTitle": "Library",
+  "borrowedBooks": "Borrowed now",
+  "noBorrowedBooks": "No books borrowed",
+  "returnedBooks": "Returned",
+  "returnedOn": "Returned {date}",
+  "overdueDays": "{count, plural, =1{1 day late} other{{count} days late}}",
+  "fineAmount": "Fine {amount}",
+  "@returnedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@overdueDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@fineAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payslipsTitle": "Payslips",
+  "payslipsNone": "No payslips yet",
+  "staffNotLinked": "Your account is not linked to a staff record. Ask the school office.",
+  "paid": "Paid",
+  "basicSalary": "Basic salary",
+  "allowances": "Allowances",
+  "deductions": "Deductions",
+  "netPay": "Net pay",
+  "paidOn": "Paid on",
+  "downloadReceipt": "Download receipt (PDF)",
+  "downloadReportCard": "Download report card (PDF)",
+  "assignHomework": "Assign homework",
+  "classSection": "Class & section",
+  "homeworkTitle": "Title",
+  "homeworkDetails": "What to do",
+  "homeworkFormIncomplete": "Choose the class and subject, and fill in the title and details.",
+  "homeworkAssigned": "Homework assigned.",
+  "roleStudent": "Student",
+  "marksTitle": "Marks",
+  "marksNoSubjects": "You are not assigned to any subject yet.",
+  "examTerm": "Exam",
+  "published": "published",
+  "marksLocked": "These results are published, so marks are locked.",
+  "fullMarks": "Full marks: theory {theory}, practical {practical}",
+  "@fullMarks": {
+    "placeholders": {
+      "theory": {
+        "type": "String"
+      },
+      "practical": {
+        "type": "String"
+      }
+    }
+  },
+  "theory": "Theory",
+  "practical": "Practical",
+  "saveMarks": "Save marks",
+  "marksSaved": "{count, plural, =1{Marks saved for 1 student.} other{Marks saved for {count} students.}}",
+  "@marksSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hostelTitle": "Hostel",
+  "hostelNone": "Not staying in the hostel",
+  "hostelBuilding": "Hostel",
+  "hostelRoom": "Room",
+  "hostelBed": "Bed",
+  "warden": "Warden",
+  "gatePassesTitle": "Gate passes",
+  "gatePassesNone": "No gate passes yet",
+  "leftAt": "Left",
+  "dueBack": "Due back",
+  "cameBack": "Came back",
+  "messagesTitle": "Messages",
+  "messagesNone": "No messages yet",
+  "messageAbout": "Message about {name}",
+  "@messageAbout": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "send": "Send",
+  "writeToTeacher": "Write to {teacher} about {student}",
+  "@writeToTeacher": {
+    "placeholders": {
+      "teacher": {
+        "type": "String"
+      },
+      "student": {
+        "type": "String"
+      }
+    }
+  },
+  "noClassTeacher": "{student}'s class has no class teacher on the app yet.",
+  "@noClassTeacher": {
+    "placeholders": {
+      "student": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutStudent": "About {name}",
+  "@aboutStudent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "writeMessage": "Write a message",
+  "readOnlyConversation": "You can read this conversation but not reply.",
+  "roleAccountant": "Accountant",
+  "collectedToday": "Collected today",
+  "collectedMonth": "Collected in {month}",
+  "@collectedMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "outstandingDues": "Outstanding dues",
+  "duesByClass": "Dues by class",
+  "studentsCount": "{count, plural, =1{1 student} other{{count} students}}",
+  "@studentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noPaymentsYet": "No payments yet",
+  "newMessage": "New message",
+  "chooseParent": "Choose a parent",
+  "searchStudentOrParent": "Search student or parent",
+  "noParentsFound": "No parents found",
+  "messageToParent": "Message {parent} about {student}",
+  "@messageToParent": {
+    "placeholders": {
+      "parent": {
+        "type": "String"
+      },
+      "student": {
+        "type": "String"
+      }
+    }
+  },
+  "errorSessionExpired": "Your session has ended. Please sign in again.",
+  "errorForbidden": "You don't have access to this. Ask the school office if you think you should.",
+  "errorServer": "The school's server had a problem. Please try again in a few minutes.",
+  "conversationClosed": "This conversation is closed because the student, parent or teacher changed. Start a new message instead.",
+  "marksFixErrors": "Fix the marks shown in red",
+  "marksOutOfRange": "Enter 0 to {full}",
+  "@marksOutOfRange": {
+    "placeholders": {
+      "full": {
+        "type": "String"
+      }
+    }
+  },
+  "discardChangesTitle": "Discard your changes?",
+  "discardChangesBody": "What you entered has not been saved.",
+  "keepEditing": "Keep editing",
+  "discard": "Discard",
+  "addPhoto": "Add photo",
+  "photoAttached": "Photo attached",
+  "takePhoto": "Take photo",
+  "chooseFromGallery": "Choose from gallery",
+  "quietHoursNote": "Teachers get no alerts between {from} and {to}; they'll see your message in the morning.",
+  "@quietHoursNote": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "classNoticeTitle": "Class notice",
+  "classNoticeIncomplete": "Choose a class and write a title and message.",
+  "classNoticeSent": "Notice sent to the class's parents.",
+  "classNoticeNoSections": "You have no classes to send to.",
+  "classNoticeHelp": "Sends a phone notification to every parent in the class. {remaining} left today.",
+  "@classNoticeHelp": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "classNoticeSection": "Class",
+  "classNoticeTitleField": "Title",
+  "classNoticeBody": "Message",
+  "homeworkScreenTitle": "Homework",
+  "timetableScreenTitle": "Timetable",
+  "noHomeworkHint": "New homework from teachers will show up here.",
+  "noTimetable": "No timetable yet",
+  "noTimetableHint": "The school hasn't published this class's timetable.",
+  "noClassesThisDay": "No classes on this day",
+  "dueToday": "Due today",
+  "dueTomorrow": "Due tomorrow",
+  "breakTime": "Break",
+  "assemblyTime": "Assembly",
+  "nowLabel": "Now",
+  "periodNumber": "Period {n}",
+  "@periodNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daySun": "Sun",
+  "dayMon": "Mon",
+  "dayTue": "Tue",
+  "dayWed": "Wed",
+  "dayThu": "Thu",
+  "dayFri": "Fri",
+  "leaveWithdraw": "Withdraw",
+  "leaveWithdrawConfirm": "Withdraw this leave request?",
+  "leaveApproveConfirm": "Approve {name}'s leave for {days, plural, =1{1 day} other{{days} days}}?",
+  "leaveRejectConfirm": "Reject {name}'s leave for {days, plural, =1{1 day} other{{days} days}}?",
+  "leaveNoteOptional": "Note (optional)",
+  "classNoticeConfirm": "Send this notice to all parents of {section}?",
+  "@leaveApproveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@leaveRejectConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@classNoticeConfirm": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "openHomeworkFile": "Open attachment",
+  "fullWeek": "Full week",
+  "security": "Security",
+  "appLockTitle": "Lock with fingerprint or face",
+  "appLockHint": "Ask for your fingerprint, face or phone PIN when opening the app. The screen is also hidden in recent apps.",
+  "appLockUnavailable": "Set up a fingerprint, face or screen lock on this phone first.",
+  "lockAfter": "Lock again after",
+  "lockImmediately": "Immediately",
+  "lockAfterMinutes": "{n, plural, =1{1 minute} other{{n} minutes}}",
+  "unlock": "Unlock",
+  "unlockReason": "Unlock the school app",
+  "appLockedHint": "Locked to keep your child's details private.",
+  "appLockOfferTitle": "Lock the app?",
+  "appLockOfferBody": "Use your fingerprint, face or phone PIN so only you can see marks, fees and messages.",
+  "appLockEnableReason": "Confirm it's you to turn on the app lock",
+  "notNow": "Not now",
+  "turnOn": "Turn on",
+  "confirmPaymentReason": "Confirm it's you before paying fees",
+  "@lockAfterMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

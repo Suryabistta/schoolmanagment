@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin\Outpass;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Models\StudentOutpass;
+use App\Models\User;
+use App\Services\SchoolManagement\Roster;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,7 +15,9 @@ class OutpassController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = StudentOutpass::with(['student', 'approver'])->latest('departure_at');
+        // Teachers see passes of their own sections' students; admins see all.
+        $query = StudentOutpass::with(['student', 'approver'])->latest('departure_at')
+            ->whereIn('student_id', $this->roster()->visibleStudents($request->user())->select('students.id'));
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status'));
@@ -27,8 +31,8 @@ class OutpassController extends Controller
             $term = '%'.$request->string('search').'%';
             $query->whereHas('student', function ($q) use ($term) {
                 $q->where('first_name', 'like', $term)
-                  ->orWhere('last_name', 'like', $term)
-                  ->orWhere('admission_no', 'like', $term);
+                    ->orWhere('last_name', 'like', $term)
+                    ->orWhere('admission_no', 'like', $term);
             });
         }
 
@@ -47,9 +51,9 @@ class OutpassController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        $students = Student::active()->orderBy('first_name')->get();
+        $students = $this->roster()->visibleStudents($request->user())->active()->orderBy('first_name')->get();
 
         return view('admin.outpass.create', [
             'students' => $students,
@@ -59,7 +63,7 @@ class OutpassController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'student_id' => ['required', 'exists:students,id'],
+            'student_id' => ['required', 'integer'],
             'pass_type' => ['required', 'in:day_outpass,homepass,medical,emergency'],
             'reason' => ['required', 'string', 'max:255'],
             'departure_at' => ['required', 'date'],
@@ -69,6 +73,7 @@ class OutpassController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $this->authorizeStudent($request->user(), Student::findOrFail($validated['student_id']));
         $validated['approved_by'] = $request->user()->id;
         $validated['status'] = 'approved'; // Instantly approved when created by staff/admin
 
@@ -79,6 +84,7 @@ class OutpassController extends Controller
 
     public function markDeparted(StudentOutpass $outpass): RedirectResponse
     {
+        $this->authorizeStudent(request()->user(), $outpass->student()->firstOrFail());
         $outpass->update(['status' => 'departed']);
 
         return back()->with('status', 'Student departure recorded at school gate.');
@@ -86,6 +92,7 @@ class OutpassController extends Controller
 
     public function markReturned(StudentOutpass $outpass): RedirectResponse
     {
+        $this->authorizeStudent(request()->user(), $outpass->student()->firstOrFail());
         $outpass->update([
             'status' => 'returned',
             'actual_return_at' => now(),
@@ -96,10 +103,22 @@ class OutpassController extends Controller
 
     public function slip(StudentOutpass $outpass): View
     {
+        $this->authorizeStudent(request()->user(), $outpass->student()->firstOrFail());
         $outpass->loadMissing(['student', 'approver']);
 
         return view('admin.outpass.slip', [
             'outpass' => $outpass,
         ]);
+    }
+
+    private function roster(): Roster
+    {
+        return app(Roster::class);
+    }
+
+    /** Teachers may only issue or handle passes for students of their own sections. */
+    private function authorizeStudent(User $user, Student $student): void
+    {
+        abort_unless($this->roster()->canViewStudent($user, $student), 403, 'You can only handle gate passes for students in your classes.');
     }
 }

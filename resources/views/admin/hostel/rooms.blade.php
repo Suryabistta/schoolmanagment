@@ -97,6 +97,7 @@
                                             <div>&bull; Bed {{ $alloc->bed_no }}: {{ $alloc->student?->fullName() }}</div>
                                         @empty
                                             <span class="text-emerald-600 font-medium">All beds vacant</span>
+                                            <div><form method="POST" action="{{ route('admin.hostel.rooms.destroy', [$building, $rm]) }}" class="inline" onsubmit="return confirm('Remove this room?')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Remove room</button></form></div>
                                         @endforelse
                                     </td>
                                 </tr>

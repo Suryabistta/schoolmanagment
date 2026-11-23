@@ -24,9 +24,17 @@ class SettingsService
         'school_name' => ['group' => 'general', 'value' => 'Our School'],
         'school_name_np' => ['group' => 'general', 'value' => null],
         'tagline' => ['group' => 'general', 'value' => 'Excellence in Education'],
+        'tagline_np' => ['group' => 'general', 'value' => null],
+        'description_np' => ['group' => 'general', 'value' => null],
+        'footer_about_np' => ['group' => 'footer', 'value' => null],
         'description' => ['group' => 'general', 'value' => null],
         'established_year' => ['group' => 'general', 'value' => null],
         'date_display' => ['group' => 'general', 'value' => 'both'], // both | ad | bs
+        'site_locale' => ['group' => 'general', 'value' => 'en'], // en | ne: default public website language
+        // Parent ↔ teacher messages: teachers' phones are not buzzed in these hours (messages still arrive).
+        'messages_quiet_from' => ['group' => 'general', 'value' => '20:00'],
+        'messages_quiet_to' => ['group' => 'general', 'value' => '07:00'],
+        'weekly_off_days' => ['group' => 'general', 'value' => '6'], // Carbon day numbers, see App\Support\SchoolWeek
         // Contact
         'address' => ['group' => 'contact', 'value' => null],
         'phone' => ['group' => 'contact', 'value' => null],

@@ -7,6 +7,7 @@ use App\Models\Subject;
 use App\Models\SubjectTeacher;
 use App\Services\Exams\ResultService;
 use App\Services\ModuleManager;
+use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
     $this->s = schoolStructure();
@@ -171,4 +172,25 @@ it('keeps exam data separate between schools', function () {
     $this->actAsSchool($other);
     expect(Subject::count())->toBe(0)->and(ExamTerm::count())->toBe(0);
     $this->actingAs(schoolAdmin())->get("/admin/exams/subjects/{$this->sci->id}/edit")->assertNotFound();
+});
+
+it('lets an assigned teacher enter marks from the app, but not for other subjects or published terms', function () {
+    $user = teacher();
+    $staff = StaffMember::create(['name' => 'T', 'user_id' => $user->id, 'status' => 'active']);
+    SubjectTeacher::create(['academic_year_id' => $this->s['year']->id, 'subject_id' => $this->sci->id, 'section_id' => $this->s['g5a']->id, 'staff_id' => $staff->id]);
+    $child = makeStudent('Sitara', $this->s['g5a'], $this->s['year'], 40);
+    $term = ExamTerm::create(['academic_year_id' => $this->s['year']->id, 'name' => 'Unit test', 'weightage' => 0, 'sort_order' => 9]);
+    Sanctum::actingAs($user, ['portal']);
+
+    $this->getJson('/api/v1/portal/marks/options')->assertOk()->assertJsonCount(1, 'data.subjects')->assertJsonPath('data.subjects.0.subject_id', $this->sci->id);
+    $q = ['term' => $term->id, 'section' => $this->s['g5a']->id, 'subject' => $this->sci->id];
+    $this->getJson('/api/v1/portal/marks?'.http_build_query($q))->assertOk()->assertJson(fn ($j) => $j->where('data.students', fn ($st) => collect($st)->pluck('name')->contains($child->fullName()))->etc());
+
+    $this->putJson('/api/v1/portal/marks', [...$q, 'marks' => [$child->currentEnrollment->id => ['theory' => 80]]])->assertJsonValidationErrors('marks.'.$child->currentEnrollment->id.'.theory'); // over 75
+    $this->putJson('/api/v1/portal/marks', [...$q, 'marks' => [$child->currentEnrollment->id => ['theory' => 60, 'practical' => 20]]])->assertOk()->assertJsonPath('data.saved', 1);
+    expect(Mark::where('enrollment_id', $child->currentEnrollment->id)->value('theory'))->toEqual(60);
+
+    $this->putJson('/api/v1/portal/marks', [...$q, 'section' => $this->s['g5b']->id, 'marks' => []])->assertForbidden();
+    $term->forceFill(['published_at' => now()])->save();
+    $this->putJson('/api/v1/portal/marks', [...$q, 'marks' => [$child->currentEnrollment->id => ['theory' => 50]]])->assertJsonValidationErrors('marks');
 });

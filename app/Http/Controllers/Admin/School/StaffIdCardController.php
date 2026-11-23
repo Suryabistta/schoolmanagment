@@ -45,9 +45,15 @@ class StaffIdCardController extends Controller
         $year = AcademicYear::current()->first() ?? AcademicYear::latestFirst()->first();
         $layout = in_array($request->query('layout'), ['portrait', 'landscape'], true) ? $request->query('layout') : 'portrait';
 
-        return view('admin.staff.id_card_single', [
-            'staff' => $staffMember,
+        $side = in_array($request->query('side'), ['front', 'back', 'both'], true) ? $request->query('side') : 'front';
+
+        // One card: the same printable sheet, filtered to this staff member.
+        return view('admin.staff.id_cards', [
+            'staffList' => collect([$staffMember]),
+            'departments' => collect(),
+            'selectedDepartment' => null,
             'layout' => $layout,
+            'side' => $side,
             'year' => $year,
         ]);
     }

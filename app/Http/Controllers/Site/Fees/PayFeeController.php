@@ -9,7 +9,6 @@ use App\Models\Student;
 use App\Services\Fees\FeeSettings;
 use App\Services\Fees\Gateways\GatewayManager;
 use App\Services\Fees\Gateways\VerificationResult;
-use App\Services\Fees\Money;
 use App\Services\Fees\PaymentService;
 use App\Support\NepaliDate;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +44,7 @@ class PayFeeController extends Controller
         $student = Student::where('admission_no', trim($data['admission_no']))->first();
         if (! $student) {
             throw ValidationException::withMessages([
-                'admission_no' => 'No student found with this admission number in our records.',
+                'admission_no' => __('No student found with this admission number in our records.'),
             ]);
         }
 
@@ -65,10 +64,19 @@ class PayFeeController extends Controller
 
         if (! $dobMatches && ! $phoneMatches) {
             throw ValidationException::withMessages([
-                'date_of_birth' => 'The date of birth or guardian phone number does not match school records.',
+                'date_of_birth' => __('The date of birth or guardian phone number does not match school records.'),
             ]);
         }
 
+        session(['fee_student_id' => $student->id]);
+
+        return redirect()->route('fees.pay.dues');
+    }
+
+    /** Signed link from the mobile app (made for a signed-in parent): skip the lookup form. */
+    public function fromApp(Student $student): RedirectResponse
+    {
+        session()->regenerate();
         session(['fee_student_id' => $student->id]);
 
         return redirect()->route('fees.pay.dues');
@@ -109,13 +117,13 @@ class PayFeeController extends Controller
         $student = Student::findOrFail($studentId);
         $driver = $gateways->driver($gateway);
         if (! $driver || ! $driver->isConfigured()) {
-            abort(404, 'Payment gateway is not available.');
+            return redirect()->route('fees.pay.dues')->with('error', __('Online payment is temporarily unavailable. Please pay at the school office or try again later.'));
         }
 
         $dues = $payments->dues($student, lock: true);
         $total = $dues->sum('due');
         if ($total <= 0) {
-            return redirect()->route('fees.pay.dues')->with('info', 'No dues are currently outstanding.');
+            return redirect()->route('fees.pay.dues')->with('info', __('No dues are currently outstanding.'));
         }
 
         $online = FeeOnlinePayment::create([
@@ -159,7 +167,7 @@ class PayFeeController extends Controller
             $payments->settleOnline($online, $txn, $verification->raw);
 
             return redirect()->route('fees.pay.receipt', ['uuid' => $online->transaction_uuid])
-                ->with('success', 'Fee payment confirmed successfully!');
+                ->with('success', __('Fee payment confirmed successfully!'));
         }
 
         $online->forceFill(['status' => 'failed', 'response' => $verification->raw])->save();

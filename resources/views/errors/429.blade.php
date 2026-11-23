@@ -1,5 +1,6 @@
 @extends('errors.minimal')
 
-@section('title', '429')
+@section('title', __('Too many requests'))
 @section('code', '429')
-@section('message', 'Too many requests. Please wait a moment and try again')
+@section('description', __('You tried this too many times in a short time. Wait a minute, then try again.'))
+@section('message', __('Too many requests. Please wait a moment and try again'))

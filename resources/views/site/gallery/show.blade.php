@@ -10,17 +10,17 @@
 @endif
 
 @section('content')
-    <x-site.page-header :title="$album->title" :intro="$album->description" :crumbs="[['label' => 'Gallery', 'url' => route('gallery.index')], ['label' => \Illuminate\Support\Str::limit($album->title, 40), 'url' => url()->current()]]">
+    <x-site.page-header :title="$album->title" :intro="$album->description" :crumbs="[['label' => __('Gallery'), 'url' => route('gallery.index')], ['label' => \Illuminate\Support\Str::limit($album->title, 40), 'url' => url()->current()]]">
         <p class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
             @if ($album->album_date)<x-site.date :date="$album->album_date" />@endif
             @if ($album->category)<a href="{{ route('gallery.index', ['category' => $album->category->slug]) }}" class="hover:text-brand">{{ $album->category->name }}</a>@endif
-            @if ($album->event && module_enabled('events'))<a href="{{ route('events.show', $album->event) }}" class="text-link hover:underline">About the event</a>@endif
+            @if ($album->event && module_enabled('events'))<a href="{{ route('events.show', $album->event) }}" class="text-link hover:underline">{{ __('About the event') }}</a>@endif
         </p>
     </x-site.page-header>
 
     <div class="container-site py-12" x-data="lightbox(@js($items))">
         @if ($album->items->isEmpty())
-            <x-site.empty title="This album is empty" icon="photo" />
+            <x-site.empty :title="__('This album is empty')" icon="photo" />
         @else
             <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 @foreach ($album->items as $i => $item)

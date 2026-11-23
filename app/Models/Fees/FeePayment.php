@@ -5,6 +5,7 @@ namespace App\Models\Fees;
 use App\Enums\Fees\PaymentMethod;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\NepaliDate;
 use App\Tenancy\BelongsToSchool;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -61,6 +62,12 @@ class FeePayment extends Model
     public function scopeCounted(Builder $query): Builder
     {
         return $query->where('status', 'valid')->where('approval', 'approved');
+    }
+
+    /** Payment date in Bikram Sambat (Y-m-d), or null outside the supported calendar. */
+    public function bsDate(): ?string
+    {
+        return $this->paid_on ? NepaliDate::bs($this->paid_on, 'Y-m-d') : null;
     }
 
     public function isPending(): bool

@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('module:fees')->prefix('pay-fees')->name('fees.pay.')->group(function () {
     Route::get('/', [PayFeeController::class, 'show'])->name('show');
     Route::post('/', [PayFeeController::class, 'lookup'])->middleware('throttle:fee-lookup')->name('lookup');
+    // From the mobile app: a short-lived signed link that already identifies the child.
+    Route::get('app/{student}', [PayFeeController::class, 'fromApp'])->middleware(['signed', 'throttle:20,1'])->name('app');
     Route::get('dues', [PayFeeController::class, 'dues'])->name('dues');
     Route::post('start/{gateway}', [PayFeeController::class, 'start'])->whereIn('gateway', ['esewa', 'khalti'])->middleware('throttle:20,1')->name('start');
     Route::get('return/{gateway}', [PayFeeController::class, 'callback'])->whereIn('gateway', ['esewa', 'khalti'])->middleware('throttle:30,1')->name('return');

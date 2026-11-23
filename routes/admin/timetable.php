@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('module:timetable')->prefix('timetable')->name('timetable.')->group(function () {
-    Route::middleware('can:view-students')->group(function () {
+    Route::middleware('can:view-timetable')->group(function () {
         Route::get('/', [TimetableController::class, 'index'])->name('index');
         Route::get('teacher', [TimetableController::class, 'teacher'])->name('teacher');
         Route::get('print', [TimetableController::class, 'print'])->name('print');

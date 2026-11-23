@@ -11,7 +11,7 @@ it('marks the current page in the navigation', function () {
 });
 
 it('returns a branded 404 for unknown pages', function () {
-    $this->get('/no-such-page')->assertNotFound()->assertSee("We couldn't find that page", false);
+    $this->get('/no-such-page')->assertNotFound()->assertSee("We couldn't find that page");
 });
 
 it('sends security headers', function () {

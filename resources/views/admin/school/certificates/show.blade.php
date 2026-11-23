@@ -127,7 +127,7 @@
                 </p>
                 <p>
                     {{ $pronoun }} completed / appeared in <strong>{{ $certificate->class_name ?: 'Secondary Education' }}</strong>
-                    in the academic session <strong>{{ $certificate->academicYear?->name ?? '2083' }} BS</strong>
+                    in the academic session <strong>{{ $certificate->academicYear?->name ?? (\App\Services\Fees\BsCalendar::parts($certificate->created_at ?? today())[0] ?? '') }} BS</strong>
                     @if ($certificate->gpa)
                         securing a GPA / Grade of <strong>{{ $certificate->gpa }}</strong>
                     @endif.
@@ -167,7 +167,7 @@
                     resident of <strong>{{ $student->address ?: 'Nepal' }}</strong>,
                     is a bonafide student of this institution currently studying in
                     <strong>{{ $certificate->class_name ?: 'Current Grade' }}</strong>
-                    during the academic year <strong>{{ $certificate->academicYear?->name ?? '2083' }} BS</strong>.
+                    during the academic year <strong>{{ $certificate->academicYear?->name ?? (\App\Services\Fees\BsCalendar::parts($certificate->created_at ?? today())[0] ?? '') }} BS</strong>.
                 </p>
                 <p>
                     According to school records, {{ strtolower($possessive) }} date of birth is <strong>{{ $dobBs }} BS</strong> ({{ $dobAd }} AD).
@@ -181,7 +181,7 @@
         </div>
 
         {{-- Signatures Footer --}}
-        <div class="mt-16 pt-8 border-t border-line grid grid-cols-3 text-center text-xs">
+        <div class="mt-16 grid grid-cols-1 gap-8 border-t border-line pt-8 text-center text-xs sm:grid-cols-3 print:grid-cols-3">
             <div>
                 <div class="h-10"></div>
                 <div class="border-t border-slate-400 w-32 mx-auto pt-1 font-semibold text-ink">

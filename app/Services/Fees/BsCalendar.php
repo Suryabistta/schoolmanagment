@@ -14,9 +14,31 @@ final class BsCalendar
         7 => 'Kartik', 8 => 'Mangsir', 9 => 'Poush', 10 => 'Magh', 11 => 'Falgun', 12 => 'Chaitra',
     ];
 
-    public static function monthName(int $month): string
+    public const MONTHS_NE = [
+        1 => 'बैशाख', 2 => 'जेठ', 3 => 'असार', 4 => 'साउन', 5 => 'भदौ', 6 => 'असोज',
+        7 => 'कात्तिक', 8 => 'मंसिर', 9 => 'पुस', 10 => 'माघ', 11 => 'फागुन', 12 => 'चैत',
+    ];
+
+    /** Month name in the current language (Nepali on the Nepali public site; admin and API stay English). */
+    public static function monthName(int $month, ?string $locale = null): string
     {
-        return self::MONTHS[$month] ?? (string) $month;
+        $names = ($locale ?? app()->getLocale()) === 'ne' ? self::MONTHS_NE : self::MONTHS;
+
+        return $names[$month] ?? (string) $month;
+    }
+
+    /** "Mangsir 2083" / "मंसिर २०८३" in the current language. */
+    public static function monthLabel(int $year, int $month, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+
+        return self::monthName($month, $locale).' '.($locale === 'ne' ? self::digits((string) $year) : $year);
+    }
+
+    /** Western digits → Devanagari digits. */
+    public static function digits(string $text): string
+    {
+        return strtr($text, ['0' => '०', '1' => '१', '2' => '२', '3' => '३', '4' => '४', '5' => '५', '6' => '६', '7' => '७', '8' => '८', '9' => '९']);
     }
 
     /** @return array{0: int, 1: int, 2: int}|null [year, month, day] */

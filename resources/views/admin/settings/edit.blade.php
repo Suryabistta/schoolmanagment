@@ -11,7 +11,7 @@
     $tabs = ['general' => 'School', 'contact' => 'Contact', 'branding' => 'Branding', 'social' => 'Social media', 'seo' => 'Search & sharing', 'footer' => 'Footer'];
     // Open the first tab that has a validation error.
     $errorTab = collect([
-        'general' => ['school_name', 'school_name_np', 'tagline', 'description', 'established_year', 'date_display'],
+        'general' => ['school_name', 'school_name_np', 'tagline', 'description', 'established_year', 'date_display', 'site_locale', 'weekly_off_days'],
         'contact' => ['address', 'phone', 'phone_secondary', 'email', 'office_hours', 'map_embed_url', 'admission_phone', 'admission_email', 'notification_email'],
         'branding' => ['logo', 'favicon', 'color_primary', 'color_secondary', 'color_accent'],
         'social' => array_map(fn ($p) => "social.$p", $platforms),
@@ -44,6 +44,7 @@
                 <x-admin.field name="school_name" label="School name" :value="$values['school_name']" required maxlength="150" />
                 <x-admin.field name="school_name_np" label="School name in Nepali" :value="$values['school_name_np']" lang="ne" maxlength="150" />
                 <x-admin.field name="tagline" label="Tagline" :value="$values['tagline']" maxlength="200" />
+                <x-admin.field name="tagline_np" label="Tagline (नेपाली)" :value="$values['tagline_np'] ?? null" maxlength="200" lang="ne" help="Shown on the Nepali website." />
                 <x-admin.field name="established_year" label="Year established" type="number" :value="$values['established_year']" min="1900" max="2100" help="Gregorian year (AD), e.g. 1998." />
                 <div>
                     <label for="f-date_display" class="form-label">Show dates as</label>
@@ -54,7 +55,32 @@
                     </select>
                     @error('date_display')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
+                <div>
+                    <label for="f-site_locale" class="form-label">Default website language</label>
+                    <select id="f-site_locale" name="site_locale" class="form-input">
+                        @foreach (['en' => 'English', 'ne' => 'नेपाली (Nepali)'] as $v => $l)
+                            <option value="{{ $v }}" @selected(old('site_locale', $values['site_locale'] ?? 'en') === $v)>{{ $l }}</option>
+                        @endforeach
+                    </select>
+                    <p class="form-help">Visitors can still switch language from the website header.</p>
+                    @error('site_locale')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+                <fieldset>
+                    <legend class="form-label">Weekly days off</legend>
+                    @php($offDays = array_map('intval', old('weekly_off_days', explode(',', (string) ($values['weekly_off_days'] ?? '6')))))
+                    <div class="mt-1 flex flex-wrap gap-x-4 gap-y-2">
+                        @foreach (\App\Support\SchoolWeek::DAY_NAMES as $num => $name)
+                            <label class="inline-flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="weekly_off_days[]" value="{{ $num }}" @checked(in_array($num, $offDays, true)) class="rounded border-line">
+                                {{ $name }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <p class="mt-1 text-xs text-muted">No attendance is taken on these days. Used by attendance, the calendar and the mobile app.</p>
+                    @error('weekly_off_days')<p class="form-error">{{ $message }}</p>@enderror
+                </fieldset>
                 <div class="sm:col-span-2">
+                    <x-admin.textarea name="description_np" label="Short description (नेपाली)" :value="$values['description_np'] ?? null" maxlength="1000" lang="ne" />
                     <x-admin.textarea name="description" label="Short description" :value="$values['description']" maxlength="1000"
                                       help="One or two sentences. Used on the homepage and as the default search-engine description." />
                 </div>
@@ -121,6 +147,7 @@
 
             <div x-show="tab === 'footer'" x-cloak class="grid gap-5">
                 <x-admin.textarea name="footer_about" label="Footer introduction" :value="$values['footer_about']" maxlength="500" help="Leave empty to use the short description." />
+                <x-admin.textarea name="footer_about_np" label="Footer introduction (नेपाली)" :value="$values['footer_about_np'] ?? null" maxlength="500" lang="ne" />
                 <x-admin.field name="copyright_text" label="Copyright line" :value="$values['copyright_text']" maxlength="200" :placeholder="'© '.now()->year.' '.$values['school_name'].'. All rights reserved.'" />
             </div>
         </div>

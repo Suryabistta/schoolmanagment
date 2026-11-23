@@ -16,7 +16,7 @@ class NepalPhone implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (self::normalize((string) $value) === null) {
-            $fail('Enter a Nepali mobile (e.g. 9841234567) or landline number (e.g. 01-5550000).');
+            $fail(__('Enter a Nepali mobile (e.g. 9841234567) or landline number (e.g. 01-5550000).'));
         }
     }
 

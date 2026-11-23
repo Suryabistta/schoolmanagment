@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Use Face ID to unlock the school app and confirm fee payments.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to send to your child's teacher, such as a doctor's note.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo to send to your child's teacher, such as a doctor's note.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>https</string>

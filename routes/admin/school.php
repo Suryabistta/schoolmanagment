@@ -2,11 +2,14 @@
 
 use App\Http\Controllers\Admin\School\AcademicYearController;
 use App\Http\Controllers\Admin\School\CertificateController;
+use App\Http\Controllers\Admin\School\GuardianAppPinController;
+use App\Http\Controllers\Admin\School\PeopleImportController;
 use App\Http\Controllers\Admin\School\PromotionController;
 use App\Http\Controllers\Admin\School\SchoolClassController;
 use App\Http\Controllers\Admin\School\SectionController;
 use App\Http\Controllers\Admin\School\StaffController;
 use App\Http\Controllers\Admin\School\StaffIdCardController;
+use App\Http\Controllers\Admin\School\StudentAppPinController;
 use App\Http\Controllers\Admin\School\StudentController;
 use App\Http\Controllers\Admin\School\StudentIdCardController;
 use App\Http\Controllers\Admin\School\StudentImportController;
@@ -21,6 +24,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('module:students')->group(function () {
     Route::middleware('can:manage-school-structure')->group(function () {
         Route::post('academic-years/{academicYear}/current', [AcademicYearController::class, 'current'])->name('academic-years.current');
+        Route::post('academic-years/{academicYear}/copy', [AcademicYearController::class, 'copy'])->name('academic-years.copy');
         Route::resource('academic-years', AcademicYearController::class)->except('show')->parameters(['academic-years' => 'academicYear']);
 
         Route::post('classes/defaults', [SchoolClassController::class, 'defaults'])->name('classes.defaults');
@@ -35,10 +39,20 @@ Route::middleware('module:students')->group(function () {
     Route::middleware('can:manage-students')->group(function () {
         Route::get('students/export', [StudentController::class, 'export'])->name('students.export');
         Route::get('students/import', [StudentImportController::class, 'create'])->name('students.import');
+        Route::get('guardians/import', [PeopleImportController::class, 'guardiansForm'])->name('guardians.import');
+        Route::post('guardians/import', [PeopleImportController::class, 'guardiansStore'])->middleware('throttle:10,1')->name('guardians.import.store');
         Route::post('students/import', [StudentImportController::class, 'store'])->name('students.import.store');
         Route::get('students/promote', [PromotionController::class, 'create'])->name('students.promote');
         Route::post('students/promote', [PromotionController::class, 'store'])->name('students.promote.store');
         Route::put('students/{student}/enrollment', [StudentController::class, 'enroll'])->name('students.enroll');
+
+        // Student's own app access (admission number + PIN)
+        Route::post('students/{student}/app-pin', [StudentAppPinController::class, 'store'])->name('students.app-pin');
+        Route::delete('students/{student}/app-pin', [StudentAppPinController::class, 'destroy'])->name('students.app-pin.destroy');
+
+        // Parent mobile app access (phone + PIN)
+        Route::post('students/{student}/guardians/{guardian}/app-pin', [GuardianAppPinController::class, 'store'])->name('guardians.app-pin');
+        Route::delete('students/{student}/guardians/{guardian}/app-pin', [GuardianAppPinController::class, 'destroy'])->name('guardians.app-pin.destroy');
 
         // ID card printing (bulk and single)
         Route::get('students/id-cards', [StudentIdCardController::class, 'index'])->name('students.id-cards');
@@ -57,6 +71,8 @@ Route::middleware('module:students')->group(function () {
 
 Route::middleware(['module:staff', 'can:manage-staff'])->group(function () {
     Route::get('staff/id-cards', [StaffIdCardController::class, 'index'])->name('staff.id-cards');
+    Route::get('staff/import', [PeopleImportController::class, 'staffForm'])->name('staff.import');
+    Route::post('staff/import', [PeopleImportController::class, 'staffStore'])->middleware('throttle:10,1')->name('staff.import.store');
     Route::get('staff/{staffMember}/id-card', [StaffIdCardController::class, 'show'])->name('staff.id-card');
     Route::resource('staff', StaffController::class)->except('show')->parameters(['staff' => 'staffMember']);
 });

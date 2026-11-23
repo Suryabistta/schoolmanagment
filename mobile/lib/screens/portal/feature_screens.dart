@@ -1,0 +1,1384 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../api/api_client.dart';
+import '../../api/models.dart';
+import '../../app_state.dart';
+import '../../l10n/app_localizations.dart';
+import '../../widgets/bs_date.dart';
+import '../../widgets/common.dart';
+import '../../widgets/ui.dart';
+
+/// Loads portal data; a rejected token (401) signs the user out.
+Future<Loaded<T>> portalLoad<T>(
+  BuildContext context,
+  Future<Loaded<T>> Function(ApiClient c) load,
+) async {
+  final app = context.read<AppState>();
+  try {
+    return await load(app.client!);
+  } on ApiException catch (e) {
+    if (e.status == 401) await app.sessionExpired();
+    rethrow;
+  }
+}
+
+Color attendanceColor(String? status) => switch (status) {
+  'present' => StatusColors.success,
+  'absent' => StatusColors.danger,
+  'late' => StatusColors.warning,
+  'leave' => StatusColors.info,
+  _ => Colors.grey,
+};
+
+String attendanceLabel(AppLocalizations l, String? status) => switch (status) {
+  'present' => l.statusPresent,
+  'absent' => l.statusAbsent,
+  'late' => l.statusLate,
+  'leave' => l.statusLeave,
+  _ => l.notMarked,
+};
+
+/// "◀ Mangsir 2083 ▶" header for month-based screens.
+class MonthBar extends StatelessWidget {
+  const MonthBar({super.key, required this.month, required this.onChanged});
+  final BsMonth month;
+  final ValueChanged<BsMonth> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: l.previousMonth,
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () => onChanged(month.previous),
+          ),
+          Expanded(
+            child: Text(
+              '${month.name} ${month.year}',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          IconButton(
+            tooltip: l.nextMonth,
+            icon: const Icon(Icons.chevron_right),
+            onPressed: () => onChanged(month.next),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---- Attendance (parent) ------------------------------------------------------
+
+class AttendanceScreen extends StatefulWidget {
+  const AttendanceScreen({super.key, this.studentId});
+  final int? studentId;
+
+  @override
+  State<AttendanceScreen> createState() => _AttendanceScreenState();
+}
+
+class _AttendanceScreenState extends State<AttendanceScreen> {
+  BsMonth? _month;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppScaffold(
+      title: Text(l.attendanceTitle),
+      body: LoadView<ChildAttendance>(
+        key: ValueKey(_month?.param),
+        load: () => portalLoad(
+          context,
+          (c) => c.childAttendance(student: widget.studentId, month: _month),
+        ),
+        builder: (context, a) {
+          final t = Theme.of(context).textTheme;
+          return ListView(
+            padding: listPadding(context),
+            children: [
+              MonthBar(
+                month: a.month,
+                onChanged: (m) => setState(() => _month = m),
+              ),
+              AppCard(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.attendanceRate, style: t.bodySmall),
+                          const SizedBox(height: 4),
+                          Text(
+                            a.percent == null
+                                ? '–'
+                                : '${a.percent!.toStringAsFixed(a.percent! % 1 == 0 ? 0 : 1)}%',
+                            style: t.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.end,
+                        children: [
+                          for (final s in [
+                            'present',
+                            'absent',
+                            'late',
+                            'leave',
+                          ])
+                            if ((a.counts[s] ?? 0) > 0 ||
+                                s == 'present' ||
+                                s == 'absent')
+                              StatusPill(
+                                '${attendanceLabel(l, s)} ${a.counts[s] ?? 0}',
+                                color: attendanceColor(s),
+                              ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (a.days.isEmpty)
+                EmptyState(
+                  icon: Icons.event_available_outlined,
+                  title: l.attendanceNone,
+                  compact: true,
+                )
+              else
+                AppCard(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < a.days.length; i++) ...[
+                        if (i > 0) const Divider(indent: 16),
+                        _DayRow(day: a.days[i]),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _DayRow extends StatelessWidget {
+  const _DayRow({required this.day});
+  final AttendanceDay day;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final Widget trailing = day.status != null
+        ? StatusPill(
+            attendanceLabel(l, day.status),
+            color: attendanceColor(day.status),
+          )
+        : day.holiday != null
+        ? StatusPill(
+            day.holiday!,
+            color: Theme.of(context).colorScheme.outline,
+            icon: Icons.beach_access_outlined,
+          )
+        : Text(l.notMarked, style: t.bodySmall);
+    return ListTile(
+      dense: true,
+      title: Text(
+        day.dateBs,
+        style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        [day.dayName, if (day.remark != null) day.remark!].join(' · '),
+      ),
+      trailing: trailing,
+    );
+  }
+}
+
+// ---- Fees (parent) ------------------------------------------------------------
+
+class FeesScreen extends StatelessWidget {
+  const FeesScreen({super.key, this.studentId});
+  final int? studentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppScaffold(
+      title: Text(l.feesTitle),
+      body: LoadView<ChildFees>(
+        load: () => portalLoad(context, (c) => c.childFees(student: studentId)),
+        builder: (context, f) {
+          final t = Theme.of(context).textTheme;
+          final scheme = Theme.of(context).colorScheme;
+          return ListView(
+            padding: listPadding(context, top: 4),
+            children: [
+              AppCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.totalDue, style: t.bodySmall),
+                    const SizedBox(height: 4),
+                    Text(
+                      f.totalDueFormatted,
+                      style: t.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: f.totalDue > 0
+                            ? scheme.onSurface
+                            : StatusColors.success,
+                      ),
+                    ),
+                    if (f.totalDue == 0) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        l.noDues,
+                        style: t.bodyMedium?.copyWith(
+                          color: StatusColors.success,
+                        ),
+                      ),
+                    ],
+                    if (f.payUrl != null) ...[
+                      const SizedBox(height: 16),
+                      AppButton(
+                        primary: true,
+                        icon: Icons.account_balance_wallet_outlined,
+                        label: l.payOnline,
+                        onPressed: () async {
+                          final app = context.read<AppState>();
+                          final ok = await app.confirmIdentity(
+                            l.confirmPaymentReason,
+                          );
+                          if (ok && context.mounted) {
+                            await openExternal(context, f.payUrl, inApp: true);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 6),
+                      Text(l.payOnlineHint, style: t.bodySmall),
+                    ],
+                  ],
+                ),
+              ),
+              if (f.dues.isNotEmpty) ...[
+                SectionHeader(l.feesDue),
+                for (final d in f.dues)
+                  AppCard(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(d.period, style: t.titleSmall),
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  d.invoiceNo,
+                                  if (d.dueOnBs != null) l.dueOn(d.dueOnBs!),
+                                ].join(' · '),
+                                style: t.bodySmall,
+                              ),
+                              if (d.fine > 0)
+                                Text(
+                                  l.includesLateFine,
+                                  style: t.bodySmall?.copyWith(
+                                    color: StatusColors.danger,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(d.dueFormatted, style: t.titleSmall),
+                            if (d.isOverdue) ...[
+                              const SizedBox(height: 4),
+                              StatusPill(l.overdue, color: StatusColors.danger),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              if (f.payments.isNotEmpty) ...[
+                SectionHeader(l.recentPayments),
+                AppCard(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < f.payments.length; i++) ...[
+                        if (i > 0) const Divider(indent: 16),
+                        ListTile(
+                          dense: true,
+                          title: Text(
+                            f.payments[i].amountFormatted,
+                            style: t.titleSmall,
+                          ),
+                          subtitle: Text(
+                            [
+                              f.payments[i].receiptNo,
+                              if (f.payments[i].paidOnBs != null)
+                                f.payments[i].paidOnBs!,
+                            ].join(' · '),
+                          ),
+                          trailing: f.payments[i].isPending
+                              ? StatusPill(
+                                  l.awaitingApproval,
+                                  color: StatusColors.warning,
+                                )
+                              : f.payments[i].pdfUrl != null
+                              ? IconButton(
+                                  key: Key('receipt-pdf-$i'),
+                                  tooltip: l.downloadReceipt,
+                                  icon: const Icon(
+                                    Icons.picture_as_pdf_outlined,
+                                  ),
+                                  onPressed: () => openExternal(
+                                    context,
+                                    f.payments[i].pdfUrl,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.check_circle,
+                                  color: StatusColors.success,
+                                ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ---- Results (parent) ---------------------------------------------------------
+
+class ResultsScreen extends StatelessWidget {
+  const ResultsScreen({super.key, this.studentId});
+  final int? studentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppScaffold(
+      title: Text(l.resultsTitle),
+      body: LoadView<List<TermResult>>(
+        load: () =>
+            portalLoad(context, (c) => c.childResults(student: studentId)),
+        builder: (context, terms) => terms.isEmpty
+            ? ListView(
+                children: [
+                  EmptyState(
+                    icon: Icons.grading_outlined,
+                    title: l.resultsNone,
+                    message: l.resultsNoneHint,
+                  ),
+                ],
+              )
+            : ListView(
+                padding: listPadding(context, top: 4),
+                children: [
+                  for (final r in terms.reversed) _TermCard(result: r),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _TermCard extends StatelessWidget {
+  const _TermCard({required this.result});
+  final TermResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final r = result;
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          title: Text(r.term, style: t.titleSmall),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                StatusPill('${l.gpa} ${r.gpa?.toStringAsFixed(2) ?? '–'}'),
+                StatusPill(
+                  '${l.grade} ${r.grade}',
+                  color: r.passed ? StatusColors.success : StatusColors.danger,
+                ),
+                if (r.rank != null)
+                  StatusPill(l.rankN(r.rank!), color: StatusColors.info),
+              ],
+            ),
+          ),
+          children: [
+            for (final s in r.subjects)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(s.name, style: t.bodyMedium)),
+                    if (s.absent)
+                      Text(
+                        l.statusAbsent,
+                        style: t.bodySmall?.copyWith(
+                          color: StatusColors.danger,
+                        ),
+                      ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 40,
+                      child: Text(
+                        s.grade,
+                        textAlign: TextAlign.right,
+                        style: t.titleSmall?.copyWith(
+                          color: s.passed ? null : StatusColors.danger,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (r.remark != null) ...[
+              const Divider(),
+              InfoRow(l.remark, r.remark!),
+            ],
+            if (r.pdfUrl != null) ...[
+              const SizedBox(height: 8),
+              AppButton(
+                icon: Icons.picture_as_pdf_outlined,
+                label: l.downloadReportCard,
+                onPressed: () => openExternal(context, r.pdfUrl),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---- Calendar (everyone) ------------------------------------------------------
+
+class CalendarScreen extends StatefulWidget {
+  const CalendarScreen({super.key});
+
+  @override
+  State<CalendarScreen> createState() => _CalendarScreenState();
+}
+
+class _CalendarScreenState extends State<CalendarScreen> {
+  BsMonth? _month;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppScaffold(
+      title: Text(l.calendarTitle),
+      body: LoadView<SchoolCalendar>(
+        key: ValueKey(_month?.param),
+        load: () => portalLoad(context, (c) => c.calendar(month: _month)),
+        builder: (context, cal) => ListView(
+          padding: listPadding(context),
+          children: [
+            MonthBar(
+              month: cal.month,
+              onChanged: (m) => setState(() => _month = m),
+            ),
+            if (cal.entries.isEmpty)
+              EmptyState(
+                icon: Icons.event_outlined,
+                title: l.calendarNone,
+                compact: true,
+              )
+            else
+              for (final e in cal.entries)
+                AppCard(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: ListTile(
+                    leading: IconBadge(
+                      e.kind == 'event'
+                          ? Icons.event_outlined
+                          : Icons.beach_access_outlined,
+                      color: e.kind == 'event'
+                          ? StatusColors.info
+                          : StatusColors.warning,
+                    ),
+                    title: Text(
+                      e.title,
+                      style: e.cancelled
+                          ? const TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                            )
+                          : null,
+                    ),
+                    subtitle: Text(
+                      [
+                        e.dateBs,
+                        e.kind == 'event' ? l.eventLabel : l.holidayLabel,
+                        if (e.location != null) e.location!,
+                      ].join(' · '),
+                    ),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---- Notices for me / my child's class ----------------------------------------
+
+class PortalNoticesScreen extends StatelessWidget {
+  const PortalNoticesScreen({super.key, this.studentId});
+  final int? studentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppScaffold(
+      title: Text(l.tabNotices),
+      body: LoadView<List<PortalNotice>>(
+        load: () =>
+            portalLoad(context, (c) => c.portalNotices(student: studentId)),
+        builder: (context, notices) => notices.isEmpty
+            ? ListView(
+                children: [
+                  EmptyState(
+                    icon: Icons.campaign_outlined,
+                    title: l.noNoticesFound,
+                  ),
+                ],
+              )
+            : ListView(
+                padding: listPadding(context, top: 4),
+                children: [
+                  for (final n in notices)
+                    AppCard(
+                      onTap: () => _open(context, n),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          IconBadge(
+                            n.isPinned
+                                ? Icons.push_pin_outlined
+                                : Icons.campaign_outlined,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (n.audience != null) ...[
+                                  StatusPill(
+                                    l.forClass(n.audience!),
+                                    color: StatusColors.info,
+                                  ),
+                                  const SizedBox(height: 6),
+                                ],
+                                Text(
+                                  n.title,
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                                if (n.publishedBs != null)
+                                  Text(
+                                    n.publishedBs!,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  void _open(BuildContext context, PortalNotice n) {
+    final l = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.7,
+        maxChildSize: 0.95,
+        builder: (ctx, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            if (n.audience != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: StatusPill(
+                  l.forClass(n.audience!),
+                  color: StatusColors.info,
+                ),
+              ),
+            const SizedBox(height: 8),
+            Text(n.title, style: Theme.of(ctx).textTheme.titleLarge),
+            if (n.publishedBs != null)
+              Text(n.publishedBs!, style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 16),
+            if (n.attachmentUrl != null) ...[
+              AppButton(
+                icon: Icons.attach_file,
+                label: l.openAttachment,
+                onPressed: () => openExternal(ctx, n.attachmentUrl),
+              ),
+              const SizedBox(height: 16),
+            ],
+            HtmlContent(n.contentHtml),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---- Roll call (teachers, admins) ---------------------------------------------
+
+/// Body of the teacher's Attendance tab: the sections they can mark today.
+class RollCallSectionsView extends StatelessWidget {
+  const RollCallSectionsView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return LoadView<RollCallSections>(
+      load: () => portalLoad(context, (c) => c.rollCallSections()),
+      builder: (context, r) => ListView(
+        padding: listPadding(context, top: 4),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+            child: Text(
+              l.dateBsSuffix(r.dateBs),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          if (r.holiday != null)
+            EmptyState(
+              icon: Icons.beach_access_outlined,
+              title: l.holidayNoAttendance(r.holiday!),
+              compact: true,
+            ),
+          if (r.sections.isEmpty)
+            EmptyState(icon: Icons.fact_check_outlined, title: l.rollCallNone)
+          else if (r.holiday == null)
+            for (final s in r.sections)
+              AppCard(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        RollCallScreen(sectionId: s.id, title: s.name),
+                  ),
+                ),
+                child: ListTile(
+                  leading: IconBadge(
+                    s.marked >= s.students && s.students > 0
+                        ? Icons.task_alt
+                        : Icons.fact_check_outlined,
+                    color: s.marked >= s.students && s.students > 0
+                        ? StatusColors.success
+                        : null,
+                  ),
+                  title: Text(s.name),
+                  subtitle: Text(l.markedCount(s.marked, s.students)),
+                  trailing: const Icon(Icons.chevron_right),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class RollCallScreen extends StatefulWidget {
+  const RollCallScreen({
+    super.key,
+    required this.sectionId,
+    required this.title,
+  });
+  final int sectionId;
+  final String title;
+
+  @override
+  State<RollCallScreen> createState() => _RollCallScreenState();
+}
+
+class _RollCallScreenState extends State<RollCallScreen> {
+  RollCall? _roll;
+  bool _saving = false;
+
+  Future<void> _save() async {
+    final roll = _roll!;
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    try {
+      final alerted = await context
+          .read<AppState>()
+          .client!
+          .saveRollCall(widget.sectionId, roll.date, {
+            for (final s in roll.students)
+              if (s.status != null) s.enrollmentId: s.status!,
+          });
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            alerted > 0 ? l.attendanceSavedAlerted(alerted) : l.attendanceSaved,
+          ),
+        ),
+      );
+      if (mounted) Navigator.of(context).pop();
+    } on ApiException catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(apiErrorText(context, e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final roll = _roll;
+    final unmarked = roll?.students.where((s) => s.status == null).length ?? 0;
+    final canEdit = roll != null && !roll.locked && roll.holiday == null;
+    return AppScaffold(
+      title: Text(widget.title),
+      actions: [
+        if (canEdit)
+          TextButton(
+            onPressed: () => setState(() {
+              for (final s in roll.students) {
+                s.status ??= 'present';
+              }
+            }),
+            child: Text(l.markAllPresent),
+          ),
+      ],
+      body: LoadView<RollCall>(
+        load: () async {
+          final r = await portalLoad(
+            context,
+            (c) => c.rollCall(widget.sectionId),
+          );
+          _roll = r.data;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() {});
+          });
+          return r;
+        },
+        builder: (context, _) {
+          final r = _roll!;
+          return ListView(
+            padding: listPadding(context, top: 4),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                child: Text(
+                  l.dateBsSuffix(r.dateBs),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              if (r.locked)
+                EmptyState(
+                  icon: Icons.lock_outline,
+                  title: l.attendanceLocked,
+                  compact: true,
+                ),
+              if (r.holiday != null)
+                EmptyState(
+                  icon: Icons.beach_access_outlined,
+                  title: l.holidayNoAttendance(r.holiday!),
+                  compact: true,
+                ),
+              if (r.students.isEmpty)
+                EmptyState(
+                  icon: Icons.groups_outlined,
+                  title: l.rollCallNoStudents,
+                ),
+              for (final s in r.students)
+                AppCard(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 14,
+                            child: Text(
+                              '${s.rollNo ?? '–'}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              s.name,
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          for (final status in [
+                            'present',
+                            'absent',
+                            'late',
+                            'leave',
+                          ])
+                            ChoiceChip(
+                              key: Key('roll-${s.enrollmentId}-$status'),
+                              label: Text(attendanceLabel(l, status)),
+                              selected: s.status == status,
+                              selectedColor: attendanceColor(status),
+                              labelStyle: TextStyle(
+                                color: s.status == status ? Colors.white : null,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              onSelected: canEdit
+                                  ? (_) => setState(() => s.status = status)
+                                  : null,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+      bottomNavigationBar: canEdit && roll.students.isNotEmpty
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: AppButton(
+                  key: const Key('save-roll-call'),
+                  primary: true,
+                  loading: _saving,
+                  label: unmarked > 0
+                      ? l.unmarkedLeft(unmarked)
+                      : l.saveAttendance,
+                  onPressed: unmarked > 0 ? null : _save,
+                ),
+              ),
+            )
+          : null,
+    );
+  }
+}
+
+// ---- Transport (parent) -------------------------------------------------------
+
+class TransportScreen extends StatelessWidget {
+  const TransportScreen({super.key, this.studentId});
+  final int? studentId;
+
+  static String _tel(String p) => 'tel:${p.replaceAll(RegExp(r'[^\d+]'), '')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppScaffold(
+      title: Text(l.transportTitle),
+      body: LoadView<ChildTransport>(
+        load: () =>
+            portalLoad(context, (c) => c.childTransport(student: studentId)),
+        builder: (context, t) {
+          if (!t.assigned) {
+            return ListView(
+              children: [
+                EmptyState(
+                  icon: Icons.directions_bus_outlined,
+                  title: l.transportNone,
+                  message: l.transportNoneHint,
+                ),
+              ],
+            );
+          }
+          final text = Theme.of(context).textTheme;
+          return ListView(
+            padding: listPadding(context, top: 4),
+            children: [
+              AppCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const IconBadge(Icons.directions_bus, size: 44),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(t.routeName ?? '', style: text.titleMedium),
+                              if (t.routeFrom != null || t.routeTo != null)
+                                Text(
+                                  [
+                                    t.routeFrom,
+                                    t.routeTo,
+                                  ].whereType<String>().join(' → '),
+                                  style: text.bodySmall,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (t.stopName != null) ...[
+                      const SizedBox(height: 16),
+                      const Divider(),
+                      InfoRow(l.busStop, t.stopName!),
+                      if (t.pickupTime != null)
+                        InfoRow(l.pickupTime, t.pickupTime!),
+                      if (t.dropTime != null) InfoRow(l.dropTime, t.dropTime!),
+                      if (t.fare != null) InfoRow(l.monthlyFare, t.fare!),
+                    ],
+                    if (t.busNo != null) InfoRow(l.busNumber, t.busNo!),
+                  ],
+                ),
+              ),
+              if (t.driverPhone != null || t.helperPhone != null)
+                AppGroup(
+                  title: l.contacts,
+                  children: [
+                    if (t.driverPhone != null)
+                      ListTile(
+                        leading: const Icon(Icons.call_outlined),
+                        title: Text(t.driverName ?? l.driver),
+                        subtitle: Text('${l.driver} · ${t.driverPhone}'),
+                        onTap: () =>
+                            openExternal(context, _tel(t.driverPhone!)),
+                      ),
+                    if (t.helperPhone != null)
+                      ListTile(
+                        leading: const Icon(Icons.call_outlined),
+                        title: Text(t.helperName ?? l.helper),
+                        subtitle: Text('${l.helper} · ${t.helperPhone}'),
+                        onTap: () =>
+                            openExternal(context, _tel(t.helperPhone!)),
+                      ),
+                  ],
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ---- Library (parent) ---------------------------------------------------------
+
+class LibraryScreen extends StatelessWidget {
+  const LibraryScreen({super.key, this.studentId});
+  final int? studentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppScaffold(
+      title: Text(l.libraryTitle),
+      body: LoadView<ChildLibrary>(
+        load: () =>
+            portalLoad(context, (c) => c.childLibrary(student: studentId)),
+        builder: (context, lib) => ListView(
+          padding: listPadding(context, top: 4),
+          children: [
+            SectionHeader(l.borrowedBooks),
+            if (lib.borrowed.isEmpty)
+              EmptyState(
+                icon: Icons.local_library_outlined,
+                title: l.noBorrowedBooks,
+                compact: true,
+              )
+            else
+              for (final b in lib.borrowed) _LoanCard(loan: b),
+            if (lib.returned.isNotEmpty) ...[
+              SectionHeader(l.returnedBooks),
+              for (final b in lib.returned) _LoanCard(loan: b),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LoanCard extends StatelessWidget {
+  const _LoanCard({required this.loan});
+  final LibraryLoan loan;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    return AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const IconBadge(Icons.menu_book_outlined),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(loan.title, style: t.titleSmall),
+                if (loan.author != null) Text(loan.author!, style: t.bodySmall),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (loan.returnedBs != null)
+                      StatusPill(
+                        l.returnedOn(loan.returnedBs!),
+                        color: StatusColors.success,
+                      )
+                    else if (loan.dueBs != null)
+                      StatusPill(
+                        l.dueOn(loan.dueBs!),
+                        color: loan.overdueDays > 0
+                            ? StatusColors.danger
+                            : StatusColors.info,
+                      ),
+                    if (loan.overdueDays > 0)
+                      StatusPill(
+                        l.overdueDays(loan.overdueDays),
+                        color: StatusColors.danger,
+                      ),
+                    if (loan.fine != null && !loan.finePaid)
+                      StatusPill(
+                        l.fineAmount(loan.fine!),
+                        color: StatusColors.warning,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---- Payslips (staff) ---------------------------------------------------------
+
+class PayslipsScreen extends StatelessWidget {
+  const PayslipsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppScaffold(
+      title: Text(l.payslipsTitle),
+      body: LoadView<MyPayslips>(
+        load: () => portalLoad(context, (c) => c.payslips()),
+        builder: (context, data) {
+          if (!data.linked) {
+            return ListView(
+              children: [
+                EmptyState(icon: Icons.link_off, title: l.staffNotLinked),
+              ],
+            );
+          }
+          if (data.payslips.isEmpty) {
+            return ListView(
+              children: [
+                EmptyState(
+                  icon: Icons.payments_outlined,
+                  title: l.payslipsNone,
+                ),
+              ],
+            );
+          }
+          final t = Theme.of(context).textTheme;
+          return ListView(
+            padding: listPadding(context, top: 4),
+            children: [
+              for (final p in data.payslips)
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: Theme(
+                    data: Theme.of(
+                      context,
+                    ).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      tilePadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      title: Text(p.month, style: t.titleSmall),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              p.net,
+                              style: t.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            StatusPill(
+                              p.paid ? l.paid : l.leaveStatusPending,
+                              color: p.paid
+                                  ? StatusColors.success
+                                  : StatusColors.warning,
+                            ),
+                          ],
+                        ),
+                      ),
+                      children: [
+                        InfoRow(l.basicSalary, p.basic),
+                        InfoRow(l.allowances, p.allowances),
+                        for (final e in data.breakdown.entries)
+                          InfoRow('  ${e.key}', e.value),
+                        InfoRow(l.deductions, '- ${p.deductions}'),
+                        const Divider(),
+                        InfoRow(l.netPay, p.net),
+                        if (p.paidBs != null) InfoRow(l.paidOn, p.paidBs!),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ---- Assign homework (teachers) -----------------------------------------------
+
+class AssignHomeworkScreen extends StatefulWidget {
+  const AssignHomeworkScreen({super.key});
+
+  @override
+  State<AssignHomeworkScreen> createState() => _AssignHomeworkScreenState();
+}
+
+class _AssignHomeworkScreenState extends State<AssignHomeworkScreen> {
+  int? _section;
+  int? _subject;
+  DateTime _due = DateTime.now().add(const Duration(days: 1));
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final l = AppLocalizations.of(context);
+    if (_section == null ||
+        _subject == null ||
+        _title.text.trim().isEmpty ||
+        _description.text.trim().isEmpty) {
+      setState(() => _error = l.homeworkFormIncomplete);
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<AppState>().client!.assignHomework(
+        section: _section!,
+        subject: _subject!,
+        title: _title.text.trim(),
+        description: _description.text.trim(),
+        dueOn:
+            '${_due.year}-${_due.month.toString().padLeft(2, '0')}-${_due.day.toString().padLeft(2, '0')}',
+      );
+      messenger.showSnackBar(SnackBar(content: Text(l.homeworkAssigned)));
+      nav.pop(true);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = apiErrorText(context, e));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final dirty = _title.text.isNotEmpty || _description.text.isNotEmpty;
+    return PopScope(
+      canPop: !dirty || _sending,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop && await confirmDiscard(context) && context.mounted) {
+          _title.clear();
+          _description.clear();
+          Navigator.of(context).pop();
+        }
+      },
+      child: AppScaffold(
+        title: Text(l.assignHomework),
+        body: LoadView<List<HomeworkSectionOption>>(
+          load: () => portalLoad(context, (c) => c.homeworkOptions()),
+          builder: (context, sections) {
+            if (sections.isEmpty) {
+              return ListView(
+                children: [
+                  EmptyState(icon: Icons.class_outlined, title: l.rollCallNone),
+                ],
+              );
+            }
+            final subjects =
+                sections.where((s) => s.id == _section).firstOrNull?.subjects ??
+                const <int, String>{};
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                DropdownButtonFormField<int>(
+                  isExpanded: true,
+                  key: const Key('hw-section'),
+                  initialValue: _section,
+                  decoration: InputDecoration(labelText: l.classSection),
+                  items: [
+                    for (final s in sections)
+                      DropdownMenuItem(value: s.id, child: Text(s.name)),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _section = v;
+                    _subject = null;
+                  }),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<int>(
+                  isExpanded: true,
+                  key: ValueKey('hw-subject-$_section'),
+                  initialValue: _subject,
+                  decoration: InputDecoration(labelText: l.subject),
+                  items: [
+                    for (final e in subjects.entries)
+                      DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  ],
+                  onChanged: _section == null
+                      ? null
+                      : (v) => setState(() => _subject = v),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('hw-title'),
+                  controller: _title,
+                  onChanged: (_) => setState(() {}),
+                  maxLength: 200,
+                  decoration: InputDecoration(labelText: l.homeworkTitle),
+                ),
+                TextField(
+                  key: const Key('hw-description'),
+                  controller: _description,
+                  onChanged: (_) => setState(() {}),
+                  maxLines: 4,
+                  maxLength: 5000,
+                  decoration: InputDecoration(labelText: l.homeworkDetails),
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.event),
+                  label: Text(l.dueOn(bsWithAd(context, _due))),
+                  onPressed: () async {
+                    final d = await pickBsDate(
+                      context,
+                      first: DateTime.now(),
+                      last: DateTime.now().add(const Duration(days: 60)),
+                      initial: _due,
+                    );
+                    if (d != null) setState(() => _due = d);
+                  },
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                AppButton(
+                  key: const Key('hw-send'),
+                  primary: true,
+                  label: l.assignHomework,
+                  loading: _sending,
+                  onPressed: _send,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../widgets/glass.dart';
-import '../theme/glass_theme.dart';
+import '../widgets/ui.dart';
 import '../l10n/app_localizations.dart';
 import '../app_state.dart';
 import 'about_screen.dart';
@@ -32,9 +31,14 @@ class _ShellScreenState extends State<ShellScreen> {
   int _index = 0;
 
   void _openPortal() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PortalScreen()),
-    );
+    // Opened from the signed-in portal: go back to it instead of stacking another.
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const PortalScreen()));
   }
 
   @override
@@ -43,38 +47,52 @@ class _ShellScreenState extends State<ShellScreen> {
     final l = AppLocalizations.of(context);
     final tabs = [
       _Tab('home', l.tabHome, Icons.home_outlined),
-      const _Tab('portal', 'Portal', Icons.school_outlined),
-      if (school.has('notices')) _Tab('notices', l.tabNotices, Icons.campaign_outlined),
+      _Tab('portal', l.tabPortal, Icons.badge_outlined),
+      if (school.has('notices'))
+        _Tab('notices', l.tabNotices, Icons.campaign_outlined),
       if (school.has('news')) _Tab('news', l.tabNews, Icons.newspaper_outlined),
       _Tab('more', l.tabMore, Icons.menu),
     ];
     final index = _index.clamp(0, tabs.length - 1);
 
     Widget page(String id) => switch (id) {
-          'notices' => const NoticesScreen(),
-          'events' => const EventsScreen(),
-          'news' => const NewsScreen(),
-          'more' => const MoreScreen(),
-          _ => HomeScreen(onSeeAll: (m) {
-              if (m == 'portal') {
-                _openPortal();
-                return;
-              }
-              final i = tabs.indexWhere((t) => t.id == m);
-              if (i >= 0) setState(() => _index = i);
-            }),
-        };
+      'notices' => const NoticesScreen(),
+      'events' => const EventsScreen(),
+      'news' => const NewsScreen(),
+      'more' => const MoreScreen(),
+      _ => HomeScreen(
+        onSeeAll: (m) {
+          if (m == 'portal') {
+            _openPortal();
+            return;
+          }
+          final i = tabs.indexWhere((t) => t.id == m);
+          if (i >= 0) {
+            setState(() => _index = i);
+          } else if (m == 'events') {
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const EventsScreen()));
+          }
+        },
+      ),
+    };
 
-    return GlassScaffold(
+    return AppScaffold(
       // IndexedStack keeps tabs alive (no refetch when switching), but only builds visited ones.
-      body: IndexedStack(index: index, children: [
-        for (var i = 0; i < tabs.length; i++)
-          _Lazy(
-            active: i == index,
-            child: () => tabs[i].id == 'portal' ? const SizedBox.shrink() : page(tabs[i].id),
-          ),
-      ]),
-      bottomNavigationBar: GlassBottomNav(
+      body: IndexedStack(
+        index: index,
+        children: [
+          for (var i = 0; i < tabs.length; i++)
+            _Lazy(
+              active: i == index,
+              child: () => tabs[i].id == 'portal'
+                  ? const SizedBox.shrink()
+                  : page(tabs[i].id),
+            ),
+        ],
+      ),
+      bottomNavigationBar: AppBottomNav(
         selectedIndex: index,
         onSelected: (i) {
           if (tabs[i].id == 'portal') {
@@ -83,7 +101,14 @@ class _ShellScreenState extends State<ShellScreen> {
           }
           setState(() => _index = i);
         },
-        destinations: [for (final t in tabs) NavigationDestination(icon: Icon(t.icon), label: t.label)],
+        destinations: [
+          for (final t in tabs)
+            NavigationDestination(
+              icon: Icon(t.icon),
+              selectedIcon: Icon(_filled(t.icon)),
+              label: t.label,
+            ),
+        ],
       ),
     );
   }
@@ -108,6 +133,14 @@ class _LazyState extends State<_Lazy> {
   }
 }
 
+IconData _filled(IconData outlined) => switch (outlined) {
+  Icons.home_outlined => Icons.home,
+  Icons.badge_outlined => Icons.badge,
+  Icons.campaign_outlined => Icons.campaign,
+  Icons.newspaper_outlined => Icons.newspaper,
+  _ => outlined,
+};
+
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
@@ -115,27 +148,67 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final school = context.watch<AppState>().school!;
     final l = AppLocalizations.of(context);
-    void go(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
-    return GlassScaffold(
+    void go(Widget w) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    Widget row(
+      IconData icon,
+      String title,
+      Widget screen, {
+      String? subtitle,
+    }) => ListTile(
+      leading: IconBadge(icon, size: 36),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => go(screen),
+    );
+    return AppScaffold(
       title: Text(l.tabMore),
-      body: GlassList(children: [
-        ListTile(
-          leading: const Icon(Icons.dashboard_customize_outlined, color: GlassTheme.accent),
-          title: const Text('School Portal & Hub', style: TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: const Text('Routine, homework & staff desk', style: TextStyle(fontSize: 12, color: Colors.white70)),
-          trailing: const Icon(Icons.chevron_right, color: Colors.white54),
-          onTap: () => go(const PortalScreen()),
-        ),
-        const Divider(),
-        if (school.has('gallery'))
-          ListTile(leading: const Icon(Icons.photo_library_outlined), title: Text(l.gallery), onTap: () => go(const GalleryScreen())),
-        if (school.has('admissions'))
-          ListTile(leading: const Icon(Icons.how_to_reg_outlined), title: Text(l.admissionInquiry), onTap: () => go(const AdmissionScreen())),
-        ListTile(leading: const Icon(Icons.mail_outline), title: Text(l.contactSchool), onTap: () => go(const ContactScreen())),
-        ListTile(leading: const Icon(Icons.info_outline), title: Text(l.aboutContactDetails), onTap: () => go(const AboutScreen())),
-        const Divider(),
-        ListTile(leading: const Icon(Icons.settings_outlined), title: Text(l.settings), onTap: () => go(const SettingsScreen())),
-      ]),
+      body: ListView(
+        padding: listPadding(context),
+        children: [
+          AppGroup(
+            children: [
+              row(
+                Icons.badge_outlined,
+                l.portal,
+                const PortalScreen(),
+                subtitle: l.portalTagline,
+              ),
+            ],
+          ),
+          AppGroup(
+            title: l.schoolSection,
+            children: [
+              if (school.has('events'))
+                row(Icons.event_outlined, l.tabEvents, const EventsScreen()),
+              if (school.has('gallery'))
+                row(
+                  Icons.photo_library_outlined,
+                  l.gallery,
+                  const GalleryScreen(),
+                ),
+              if (school.has('admissions'))
+                row(
+                  Icons.how_to_reg_outlined,
+                  l.admissionInquiry,
+                  const AdmissionScreen(),
+                ),
+              row(Icons.mail_outline, l.contactSchool, const ContactScreen()),
+              row(
+                Icons.info_outline,
+                l.aboutContactDetails,
+                const AboutScreen(),
+              ),
+            ],
+          ),
+          AppGroup(
+            children: [
+              row(Icons.settings_outlined, l.settings, const SettingsScreen()),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

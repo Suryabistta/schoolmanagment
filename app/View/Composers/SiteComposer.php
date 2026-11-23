@@ -30,8 +30,18 @@ class SiteComposer
             return;
         }
 
+        $site = $this->settings->all();
+        // Nepali site: the school's own Nepali wording where it entered one.
+        if (app()->getLocale() === 'ne') {
+            foreach (['school_name' => 'school_name_np', 'tagline' => 'tagline_np', 'description' => 'description_np', 'footer_about' => 'footer_about_np'] as $field => $ne) {
+                if (filled($site[$ne] ?? null)) {
+                    $site[$field] = $site[$ne];
+                }
+            }
+        }
+
         $view->with([
-            'site' => $this->settings->all(),
+            'site' => $site,
             // Cache plain arrays: Laravel 13 refuses to unserialize arbitrary classes from cache.
             'socialLinks' => SocialLink::hydrate(
                 Cache::remember(school_cache_key('social_links'), 3600, fn () => SocialLink::active()->get()->map->getAttributes()->all())

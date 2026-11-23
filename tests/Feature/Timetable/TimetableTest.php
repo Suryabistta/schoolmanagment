@@ -4,6 +4,8 @@ use App\Models\StaffMember;
 use App\Models\Subject;
 use App\Models\TimetableSlot;
 use App\Services\ModuleManager;
+use App\Services\SchoolManagement\Roster;
+use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
     $this->s = schoolStructure();
@@ -202,7 +204,7 @@ it('widens teacher accessible sections in roster via timetable assignments', fun
         'room_no' => 'Room 201',
     ]);
 
-    $roster = app(\App\Services\SchoolManagement\Roster::class);
+    $roster = app(Roster::class);
     $sections = $roster->sectionsFor($teacherUser, $this->s['year']);
 
     expect($sections->pluck('id'))->toContain($this->s['g5a']->id);
@@ -223,6 +225,8 @@ it('exposes class timetable via mobile API', function () {
         'room_no' => 'Room 201',
     ]);
 
+    $this->getJson(route('api.timetable.index'))->assertUnauthorized(); // signed-in only
+    Sanctum::actingAs(schoolAdmin(), ['portal']);
     $response = $this->getJson(route('api.timetable.index', [
         'section_id' => $this->s['g5a']->id,
     ]));

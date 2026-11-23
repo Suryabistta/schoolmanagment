@@ -6,10 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Payroll;
 use App\Models\SalaryStructure;
 use App\Models\StaffMember;
-use App\Support\NepaliDate;
+use App\Services\Fees\BsCalendar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use RuntimeException;
 
 class PayrollController extends Controller
 {
@@ -30,10 +31,10 @@ class PayrollController extends Controller
 
     public function index(Request $request): View
     {
-        $todayBs = NepaliDate::bs(today(), 'Y-m-d');
-        [$currentYearBs, $currentMonthBs] = $todayBs ? explode('-', $todayBs) : [date('Y'), date('m')];
-        $currentYearBs = (int) $currentYearBs;
-        $currentMonthBs = (int) $currentMonthBs;
+        [$currentYearBs, $currentMonthBs] = BsCalendar::parts(today()) ?? throw new RuntimeException('Today is outside the supported BS calendar range.');
+        // Years that have payroll, plus the current year and the next one.
+        $firstYear = min((int) (Payroll::min('year_bs') ?: $currentYearBs), $currentYearBs);
+        $years = range($currentYearBs + 1, $firstYear);
 
         $selectedYear = (int) $request->input('year_bs', $currentYearBs);
         $selectedMonth = (int) $request->input('month_bs', $currentMonthBs);
@@ -54,6 +55,7 @@ class PayrollController extends Controller
             'payrolls' => $payrolls,
             'selectedYear' => $selectedYear,
             'selectedMonth' => $selectedMonth,
+            'years' => $years,
             'months' => self::MONTHS_BS,
             'stats' => $stats,
         ]);

@@ -11,6 +11,7 @@
             </a>
             <a href="{{ route('admin.staff.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> Add staff</a>
         </div>
+        <a href="{{ route('admin.staff.import') }}" class="btn btn-secondary"><x-heroicon-o-arrow-up-tray class="size-4" aria-hidden="true" /> Import</a>
     </x-admin.page-header>
 
     <x-admin.filters :search="$search" placeholder="Search name, designation, department">

@@ -23,6 +23,18 @@
                     <x-admin.field name="secondary_label" label="Second button text" :value="$slide->secondary_label" maxlength="50" placeholder="Learn more" />
                     <x-admin.field name="secondary_url" label="Second button link" :value="$slide->secondary_url" maxlength="500" placeholder="/about" />
                 </div>
+                <details class="rounded-(--radius-control) border border-line p-4" @if ($slide->translations) open @endif>
+                    <summary class="cursor-pointer text-sm font-medium text-ink">नेपाली (Nepali version, optional)</summary>
+                    <p class="form-help mt-1">Shown when visitors choose नेपाली. Leave empty to show the English text.</p>
+                    <div class="mt-4 space-y-4" lang="ne">
+                        <x-admin.field name="translations[ne][heading]" id="f-ne-heading" label="Headline (नेपाली)" :value="$slide->translations['ne']['heading'] ?? null" maxlength="255" />
+                        <x-admin.textarea name="translations[ne][description]" id="f-ne-description" label="Short description (नेपाली)" :value="$slide->translations['ne']['description'] ?? null" rows="2" maxlength="500" />
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <x-admin.field name="translations[ne][primary_label]" id="f-ne-primary" label="Main button text (नेपाली)" :value="$slide->translations['ne']['primary_label'] ?? null" maxlength="50" />
+                            <x-admin.field name="translations[ne][secondary_label]" id="f-ne-secondary" label="Second button text (नेपाली)" :value="$slide->translations['ne']['secondary_label'] ?? null" maxlength="50" />
+                        </div>
+                    </div>
+                </details>
                 <p class="form-help">Links can be a page on this site starting with "/" (such as /admissions) or a full address starting with https://. Leave both empty for the default buttons.</p>
             </div>
             <div class="panel space-y-5 p-5">

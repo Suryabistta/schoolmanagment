@@ -835,6 +835,1662 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On because your device asks for reduced motion.'**
   String get reduceEffectsDevice;
+
+  /// No description provided for @schoolSection.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get schoolSection;
+
+  /// No description provided for @portal.
+  ///
+  /// In en, this message translates to:
+  /// **'School portal'**
+  String get portal;
+
+  /// No description provided for @portalTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine, homework and your account'**
+  String get portalTagline;
+
+  /// No description provided for @portalShowPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Show PIN'**
+  String get portalShowPin;
+
+  /// No description provided for @portalHidePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide PIN'**
+  String get portalHidePin;
+
+  /// No description provided for @portalSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get portalSignIn;
+
+  /// No description provided for @tabToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get tabToday;
+
+  /// No description provided for @tabRoutine.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine'**
+  String get tabRoutine;
+
+  /// No description provided for @tabHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get tabHomework;
+
+  /// No description provided for @tabProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get tabProfile;
+
+  /// No description provided for @tabAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get tabAttendance;
+
+  /// No description provided for @tabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get tabOverview;
+
+  /// No description provided for @greeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Namaste, {name}'**
+  String greeting(String name);
+
+  /// No description provided for @dateBsSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} BS'**
+  String dateBsSuffix(String date);
+
+  /// No description provided for @todayRoutine.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s routine'**
+  String get todayRoutine;
+
+  /// No description provided for @teachingToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Your classes today'**
+  String get teachingToday;
+
+  /// No description provided for @noClassesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes today'**
+  String get noClassesToday;
+
+  /// No description provided for @saturdayHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s Saturday. Enjoy the holiday!'**
+  String get saturdayHoliday;
+
+  /// No description provided for @noHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'No homework'**
+  String get noHomework;
+
+  /// No description provided for @dueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String dueOn(String date);
+
+  /// No description provided for @roomNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Room {room}'**
+  String roomNumber(String room);
+
+  /// No description provided for @periodsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Periods today'**
+  String get periodsToday;
+
+  /// No description provided for @homeworkSetToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework set today'**
+  String get homeworkSetToday;
+
+  /// No description provided for @academicYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic year'**
+  String get academicYear;
+
+  /// No description provided for @roleTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get roleTeacher;
+
+  /// No description provided for @roleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator'**
+  String get roleAdmin;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @signOutQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of the portal?'**
+  String get signOutQuestion;
+
+  /// No description provided for @signOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need your PIN to sign in again.'**
+  String get signOutBody;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get comingSoon;
+
+  /// No description provided for @servicesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'More features'**
+  String get servicesSection;
+
+  /// No description provided for @statStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Students'**
+  String get statStudents;
+
+  /// No description provided for @statStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get statStaff;
+
+  /// No description provided for @statClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes'**
+  String get statClasses;
+
+  /// No description provided for @statOutpasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Active gate passes'**
+  String get statOutpasses;
+
+  /// No description provided for @statBusRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus routes'**
+  String get statBusRoutes;
+
+  /// No description provided for @statHostelRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel rooms'**
+  String get statHostelRooms;
+
+  /// No description provided for @campusSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Campus'**
+  String get campusSection;
+
+  /// No description provided for @adminWebHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To manage records, use the web admin panel.'**
+  String get adminWebHint;
+
+  /// No description provided for @tabPortal.
+  ///
+  /// In en, this message translates to:
+  /// **'Portal'**
+  String get tabPortal;
+
+  /// No description provided for @or.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get or;
+
+  /// No description provided for @schoolSite.
+  ///
+  /// In en, this message translates to:
+  /// **'School news & notices'**
+  String get schoolSite;
+
+  /// No description provided for @schoolNotListed.
+  ///
+  /// In en, this message translates to:
+  /// **'School not listed?'**
+  String get schoolNotListed;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInTitle;
+
+  /// No description provided for @signInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parents: your phone number and app PIN. Students: your admission number and PIN. Staff: your school email and password.'**
+  String get signInSubtitle;
+
+  /// No description provided for @signInLoginLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone, admission no. or email'**
+  String get signInLoginLabel;
+
+  /// No description provided for @signInLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 9801234567'**
+  String get signInLoginHint;
+
+  /// No description provided for @signInSecretLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN or password'**
+  String get signInSecretLabel;
+
+  /// No description provided for @signInLoginRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your phone number, admission number or email.'**
+  String get signInLoginRequired;
+
+  /// No description provided for @signInSecretRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your PIN or password.'**
+  String get signInSecretRequired;
+
+  /// No description provided for @signInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Those details did not match. Check them and try again.'**
+  String get signInFailed;
+
+  /// No description provided for @signInHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'No PIN yet? Ask your school office to give you app access.'**
+  String get signInHelp;
+
+  /// No description provided for @browseWithoutSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse a school without signing in'**
+  String get browseWithoutSignIn;
+
+  /// No description provided for @browseSchoolTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a school'**
+  String get browseSchoolTitle;
+
+  /// No description provided for @browseSchoolSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a school\'s notices, news and events without signing in.'**
+  String get browseSchoolSubtitle;
+
+  /// No description provided for @chooseSchoolTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a school'**
+  String get chooseSchoolTitle;
+
+  /// No description provided for @chooseSchoolSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details are linked to more than one school. Which one do you want to open?'**
+  String get chooseSchoolSubtitle;
+
+  /// No description provided for @switchSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch school'**
+  String get switchSchool;
+
+  /// No description provided for @roleGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent'**
+  String get roleGuardian;
+
+  /// No description provided for @noChildrenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No children linked yet'**
+  String get noChildrenTitle;
+
+  /// No description provided for @noChildrenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the school office to link your children to your phone number.'**
+  String get noChildrenBody;
+
+  /// No description provided for @attendanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get attendanceTitle;
+
+  /// No description provided for @feesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get feesTitle;
+
+  /// No description provided for @resultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get resultsTitle;
+
+  /// No description provided for @calendarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get calendarTitle;
+
+  /// No description provided for @rollCallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll call'**
+  String get rollCallTitle;
+
+  /// No description provided for @statusPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Present'**
+  String get statusPresent;
+
+  /// No description provided for @statusAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get statusAbsent;
+
+  /// No description provided for @statusLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get statusLate;
+
+  /// No description provided for @statusLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get statusLeave;
+
+  /// No description provided for @notMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not marked'**
+  String get notMarked;
+
+  /// No description provided for @attendanceRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance this month'**
+  String get attendanceRate;
+
+  /// No description provided for @attendanceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No school days yet this month'**
+  String get attendanceNone;
+
+  /// No description provided for @previousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get previousMonth;
+
+  /// No description provided for @nextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get nextMonth;
+
+  /// No description provided for @totalDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total due'**
+  String get totalDue;
+
+  /// No description provided for @noDues.
+  ///
+  /// In en, this message translates to:
+  /// **'All fees are paid. Thank you!'**
+  String get noDues;
+
+  /// No description provided for @payOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay online (eSewa / Khalti)'**
+  String get payOnline;
+
+  /// No description provided for @payOnlineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the school\'s secure payment page in your browser.'**
+  String get payOnlineHint;
+
+  /// No description provided for @feesDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get feesDue;
+
+  /// No description provided for @includesLateFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes late fine'**
+  String get includesLateFine;
+
+  /// No description provided for @overdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get overdue;
+
+  /// No description provided for @recentPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent payments'**
+  String get recentPayments;
+
+  /// No description provided for @awaitingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting approval'**
+  String get awaitingApproval;
+
+  /// No description provided for @resultsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No results published yet'**
+  String get resultsNone;
+
+  /// No description provided for @resultsNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Results appear here when the school publishes them.'**
+  String get resultsNoneHint;
+
+  /// No description provided for @gpa.
+  ///
+  /// In en, this message translates to:
+  /// **'GPA'**
+  String get gpa;
+
+  /// No description provided for @grade.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade'**
+  String get grade;
+
+  /// No description provided for @rankN.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank {rank}'**
+  String rankN(int rank);
+
+  /// No description provided for @remark.
+  ///
+  /// In en, this message translates to:
+  /// **'Remark'**
+  String get remark;
+
+  /// No description provided for @calendarNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No holidays or events this month'**
+  String get calendarNone;
+
+  /// No description provided for @holidayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday'**
+  String get holidayLabel;
+
+  /// No description provided for @eventLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get eventLabel;
+
+  /// No description provided for @forClass.
+  ///
+  /// In en, this message translates to:
+  /// **'For {name}'**
+  String forClass(String name);
+
+  /// No description provided for @rollCallNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no classes to take attendance for.'**
+  String get rollCallNone;
+
+  /// No description provided for @rollCallNoStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'No students in this section.'**
+  String get rollCallNoStudents;
+
+  /// No description provided for @markedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{marked} of {total} marked'**
+  String markedCount(int marked, int total);
+
+  /// No description provided for @markAllPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'All present'**
+  String get markAllPresent;
+
+  /// No description provided for @saveAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Save attendance'**
+  String get saveAttendance;
+
+  /// No description provided for @unmarkedLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not marked yet'**
+  String unmarkedLeft(int count);
+
+  /// No description provided for @attendanceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance saved.'**
+  String get attendanceSaved;
+
+  /// No description provided for @attendanceSavedAlerted.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance saved. {count} parents were alerted about absences.'**
+  String attendanceSavedAlerted(int count);
+
+  /// No description provided for @attendanceLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This day is locked. Ask a school admin to change it.'**
+  String get attendanceLocked;
+
+  /// No description provided for @holidayNoAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'{holiday}: no attendance is taken.'**
+  String holidayNoAttendance(String holiday);
+
+  /// No description provided for @attendanceOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance is not used by your school'**
+  String get attendanceOffTitle;
+
+  /// No description provided for @attendanceOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the school office if you expected to take roll call here.'**
+  String get attendanceOffBody;
+
+  /// No description provided for @absenceAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence alerts'**
+  String get absenceAlerts;
+
+  /// No description provided for @absenceAlertsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me when my child is marked absent'**
+  String get absenceAlertsHint;
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsTitle;
+
+  /// No description provided for @notificationsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get notificationsNone;
+
+  /// No description provided for @notificationsNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages from the school will appear here.'**
+  String get notificationsNoneHint;
+
+  /// No description provided for @openLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open link'**
+  String get openLink;
+
+  /// No description provided for @leaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leaveTitle;
+
+  /// No description provided for @leaveRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave requests'**
+  String get leaveRequests;
+
+  /// No description provided for @myLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'My leave'**
+  String get myLeave;
+
+  /// No description provided for @leaveToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your decision'**
+  String get leaveToReview;
+
+  /// No description provided for @leaveNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No leave requested yet'**
+  String get leaveNone;
+
+  /// No description provided for @requestLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Request leave'**
+  String get requestLeave;
+
+  /// No description provided for @leaveChooseDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get leaveChooseDates;
+
+  /// No description provided for @leaveReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get leaveReason;
+
+  /// No description provided for @sendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get sendRequest;
+
+  /// No description provided for @leaveFormIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the dates and write a reason.'**
+  String get leaveFormIncomplete;
+
+  /// No description provided for @leaveRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave requested.'**
+  String get leaveRequested;
+
+  /// No description provided for @leaveApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave approved.'**
+  String get leaveApproved;
+
+  /// No description provided for @leaveRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave rejected.'**
+  String get leaveRejected;
+
+  /// No description provided for @leaveCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Request cancelled.'**
+  String get leaveCancelled;
+
+  /// No description provided for @approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approve;
+
+  /// No description provided for @reject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get reject;
+
+  /// No description provided for @leaveStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get leaveStatusPending;
+
+  /// No description provided for @leaveStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get leaveStatusApproved;
+
+  /// No description provided for @leaveStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get leaveStatusRejected;
+
+  /// No description provided for @leaveStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get leaveStatusCancelled;
+
+  /// No description provided for @daysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String daysCount(int count);
+
+  /// No description provided for @transportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus'**
+  String get transportTitle;
+
+  /// No description provided for @transportNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No bus assigned'**
+  String get transportNone;
+
+  /// No description provided for @transportNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If your child uses the school bus, ask the office to add them to a route.'**
+  String get transportNoneHint;
+
+  /// No description provided for @busStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get busStop;
+
+  /// No description provided for @pickupTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup'**
+  String get pickupTime;
+
+  /// No description provided for @dropTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop'**
+  String get dropTime;
+
+  /// No description provided for @monthlyFare.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly fare'**
+  String get monthlyFare;
+
+  /// No description provided for @busNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus number'**
+  String get busNumber;
+
+  /// No description provided for @contacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get contacts;
+
+  /// No description provided for @driver.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get driver;
+
+  /// No description provided for @helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Helper'**
+  String get helper;
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get libraryTitle;
+
+  /// No description provided for @borrowedBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Borrowed now'**
+  String get borrowedBooks;
+
+  /// No description provided for @noBorrowedBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'No books borrowed'**
+  String get noBorrowedBooks;
+
+  /// No description provided for @returnedBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get returnedBooks;
+
+  /// No description provided for @returnedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned {date}'**
+  String returnedOn(String date);
+
+  /// No description provided for @overdueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day late} other{{count} days late}}'**
+  String overdueDays(int count);
+
+  /// No description provided for @fineAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine {amount}'**
+  String fineAmount(String amount);
+
+  /// No description provided for @payslipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payslips'**
+  String get payslipsTitle;
+
+  /// No description provided for @payslipsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No payslips yet'**
+  String get payslipsNone;
+
+  /// No description provided for @staffNotLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is not linked to a staff record. Ask the school office.'**
+  String get staffNotLinked;
+
+  /// No description provided for @paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get paid;
+
+  /// No description provided for @basicSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic salary'**
+  String get basicSalary;
+
+  /// No description provided for @allowances.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowances'**
+  String get allowances;
+
+  /// No description provided for @deductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Deductions'**
+  String get deductions;
+
+  /// No description provided for @netPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Net pay'**
+  String get netPay;
+
+  /// No description provided for @paidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on'**
+  String get paidOn;
+
+  /// No description provided for @downloadReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Download receipt (PDF)'**
+  String get downloadReceipt;
+
+  /// No description provided for @downloadReportCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Download report card (PDF)'**
+  String get downloadReportCard;
+
+  /// No description provided for @assignHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign homework'**
+  String get assignHomework;
+
+  /// No description provided for @classSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Class & section'**
+  String get classSection;
+
+  /// No description provided for @homeworkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get homeworkTitle;
+
+  /// No description provided for @homeworkDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do'**
+  String get homeworkDetails;
+
+  /// No description provided for @homeworkFormIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the class and subject, and fill in the title and details.'**
+  String get homeworkFormIncomplete;
+
+  /// No description provided for @homeworkAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework assigned.'**
+  String get homeworkAssigned;
+
+  /// No description provided for @roleStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get roleStudent;
+
+  /// No description provided for @marksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get marksTitle;
+
+  /// No description provided for @marksNoSubjects.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not assigned to any subject yet.'**
+  String get marksNoSubjects;
+
+  /// No description provided for @examTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam'**
+  String get examTerm;
+
+  /// No description provided for @published.
+  ///
+  /// In en, this message translates to:
+  /// **'published'**
+  String get published;
+
+  /// No description provided for @marksLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'These results are published, so marks are locked.'**
+  String get marksLocked;
+
+  /// No description provided for @fullMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Full marks: theory {theory}, practical {practical}'**
+  String fullMarks(String theory, String practical);
+
+  /// No description provided for @theory.
+  ///
+  /// In en, this message translates to:
+  /// **'Theory'**
+  String get theory;
+
+  /// No description provided for @practical.
+  ///
+  /// In en, this message translates to:
+  /// **'Practical'**
+  String get practical;
+
+  /// No description provided for @saveMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Save marks'**
+  String get saveMarks;
+
+  /// No description provided for @marksSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Marks saved for 1 student.} other{Marks saved for {count} students.}}'**
+  String marksSaved(int count);
+
+  /// No description provided for @hostelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel'**
+  String get hostelTitle;
+
+  /// No description provided for @hostelNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not staying in the hostel'**
+  String get hostelNone;
+
+  /// No description provided for @hostelBuilding.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel'**
+  String get hostelBuilding;
+
+  /// No description provided for @hostelRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Room'**
+  String get hostelRoom;
+
+  /// No description provided for @hostelBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed'**
+  String get hostelBed;
+
+  /// No description provided for @warden.
+  ///
+  /// In en, this message translates to:
+  /// **'Warden'**
+  String get warden;
+
+  /// No description provided for @gatePassesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate passes'**
+  String get gatePassesTitle;
+
+  /// No description provided for @gatePassesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No gate passes yet'**
+  String get gatePassesNone;
+
+  /// No description provided for @leftAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get leftAt;
+
+  /// No description provided for @dueBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Due back'**
+  String get dueBack;
+
+  /// No description provided for @cameBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Came back'**
+  String get cameBack;
+
+  /// No description provided for @messagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get messagesTitle;
+
+  /// No description provided for @messagesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet'**
+  String get messagesNone;
+
+  /// No description provided for @messageAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Message about {name}'**
+  String messageAbout(String name);
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @writeToTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to {teacher} about {student}'**
+  String writeToTeacher(String teacher, String student);
+
+  /// No description provided for @noClassTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'{student}\'s class has no class teacher on the app yet.'**
+  String noClassTeacher(String student);
+
+  /// No description provided for @aboutStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'About {name}'**
+  String aboutStudent(String name);
+
+  /// No description provided for @writeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message'**
+  String get writeMessage;
+
+  /// No description provided for @readOnlyConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'You can read this conversation but not reply.'**
+  String get readOnlyConversation;
+
+  /// No description provided for @roleAccountant.
+  ///
+  /// In en, this message translates to:
+  /// **'Accountant'**
+  String get roleAccountant;
+
+  /// No description provided for @collectedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected today'**
+  String get collectedToday;
+
+  /// No description provided for @collectedMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected in {month}'**
+  String collectedMonth(String month);
+
+  /// No description provided for @outstandingDues.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding dues'**
+  String get outstandingDues;
+
+  /// No description provided for @duesByClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Dues by class'**
+  String get duesByClass;
+
+  /// No description provided for @studentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 student} other{{count} students}}'**
+  String studentsCount(int count);
+
+  /// No description provided for @noPaymentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get noPaymentsYet;
+
+  /// No description provided for @newMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'New message'**
+  String get newMessage;
+
+  /// No description provided for @chooseParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a parent'**
+  String get chooseParent;
+
+  /// No description provided for @searchStudentOrParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Search student or parent'**
+  String get searchStudentOrParent;
+
+  /// No description provided for @noParentsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No parents found'**
+  String get noParentsFound;
+
+  /// No description provided for @messageToParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Message {parent} about {student}'**
+  String messageToParent(String parent, String student);
+
+  /// No description provided for @errorSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended. Please sign in again.'**
+  String get errorSessionExpired;
+
+  /// No description provided for @errorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have access to this. Ask the school office if you think you should.'**
+  String get errorForbidden;
+
+  /// No description provided for @errorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The school\'s server had a problem. Please try again in a few minutes.'**
+  String get errorServer;
+
+  /// No description provided for @conversationClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation is closed because the student, parent or teacher changed. Start a new message instead.'**
+  String get conversationClosed;
+
+  /// No description provided for @marksFixErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix the marks shown in red'**
+  String get marksFixErrors;
+
+  /// No description provided for @marksOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0 to {full}'**
+  String marksOutOfRange(String full);
+
+  /// No description provided for @discardChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get discardChangesTitle;
+
+  /// No description provided for @discardChangesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you entered has not been saved.'**
+  String get discardChangesBody;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get addPhoto;
+
+  /// No description provided for @photoAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo attached'**
+  String get photoAttached;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get takePhoto;
+
+  /// No description provided for @chooseFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get chooseFromGallery;
+
+  /// No description provided for @quietHoursNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Teachers get no alerts between {from} and {to}; they\'ll see your message in the morning.'**
+  String quietHoursNote(String from, String to);
+
+  /// No description provided for @classNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Class notice'**
+  String get classNoticeTitle;
+
+  /// No description provided for @classNoticeIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a class and write a title and message.'**
+  String get classNoticeIncomplete;
+
+  /// No description provided for @classNoticeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Notice sent to the class\'s parents.'**
+  String get classNoticeSent;
+
+  /// No description provided for @classNoticeNoSections.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no classes to send to.'**
+  String get classNoticeNoSections;
+
+  /// No description provided for @classNoticeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends a phone notification to every parent in the class. {remaining} left today.'**
+  String classNoticeHelp(int remaining);
+
+  /// No description provided for @classNoticeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get classNoticeSection;
+
+  /// No description provided for @classNoticeTitleField.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get classNoticeTitleField;
+
+  /// No description provided for @classNoticeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get classNoticeBody;
+
+  /// No description provided for @homeworkScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get homeworkScreenTitle;
+
+  /// No description provided for @timetableScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable'**
+  String get timetableScreenTitle;
+
+  /// No description provided for @noHomeworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New homework from teachers will show up here.'**
+  String get noHomeworkHint;
+
+  /// No description provided for @noTimetable.
+  ///
+  /// In en, this message translates to:
+  /// **'No timetable yet'**
+  String get noTimetable;
+
+  /// No description provided for @noTimetableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The school hasn\'t published this class\'s timetable.'**
+  String get noTimetableHint;
+
+  /// No description provided for @noClassesThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes on this day'**
+  String get noClassesThisDay;
+
+  /// No description provided for @dueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get dueToday;
+
+  /// No description provided for @dueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Due tomorrow'**
+  String get dueTomorrow;
+
+  /// No description provided for @breakTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Break'**
+  String get breakTime;
+
+  /// No description provided for @assemblyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Assembly'**
+  String get assemblyTime;
+
+  /// No description provided for @nowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get nowLabel;
+
+  /// No description provided for @periodNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n}'**
+  String periodNumber(int n);
+
+  /// No description provided for @daySun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get daySun;
+
+  /// No description provided for @dayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get dayMon;
+
+  /// No description provided for @dayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get dayTue;
+
+  /// No description provided for @dayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get dayWed;
+
+  /// No description provided for @dayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get dayThu;
+
+  /// No description provided for @dayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get dayFri;
+
+  /// No description provided for @leaveWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get leaveWithdraw;
+
+  /// No description provided for @leaveWithdrawConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw this leave request?'**
+  String get leaveWithdrawConfirm;
+
+  /// No description provided for @leaveApproveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve {name}\'s leave for {days, plural, =1{1 day} other{{days} days}}?'**
+  String leaveApproveConfirm(String name, int days);
+
+  /// No description provided for @leaveRejectConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject {name}\'s leave for {days, plural, =1{1 day} other{{days} days}}?'**
+  String leaveRejectConfirm(String name, int days);
+
+  /// No description provided for @leaveNoteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get leaveNoteOptional;
+
+  /// No description provided for @classNoticeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this notice to all parents of {section}?'**
+  String classNoticeConfirm(String section);
+
+  /// No description provided for @openHomeworkFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Open attachment'**
+  String get openHomeworkFile;
+
+  /// No description provided for @fullWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Full week'**
+  String get fullWeek;
+
+  /// No description provided for @security.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get security;
+
+  /// No description provided for @appLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock with fingerprint or face'**
+  String get appLockTitle;
+
+  /// No description provided for @appLockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your fingerprint, face or phone PIN when opening the app. The screen is also hidden in recent apps.'**
+  String get appLockHint;
+
+  /// No description provided for @appLockUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a fingerprint, face or screen lock on this phone first.'**
+  String get appLockUnavailable;
+
+  /// No description provided for @lockAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock again after'**
+  String get lockAfter;
+
+  /// No description provided for @lockImmediately.
+  ///
+  /// In en, this message translates to:
+  /// **'Immediately'**
+  String get lockImmediately;
+
+  /// No description provided for @lockAfterMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 minute} other{{n} minutes}}'**
+  String lockAfterMinutes(int n);
+
+  /// No description provided for @unlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlock;
+
+  /// No description provided for @unlockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock the school app'**
+  String get unlockReason;
+
+  /// No description provided for @appLockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked to keep your child\'s details private.'**
+  String get appLockedHint;
+
+  /// No description provided for @appLockOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock the app?'**
+  String get appLockOfferTitle;
+
+  /// No description provided for @appLockOfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your fingerprint, face or phone PIN so only you can see marks, fees and messages.'**
+  String get appLockOfferBody;
+
+  /// No description provided for @appLockEnableReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to turn on the app lock'**
+  String get appLockEnableReason;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// No description provided for @turnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get turnOn;
+
+  /// No description provided for @confirmPaymentReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you before paying fees'**
+  String get confirmPaymentReason;
 }
 
 class _AppLocalizationsDelegate

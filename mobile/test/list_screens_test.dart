@@ -6,19 +6,27 @@ import 'package:school_app/screens/list_screens.dart';
 import 'support/harness.dart';
 
 void main() {
-  testWidgets('notices list shows items, dates and filters by category', (tester) async {
+  testWidgets('notices list shows items, dates and filters by category', (
+    tester,
+  ) async {
     final api = FakeApi();
     final app = await schoolState(api);
     await tester.pumpWidget(harness(const NoticesScreen(), app: app));
     await tester.pumpAndSettle();
     expect(find.text('Exam routine published'), findsOneWidget);
-    expect(find.text('17 Nov 2026 (1 Mangsir 2083 BS) · Exams'), findsOneWidget);
-    expect(find.byIcon(Icons.push_pin), findsOneWidget);
-    expect(find.byIcon(Icons.picture_as_pdf_outlined), findsOneWidget);
+    expect(
+      find.text('17 Nov 2026 (1 Mangsir 2083 BS) · Exams'),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.push_pin_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.attach_file), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Exams'));
     await tester.pumpAndSettle();
-    expect(api.requests.last.url.queryParameters, containsPair('category', 'exams'));
+    expect(
+      api.requests.last.url.queryParameters,
+      containsPair('category', 'exams'),
+    );
   });
 
   testWidgets('notices search sends q after typing pauses', (tester) async {

@@ -50,7 +50,8 @@
                         @endif
                     </td>
                     <td class="px-4 py-3 text-right whitespace-nowrap">
-                        <form method="POST" action="{{ route($term->isPublished() ? 'admin.exams.terms.unpublish' : 'admin.exams.terms.publish', $term) }}" class="inline">
+                        <form method="POST" action="{{ route($term->isPublished() ? 'admin.exams.terms.unpublish' : 'admin.exams.terms.publish', $term) }}" class="inline"
+                              onsubmit="return confirm(@js($term->isPublished() ? 'Unpublish '.$term->name.'? Parents and students will no longer see these results, and teachers can change marks again.' : 'Publish '.$term->name.'? Parents and students will see these results in the app, and marks will be locked.'))">
                             @csrf
                             @if ($term->isPublished()) @method('DELETE') @endif
                             <button type="submit" class="text-sm font-medium text-link hover:underline">{{ $term->isPublished() ? 'Unpublish' : 'Publish' }}</button>

@@ -109,6 +109,7 @@
                                 </td>
                                 <td class="py-3 px-4 text-right">
                                     <a href="{{ route('admin.library.edit', $book) }}" class="text-primary hover:underline text-xs font-medium">Edit</a>
+                                    <form method="POST" action="{{ route('admin.library.destroy', $book) }}" class="inline" onsubmit="return confirm('Remove this book from the catalogue?')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Delete</button></form>
                                 </td>
                             </tr>
                         @endforeach

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\SchoolStatus;
+use App\Services\Platform\SchoolBilling;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,7 @@ class School extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['name', 'subdomain', 'status', 'plan_id', 'trial_ends_at', 'contact_email', 'contact_phone', 'notes'];
+    protected $fillable = ['name', 'subdomain', 'status', 'plan_id', 'trial_ends_at', 'contact_email', 'contact_phone', 'notes', 'suspension_reason'];
 
     protected function casts(): array
     {
@@ -40,9 +41,15 @@ class School extends Model
         return $this->hasMany(SchoolModule::class);
     }
 
+    /** Suspended schools, and trials past their grace period (even before the nightly job suspends them), are closed. */
     public function isAccessible(): bool
     {
-        return $this->status !== SchoolStatus::Suspended;
+        return $this->status !== SchoolStatus::Suspended && ! SchoolBilling::trialLapsed($this);
+    }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(SchoolInvoice::class);
     }
 
     public function subdomainHost(): string

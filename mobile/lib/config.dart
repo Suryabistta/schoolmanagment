@@ -4,11 +4,12 @@ class AppConfig {
   /// When set, the school picker is skipped and the school cannot be changed.
   static const schoolApiUrl = String.fromEnvironment('SCHOOL_API_URL');
 
-  /// Platform directory API (lists schools for the picker), e.g. `https://admin.example.com/api/v1`.
-  /// The default reaches a Laravel dev server on the host machine.
+  /// Platform API on the console host: central sign-in and the school directory,
+  /// e.g. `https://admin.example.com/api/v1`. The default reaches a local Laravel dev server
+  /// (`php artisan serve`); release builds must pass `--dart-define=PLATFORM_API_URL=...`.
   static const platformApiUrl = String.fromEnvironment(
     'PLATFORM_API_URL',
-    defaultValue: 'http://localhost:8000/api/v1',
+    defaultValue: 'http://admin.localhost:8000/api/v1',
   );
 
   static bool get isWhiteLabel => schoolApiUrl.isNotEmpty;

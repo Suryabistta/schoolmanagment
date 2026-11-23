@@ -29,11 +29,12 @@
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-6">
-            <form method="POST" action="{{ route('admin.push.store') }}" class="panel space-y-5 p-5 sm:p-6" x-data="{ title: @js(old('title', '')), body: @js(old('body', '')), sending: false }" @submit="sending = true">
+            <form method="POST" action="{{ route('admin.push.store') }}" enctype="multipart/form-data" class="panel space-y-5 p-5 sm:p-6"
+                  x-data="{ title: @js(old('title', '')), body: @js(old('body', '')), link: @js(old('link_url', '')), image: null, audience: @js(old('audience', '')), sending: false }" @submit="sending = true">
                 @csrf
                 <div>
                     <h2 class="font-semibold text-ink">Send an announcement</h2>
-                    <p class="mt-1 text-sm text-muted">For urgent news that can't wait, such as a closure for heavy rain or a bandh. Everyone with the app receives it. You can send {{ $remaining }} more today.</p>
+                    <p class="mt-1 text-sm text-muted">For urgent news that can't wait, such as a closure for heavy rain or a bandh. Send it to everyone, or only to parents of one class. You can send {{ $remaining }} more today.</p>
                 </div>
                 <div>
                     <x-admin.field name="title" label="Title" x-model="title" maxlength="65" required placeholder="School closed tomorrow" />
@@ -44,17 +45,45 @@
                     <p class="form-help text-right tabular-nums" x-text="body.length + ' / 240'"></p>
                 </div>
 
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <x-admin.field name="link_url" label="Link (optional)" type="url" x-model="link" maxlength="500" placeholder="https://…"
+                                   help="Opened when the parent taps the notification, e.g. a form or a news page." />
+                    <div>
+                        <label for="f-image" class="form-label">Image (optional)</label>
+                        <input id="f-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="form-input"
+                               @change="const f = $event.target.files[0]; image = f ? URL.createObjectURL(f) : null">
+                        <p class="form-help">JPG, PNG or WebP, up to 2 MB. Shown inside the notification.</p>
+                        @error('image')<p class="form-error">{{ $message }}</p>@enderror
+                    </div>
+                    @if ($audiences)
+                        <div class="sm:col-span-2">
+                            <label for="f-audience" class="form-label">Send to</label>
+                            <select id="f-audience" name="audience" class="form-input" x-model="audience">
+                                <option value="">Everyone with the app</option>
+                                @foreach ($audiences as $value => $label)
+                                    <option value="{{ $value }}">Parents of {{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('audience')<p class="form-error">{{ $message }}</p>@enderror
+                        </div>
+                    @endif
+                </div>
+
                 <div class="rounded-(--radius-card) bg-slate-100 p-4" aria-hidden="true">
                     <p class="mb-2 text-xs text-muted">Preview</p>
-                    <div class="rounded-xl bg-white p-3 shadow-sm">
-                        <p class="truncate text-sm font-semibold text-ink" x-text="title || 'Title'"></p>
-                        <p class="line-clamp-3 text-sm text-muted" x-text="body || 'Your message'"></p>
+                    <div class="overflow-hidden rounded-xl bg-white shadow-sm">
+                        <div class="p-3">
+                            <p class="truncate text-sm font-semibold text-ink" x-text="title || 'Title'"></p>
+                            <p class="line-clamp-3 text-sm text-muted" x-text="body || 'Your message'"></p>
+                            <p x-show="link" x-cloak class="mt-1 truncate text-xs text-link" x-text="link"></p>
+                        </div>
+                        <img x-show="image" x-cloak :src="image" alt="" class="max-h-48 w-full object-cover">
                     </div>
                 </div>
 
                 <div class="flex justify-end">
                     <button type="submit" class="btn btn-primary" :disabled="sending || {{ $remaining ? 'false' : 'true' }}"
-                            onclick="return confirm('Send this to everyone with the school app? This cannot be undone.')">
+                            @click="if (!confirm(audience ? 'Send this to parents of the chosen class? This cannot be undone.' : 'Send this to everyone with the school app? This cannot be undone.')) $event.preventDefault()">
                         <x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" /> Send to app
                     </button>
                 </div>
@@ -79,11 +108,14 @@
                                 <td class="px-4 py-3">
                                     <span class="block font-medium text-ink">{{ $message->title }}</span>
                                     <span class="block max-w-md truncate text-xs text-muted">{{ $message->body }}</span>
+                                    @if ($message->link_url)<a href="{{ $message->link_url }}" target="_blank" rel="noopener" class="mt-1 block max-w-md truncate text-xs text-link hover:underline">{{ $message->link_url }}</a>@endif
+                                    @if ($message->imageUrl())<img src="{{ $message->imageUrl() }}" alt="" class="mt-2 h-14 w-24 rounded object-cover">@endif
                                     @if ($message->error && $message->status !== 'sent')<span class="mt-1 block text-xs text-red-700">{{ $message->error }}</span>@endif
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap text-muted">
                                     {{ \App\Models\PushMessage::CHANNELS[$message->channel] ?? $message->channel }}
                                     <span class="block text-xs">{{ $message->sender ? 'by '.$message->sender->name : 'Automatic' }}</span>
+                                    @unless ($message->isForEveryone())<span class="block text-xs text-ink">To {{ $message->audienceLabel() }}</span>@endunless
                                 </td>
                                 <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $statusClasses[$message->status] ?? '' }}">{{ $statusLabels[$message->status] ?? $message->status }}</span></td>
                                 <td class="px-4 py-3 whitespace-nowrap text-muted" title="{{ \App\Support\NepaliDate::format($message->created_at, 'both', true) }}">{{ $message->created_at->diffForHumans() }}</td>

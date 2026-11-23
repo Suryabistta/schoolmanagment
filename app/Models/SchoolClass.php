@@ -27,6 +27,11 @@ class SchoolClass extends Model
         return ['stream' => Stream::class];
     }
 
+    public function subjects(): HasMany
+    {
+        return $this->hasMany(Subject::class)->orderBy('name');
+    }
+
     public function sections(): HasMany
     {
         return $this->hasMany(Section::class)->orderBy('name');

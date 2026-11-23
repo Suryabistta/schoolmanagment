@@ -8,11 +8,14 @@ use App\Models\StaffAttendance;
 use App\Models\StaffMember;
 use App\Services\Attendance\AttendanceService;
 use App\Services\AuditLogger;
+use App\Support\Csv;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Simple daily staff attendance (school admins; requires the staff module). */
 class StaffAttendanceController extends Controller
@@ -78,5 +81,35 @@ class StaffAttendanceController extends Controller
         }
 
         return $back->with('success', 'Staff attendance saved.');
+    }
+
+    /** Month report (BS, ?year=&month=): per staff member counts and %, or CSV with ?export=1. */
+    public function report(Request $request): View|StreamedResponse
+    {
+        [$cy, $cm] = $this->attendance->currentBsMonth();
+        $year = $request->integer('year') ?: $cy;
+        $month = min(12, max(1, $request->integer('month') ?: $cm));
+        [$from, $to] = $this->attendance->bsMonthRange($year, $month) ?? abort(422, 'That month is outside the supported calendar.');
+
+        $records = StaffAttendance::whereBetween('date', [$from->toDateString(), $to->toDateString()])->get()->groupBy('staff_id');
+        $rows = StaffMember::orderBy('name')->get()->map(function (StaffMember $s) use ($records) {
+            $mine = $records->get($s->id, collect());
+            $count = fn (AttendanceStatus $st) => $mine->filter(fn ($r) => $r->status === $st)->count();
+            $marked = $mine->count();
+            $attended = $mine->filter(fn ($r) => $r->status->attended())->count();
+
+            return ['name' => $s->name, 'designation' => $s->designation, 'present' => $count(AttendanceStatus::Present), 'late' => $count(AttendanceStatus::Late),
+                'absent' => $count(AttendanceStatus::Absent), 'leave' => $count(AttendanceStatus::Leave), 'marked' => $marked,
+                'percent' => $marked ? round($attended / $marked * 100, 1) : null];
+        })->values();
+        $label = AttendanceService::BS_MONTHS[$month].' '.$year;
+
+        if ($request->boolean('export')) {
+            return Csv::download("staff-attendance-{$year}-{$month}.csv", ['name', 'designation', 'present', 'late', 'absent', 'leave', 'days_marked', 'attendance_percent'],
+                fn (callable $write) => $rows->each(fn ($r) => $write([$r['name'], $r['designation'], $r['present'], $r['late'], $r['absent'], $r['leave'], $r['marked'], $r['percent']])));
+        }
+
+        return view('admin.attendance.staff.report', ['rows' => $rows, 'label' => $label, 'year' => $year, 'month' => $month, 'schoolDays' => count(array_filter(
+            iterator_to_array(CarbonPeriod::create($from, $to->min(today()))), fn ($d) => ! $this->attendance->holidayOn($d)))]);
     }
 }

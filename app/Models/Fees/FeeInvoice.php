@@ -69,7 +69,7 @@ class FeeInvoice extends Model
 
     public function periodLabel(): string
     {
-        return BsCalendar::monthName($this->bs_month).' '.$this->bs_year;
+        return BsCalendar::monthLabel($this->bs_year, $this->bs_month);
     }
 
     /** Recalculate status from amounts (call after changing paid/fine). */

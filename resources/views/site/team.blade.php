@@ -1,14 +1,14 @@
 @extends('layouts.site')
 
-@section('title', 'Our Team')
+@section('title', __('Our Team'))
 
 @section('content')
-    <x-site.page-header title="Our Team" intro="The teachers and staff who guide our students every day." :crumbs="[['label' => 'Our Team', 'url' => route('team')]]" />
+    <x-site.page-header :title="__('Our Team')" :intro="__('The teachers and staff who guide our students every day.')" :crumbs="[['label' => __('Our Team'), 'url' => route('team')]]" />
 
     <div class="container-site space-y-20 py-14 sm:py-16">
         @forelse ($groups as $group)
             <section aria-labelledby="group-{{ $group['group']->value }}">
-                <h2 id="group-{{ $group['group']->value }}" class="text-2xl font-semibold tracking-tight text-brand">{{ $group['group']->label() }}</h2>
+                <h2 id="group-{{ $group['group']->value }}" class="text-2xl font-semibold tracking-tight text-brand">{{ __($group['group']->label()) }}</h2>
                 <ul @class([
                     'mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2',
                     'lg:grid-cols-3' => $group['group'] === \App\Enums\TeamGroup::Leadership,
@@ -20,7 +20,7 @@
                 </ul>
             </section>
         @empty
-            <x-site.empty title="Staff profiles will be published soon" icon="user-group" />
+            <x-site.empty :title="__('Staff profiles will be published soon')" icon="user-group" />
         @endforelse
     </div>
 @endsection

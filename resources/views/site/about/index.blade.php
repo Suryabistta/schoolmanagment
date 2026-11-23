@@ -1,10 +1,10 @@
 @extends('layouts.site')
 
-@section('title', 'About Us')
+@section('title', __('About Us'))
 @section('meta_description', (string) ($introduction?->excerpt ?? $site['description']))
 
 @section('content')
-    <x-site.page-header title="About Us" :intro="$introduction?->excerpt ?? $site['description']" :crumbs="[['label' => 'About Us', 'url' => route('about')]]" />
+    <x-site.page-header :title="__('About Us')" :intro="$introduction?->excerpt ?? $site['description']" :crumbs="[['label' => __('About Us'), 'url' => route('about')]]" />
 
     @if ($introduction)
         <section class="py-16 sm:py-20">
@@ -24,13 +24,13 @@
     @if ($others->isNotEmpty())
         <section class="border-t border-line bg-white py-16 sm:py-20">
             <div class="container-site">
-                <x-site.section-heading title="Learn more about the school" />
+                <x-site.section-heading :title="__('Learn more about the school')" />
                 <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($others as $page)
                         <a href="{{ route('about.show', $page) }}" class="group flex flex-col rounded-(--radius-card) border border-line bg-surface p-6 hover:border-brand/30">
                             <h3 class="text-lg font-semibold text-ink group-hover:text-brand">{{ $page->title }}</h3>
                             @if ($page->excerpt)<p class="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-muted">{{ $page->excerpt }}</p>@endif
-                            <span class="mt-4 text-sm font-semibold text-link">Read more</span>
+                            <span class="mt-4 text-sm font-semibold text-link">{{ __('Read more') }}</span>
                         </a>
                     @endforeach
                 </div>
@@ -41,7 +41,7 @@
     @if ($leaders->isNotEmpty())
         <section class="py-16 sm:py-20">
             <div class="container-site">
-                <x-site.section-heading title="School leadership" :link="module_enabled('team') ? route('team') : null" link-label="Meet the whole team" />
+                <x-site.section-heading :title="__('School leadership')" :link="module_enabled('team') ? route('team') : null" :link-label="__('Meet the whole team')" />
                 <ul class="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($leaders as $person)
                         @include('site.partials.person', ['person' => $person])
@@ -54,7 +54,7 @@
     @if ($policies->isNotEmpty())
         <section class="border-t border-line bg-white py-16 sm:py-20">
             <div class="container-site">
-                <x-site.section-heading title="School policies" subtitle="Guidelines that shape daily life at school." />
+                <x-site.section-heading :title="__('School policies')" :subtitle="__('Guidelines that shape daily life at school.')" />
                 <ul class="mt-8 divide-y divide-line rounded-(--radius-card) border border-line">
                     @foreach ($policies as $policy)
                         <li>

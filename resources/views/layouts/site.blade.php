@@ -2,6 +2,8 @@
     $nav = \App\Support\Navigation::main();
     $isActive = fn (array $item) => request()->routeIs(...(array) $item['match']);
     $pageTitle = trim($__env->yieldContent('title'));
+    $locale = app()->getLocale();
+    $languages = ['en' => 'English', 'ne' => 'नेपाली'];
     $fullTitle = $pageTitle ? $pageTitle.' | '.$site['school_name'] : $site['school_name'].($site['tagline'] ? ' | '.$site['tagline'] : '');
 @endphp
 <!DOCTYPE html>
@@ -15,7 +17,7 @@
     @stack('head')
 </head>
 <body class="flex min-h-screen flex-col">
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2">{{ __('Skip to content') }}</a>
 
     {{-- Top information bar --}}
     <div class="hidden bg-brand-900 text-[0.8125rem] text-white/80 md:block">
@@ -51,19 +53,27 @@
             <x-site.logo :site="$site" />
 
             <div class="flex items-center gap-2">
+                <ul class="hidden items-center gap-1 text-sm lg:flex" aria-label="{{ __('Language') }}">
+                    @foreach ($languages as $code => $name)
+                        @if (! $loop->first)<li aria-hidden="true" class="text-line">|</li>@endif
+                        <li><a href="{{ request()->fullUrlWithQuery(['lang' => $code]) }}" lang="{{ $code }}" hreflang="{{ $code }}"
+                               @if ($locale === $code) aria-current="true" @endif
+                               @class(['rounded px-1.5 py-1 font-medium', 'text-brand underline underline-offset-4' => $locale === $code, 'text-muted hover:text-brand' => $locale !== $code])>{{ $name }}</a></li>
+                    @endforeach
+                </ul>
                 @if (module_enabled('admissions'))
-                    <a href="{{ route('admissions') }}#inquiry" class="btn btn-gold hidden sm:inline-flex">Apply now</a>
+                    <a href="{{ route('admissions') }}#inquiry" class="btn btn-gold hidden sm:inline-flex">{{ __('Apply now') }}</a>
                 @endif
                 <button type="button" class="grid size-11 place-items-center rounded-(--radius-control) text-brand hover:bg-brand-50 lg:hidden"
                         @click="open = !open" :aria-expanded="open" aria-controls="mobile-nav">
-                    <span class="sr-only">Menu</span>
+                    <span class="sr-only">{{ __('Menu') }}</span>
                     <x-heroicon-o-bars-3 class="size-6" x-show="!open" aria-hidden="true" />
                     <x-heroicon-o-x-mark class="size-6" x-show="open" x-cloak aria-hidden="true" />
                 </button>
             </div>
         </div>
 
-        <nav aria-label="Main" class="hidden border-t border-line lg:block">
+        <nav aria-label="{{ __('Main') }}" class="hidden border-t border-line lg:block">
             <ul class="container-site flex items-center justify-between">
                 @foreach ($nav as $item)
                     <li>
@@ -72,14 +82,14 @@
                                'relative block py-3.5 text-[0.875rem] font-medium whitespace-nowrap transition-colors',
                                'text-brand after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-gold' => $isActive($item),
                                'text-ink/75 hover:text-brand' => ! $isActive($item),
-                           ])>{{ $item['label'] }}</a>
+                           ])>{{ __($item['label']) }}</a>
                     </li>
                 @endforeach
             </ul>
         </nav>
 
         {{-- Mobile navigation --}}
-        <nav id="mobile-nav" aria-label="Mobile" x-show="open" x-collapse x-cloak class="border-t border-line bg-white lg:hidden">
+        <nav id="mobile-nav" aria-label="{{ __('Mobile') }}" x-show="open" x-collapse x-cloak class="border-t border-line bg-white lg:hidden">
             <ul class="container-site grid gap-0.5 py-3 sm:grid-cols-2">
                 @foreach ($nav as $item)
                     <li>
@@ -88,13 +98,20 @@
                                'flex min-h-11 items-center rounded-(--radius-control) px-3 text-[0.9375rem] font-medium',
                                'bg-brand-50 text-brand' => $isActive($item),
                                'text-ink hover:bg-surface' => ! $isActive($item),
-                           ])>{{ $item['label'] }}</a>
+                           ])>{{ __($item['label']) }}</a>
                     </li>
+                @endforeach
+            </ul>
+            <ul class="container-site flex items-center gap-2 border-t border-line py-3 text-sm" aria-label="{{ __('Language') }}">
+                @foreach ($languages as $code => $name)
+                    <li><a href="{{ request()->fullUrlWithQuery(['lang' => $code]) }}" lang="{{ $code }}" hreflang="{{ $code }}"
+                           @if ($locale === $code) aria-current="true" @endif
+                           @class(['flex min-h-11 items-center rounded-(--radius-control) px-3 font-medium', 'bg-brand-50 text-brand' => $locale === $code, 'text-ink hover:bg-surface' => $locale !== $code])>{{ $name }}</a></li>
                 @endforeach
             </ul>
             <div class="container-site space-y-3 border-t border-line py-4 sm:hidden">
                 @if (module_enabled('admissions'))
-                    <a href="{{ route('admissions') }}#inquiry" class="btn btn-gold w-full">Apply now</a>
+                    <a href="{{ route('admissions') }}#inquiry" class="btn btn-gold w-full">{{ __('Apply now') }}</a>
                 @endif
                 @if ($site['phone'])
                     <a href="tel:{{ preg_replace('/[^0-9+]/', '', $site['phone']) }}" class="flex items-center gap-2 text-sm text-muted"><x-heroicon-o-phone class="size-4" aria-hidden="true" />{{ $site['phone'] }}</a>
@@ -126,27 +143,27 @@
             </div>
 
             <div>
-                <h2 class="text-sm font-semibold text-white">Explore</h2>
+                <h2 class="text-sm font-semibold text-white">{{ __('Explore') }}</h2>
                 <ul class="mt-4 space-y-2.5 text-sm">
                     @foreach (collect($nav)->reject(fn ($i) => isset($i['any_module']) || in_array($i['route'], ['home', 'contact', 'gallery.index', 'achievements']))->take(5) as $item)
-                        <li><a href="{{ route($item['route']) }}" class="hover:text-white">{{ $item['label'] }}</a></li>
+                        <li><a href="{{ route($item['route']) }}" class="hover:text-white">{{ __($item['label']) }}</a></li>
                     @endforeach
                 </ul>
             </div>
 
             <div>
-                <h2 class="text-sm font-semibold text-white">Stay informed</h2>
+                <h2 class="text-sm font-semibold text-white">{{ __('Stay informed') }}</h2>
                 <ul class="mt-4 space-y-2.5 text-sm">
                     @foreach (['notices' => ['Notices', 'notices.index'], 'news' => ['News', 'news.index'], 'events' => ['Events', 'events.index'], 'gallery' => ['Gallery', 'gallery.index'], 'achievements' => ['Achievements', 'achievements']] as $module => [$label, $route])
                         @if (module_enabled($module))
-                            <li><a href="{{ route($route) }}" class="hover:text-white">{{ $label }}</a></li>
+                            <li><a href="{{ route($route) }}" class="hover:text-white">{{ __($label) }}</a></li>
                         @endif
                     @endforeach
                 </ul>
             </div>
 
             <div>
-                <h2 class="text-sm font-semibold text-white">Visit or call us</h2>
+                <h2 class="text-sm font-semibold text-white">{{ __('Visit or call us') }}</h2>
                 <ul class="mt-4 space-y-3 text-sm">
                     @if ($site['address'])
                         <li class="flex gap-2.5"><x-heroicon-o-map-pin class="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" /><span>{{ $site['address'] }}</span></li>
@@ -165,9 +182,9 @@
         </div>
         <div class="border-t border-white/10">
             <div class="container-site flex flex-col gap-2 py-5 text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between">
-                <p>{{ $site['copyright_text'] ?: '© '.now()->year.' '.$site['school_name'].'. All rights reserved.' }}</p>
+                <p>{{ $site['copyright_text'] ?: __('© :year :school. All rights reserved.', ['year' => now()->year, 'school' => $site['school_name']]) }}</p>
                 @if ($privacyPublished)
-                    <a href="{{ route('page.show', \App\Models\Page::PRIVACY_POLICY) }}" class="hover:text-white">Privacy policy</a>
+                    <a href="{{ route('page.show', \App\Models\Page::PRIVACY_POLICY) }}" class="hover:text-white">{{ __('Privacy policy') }}</a>
                 @endif
             </div>
         </div>

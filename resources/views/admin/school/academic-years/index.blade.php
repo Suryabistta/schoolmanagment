@@ -47,5 +47,24 @@
                 </tr>
             @endforeach
         </x-admin.table>
+
+        @if ($years->count() > 1)
+            <form method="POST" x-data="{ to: '{{ $years->first()->id }}' }" :action="'{{ url('admin/academic-years') }}/' + to + '/copy'" class="panel mt-6 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+                @csrf
+                <div class="sm:col-span-2 lg:col-span-4">
+                    <h2 class="font-semibold text-ink">Start a new year faster</h2>
+                    <p class="mt-1 text-sm text-muted">Copy fee amounts and the weekly timetable from one year into another. Entries the target year already has are kept.</p>
+                </div>
+                <div><label for="copy-from" class="form-label">Copy from</label>
+                    <select id="copy-from" name="from" class="form-input">@foreach ($years->skip(1) as $y)<option value="{{ $y->id }}">{{ $y->name }}</option>@endforeach @foreach ($years->take(1) as $y)<option value="{{ $y->id }}">{{ $y->name }}</option>@endforeach</select></div>
+                <div><label for="copy-to" class="form-label">Into</label>
+                    <select id="copy-to" class="form-input" x-model="to">@foreach ($years as $y)<option value="{{ $y->id }}">{{ $y->name }}</option>@endforeach</select></div>
+                <div class="space-y-1 text-sm">
+                    <label class="flex items-center gap-2"><input type="checkbox" name="fees" value="1" checked class="rounded border-line"> Fee amounts</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="timetable" value="1" checked class="rounded border-line"> Timetable</label>
+                </div>
+                <div><button class="btn btn-primary w-full">Copy</button></div>
+            </form>
+        @endif
     @endif
 @endsection

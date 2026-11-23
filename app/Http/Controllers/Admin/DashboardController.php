@@ -12,6 +12,7 @@ use App\Models\GalleryAlbum;
 use App\Models\NewsArticle;
 use App\Models\Notice;
 use App\Models\Page;
+use App\Services\Analytics\SchoolAnalytics;
 use App\Services\ModuleManager;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
@@ -50,6 +51,7 @@ class DashboardController extends Controller
         ]);
 
         return view('admin.dashboard', [
+            'kpis' => auth()->user()->can('view-analytics') ? app(SchoolAnalytics::class)->kpis() : [],
             'inquiries' => $inquiries,
             'cards' => $cards,
             'quick' => $quick,

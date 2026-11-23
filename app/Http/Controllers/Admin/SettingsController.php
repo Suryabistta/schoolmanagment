@@ -8,6 +8,7 @@ use App\Models\SocialLink;
 use App\Services\AuditLogger;
 use App\Services\MediaService;
 use App\Services\SettingsService;
+use App\Support\SchoolWeek;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,11 @@ class SettingsController extends Controller
 
     public function update(UpdateSettingsRequest $request, AuditLogger $audit): RedirectResponse
     {
-        $data = collect($request->validated())
+        $validated = $request->validated();
+        if (isset($validated['weekly_off_days'])) {
+            $validated['weekly_off_days'] = SchoolWeek::encode($validated['weekly_off_days']);
+        }
+        $data = collect($validated)
             ->only(array_keys(SettingsService::DEFAULTS))
             ->except(['logo', 'favicon', 'share_image'])
             ->all();

@@ -39,6 +39,28 @@
                 </dl>
             </section>
 
+            @can('manage-students')
+                <section class="panel p-5 sm:p-6" aria-labelledby="h-student-app">
+                    <h2 id="h-student-app" class="font-semibold text-ink">Student app access</h2>
+                    <p class="mt-1 text-sm text-muted">Lets the student sign in to the school app with admission number <span class="font-mono">{{ $student->admission_no }}</span> and a PIN, usually for grades 9–12. Students see their own homework, routine, results and attendance.</p>
+                    <div class="mt-4 flex flex-wrap items-center gap-3">
+                        <span class="text-sm {{ $student->hasAppAccess() ? 'text-green-700' : 'text-muted' }}">{{ $student->hasAppAccess() ? 'App access on' : 'No app access' }}</span>
+                        <form method="POST" action="{{ route('admin.students.app-pin', $student) }}"
+                              onsubmit="return confirm('{{ $student->hasAppAccess() ? 'Reset the PIN? The student will be signed out on every phone.' : 'Create an app PIN for this student?' }}')">
+                            @csrf
+                            <button type="submit" class="btn btn-secondary">{{ $student->hasAppAccess() ? 'Reset PIN' : 'Give app access' }}</button>
+                        </form>
+                        @if ($student->hasAppAccess())
+                            <form method="POST" action="{{ route('admin.students.app-pin.destroy', $student) }}" onsubmit="return confirm('Remove app access for this student?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-sm font-medium text-red-700 hover:underline">Remove access</button>
+                            </form>
+                        @endif
+                    </div>
+                </section>
+            @endcan
+
             @if ($details)
                 <section class="panel p-5 sm:p-6" aria-labelledby="h-guardians">
                     <h2 id="h-guardians" class="mb-4 font-semibold text-ink">Guardians</h2>
@@ -53,6 +75,26 @@
                             <div class="text-right">
                                 <a href="tel:{{ $guardian->phone }}" class="text-link hover:underline">{{ $guardian->phone }}</a>
                                 @if ($guardian->email)<span class="block text-xs text-muted">{{ $guardian->email }}</span>@endif
+                                @can('manage-students')
+                                    <div class="mt-2 flex flex-wrap justify-end gap-2">
+                                        <span class="text-xs {{ $guardian->hasAppAccess() ? 'text-green-700' : 'text-muted' }}">
+                                            {{ $guardian->hasAppAccess() ? 'App access on' : 'No app access' }}
+                                        </span>
+                                        <form method="POST" action="{{ route('admin.guardians.app-pin', [$student, $guardian]) }}"
+                                              onsubmit="return confirm('{{ $guardian->hasAppAccess() ? 'Reset the app PIN? They will be signed out on every phone.' : 'Create an app PIN for this parent?' }}')">
+                                            @csrf
+                                            <button type="submit" class="text-xs font-medium text-link hover:underline">{{ $guardian->hasAppAccess() ? 'Reset app PIN' : 'Give app access' }}</button>
+                                        </form>
+                                        @if ($guardian->hasAppAccess())
+                                            <form method="POST" action="{{ route('admin.guardians.app-pin.destroy', [$student, $guardian]) }}"
+                                                  onsubmit="return confirm('Remove app access for this parent?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-xs font-medium text-red-700 hover:underline">Remove access</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                @endcan
                             </div>
                         </div>
                     @empty
@@ -74,6 +116,7 @@
                 @if ($student->enrollments->isEmpty())
                     <p class="text-sm text-muted">Not placed in any class yet.</p>
                 @else
+                    <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead class="text-xs text-muted"><tr><th class="py-2 font-medium">Year</th><th class="py-2 font-medium">Class</th><th class="py-2 font-medium">Roll</th></tr></thead>
                         <tbody class="divide-y divide-line">
@@ -86,6 +129,7 @@
                             @endforeach
                         </tbody>
                     </table>
+                    </div>
                 @endif
             </section>
         </div>

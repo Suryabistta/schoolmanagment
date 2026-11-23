@@ -6,30 +6,53 @@ use App\Enums\Gender;
 use App\Enums\StudentStatus;
 use App\Services\MediaService;
 use App\Tenancy\BelongsToSchool;
+use Illuminate\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * A pupil. Personal data (Individual Privacy Act 2075): keep it minimal; date of birth,
  * address and guardian contact details are shown to school admins only (gate "view-student-details").
  * Create through App\Services\SchoolManagement\StudentService so the admission number is generated safely.
  */
-class Student extends Model
+class Student extends Model implements AuthenticatableContract
 {
-    use BelongsToSchool, SoftDeletes;
+    use Authenticatable, BelongsToSchool, HasApiTokens, SoftDeletes;
 
     protected $fillable = [
         'admission_no', 'admission_year', 'admission_sequence', 'first_name', 'last_name', 'name_np',
         'gender', 'blood_group', 'emis_no', 'birth_registration_no', 'date_of_birth', 'photo', 'address', 'status', 'admitted_on',
     ];
 
+    protected $hidden = ['app_pin'];
+
+    /** The app PIN (hashed) is the student's password; there are no remember-me sessions. */
+    public function getAuthPasswordName(): string
+    {
+        return 'app_pin';
+    }
+
+    public function getRememberTokenName(): string
+    {
+        return '';
+    }
+
+    public function hasAppAccess(): bool
+    {
+        return $this->app_pin !== null;
+    }
+
     protected function casts(): array
     {
         return [
+            'app_pin_set_at' => 'datetime',
+            'last_app_login_at' => 'datetime',
             'gender' => Gender::class,
             'status' => StudentStatus::class,
             'date_of_birth' => 'date',

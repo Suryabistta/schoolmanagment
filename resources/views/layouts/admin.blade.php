@@ -24,7 +24,7 @@
     {{-- Sidebar --}}
     <div x-show="sidebar" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-brand-900/40 lg:hidden" @click="sidebar = false"></div>
     <aside :class="sidebar ? 'translate-x-0' : '-translate-x-full'"
-           class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-brand-900 text-white/75 transition-transform lg:translate-x-0">
+           class="admin-sidebar fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-brand-900 text-white/75 transition-transform lg:translate-x-0">
         <div class="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
             <span class="grid size-8 place-items-center rounded-full bg-gold text-sm font-bold text-brand-900" aria-hidden="true">{{ mb_substr($site['school_name'], 0, 1) }}</span>
             <span class="truncate text-sm font-semibold text-white">{{ $site['school_name'] }}</span>
@@ -100,6 +100,30 @@
         </header>
 
         <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+            @if (session('support_by'))
+                <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-control) border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="status">
+                    <span><strong>Support session</strong> by {{ session('support_by') }}, signed in as {{ auth()->user()->name }}. Everything you do is recorded.</span>
+                    <form method="POST" action="{{ route('admin.support.end') }}">@csrf<button class="btn btn-danger">End support session</button></form>
+                </div>
+            @endif
+            @foreach (\App\Models\PlatformAnnouncement::current()->latest()->limit(3)->get() as $announcement)
+                @if (auth()->user()?->isSchoolAdmin())
+                    <div class="mb-4 rounded-(--radius-control) border px-4 py-3 text-sm {{ $announcement->level === 'warning' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-sky-200 bg-sky-50 text-sky-900' }}">
+                        <strong>{{ $announcement->title }}</strong> — {{ $announcement->body }}
+                    </div>
+                @endif
+            @endforeach
+            @php($trialLeft = current_school() ? \App\Services\Platform\SchoolBilling::trialDaysLeft(current_school()) : null)
+            @if ($trialLeft !== null && $trialLeft <= 14 && auth()->user()?->isSchoolAdmin())
+                <div class="mb-6 rounded-(--radius-control) border {{ $trialLeft < 0 ? 'border-red-200 bg-red-50 text-red-900' : 'border-amber-200 bg-amber-50 text-amber-900' }} px-4 py-3 text-sm">
+                    @if ($trialLeft >= 0)
+                        Your free trial ends in <strong>{{ $trialLeft }} {{ Str::plural('day', $trialLeft) }}</strong>.
+                    @else
+                        Your trial has ended. Everything stays on for {{ max(0, \App\Services\Platform\SchoolBilling::TRIAL_GRACE_DAYS + $trialLeft) }} more days.
+                    @endif
+                    <a href="{{ route('admin.subscription') }}" class="font-medium underline">See subscription</a>
+                </div>
+            @endif
             <x-admin.flash />
             @yield('content')
         </main>

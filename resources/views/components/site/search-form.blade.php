@@ -1,4 +1,5 @@
-@props(['action', 'value' => '', 'placeholder' => 'Search', 'keep' => []])
+@props(['action', 'value' => '', 'placeholder' => null, 'keep' => []])
+@php $placeholder ??= __('Search'); @endphp
 <form method="GET" action="{{ $action }}" role="search" class="relative w-full sm:max-w-xs">
     @foreach ($keep as $name => $v)
         @if (filled($v))<input type="hidden" name="{{ $name }}" value="{{ $v }}">@endif

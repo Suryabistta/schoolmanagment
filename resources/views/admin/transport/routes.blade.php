@@ -30,7 +30,10 @@
             <div class="card p-6">
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-border pb-4 mb-4">
                     <div>
-                        <h3 class="text-base font-bold text-slate-800">{{ $route->name }}</h3>
+                        <h3 class="text-base font-bold text-slate-800">{{ $route->name }}
+                            <a href="{{ route('admin.transport.routes.edit', $route) }}" class="ml-2 text-xs font-medium text-link hover:underline">Edit</a>
+                            <form method="POST" action="{{ route('admin.transport.routes.destroy', $route) }}" class="inline" onsubmit="return confirm('Delete this route and its stops?')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Delete</button></form>
+                        </h3>
                         <p class="text-xs text-muted mt-0.5">
                             <span class="font-medium text-slate-700">{{ $route->start_point }}</span>
                             <span class="mx-1">→</span>
@@ -69,6 +72,7 @@
                                             <td class="py-2 px-3 font-mono text-slate-600">{{ $stop->drop_time ?? '—' }}</td>
                                             <td class="py-2 px-3 text-right font-mono font-semibold text-slate-800">
                                                 Rs. {{ number_format($stop->monthly_fare, 2) }}
+                                                <form method="POST" action="{{ route('admin.transport.routes.stops.destroy', [$route, $stop]) }}" class="inline" onsubmit="return confirm('Remove this stop?')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Remove</button></form>
                                             </td>
                                         </tr>
                                     @endforeach

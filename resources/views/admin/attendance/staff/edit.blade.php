@@ -4,7 +4,9 @@
 @section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Attendance', 'url' => route('admin.attendance.index')], ['label' => 'Staff']]" />@endsection
 
 @section('content')
-    <x-admin.page-header title="Staff attendance" :description="\App\Support\NepaliDate::format($date)" />
+    <x-admin.page-header title="Staff attendance" :description="\App\Support\NepaliDate::format($date)">
+        <a href="{{ route('admin.attendance.staff.report') }}" class="btn btn-secondary"><x-heroicon-o-chart-bar class="size-4" aria-hidden="true" /> Monthly report</a>
+    </x-admin.page-header>
 
     @include('admin.attendance.partials.date-picker', ['action' => route('admin.attendance.staff.edit')])
 

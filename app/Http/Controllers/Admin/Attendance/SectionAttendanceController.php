@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\Section;
 use App\Models\StudentAttendance;
+use App\Services\Attendance\AbsenceAlerts;
 use App\Services\Attendance\AttendanceService;
 use App\Services\SchoolManagement\Roster;
 use Illuminate\Http\RedirectResponse;
@@ -93,18 +94,7 @@ class SectionAttendanceController extends Controller
 
         $result = $this->attendance->saveSection($section, $year, $date, $data['attendance'], $user);
 
-        if (module_enabled('messaging') && setting('sms_absence_enabled', false)) {
-            $smsService = app(\App\Services\Sms\SmsService::class);
-            $enrollments = $this->attendance->enrollments($section, $year)->keyBy('id');
-            foreach ($data['attendance'] as $enrollmentId => $entry) {
-                if (($entry['status'] ?? '') === AttendanceStatus::Absent->value) {
-                    $enrollment = $enrollments->get((int) $enrollmentId);
-                    if ($enrollment?->student) {
-                        $smsService->sendAbsenceAlert($enrollment->student, $date);
-                    }
-                }
-            }
-        }
+        app(AbsenceAlerts::class)->send($result['newly_absent'], $date);
 
         return $back->with('success', "Attendance saved ({$result['created']} new, {$result['changed']} changed).");
     }

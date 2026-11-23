@@ -108,12 +108,22 @@
                         <div x-show="open" x-collapse x-cloak class="mt-4 grid gap-4 pl-7 sm:grid-cols-2">
                             <x-admin.field :name="'sections['.$key.'][title]'" :id="'f-'.$key.'-title'" label="Heading" :value="$section?->title" maxlength="255" />
                             <x-admin.field :name="'sections['.$key.'][subtitle]'" :id="'f-'.$key.'-subtitle'" label="Short introduction" :value="$section?->subtitle" maxlength="500" />
+                            <div class="grid gap-4 sm:col-span-2 sm:grid-cols-2" lang="ne">
+                                <x-admin.field :name="'sections['.$key.'][ne_title]'" :id="'f-'.$key.'-ne-title'" label="Heading (नेपाली, optional)" :value="$section?->translations['ne']['title'] ?? null" maxlength="255" />
+                                <x-admin.field :name="'sections['.$key.'][ne_subtitle]'" :id="'f-'.$key.'-ne-subtitle'" label="Short introduction (नेपाली, optional)" :value="$section?->translations['ne']['subtitle'] ?? null" maxlength="500" />
+                            </div>
                             @if ($key === 'welcome')
                                 <div class="sm:col-span-2">
                                     <label for="f-welcome-content-editor" class="form-label">Welcome text</label>
                                     <input id="f-welcome-content" type="hidden" name="sections[welcome][content]" value="{{ old('sections.welcome.content', $section?->content) }}">
                                     <trix-editor id="f-welcome-content-editor" input="f-welcome-content" class="prose-site form-input min-h-40 max-w-none"></trix-editor>
                                     <p class="form-help">The principal's photo, name and quote come from the "Principal's message" page.</p>
+                                </div>
+                                <div class="sm:col-span-2" lang="ne">
+                                    <label for="f-welcome-ne-editor" class="form-label">Welcome text (नेपाली, optional)</label>
+                                    <input id="f-welcome-ne" type="hidden" name="sections[welcome][ne_content]" value="{{ old('sections.welcome.ne_content', $section?->translations['ne']['content'] ?? null) }}">
+                                    <trix-editor id="f-welcome-ne-editor" input="f-welcome-ne" class="prose-site form-input min-h-32 max-w-none"></trix-editor>
+                                    <p class="form-help">Shown on the Nepali website. Leave empty to show the English text.</p>
                                 </div>
                             @endif
                         </div>

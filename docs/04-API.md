@@ -48,10 +48,47 @@ The API answers on all of a school's hosts (its subdomain and its custom domains
 | GET | `/gallery/{slug}` | `items`: `type` image/video, `url`, `thumb_url`, `embed_url` (YouTube/Vimeo), `caption` |
 | POST | `/admission-inquiries` | `guardian_name`, `student_name`, `phone`, `applying_grade`, `consent: true`, plus optional `email`, `previous_school`, `message`. Returns `201 {"data": {"reference": "ADM-2083-0001", "message": "..."}}` |
 | POST | `/contact` | `name`, `subject`, `message` (10+ characters), and `phone` or `email`. Returns `201` with a reference |
+| GET | `/notifications` | Sent school-wide app notifications (inbox): `title`, `body`, `link_url`, `image_url`, `type`, `slug`. Needs the Push module |
 
 Phone numbers must be Nepali (mobile 96/97/98 plus 8 digits, or a landline with its area code); `+977`, spaces and dashes are accepted. Forms sent from the app go to the same admin inbox and emails as forms sent from the website.
 
 A section whose module is switched off returns `404`. For example, `/gallery` returns 404 if the school has no Gallery module; read `school.modules` to build the menu.
+
+## Signing in (mobile portal)
+The app never asks which school: the account decides it.
+
+**`POST {platform}/api/v1/auth/login`** on the platform host (`admin.{central_domain}`; the app's `PLATFORM_API_URL`):
+- body `{"login": "...", "secret": "...", "device": "optional label"}`
+- parents: phone number + 6-digit app PIN (issued by the school on the student page, or in bulk with Import guardians)
+- students: admission number + PIN (issued on the student page, usually grades 9–12)
+- staff: email + their web password (school admins, teachers, accountants; editors have no app access)
+- `200 {"data": {"accounts": [{"token", "role", "name", "subtitle", "school": {"code", "name", "api_url"}}]}}` — one account per school; several means "choose a school"
+- `422` wrong details (one generic message), `429` locked: 5 failures per login+IP (15 min), 15 per login from any IP (1 hour)
+
+Send `Authorization: Bearer {token}` to that account's own `api_url`; a token is refused (401) on any other school. Tokens last 90 days. Roles: `guardian`, `student`, `teacher`, `admin`, `accountant`. The school's **portal** module must be on (otherwise sign-in fails and portal endpoints return 404). `POST /auth/logout` revokes the token.
+
+### Portal endpoints (signed in, relative to `api_url`)
+Parents pass `?student={id}` to choose a child (default: the first); another family's child is a 403. A student is always themselves. Each section also needs its module (404 if off).
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/me` | all | `role`, `features` (modules the app may show), `weekly_off_days`, `children` with `push_topic` and `section_push_topic` |
+| GET | `/portal/overview` | all | today (BS date, `is_day_off`), routine, homework; admin `stats`; staff `staff_push_topic` |
+| GET | `/portal/attendance` | family | `?month=2083-08` (BS). Summary counts + `percent`, and each day's status/holiday |
+| GET | `/portal/fees` | family | dues (paisa + formatted, `is_overdue`, fines), recent payments with `pdf_url`, `pay_url` (30-min signed link to the school's eSewa/Khalti page) |
+| GET | `/portal/results` | family | published terms only: GPA, grade, rank, subjects, `pdf_url` (report card) |
+| GET | `/portal/transport` · `/portal/library` · `/portal/hostel` · `/portal/outpasses` | family | bus/stop/driver; borrowed books and fines; bed and warden; gate passes |
+| GET | `/portal/calendar` | all | `?month=` (BS): holidays, weekly days off, events |
+| GET | `/portal/notices` | all | everyone's notices plus those for the child's class/section (staff: their sections) |
+| GET | `/portal/notifications` | all | inbox incl. class messages |
+| GET/POST | `/portal/leave` | parents, staff | list; request `{from_date, to_date, reason}` (Y-m-d). `POST /portal/leave/{id}/cancel`, `POST /portal/leave/{id}/decision {decision: approve\|reject, note}` (class teacher/admin) |
+| GET/POST | `/portal/messages` | parents, teachers | conversations; start `{student, body}` (parent → class teacher) or `{student, guardian, body}` (teacher). `GET/POST /portal/messages/{id}` read/reply |
+| GET/PUT | `/portal/roll-call[/{section}]` | teacher, admin | today's sections; register; save `{date, attendance: {enrollment_id: {status}}}` → `alerted` (parents pushed) |
+| GET/PUT | `/portal/marks` | teacher, admin | `/portal/marks/options`; sheet `?term&section&subject`; save `{term, section, subject, marks: {enrollment_id: {theory, practical, absent}}}` |
+| GET/POST | `/homework` | all (scoped) | list (own classes only); `GET /homework/options` + `POST /homework {section_id, subject_id, title, description, due_on}` for staff |
+| GET | `/timetable` | all (scoped) | `?section_id=` within the user's own sections |
+| GET | `/portal/payslips` | staff | own payslips |
+| GET | `/portal/accounts` | accountant, admin | collections today/this month, outstanding, approvals waiting, dues by class, recent receipts |
 
 ## Versioning
 `/api/v1` changes only by adding things: new fields or endpoints. Breaking changes will go to `/api/v2`, with v1 kept running until old app versions are gone.
@@ -79,7 +116,15 @@ Delivery uses Firebase Cloud Messaging **topics**, so the platform stores no dev
 **Message `data`** (all values are strings):
 - always: `school` (id) and `channel`;
 - for content: `type` (notice/news/event), `slug`, `api_url`, `web_url` — use `api_url` to open the right screen;
-- for announcements: `type`=announcement and `id`.
+- for announcements: `type`=announcement, `id`, and `url` when the school added a link (open it on tap). Announcements may carry an image (shown by the OS).
+
+**Private topics** (keyed hashes, only handed to signed-in users by `/me` and `/portal/overview`):
+- `school-{id}-student-{id}-{hash}`: absence alerts, leave decisions, fee reminders, teacher messages for that child (`type` attendance/leave/fees/message)
+- `school-{id}-section-{id}-{hash}`: announcements sent to that class/section
+- `school-{id}-user-{id}-{hash}`: staff — new parent messages
+
+## PDFs
+Receipts and report cards are 30-minute signed web links (`/documents/receipt/{id}`, `/documents/report-card/{enrollment}/{term}`) so the phone's browser can open them without the token.
 
 ## Not built yet
 - **Caching:** ETag / `If-None-Match` support for cheaper refreshes on slow mobile data.

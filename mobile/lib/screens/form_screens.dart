@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../widgets/glass.dart';
+import '../widgets/ui.dart';
 import '../l10n/app_localizations.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
@@ -16,7 +16,8 @@ mixin _ServerForm<T extends StatefulWidget> on State<T> {
   Map<String, String> serverErrors = {};
   bool sending = false;
 
-  TextEditingController ctl(String name) => fields.putIfAbsent(name, TextEditingController.new);
+  TextEditingController ctl(String name) =>
+      fields.putIfAbsent(name, TextEditingController.new);
 
   @override
   void dispose() {
@@ -34,29 +35,32 @@ mixin _ServerForm<T extends StatefulWidget> on State<T> {
     int maxLines = 1,
     int? maxLength,
     String? hint,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TextFormField(
-          controller: ctl(name),
-          decoration: InputDecoration(labelText: label, hintText: hint, border: const OutlineInputBorder()),
-          keyboardType: keyboard,
-          maxLines: maxLines,
-          maxLength: maxLength,
-          validator: validator,
-          forceErrorText: serverErrors[name],
-          onChanged: (_) {
-            if (serverErrors.containsKey(name)) setState(() => serverErrors = {...serverErrors}..remove(name));
-          },
-        ),
-      );
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextFormField(
+      controller: ctl(name),
+      decoration: InputDecoration(labelText: label, hintText: hint),
+      keyboardType: keyboard,
+      maxLines: maxLines,
+      maxLength: maxLength,
+      validator: validator,
+      forceErrorText: serverErrors[name],
+      onChanged: (_) {
+        if (serverErrors.containsKey(name)) {
+          setState(() => serverErrors = {...serverErrors}..remove(name));
+        }
+      },
+    ),
+  );
 
   String? text(String name) {
     final v = fields[name]?.text.trim();
     return (v == null || v.isEmpty) ? null : v;
   }
 
-  Future<void> submit(Future<InquiryResult> Function(ApiClient client) send) async {
+  Future<void> submit(
+    Future<InquiryResult> Function(ApiClient client) send,
+  ) async {
     setState(() => serverErrors = {});
     if (!formKey.currentState!.validate()) return;
     final client = context.read<AppState>().client!;
@@ -69,8 +73,15 @@ mixin _ServerForm<T extends StatefulWidget> on State<T> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(AppLocalizations.of(ctx).sent),
-          content: Text(AppLocalizations.of(ctx).sentReference(r.message, r.reference)),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(ctx).ok))],
+          content: Text(
+            AppLocalizations.of(ctx).sentReference(r.message, r.reference),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(AppLocalizations.of(ctx).ok),
+            ),
+          ],
         ),
       );
       formKey.currentState?.reset();
@@ -81,8 +92,14 @@ mixin _ServerForm<T extends StatefulWidget> on State<T> {
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.isValidation && e.errors.isNotEmpty) {
-        setState(() => serverErrors = {for (final k in e.errors.keys) k: e.fieldError(k)!});
-        final unknown = e.errors.keys.where((k) => !fields.containsKey(k) && k != 'consent');
+        setState(
+          () => serverErrors = {
+            for (final k in e.errors.keys) k: e.fieldError(k)!,
+          },
+        );
+        final unknown = e.errors.keys.where(
+          (k) => !fields.containsKey(k) && k != 'consent',
+        );
         if (unknown.isNotEmpty) _snack(e.fieldError(unknown.first)!);
       } else {
         _snack(errorText(context, e));
@@ -94,12 +111,18 @@ mixin _ServerForm<T extends StatefulWidget> on State<T> {
 
   void onSent() {}
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Widget submitButton(String label) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: GlassButton(primary: true, label: label, loading: sending, onPressed: onSubmit),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: AppButton(
+      primary: true,
+      label: label,
+      loading: sending,
+      onPressed: onSubmit,
+    ),
+  );
 
   void onSubmit();
 }
@@ -122,19 +145,26 @@ class _AdmissionScreenState extends State<AdmissionScreen> with _ServerForm {
     // Show field errors and the consent error together.
     formKey.currentState!.validate();
     if (!_consent) {
-      setState(() => serverErrors = {...serverErrors, 'consent': AppLocalizations.of(context).consentRequired});
+      setState(
+        () => serverErrors = {
+          ...serverErrors,
+          'consent': AppLocalizations.of(context).consentRequired,
+        },
+      );
       return;
     }
-    submit((c) => c.submitAdmission({
-          'guardian_name': text('guardian_name'),
-          'student_name': text('student_name'),
-          'phone': text('phone'),
-          'applying_grade': text('applying_grade'),
-          'email': text('email'),
-          'previous_school': text('previous_school'),
-          'message': text('message'),
-          'consent': true,
-        }));
+    submit(
+      (c) => c.submitAdmission({
+        'guardian_name': text('guardian_name'),
+        'student_name': text('student_name'),
+        'phone': text('phone'),
+        'applying_grade': text('applying_grade'),
+        'email': text('email'),
+        'previous_school': text('previous_school'),
+        'message': text('message'),
+        'consent': true,
+      }),
+    );
   }
 
   @override
@@ -142,35 +172,69 @@ class _AdmissionScreenState extends State<AdmissionScreen> with _ServerForm {
     final school = context.watch<AppState>().school;
     final l = AppLocalizations.of(context);
     final v = Validators(l);
-    return GlassScaffold(
+    return AppScaffold(
       title: Text(l.admissionInquiry),
       body: Form(
         key: formKey,
-        child: GlassPage(children: [
-          Text(l.admissionIntro(school?.name ?? l.theSchool)),
-          const SizedBox(height: 16),
-          field('guardian_name', l.guardianName, maxLength: 100, validator: (s) => v.required(s, l.nameRequired)),
-          field('student_name', l.studentName, maxLength: 100, validator: (s) => v.required(s, l.studentNameRequired)),
-          field('phone', l.phoneRequiredLabel, hint: l.phoneHint, keyboard: TextInputType.phone, validator: v.phone),
-          field('email', l.email, keyboard: TextInputType.emailAddress, validator: v.email),
-          field('applying_grade', l.applyingGrade, hint: l.applyingGradeHint, maxLength: 50, validator: (s) => v.required(s, l.gradeRequired)),
-          field('previous_school', l.previousSchool, maxLength: 150),
-          field('message', l.message, maxLines: 4, maxLength: 2000),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: _consent,
-            onChanged: (v) => setState(() {
-              _consent = v ?? false;
-              serverErrors = {...serverErrors}..remove('consent');
-            }),
-            title: Text(l.consentLabel),
-            subtitle: serverErrors['consent'] != null
-                ? Text(serverErrors['consent']!, style: TextStyle(color: Theme.of(context).colorScheme.error))
-                : null,
-          ),
-          submitButton(l.sendInquiry),
-        ]),
+        child: AppPage(
+          children: [
+            Text(l.admissionIntro(school?.name ?? l.theSchool)),
+            const SizedBox(height: 16),
+            field(
+              'guardian_name',
+              l.guardianName,
+              maxLength: 100,
+              validator: (s) => v.required(s, l.nameRequired),
+            ),
+            field(
+              'student_name',
+              l.studentName,
+              maxLength: 100,
+              validator: (s) => v.required(s, l.studentNameRequired),
+            ),
+            field(
+              'phone',
+              l.phoneRequiredLabel,
+              hint: l.phoneHint,
+              keyboard: TextInputType.phone,
+              validator: v.phone,
+            ),
+            field(
+              'email',
+              l.email,
+              keyboard: TextInputType.emailAddress,
+              validator: v.email,
+            ),
+            field(
+              'applying_grade',
+              l.applyingGrade,
+              hint: l.applyingGradeHint,
+              maxLength: 50,
+              validator: (s) => v.required(s, l.gradeRequired),
+            ),
+            field('previous_school', l.previousSchool, maxLength: 150),
+            field('message', l.message, maxLines: 4, maxLength: 2000),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _consent,
+              onChanged: (v) => setState(() {
+                _consent = v ?? false;
+                serverErrors = {...serverErrors}..remove('consent');
+              }),
+              title: Text(l.consentLabel),
+              subtitle: serverErrors['consent'] != null
+                  ? Text(
+                      serverErrors['consent']!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    )
+                  : null,
+            ),
+            submitButton(l.sendInquiry),
+          ],
+        ),
       ),
     );
   }
@@ -185,35 +249,69 @@ class ContactScreen extends StatefulWidget {
 
 class _ContactScreenState extends State<ContactScreen> with _ServerForm {
   @override
-  void onSubmit() => submit((c) => c.submitContact({
-        'name': text('name'),
-        'phone': text('phone'),
-        'email': text('email'),
-        'subject': text('subject'),
-        'message': text('message'),
-      }));
+  void onSubmit() => submit(
+    (c) => c.submitContact({
+      'name': text('name'),
+      'phone': text('phone'),
+      'email': text('email'),
+      'subject': text('subject'),
+      'message': text('message'),
+    }),
+  );
 
-  String? _phoneOrEmail(AppLocalizations l) => (text('phone') == null && text('email') == null) ? l.phoneOrEmailRequired : null;
+  String? _phoneOrEmail(AppLocalizations l) =>
+      (text('phone') == null && text('email') == null)
+      ? l.phoneOrEmailRequired
+      : null;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final v = Validators(l);
-    return GlassScaffold(
-        title: Text(l.contactSchool),
-        body: Form(
-          key: formKey,
-          child: GlassPage(children: [
-            field('name', l.yourName, maxLength: 100, validator: (s) => v.required(s, l.nameRequired)),
-            field('phone', l.phone, hint: l.phoneHint, keyboard: TextInputType.phone,
-                validator: (s) => _phoneOrEmail(l) ?? v.phone(s, required: false)),
-            field('email', l.email, keyboard: TextInputType.emailAddress, validator: (s) => v.email(s)),
-            field('subject', l.subject, maxLength: 150, validator: (s) => v.required(s, l.subjectRequired)),
-            field('message', l.messageRequiredLabel, maxLines: 5, maxLength: 3000,
-                validator: (s) => v.required(s, l.messageRequired) ?? ((s!.trim().length < 10) ? l.messageTooShort : null)),
+    return AppScaffold(
+      title: Text(l.contactSchool),
+      body: Form(
+        key: formKey,
+        child: AppPage(
+          children: [
+            field(
+              'name',
+              l.yourName,
+              maxLength: 100,
+              validator: (s) => v.required(s, l.nameRequired),
+            ),
+            field(
+              'phone',
+              l.phone,
+              hint: l.phoneHint,
+              keyboard: TextInputType.phone,
+              validator: (s) => _phoneOrEmail(l) ?? v.phone(s, required: false),
+            ),
+            field(
+              'email',
+              l.email,
+              keyboard: TextInputType.emailAddress,
+              validator: (s) => v.email(s),
+            ),
+            field(
+              'subject',
+              l.subject,
+              maxLength: 150,
+              validator: (s) => v.required(s, l.subjectRequired),
+            ),
+            field(
+              'message',
+              l.messageRequiredLabel,
+              maxLines: 5,
+              maxLength: 3000,
+              validator: (s) =>
+                  v.required(s, l.messageRequired) ??
+                  ((s!.trim().length < 10) ? l.messageTooShort : null),
+            ),
             submitButton(l.sendMessage),
-          ]),
+          ],
         ),
-      );
+      ),
+    );
   }
 }

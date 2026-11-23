@@ -68,6 +68,8 @@ class HeroSlideController extends Controller
 
     private function data(HeroSlideRequest $request): array
     {
-        return [...$request->safe()->except('remove_image'), 'is_active' => $request->boolean('is_active')];
+        $translations = (new HeroSlide)->setTranslations(['ne' => array_intersect_key((array) $request->validated('translations.ne'), array_flip(['heading', 'description', 'primary_label', 'secondary_label']))])->translations;
+
+        return [...$request->safe()->except(['remove_image', 'translations']), 'translations' => $translations, 'is_active' => $request->boolean('is_active')];
     }
 }

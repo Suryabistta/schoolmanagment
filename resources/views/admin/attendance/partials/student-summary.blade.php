@@ -5,6 +5,7 @@
     @if (! $attendanceSummary)
         <p class="text-sm text-muted">No attendance recorded yet.</p>
     @else
+        <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
             <thead class="text-xs text-muted"><tr><th class="py-2 font-medium">Year</th><th class="py-2 font-medium">Class</th><th class="py-2 font-medium">Present</th><th class="py-2 font-medium">Late</th><th class="py-2 font-medium">Absent</th><th class="py-2 font-medium">Leave</th><th class="py-2 font-medium">Attendance</th></tr></thead>
             <tbody class="divide-y divide-line">
@@ -21,5 +22,6 @@
                 @endforeach
             </tbody>
         </table>
+        </div>
     @endif
 </section>

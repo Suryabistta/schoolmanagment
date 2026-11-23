@@ -104,6 +104,7 @@
                                     </td>
                                     <td class="py-3 px-4 text-right font-mono font-semibold text-slate-800">
                                         Rs. {{ number_format($a->pickupPoint?->monthly_fare ?? 0, 2) }}
+                                        <div><form method="POST" action="{{ route('admin.transport.assign.destroy', $a) }}" class="inline" onsubmit="return confirm('Take this student off the bus?')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Remove</button></form></div>
                                     </td>
                                 </tr>
                             @endforeach

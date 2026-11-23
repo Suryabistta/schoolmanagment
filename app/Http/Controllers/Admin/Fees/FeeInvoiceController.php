@@ -53,7 +53,7 @@ class FeeInvoiceController extends Controller
 
     public function create(FeeSettings $settings): View
     {
-        [$bsYear, $bsMonth] = BsCalendar::parts(today()) ?? [2083, 1];
+        [$bsYear, $bsMonth] = BsCalendar::parts(today()) ?? throw new \RuntimeException('Today is outside the supported BS calendar range.');
 
         return view('admin.fees.invoices.generate', [
             'years' => AcademicYear::latestFirst()->pluck('name', 'id')->all(),

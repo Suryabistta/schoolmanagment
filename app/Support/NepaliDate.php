@@ -24,6 +24,21 @@ final class NepaliDate
 
         $date = Carbon::instance($date);
         $mode ??= current_school() ? setting('date_display', 'both') : 'both';
+
+        // The public site in Nepali: Devanagari BS date and Nepali month/time names for AD.
+        if (app()->getLocale() === 'ne') {
+            $time = $withTime ? ', '.$date->copy()->locale('ne')->translatedFormat('g:i A') : '';
+            $ad = $date->copy()->locale('ne')->translatedFormat('j M Y').$time;
+            $bs = self::bs($date, locale: 'np');
+
+            return match (true) {
+                $bs === null, $mode === 'ad' => $ad,
+                $mode === 'bs' => $bs.' वि.सं.'.$time,
+                // Nepali readers think in BS: BS first, AD in brackets.
+                default => "{$bs} वि.सं.{$time} (".$date->copy()->locale('ne')->translatedFormat('j M Y').')',
+            };
+        }
+
         $ad = $date->format('j M Y').($withTime ? ', '.$date->format('g:i A') : '');
         $bs = self::bs($date);
 
@@ -34,7 +49,7 @@ final class NepaliDate
         };
     }
 
-    /** e.g. "3 Mangsir 2083"; null if the date is outside the library's supported range. */
+    /** e.g. "3 Mangsir 2083" (locale 'np' gives Devanagari); null if the date is outside the library's supported range. */
     public static function bs(DateTimeInterface $date, string $format = 'j F Y', string $locale = 'en'): ?string
     {
         try {

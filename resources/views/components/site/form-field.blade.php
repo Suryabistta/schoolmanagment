@@ -6,7 +6,7 @@
 @endphp
 <div>
     <label for="{{ $id }}" class="mb-1.5 block text-sm font-medium text-ink">
-        {{ $label }} @if ($optional)<span class="font-normal text-muted">(optional)</span>@endif
+        {{ $label }} @if ($optional)<span class="font-normal text-muted">{{ __('(optional)') }}</span>@endif
     </label>
     @if ($type === 'textarea')
         <textarea id="{{ $id }}" name="{{ $name }}" rows="4" @if ($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif

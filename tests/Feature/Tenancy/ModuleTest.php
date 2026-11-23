@@ -44,10 +44,12 @@ it('follows the plan unless overridden', function () {
 });
 
 it('keeps core modules on and planned modules off', function () {
+    config(['modules.planned' => ['name' => 'Planned', 'group' => 'Test', 'available' => false]]);
     $modules = app(ModuleManager::class);
+    setModule('planned', true);
 
     expect($modules->enabled('website'))->toBeTrue()
-        ->and($modules->enabled('portal'))->toBeFalse()
+        ->and($modules->enabled('planned'))->toBeFalse()
         ->and(fn () => $modules->override($this->school, 'website', false))->toThrow(InvalidArgumentException::class);
 });
 

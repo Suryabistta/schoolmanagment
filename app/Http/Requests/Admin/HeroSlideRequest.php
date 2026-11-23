@@ -13,6 +13,12 @@ class HeroSlideRequest extends FormRequest
     {
         return [
             'heading' => ['required', 'string', 'max:255'],
+            'translations' => ['nullable', 'array'],
+            'translations.ne' => ['nullable', 'array'],
+            'translations.ne.heading' => ['nullable', 'string', 'max:255'],
+            'translations.ne.description' => ['nullable', 'string', 'max:500'],
+            'translations.ne.primary_label' => ['nullable', 'string', 'max:50'],
+            'translations.ne.secondary_label' => ['nullable', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:500'],
             'image' => $this->imageRules(6144),
             'remove_image' => ['boolean'],

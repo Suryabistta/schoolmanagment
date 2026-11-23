@@ -10,7 +10,7 @@
             <p :class="open ? '' : 'line-clamp-3'">{{ $person->bio }}</p>
             @if (mb_strlen($person->bio) > 160)
                 <button type="button" @click="open = !open" :aria-expanded="open" class="mt-1 font-semibold text-link hover:underline"
-                        x-text="open ? 'Show less' : 'Read more'">Read more</button>
+                        x-text="open ? @js(__('Show less')) : @js(__('Read more'))">{{ __('Read more') }}</button>
             @endif
         </div>
     @endif

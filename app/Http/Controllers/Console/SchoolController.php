@@ -10,6 +10,7 @@ use App\Models\Plan;
 use App\Models\School;
 use App\Services\AuditLogger;
 use App\Services\ModuleManager;
+use App\Services\Platform\SchoolBilling;
 use App\Services\SchoolProvisioner;
 use App\Tenancy\HostResolver;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +62,8 @@ class SchoolController extends Controller
 
         return view('console.schools.show', [
             'school' => $school,
+            'invoices' => $school->invoices()->latest('issued_on')->latest('id')->get(),
+            'suggestion' => app(SchoolBilling::class)->suggestion($school),
             'catalogue' => collect($modules->catalogue())->groupBy(fn ($m) => $m['group'], preserveKeys: true),
             'enabled' => $modules->resolve($school),
             'overrides' => $school->moduleOverrides->pluck('enabled', 'module_key'),

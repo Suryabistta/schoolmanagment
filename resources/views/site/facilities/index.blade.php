@@ -1,13 +1,13 @@
 @extends('layouts.site')
 
-@section('title', 'Facilities')
+@section('title', __('Facilities'))
 
 @section('content')
-    <x-site.page-header title="Facilities" intro="Spaces and resources that support learning, play and well-being." :crumbs="[['label' => 'Facilities', 'url' => route('facilities.index')]]" />
+    <x-site.page-header :title="__('Facilities')" :intro="__('Spaces and resources that support learning, play and well-being.')" :crumbs="[['label' => __('Facilities'), 'url' => route('facilities.index')]]" />
 
     <div class="container-site py-14 sm:py-16">
         @if ($facilities->isEmpty())
-            <x-site.empty title="Facility information will be published soon" icon="building-library" />
+            <x-site.empty :title="__('Facility information will be published soon')" icon="building-library" />
         @else
             <div class="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($facilities as $facility)

@@ -40,8 +40,11 @@
 
     <div class="payslip-container">
         <div class="header">
-            <h1 class="school-name">{{ current_school()?->name ?? 'School Name' }}</h1>
-            <div class="school-address">{{ setting('address', 'Kathmandu, Nepal') }} | Tel: {{ setting('phone', '01-XXXXXXX') }}</div>
+            <h1 class="school-name">{{ setting('school_name') ?: current_school()?->name }}</h1>
+            @php($contactLine = collect([setting('address'), filled(setting('phone')) ? 'Tel: '.setting('phone') : null])->filter()->implode(' | '))
+            @if ($contactLine !== '')
+                <div class="school-address">{{ $contactLine }}</div>
+            @endif
             <div class="title-badge">SALARY PAYSLIP &bull; {{ strtoupper($monthName) }} {{ $payroll->year_bs }} BS</div>
         </div>
 

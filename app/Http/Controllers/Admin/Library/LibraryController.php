@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin\Library;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\BookIssue;
-use App\Models\Student;
 use App\Models\StaffMember;
+use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,9 +21,9 @@ class LibraryController extends Controller
             $term = '%'.$request->string('search').'%';
             $query->where(function ($q) use ($term) {
                 $q->where('title', 'like', $term)
-                  ->orWhere('author', 'like', $term)
-                  ->orWhere('accession_no', 'like', $term)
-                  ->orWhere('isbn', 'like', $term);
+                    ->orWhere('author', 'like', $term)
+                    ->orWhere('accession_no', 'like', $term)
+                    ->orWhere('isbn', 'like', $term);
             });
         }
 
@@ -194,5 +194,15 @@ class LibraryController extends Controller
         }
 
         return redirect()->route('admin.library.issues')->with('status', $msg);
+    }
+
+    public function destroy(Book $book): RedirectResponse
+    {
+        if ($book->issues()->whereNull('returned_at')->exists()) {
+            return back()->with('error', 'Copies of this book are still lent out. Record their return first.');
+        }
+        $book->delete();
+
+        return redirect()->route('admin.library.index')->with('status', 'Book removed from the catalogue.');
     }
 }

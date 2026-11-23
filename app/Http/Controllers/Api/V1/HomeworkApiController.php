@@ -5,16 +5,24 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Homework;
 use App\Models\Section;
+use App\Services\Mobile\PortalAccess;
 use App\Services\SchoolManagement\Roster;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class HomeworkApiController extends Controller
 {
-    public function index(Request $request, Roster $roster): JsonResponse
+    public function index(Request $request, Roster $roster, PortalAccess $access): JsonResponse
     {
+        $role = $access->role($request);
+        $allowed = $access->sectionIds($request); // null = every section
+        // Parents and students: one child's class (?student=, checked to be theirs).
+        if (PortalAccess::isFamily($role) && ! $request->filled('section_id')) {
+            $allowed = array_values(array_filter([$access->child($request)?->currentEnrollment?->section_id]));
+        }
         $year = $roster->currentYear();
-        $query = Homework::query()->with(['schoolClass', 'section', 'subject', 'teacher']);
+        $query = Homework::query()->with(['schoolClass', 'section', 'subject', 'teacher'])
+            ->when($allowed !== null, fn ($q) => $q->whereIn('section_id', $allowed));
 
         if ($year) {
             $query->where('academic_year_id', $year->id);
@@ -48,8 +56,11 @@ class HomeworkApiController extends Controller
         ]);
     }
 
-    public function show(Homework $homework): JsonResponse
+    public function show(Request $request, Homework $homework, PortalAccess $access): JsonResponse
     {
+        $access->role($request);
+        $allowed = $access->sectionIds($request);
+        abort_if($allowed !== null && ! in_array($homework->section_id, $allowed, true), 403, 'You cannot see this homework.');
         $homework->load(['schoolClass', 'section', 'subject', 'teacher']);
 
         return response()->json([

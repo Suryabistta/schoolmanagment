@@ -16,6 +16,15 @@
     .btn-outline { @apply border border-brand/25 text-brand hover:border-brand hover:bg-brand-50; }
     .btn-light { @apply border border-white/40 text-white hover:bg-white/10; }
 
+    /* Public forms (pay fees, lookups). 16px text so phones don't zoom in on focus. */
+    .form-input {
+        @apply block min-h-11 w-full rounded-(--radius-control) border border-slate-300 bg-white px-3 py-2.5 text-base text-ink
+            placeholder:text-slate-400 focus:border-link focus:ring-2 focus:ring-link/20 focus:outline-none;
+    }
+    .form-label { @apply mb-1.5 block text-sm font-medium text-ink; }
+    .form-help { @apply mt-1 text-xs text-muted; }
+    .form-error { @apply mt-1 text-sm font-medium text-red-600; }
+
     .prose-site { @apply max-w-[68ch] text-[1.0625rem] leading-relaxed text-ink; }
     .prose-site :where(p, ul, ol) { @apply mt-4; }
     .prose-site :where(h2) { @apply mt-10 text-2xl font-semibold tracking-tight text-brand; }

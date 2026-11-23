@@ -1,19 +1,30 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
-import '../widgets/glass.dart';
+import '../widgets/ui.dart';
 import '../l10n/app_localizations.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../widgets/common.dart';
 
-typedef DirectorySearch = Future<Loaded<List<DirectorySchool>>> Function(String query);
+typedef DirectorySearch =
+    Future<Loaded<List<DirectorySchool>>> Function(String query);
 typedef SchoolSelected = void Function(String apiUrl, String? name);
 
 /// First launch: find your school in the platform directory, or type its website address.
 class SchoolPickerScreen extends StatefulWidget {
-  const SchoolPickerScreen({super.key, required this.search, required this.onSelected, this.languageMenu});
+  const SchoolPickerScreen({
+    super.key,
+    required this.search,
+    required this.onSelected,
+    this.languageMenu,
+    this.onBack,
+  });
+
+  /// Shown as a back arrow (e.g. back to sign-in).
+  final VoidCallback? onBack;
 
   final DirectorySearch search;
 
@@ -63,69 +74,167 @@ class _SchoolPickerScreenState extends State<SchoolPickerScreen> {
   }
 
   Future<void> _enterAddress() async {
-    final url = await showDialog<String>(context: context, builder: (_) => const _AddressDialog());
+    final url = await showDialog<String>(
+      context: context,
+      builder: (_) => const _AddressDialog(),
+    );
     if (url != null) widget.onSelected(url, null);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return GlassScaffold(
-      title: Text(l.findYourSchool), actions: [if (widget.languageMenu != null) widget.languageMenu!],
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: TextField(
-            key: const Key('school-search'),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(hintText: l.searchSchoolName, prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder()),
-            onChanged: (v) {
-              _debounce?.cancel();
-              _debounce = Timer(const Duration(milliseconds: 400), () => _search(v.trim()));
-            },
-            onSubmitted: (v) => _search(v.trim()),
-          ),
-        ),
-        if (_loading) const LinearProgressIndicator(),
-        Expanded(
-          child: _error != null
-              ? ErrorView(error: _error!, onRetry: () => _search(''))
-              : _results.isEmpty && !_loading
-                  ? EmptyView(l.noSchoolsFound)
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Welcome header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
+              child: Row(
+                children: [
+                  if (widget.onBack != null)
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).backButtonTooltip,
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: widget.onBack,
+                    ),
+                  const Spacer(),
+                  if (widget.languageMenu != null) widget.languageMenu!,
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      Icons.school,
+                      color: scheme.onPrimary,
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    l.browseSchoolTitle,
+                    style: t.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l.browseSchoolSubtitle,
+                    style: t.bodyLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                key: const Key('school-search'),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: l.searchSchoolName,
+                  prefixIcon: const Icon(Icons.search),
+                ),
+                onChanged: (v) {
+                  _debounce?.cancel();
+                  _debounce = Timer(
+                    const Duration(milliseconds: 400),
+                    () => _search(v.trim()),
+                  );
+                },
+                onSubmitted: (v) => _search(v.trim()),
+              ),
+            ),
+            SizedBox(
+              height: 3,
+              child: _loading ? const LinearProgressIndicator() : null,
+            ),
+            Expanded(
+              child: _error != null
+                  ? ListView(
+                      children: [
+                        ErrorView(error: _error!, onRetry: () => _search('')),
+                      ],
+                    )
+                  : _results.isEmpty && !_loading
+                  ? ListView(
+                      children: [
+                        EmptyState(
+                          icon: Icons.search_off,
+                          title: l.noSchoolsFound,
+                          compact: true,
+                        ),
+                      ],
+                    )
                   : ListView.builder(
+                      padding: const EdgeInsets.only(top: 4),
                       itemCount: _results.length,
                       itemBuilder: (_, i) {
                         final s = _results[i];
-                        return GlassCard(
-                          padding: EdgeInsets.zero,
+                        return AppCard(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
                           onTap: () => widget.onSelected(s.apiUrl, s.name),
                           child: ListTile(
-                            leading: const Icon(Icons.school_outlined),
+                            leading: const IconBadge(Icons.school_outlined),
+                            trailing: const Icon(Icons.chevron_right),
                             title: Text(s.name),
-                            subtitle: s.websiteUrl != null ? Text(Uri.tryParse(s.websiteUrl!)?.host ?? s.websiteUrl!) : null,
+                            subtitle: s.websiteUrl != null
+                                ? Text(
+                                    Uri.tryParse(s.websiteUrl!)?.host ??
+                                        s.websiteUrl!,
+                                  )
+                                : null,
                           ),
                         );
                       },
                     ),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                GlassButton(
-                  icon: Icons.school_outlined,
-                  label: 'Connect to Himalayan Valley Secondary',
-                  onPressed: () => widget.onSelected('http://localhost:8000/api/v1', 'Himalayan Valley Secondary School'),
-                ),
-                const SizedBox(height: 8),
-                GlassButton(icon: Icons.language, label: l.enterWebsiteAddress, onPressed: _enterAddress),
-              ],
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l.schoolNotListed, style: t.bodySmall),
+                  const SizedBox(height: 8),
+                  AppButton(
+                    icon: Icons.language,
+                    label: l.enterWebsiteAddress,
+                    onPressed: _enterAddress,
+                  ),
+                  // Local development shortcut; never shown in release builds.
+                  if (kDebugMode)
+                    TextButton.icon(
+                      icon: const Icon(Icons.developer_mode, size: 18),
+                      label: const Text('Dev: connect to localhost'),
+                      onPressed: () => widget.onSelected(
+                        'http://localhost:8000/api/v1',
+                        'Local dev school',
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ]),
+      ),
     );
   }
 }
@@ -151,7 +260,9 @@ class _AddressDialogState extends State<_AddressDialog> {
   void _submit() {
     final api = apiUrlFromAddress(_controller.text);
     if (api == null) {
-      setState(() => _error = AppLocalizations.of(context).websiteAddressInvalid);
+      setState(
+        () => _error = AppLocalizations.of(context).websiteAddressInvalid,
+      );
     } else {
       Navigator.pop(context, api);
     }
@@ -168,10 +279,16 @@ class _AddressDialogState extends State<_AddressDialog> {
         autofocus: true,
         keyboardType: TextInputType.url,
         onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(hintText: l.websiteAddressHint, errorText: _error),
+        decoration: InputDecoration(
+          hintText: l.websiteAddressHint,
+          errorText: _error,
+        ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
         FilledButton(onPressed: _submit, child: Text(l.continueLabel)),
       ],
     );

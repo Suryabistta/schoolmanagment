@@ -9,7 +9,14 @@ import 'models.dart';
 
 /// Any failed API call. [status] is null when the network itself failed.
 class ApiException implements Exception {
-  ApiException(this.message, {this.status, this.errors = const {}, this.retryAfter, this.serverMessage, this.isFormSend = false});
+  ApiException(
+    this.message, {
+    this.status,
+    this.errors = const {},
+    this.retryAfter,
+    this.serverMessage,
+    this.isFormSend = false,
+  });
 
   /// English fallback text (logs, tests). The UI shows a localized text via `errorText()`.
   final String message;
@@ -33,7 +40,8 @@ class ApiException implements Exception {
   bool get isRateLimited => status == 429;
   bool get isSuspended => status == 503;
 
-  String? fieldError(String field) => errors[field]?.isNotEmpty == true ? errors[field]!.first : null;
+  String? fieldError(String field) =>
+      errors[field]?.isNotEmpty == true ? errors[field]!.first : null;
 
   @override
   String toString() => 'ApiException($status): $message';
@@ -47,16 +55,35 @@ class Loaded<T> {
 }
 
 class ApiClient {
-  ApiClient(String baseUrl, {http.Client? httpClient, this.cache, this.timeout = const Duration(seconds: 20)})
-      : baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), ''),
-        _http = httpClient ?? http.Client();
+  ApiClient(
+    String baseUrl, {
+    http.Client? httpClient,
+    this.cache,
+    this.timeout = const Duration(seconds: 20),
+  }) : baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), ''),
+       _http = httpClient ?? http.Client();
 
   final String baseUrl;
   final http.Client _http;
   final ResponseCache? cache;
   final Duration timeout;
 
-  static const _headers = {'Accept': 'application/json'};
+  static const _baseHeaders = {'Accept': 'application/json'};
+
+  /// Bearer token of the signed-in account on this school (null for public use).
+  String? token;
+
+  /// UI language ("en" / "ne"): the server answers validation messages in it.
+  String? language;
+
+  /// Called when a signed-in request is rejected (token expired or revoked), wherever it happens.
+  void Function()? onUnauthorized;
+
+  Map<String, String> get _headers => {
+    ..._baseHeaders,
+    'Authorization': ?(token == null ? null : 'Bearer $token'),
+    'Accept-Language': ?language,
+  };
 
   Uri uri(String path, [Map<String, String?>? query]) {
     final q = <String, String>{};
@@ -68,9 +95,15 @@ class ApiClient {
   }
 
   /// GET with offline fallback: on a network failure the last good body for the same URL is used.
-  Future<Loaded<Map<String, dynamic>>> getJson(String path, {Map<String, String?>? query}) async {
+  /// [cacheable] false keeps personal (signed-in) data out of the offline cache.
+  Future<Loaded<Map<String, dynamic>>> getJson(
+    String path, {
+    Map<String, String?>? query,
+    bool cacheable = true,
+  }) async {
     final url = uri(path, query);
     final key = url.toString();
+    final cache = cacheable ? this.cache : null;
     http.Response res;
     try {
       res = await _http.get(url, headers: _headers).timeout(timeout);
@@ -80,7 +113,9 @@ class ApiClient {
       if (cached != null) {
         return Loaded(_decode(cached), fromCache: true);
       }
-      throw ApiException('No internet connection. Check your data or Wi-Fi and try again.');
+      throw ApiException(
+        'No internet connection. Check your data or Wi-Fi and try again.',
+      );
     }
     if (res.statusCode >= 200 && res.statusCode < 300) {
       final body = utf8.decode(res.bodyBytes);
@@ -91,15 +126,30 @@ class ApiClient {
     throw _error(res);
   }
 
-  Future<Map<String, dynamic>> postJson(String path, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, dynamic> body, {
+    bool isForm = true,
+  }) async {
     http.Response res;
     try {
       res = await _http
-          .post(uri(path), headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode(body))
+          .post(
+            uri(path),
+            headers: {..._headers, 'Content-Type': 'application/json'},
+            body: jsonEncode(body),
+          )
           .timeout(timeout);
     } on Object catch (e) {
       if (!_isNetworkError(e)) rethrow;
-      throw ApiException('No internet connection. Your form was not sent; please try again.', isFormSend: true);
+      throw isForm
+          ? ApiException(
+              'No internet connection. Your form was not sent; please try again.',
+              isFormSend: true,
+            )
+          : ApiException(
+              'No internet connection. Check your data or Wi-Fi and try again.',
+            );
     }
     if (res.statusCode >= 200 && res.statusCode < 300) {
       return _decode(utf8.decode(res.bodyBytes));
@@ -107,7 +157,37 @@ class ApiClient {
     throw _error(res);
   }
 
-  bool _isNetworkError(Object e) => e is SocketException || e is TimeoutException || e is http.ClientException || e is HandshakeException;
+  /// PUT/PATCH with a JSON body (signed-in portal actions).
+  Future<Map<String, dynamic>> sendJson(
+    String method,
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    http.Response res;
+    try {
+      final req = http.Request(method, uri(path))
+        ..headers.addAll({..._headers, 'Content-Type': 'application/json'})
+        ..body = jsonEncode(body);
+      res = await http.Response.fromStream(
+        await _http.send(req).timeout(timeout),
+      );
+    } on Object catch (e) {
+      if (!_isNetworkError(e)) rethrow;
+      throw ApiException(
+        'No internet connection. Nothing was saved; please try again.',
+      );
+    }
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return _decode(utf8.decode(res.bodyBytes));
+    }
+    throw _error(res);
+  }
+
+  bool _isNetworkError(Object e) =>
+      e is SocketException ||
+      e is TimeoutException ||
+      e is http.ClientException ||
+      e is HandshakeException;
 
   Map<String, dynamic> _decode(String body) {
     final json = jsonDecode(body);
@@ -116,6 +196,7 @@ class ApiClient {
   }
 
   ApiException _error(http.Response res) {
+    if (res.statusCode == 401 && token != null) onUnauthorized?.call();
     Map<String, dynamic> json = const {};
     try {
       final d = jsonDecode(utf8.decode(res.bodyBytes));
@@ -127,71 +208,482 @@ class ApiClient {
     final raw = json['errors'];
     if (raw is Map) {
       raw.forEach((k, v) {
-        errors[k.toString()] = v is List ? v.map((e) => e.toString()).toList() : [v.toString()];
+        errors[k.toString()] = v is List
+            ? v.map((e) => e.toString()).toList()
+            : [v.toString()];
       });
     }
     final retry = int.tryParse(res.headers['retry-after'] ?? '');
-    final serverMessage = json['message'] is String ? json['message'] as String : null;
+    final serverMessage = json['message'] is String
+        ? json['message'] as String
+        : null;
     final message = switch (res.statusCode) {
       404 => 'This section is not available for this school.',
-      429 => 'Too many requests. Please wait${retry != null ? ' $retry seconds' : ' a moment'} and try again.',
+      429 =>
+        'Too many requests. Please wait${retry != null ? ' $retry seconds' : ' a moment'} and try again.',
       503 => 'This school\'s website is temporarily unavailable.',
       422 => serverMessage ?? 'Please check the form.',
-      _ => serverMessage ?? 'Something went wrong (${res.statusCode}). Please try again.',
+      _ =>
+        serverMessage ??
+            'Something went wrong (${res.statusCode}). Please try again.',
     };
-    return ApiException(message,
-        status: res.statusCode, errors: errors, retryAfter: retry != null ? Duration(seconds: retry) : null, serverMessage: serverMessage);
+    return ApiException(
+      message,
+      status: res.statusCode,
+      errors: errors,
+      retryAfter: retry != null ? Duration(seconds: retry) : null,
+      serverMessage: serverMessage,
+    );
   }
 
   // ---- Typed endpoints -------------------------------------------------
 
-  Future<Loaded<T>> _get<T>(String path, T Function(Map<String, dynamic>) parse, {Map<String, String?>? query}) async {
-    final r = await getJson(path, query: query);
+  Future<Loaded<T>> _get<T>(
+    String path,
+    T Function(Map<String, dynamic>) parse, {
+    Map<String, String?>? query,
+    bool cacheable = true,
+  }) async {
+    final r = await getJson(path, query: query, cacheable: cacheable);
     return Loaded(parse(r.data), fromCache: r.fromCache);
   }
 
-  static Map<String, dynamic> _data(Map<String, dynamic> j) => j['data'] is Map<String, dynamic> ? j['data'] as Map<String, dynamic> : const {};
+  static Map<String, dynamic> _data(Map<String, dynamic> j) =>
+      j['data'] is Map<String, dynamic>
+      ? j['data'] as Map<String, dynamic>
+      : const {};
 
-  Future<Loaded<List<DirectorySchool>>> schools(String q) => _get('/schools', (j) {
+  Future<Loaded<List<DirectorySchool>>> schools(String q) =>
+      _get('/schools', (j) {
         final list = j['data'] is List ? j['data'] as List : const [];
-        return list.whereType<Map<String, dynamic>>().map(DirectorySchool.fromJson).where((s) => s.apiUrl.isNotEmpty).toList();
+        return list
+            .whereType<Map<String, dynamic>>()
+            .map(DirectorySchool.fromJson)
+            .where((s) => s.apiUrl.isNotEmpty)
+            .toList();
       }, query: {'q': q.trim()});
 
-  Future<Loaded<School>> school() => _get('/school', (j) => School.fromJson(_data(j)));
+  Future<Loaded<School>> school() =>
+      _get('/school', (j) => School.fromJson(_data(j)));
 
-  Future<Loaded<HomeData>> home() => _get('/home', (j) => HomeData.fromJson(_data(j)));
+  Future<Loaded<HomeData>> home() =>
+      _get('/home', (j) => HomeData.fromJson(_data(j)));
 
-  Future<Loaded<Paginated<Notice>>> notices({int page = 1, String? category, String? q, bool archived = false}) =>
-      _get('/notices', (j) => Paginated.fromJson(j, Notice.fromJson),
-          query: {'page': '$page', 'category': category, 'q': q, 'archived': archived ? '1' : null});
+  Future<Loaded<Paginated<Notice>>> notices({
+    int page = 1,
+    String? category,
+    String? q,
+    bool archived = false,
+  }) => _get(
+    '/notices',
+    (j) => Paginated.fromJson(j, Notice.fromJson),
+    query: {
+      'page': '$page',
+      'category': category,
+      'q': q,
+      'archived': archived ? '1' : null,
+    },
+  );
 
-  Future<Loaded<Notice>> notice(String slug) => _get('/notices/${Uri.encodeComponent(slug)}', (j) => Notice.fromJson(_data(j)));
+  Future<Loaded<Notice>> notice(String slug) => _get(
+    '/notices/${Uri.encodeComponent(slug)}',
+    (j) => Notice.fromJson(_data(j)),
+  );
 
-  Future<Loaded<Paginated<NewsArticle>>> news({int page = 1, String? category, String? q}) =>
-      _get('/news', (j) => Paginated.fromJson(j, NewsArticle.fromJson), query: {'page': '$page', 'category': category, 'q': q});
+  Future<Loaded<Paginated<NewsArticle>>> news({
+    int page = 1,
+    String? category,
+    String? q,
+  }) => _get(
+    '/news',
+    (j) => Paginated.fromJson(j, NewsArticle.fromJson),
+    query: {'page': '$page', 'category': category, 'q': q},
+  );
 
-  Future<Loaded<NewsArticle>> article(String slug) => _get('/news/${Uri.encodeComponent(slug)}', (j) => NewsArticle.fromJson(_data(j)));
+  Future<Loaded<NewsArticle>> article(String slug) => _get(
+    '/news/${Uri.encodeComponent(slug)}',
+    (j) => NewsArticle.fromJson(_data(j)),
+  );
 
-  Future<Loaded<Paginated<SchoolEvent>>> events({int page = 1, bool past = false}) =>
-      _get('/events', (j) => Paginated.fromJson(j, SchoolEvent.fromJson), query: {'page': '$page', 'show': past ? 'past' : null});
+  Future<Loaded<Paginated<SchoolEvent>>> events({
+    int page = 1,
+    bool past = false,
+  }) => _get(
+    '/events',
+    (j) => Paginated.fromJson(j, SchoolEvent.fromJson),
+    query: {'page': '$page', 'show': past ? 'past' : null},
+  );
 
-  Future<Loaded<SchoolEvent>> event(String slug) => _get('/events/${Uri.encodeComponent(slug)}', (j) => SchoolEvent.fromJson(_data(j)));
+  Future<Loaded<SchoolEvent>> event(String slug) => _get(
+    '/events/${Uri.encodeComponent(slug)}',
+    (j) => SchoolEvent.fromJson(_data(j)),
+  );
 
   Future<Loaded<Paginated<Album>>> albums({int page = 1, String? category}) =>
-      _get('/gallery', (j) => Paginated.fromJson(j, Album.fromJson), query: {'page': '$page', 'category': category});
+      _get(
+        '/gallery',
+        (j) => Paginated.fromJson(j, Album.fromJson),
+        query: {'page': '$page', 'category': category},
+      );
 
-  Future<Loaded<Album>> album(String slug) => _get('/gallery/${Uri.encodeComponent(slug)}', (j) => Album.fromJson(_data(j)));
+  Future<Loaded<Album>> album(String slug) => _get(
+    '/gallery/${Uri.encodeComponent(slug)}',
+    (j) => Album.fromJson(_data(j)),
+  );
 
-  Future<InquiryResult> submitAdmission(Map<String, dynamic> body) async => InquiryResult.fromJson(await postJson('/admission-inquiries', body));
+  Future<InquiryResult> submitAdmission(Map<String, dynamic> body) async =>
+      InquiryResult.fromJson(await postJson('/admission-inquiries', body));
 
-  Future<InquiryResult> submitContact(Map<String, dynamic> body) async => InquiryResult.fromJson(await postJson('/contact', body));
+  Future<InquiryResult> submitContact(Map<String, dynamic> body) async =>
+      InquiryResult.fromJson(await postJson('/contact', body));
 
-  Future<Loaded<PortalData>> portalOverview() => _get('/portal/overview', (j) => PortalData.fromJson(_data(j)));
-
-  Future<PortalUser> portalLogin({required String login, required String pin}) async {
-    final res = await postJson('/portal/login', {'login': login, 'pin': pin});
-    return PortalUser.fromJson(_data(res));
+  /// Central sign-in (platform API). Returns every account that matched, one per school.
+  Future<List<PortalAccount>> signIn({
+    required String login,
+    required String secret,
+    String device = 'Mobile app',
+  }) async {
+    final res = await postJson('/auth/login', {
+      'login': login,
+      'secret': secret,
+      'device': device,
+    }, isForm: false);
+    return _list(_data(res)['accounts'])
+        .whereType<Map<String, dynamic>>()
+        .map(PortalAccount.fromJson)
+        .where((a) => a.token.isNotEmpty && a.apiUrl.isNotEmpty)
+        .toList();
   }
+
+  /// Signed-in portal data. Guardians may pass a child's [student] id.
+  Future<Loaded<PortalData>> portalOverview({int? student}) => _get(
+    '/portal/overview',
+    (j) => PortalData.fromJson(_data(j)),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  Future<Loaded<ChildAttendance>> childAttendance({
+    int? student,
+    BsMonth? month,
+  }) => _get(
+    '/portal/attendance',
+    (j) => ChildAttendance.fromJson(_data(j)),
+    query: {'student': student?.toString(), 'month': month?.param},
+    cacheable: false,
+  );
+
+  Future<Loaded<ChildFees>> childFees({int? student}) => _get(
+    '/portal/fees',
+    (j) => ChildFees.fromJson(_data(j)),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  Future<Loaded<List<TermResult>>> childResults({int? student}) => _get(
+    '/portal/results',
+    (j) => _list(
+      _data(j)['terms'],
+    ).whereType<Map<String, dynamic>>().map(TermResult.fromJson).toList(),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  Future<Loaded<SchoolCalendar>> calendar({BsMonth? month}) => _get(
+    '/portal/calendar',
+    (j) => SchoolCalendar.fromJson(_data(j)),
+    query: {'month': month?.param},
+    cacheable: false,
+  );
+
+  Future<Loaded<List<PortalNotice>>> portalNotices({int? student}) => _get(
+    '/portal/notices',
+    (j) => _list(
+      j['data'],
+    ).whereType<Map<String, dynamic>>().map(PortalNotice.fromJson).toList(),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  Future<Loaded<RollCallSections>> rollCallSections() => _get(
+    '/portal/roll-call',
+    (j) => RollCallSections.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<Loaded<RollCall>> rollCall(int section, {String? date}) => _get(
+    '/portal/roll-call/$section',
+    (j) => RollCall.fromJson(_data(j)),
+    query: {'date': date},
+    cacheable: false,
+  );
+
+  /// Saves a register; returns how many parents were alerted about new absences.
+  Future<int> saveRollCall(
+    int section,
+    String date,
+    Map<int, String> statuses,
+  ) async {
+    final res = await sendJson('PUT', '/portal/roll-call/$section', {
+      'date': date,
+      'attendance': {
+        for (final e in statuses.entries) '${e.key}': {'status': e.value},
+      },
+    });
+    return (_data(res)['alerted'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Sent notifications: the signed-in inbox also includes the child's class messages.
+  Future<Loaded<List<AppNotification>>> notifications({
+    bool signedIn = false,
+    int? student,
+  }) => _get(
+    signedIn ? '/portal/notifications' : '/notifications',
+    (j) => _list(
+      j['data'],
+    ).whereType<Map<String, dynamic>>().map(AppNotification.fromJson).toList(),
+    query: {'student': student?.toString()},
+    cacheable: !signedIn,
+  );
+
+  Future<Loaded<LeaveOverview>> leave({int? student}) => _get(
+    '/portal/leave',
+    (j) => LeaveOverview.fromJson(_data(j)),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  Future<void> requestLeave({
+    int? student,
+    required String from,
+    required String to,
+    required String reason,
+  }) => postJson(
+    student == null ? '/portal/leave' : '/portal/leave?student=$student',
+    {'from_date': from, 'to_date': to, 'reason': reason},
+    isForm: false,
+  );
+
+  Future<void> cancelLeave(int id) =>
+      postJson('/portal/leave/$id/cancel', const {}, isForm: false);
+
+  Future<void> decideLeave(int id, {required bool approve, String? note}) =>
+      postJson('/portal/leave/$id/decision', {
+        'decision': approve ? 'approve' : 'reject',
+        if (note != null && note.isNotEmpty) 'note': note,
+      }, isForm: false);
+
+  Future<Loaded<ChildTransport>> childTransport({int? student}) => _get(
+    '/portal/transport',
+    (j) => ChildTransport.fromJson(_data(j)),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  Future<Loaded<ChildLibrary>> childLibrary({int? student}) => _get(
+    '/portal/library',
+    (j) => ChildLibrary.fromJson(_data(j)),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  Future<Loaded<List<HomeworkItem>>> homework({int? student}) => _get(
+    '/homework',
+    (j) => _list(
+      j['data'],
+    ).whereType<Map<String, dynamic>>().map(HomeworkItem.fromJson).toList(),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  Future<Loaded<List<TimetableSlot>>> timetable({int? student}) => _get(
+    '/timetable',
+    (j) => _list(
+      j['data'],
+    ).whereType<Map<String, dynamic>>().map(TimetableSlot.fromJson).toList(),
+    query: {'student': student?.toString()},
+  );
+
+  Future<Loaded<MyPayslips>> payslips() => _get(
+    '/portal/payslips',
+    (j) => MyPayslips.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<Loaded<List<HomeworkSectionOption>>> homeworkOptions() => _get(
+    '/homework/options',
+    (j) => _list(j['data'])
+        .whereType<Map<String, dynamic>>()
+        .map(HomeworkSectionOption.fromJson)
+        .toList(),
+    cacheable: false,
+  );
+
+  Future<void> assignHomework({
+    required int section,
+    required int subject,
+    required String title,
+    required String description,
+    required String dueOn,
+  }) => postJson('/homework', {
+    'section_id': section,
+    'subject_id': subject,
+    'title': title,
+    'description': description,
+    'due_on': dueOn,
+  }, isForm: false);
+
+  Future<Loaded<MarksOptions>> marksOptions() => _get(
+    '/portal/marks/options',
+    (j) => MarksOptions.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<Loaded<MarkSheet>> markSheet(int term, int section, int subject) =>
+      _get(
+        '/portal/marks',
+        (j) => MarkSheet.fromJson(_data(j)),
+        query: {'term': '$term', 'section': '$section', 'subject': '$subject'},
+        cacheable: false,
+      );
+
+  Future<int> saveMarks(
+    int term,
+    int section,
+    int subject,
+    List<MarkRow> rows,
+  ) async {
+    final res = await sendJson('PUT', '/portal/marks', {
+      'term': term,
+      'section': section,
+      'subject': subject,
+      'marks': {
+        for (final r in rows)
+          '${r.enrollmentId}': {
+            'theory': r.theory,
+            'practical': r.practical,
+            'absent': r.absent,
+          },
+      },
+    });
+    return (_data(res)['saved'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<Loaded<AccountsOverview>> accounts() => _get(
+    '/portal/accounts',
+    (j) => AccountsOverview.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<Loaded<ChildHostel>> childHostel({int? student}) => _get(
+    '/portal/hostel',
+    (j) => ChildHostel.fromJson(_data(j)),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  Future<Loaded<List<GatePass>>> gatePasses({int? student}) => _get(
+    '/portal/outpasses',
+    (j) => _list(
+      _data(j)['passes'],
+    ).whereType<Map<String, dynamic>>().map(GatePass.fromJson).toList(),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  Future<Loaded<MessageInbox>> inbox() => _get(
+    '/portal/messages',
+    (j) => MessageInbox.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<Loaded<ChatThread>> thread(int id) => _get(
+    '/portal/messages/$id',
+    (j) => ChatThread.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<Loaded<List<MessageContact>>> messageContacts() => _get(
+    '/portal/messages/contacts',
+    (j) => _list(
+      j['data'],
+    ).whereType<Map<String, dynamic>>().map(MessageContact.fromJson).toList(),
+    cacheable: false,
+  );
+
+  /// Parents: [teacher] picks one of the child's teachers (default: class teacher). Teachers: the [guardian] to write to.
+  /// [photo] = (file name, bytes) of an attached picture.
+  Future<int> startConversation(
+    int student,
+    String body, {
+    int? guardian,
+    int? teacher,
+    (String, List<int>)? photo,
+  }) async {
+    final res = await sendMultipart('/portal/messages', {
+      'student': '$student',
+      'body': body,
+      'guardian': ?guardian?.toString(),
+      'teacher': ?teacher?.toString(),
+    }, photo: photo);
+    return (_data(res)['id'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<void> reply(
+    int conversation,
+    String body, {
+    (String, List<int>)? photo,
+  }) => sendMultipart('/portal/messages/$conversation', {
+    'body': body,
+  }, photo: photo);
+
+  Future<Loaded<BroadcastOptions>> broadcastOptions() => _get(
+    '/portal/broadcast',
+    (j) => BroadcastOptions.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<void> broadcast(int section, String title, String body) => postJson(
+    '/portal/broadcast',
+    {'section': section, 'title': title, 'body': body},
+    isForm: false,
+  );
+
+  /// POST multipart/form-data (text fields + an optional photo).
+  Future<Map<String, dynamic>> sendMultipart(
+    String path,
+    Map<String, String> fields, {
+    (String, List<int>)? photo,
+  }) async {
+    http.Response res;
+    try {
+      final req = http.MultipartRequest('POST', uri(path))
+        ..headers.addAll(_headers)
+        ..fields.addAll(fields);
+      if (photo != null) {
+        req.files.add(
+          http.MultipartFile.fromBytes('photo', photo.$2, filename: photo.$1),
+        );
+      }
+      res = await http.Response.fromStream(
+        await _http.send(req).timeout(const Duration(seconds: 60)),
+      );
+    } on Object catch (e) {
+      if (!_isNetworkError(e)) rethrow;
+      throw ApiException(
+        'No internet connection. Nothing was sent; please try again.',
+      );
+    }
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return _decode(utf8.decode(res.bodyBytes));
+    }
+    throw _error(res);
+  }
+
+  /// Revokes this device's token on the server.
+  Future<void> signOut() => postJson('/auth/logout', const {}, isForm: false);
+
+  static List<dynamic> _list(Object? v) => v is List ? v : const [];
 }
 
 /// Turns what a parent types ("everest.edu.np", "https://everest.edu.np/about") into the API base.
@@ -201,7 +693,11 @@ String? apiUrlFromAddress(String input) {
   if (text.isEmpty) return null;
   if (!text.contains('://')) text = 'https://$text';
   final u = Uri.tryParse(text);
-  if (u == null || u.host.isEmpty || !u.host.contains('.') && u.host != 'localhost') return null;
+  if (u == null ||
+      u.host.isEmpty ||
+      !u.host.contains('.') && u.host != 'localhost') {
+    return null;
+  }
   if (u.scheme != 'https' && u.scheme != 'http') return null;
   final port = u.hasPort ? ':${u.port}' : '';
   return '${u.scheme}://${u.host}$port/api/v1';

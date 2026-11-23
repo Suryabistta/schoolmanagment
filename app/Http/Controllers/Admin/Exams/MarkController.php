@@ -9,10 +9,10 @@ use App\Models\Section;
 use App\Models\Subject;
 use App\Services\AuditLogger;
 use App\Services\Exams\ExamAccess;
+use App\Services\Exams\MarkEntry;
 use App\Services\SchoolManagement\Roster;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -69,45 +69,14 @@ class MarkController extends Controller
         $term = ExamTerm::where('academic_year_id', $year->id)->findOrFail($request->integer('term'));
         $section = Section::findOrFail($request->integer('section'));
         $subject = Subject::where('school_class_id', $section->school_class_id)->findOrFail($request->integer('subject'));
-        abort_unless($this->access->canEnter($user, $year, $subject, $section->id), 403);
-
-        if ($term->isPublished()) {
-            return back()->with('error', 'These results are published. Ask an admin to unpublish them before changing marks.');
-        }
-
-        $data = $request->validate([
-            'marks' => ['array'],
-            'marks.*.theory' => ['nullable', 'numeric', 'min:0', 'max:'.$subject->theory_full_marks],
-            'marks.*.practical' => [$subject->hasPractical() ? 'nullable' : 'prohibited', 'numeric', 'min:0', 'max:'.$subject->practical_full_marks],
-            'marks.*.absent' => ['nullable', 'boolean'],
-        ], [
-            'marks.*.theory.max' => 'Theory marks cannot be more than :max.',
-            'marks.*.practical.max' => 'Practical marks cannot be more than :max.',
-        ]);
-
-        // Only students actually in this section this year.
-        $enrollmentIds = $this->roster->enrollmentsIn($section, $year)->pluck('id')->flip();
-        $rows = collect($data['marks'] ?? [])->filter(fn ($row, $id) => $enrollmentIds->has((int) $id));
-        if ($rows->count() !== count($data['marks'] ?? [])) {
-            throw ValidationException::withMessages(['marks' => 'Some students are not in this section.']);
-        }
-
-        DB::transaction(function () use ($rows, $term, $subject, $user) {
-            foreach ($rows as $enrollmentId => $row) {
-                $absent = (bool) ($row['absent'] ?? false);
-                $theory = $absent || ! isset($row['theory']) || $row['theory'] === '' ? null : (float) $row['theory'];
-                $practical = $absent || ! isset($row['practical']) || $row['practical'] === '' ? null : (float) $row['practical'];
-                $match = ['exam_term_id' => $term->id, 'enrollment_id' => (int) $enrollmentId, 'subject_id' => $subject->id];
-
-                if (! $absent && $theory === null && $practical === null) {
-                    Mark::where($match)->delete();
-
-                    continue;
-                }
-                Mark::updateOrCreate($match, ['theory' => $theory, 'practical' => $practical, 'absent' => $absent, 'entered_by' => $user->id]);
+        try {
+            app(MarkEntry::class)->save($user, $year, $term, $section, $subject, (array) $request->input('marks', []));
+        } catch (ValidationException $e) {
+            if (isset($e->errors()['marks']) && $term->isPublished()) {
+                return back()->with('error', $e->errors()['marks'][0]);
             }
-        });
-        $this->audit->log('marks.saved', $term, ['section' => $section->id, 'subject' => $subject->name, 'rows' => $rows->count()]);
+            throw $e;
+        }
 
         return redirect()->route('admin.exams.marks.edit', ['term' => $term->id, 'section' => $section->id, 'subject' => $subject->id])
             ->with('success', "Marks saved for {$subject->name}.");

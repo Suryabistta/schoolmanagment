@@ -7,7 +7,13 @@ import '../api/models.dart';
 import '../l10n/app_localizations.dart';
 
 /// Opens a link outside the app (browser, PDF viewer, dialer, mail, maps, YouTube).
-Future<void> openExternal(BuildContext context, String? url) async {
+/// [inApp] opens an in-app browser tab (e.g. the school's eSewa/Khalti payment page) so the
+/// parent comes straight back to the app afterwards.
+Future<void> openExternal(
+  BuildContext context,
+  String? url, {
+  bool inApp = false,
+}) async {
   if (url == null || url.isEmpty) return;
   final uri = Uri.tryParse(url);
   final messenger = ScaffoldMessenger.of(context);
@@ -15,7 +21,12 @@ Future<void> openExternal(BuildContext context, String? url) async {
   var ok = false;
   if (uri != null) {
     try {
-      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      ok = await launchUrl(
+        uri,
+        mode: inApp
+            ? LaunchMode.inAppBrowserView
+            : LaunchMode.externalApplication,
+      );
     } catch (_) {
       ok = false;
     }
@@ -29,12 +40,29 @@ String errorText(BuildContext context, Object e) {
   if (e is! ApiException) return l.errorGeneric;
   if (e.isOffline) return e.isFormSend ? l.errorFormOffline : l.errorOffline;
   return switch (e.status) {
+    401 => l.errorSessionExpired,
+    403 => l.errorForbidden,
     404 => l.errorNotFound,
-    429 => e.retryAfter != null ? l.errorRateLimited(e.retryAfter!.inSeconds) : l.errorRateLimitedShort,
+    500 || 502 || 504 => l.errorServer,
+    429 =>
+      e.retryAfter != null
+          ? l.errorRateLimited(e.retryAfter!.inSeconds)
+          : l.errorRateLimitedShort,
     503 => l.errorSuspended,
     422 => e.serverMessage ?? l.errorGeneric,
     _ => l.errorGeneric,
   };
+}
+
+/// Text for a failed action: the server's own words only for form/validation problems (422,
+/// already in the user's language), otherwise the app's translated message for that kind of error.
+String apiErrorText(BuildContext context, ApiException e) {
+  if (e.status == 422) {
+    return e.errors.values.expand((v) => v).firstOrNull ??
+        e.serverMessage ??
+        errorText(context, e);
+  }
+  return errorText(context, e);
 }
 
 class OfflineBanner extends StatelessWidget {
@@ -42,16 +70,23 @@ class OfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFFFFE08A),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Row(children: [
-            const Icon(Icons.cloud_off, size: 18, color: Color(0xFF1A1300)),
-            const SizedBox(width: 8),
-            Expanded(child: Text(AppLocalizations.of(context).offlineBanner, style: const TextStyle(fontSize: 13, color: Color(0xFF1A1300)))),
-          ]),
-        ),
-      );
+    color: const Color(0xFFFFE08A),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.cloud_off, size: 18, color: Color(0xFF1A1300)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context).offlineBanner,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF1A1300)),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class ErrorView extends StatelessWidget {
@@ -66,15 +101,25 @@ class ErrorView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(offline ? Icons.wifi_off : Icons.error_outline, size: 48, color: Theme.of(context).colorScheme.outline),
-          const SizedBox(height: 12),
-          Text(errorText(context, error), textAlign: TextAlign.center),
-          if (onRetry != null) ...[
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              offline ? Icons.wifi_off : Icons.error_outline,
+              size: 48,
+              color: Theme.of(context).colorScheme.outline,
+            ),
             const SizedBox(height: 12),
-            FilledButton.tonal(onPressed: onRetry, child: Text(AppLocalizations.of(context).tryAgain)),
+            Text(errorText(context, error), textAlign: TextAlign.center),
+            if (onRetry != null) ...[
+              const SizedBox(height: 12),
+              FilledButton.tonal(
+                onPressed: onRetry,
+                child: Text(AppLocalizations.of(context).tryAgain),
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -86,14 +131,26 @@ class EmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(32),
-        child: Center(child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.outline))),
-      );
+    padding: const EdgeInsets.all(32),
+    child: Center(
+      child: Text(
+        text,
+        style: TextStyle(color: Theme.of(context).colorScheme.outline),
+      ),
+    ),
+  );
 }
 
 /// Network image with a light placeholder; decoded at display size to save memory.
 class NetImage extends StatelessWidget {
-  const NetImage(this.url, {super.key, this.width, this.height, this.fit = BoxFit.cover, this.cacheWidth});
+  const NetImage(
+    this.url, {
+    super.key,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.cacheWidth,
+  });
 
   final String? url;
   final double? width;
@@ -107,7 +164,10 @@ class NetImage extends StatelessWidget {
       width: width,
       height: height,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Icon(Icons.image_outlined, color: Colors.white38),
+      child: Icon(
+        Icons.image_outlined,
+        color: Theme.of(context).colorScheme.outline,
+      ),
     );
     if (url == null) return placeholder;
     return Image.network(
@@ -117,7 +177,8 @@ class NetImage extends StatelessWidget {
       fit: fit,
       cacheWidth: cacheWidth,
       errorBuilder: (_, _, _) => placeholder,
-      loadingBuilder: (_, child, progress) => progress == null ? child : placeholder,
+      loadingBuilder: (_, child, progress) =>
+          progress == null ? child : placeholder,
     );
   }
 }
@@ -134,7 +195,12 @@ class HtmlContent extends StatelessWidget {
       data: html,
       onLinkTap: (url, _, _) => openExternal(context, url),
       style: {
-        'body': Style(margin: Margins.zero, fontSize: FontSize(16), lineHeight: const LineHeight(1.5), color: Theme.of(context).colorScheme.onSurface),
+        'body': Style(
+          margin: Margins.zero,
+          fontSize: FontSize(16),
+          lineHeight: const LineHeight(1.5),
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
         'a': Style(color: Theme.of(context).colorScheme.primary),
       },
     );
@@ -187,15 +253,17 @@ class _LoadViewState<T> extends State<LoadView<T>> {
       if (_loading) return const Center(child: CircularProgressIndicator());
       return ErrorView(error: _error ?? 'error', onRetry: _fetch);
     }
-    return Column(children: [
-      if (r.fromCache) const OfflineBanner(),
-      Expanded(
-        child: RefreshIndicator(
-          onRefresh: _fetch,
-          child: widget.builder(context, r.data),
+    return Column(
+      children: [
+        if (r.fromCache) const OfflineBanner(),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _fetch,
+            child: widget.builder(context, r.data),
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -203,7 +271,14 @@ typedef PageLoader<T> = Future<Loaded<Paginated<T>>> Function(int page);
 
 /// Infinite list: loads the next page when the user nears the end.
 class PagedList<T> extends StatefulWidget {
-  const PagedList({super.key, required this.load, required this.itemBuilder, this.header, this.emptyText, this.padding});
+  const PagedList({
+    super.key,
+    required this.load,
+    required this.itemBuilder,
+    this.header,
+    this.emptyText,
+    this.padding,
+  });
 
   final PageLoader<T> load;
   final Widget Function(BuildContext context, T item) itemBuilder;
@@ -262,44 +337,68 @@ class _PagedListState<T> extends State<PagedList<T>> {
   Widget build(BuildContext context) {
     final header = widget.header;
     final count = _items.length + (header != null ? 1 : 0) + 1;
-    return Column(children: [
-      if (_fromCache) const OfflineBanner(),
-      Expanded(
-        child: RefreshIndicator(
-          onRefresh: _refresh,
-          child: ListView.builder(
-            padding: widget.padding,
-            physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: count,
-            itemBuilder: (context, i) {
-              if (header != null) {
-                if (i == 0) return header;
-                i--;
-              }
-              if (i < _items.length) {
-                if (i >= _items.length - 3) WidgetsBinding.instance.addPostFrameCallback((_) => _next());
-                return widget.itemBuilder(context, _items[i]);
-              }
-              if (_error != null) {
+    return Column(
+      children: [
+        if (_fromCache) const OfflineBanner(),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _refresh,
+            child: ListView.builder(
+              padding: widget.padding,
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: count,
+              itemBuilder: (context, i) {
+                if (header != null) {
+                  if (i == 0) return header;
+                  i--;
+                }
+                if (i < _items.length) {
+                  if (i >= _items.length - 3) {
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => _next(),
+                    );
+                  }
+                  return widget.itemBuilder(context, _items[i]);
+                }
+                if (_error != null) {
+                  return _items.isEmpty
+                      ? ErrorView(error: _error!, onRetry: _next)
+                      : TextButton(
+                          onPressed: _next,
+                          child: Text(
+                            AppLocalizations.of(context).loadMoreFailed,
+                          ),
+                        );
+                }
+                if (_loading || _hasMore) {
+                  return const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
                 return _items.isEmpty
-                    ? ErrorView(error: _error!, onRetry: _next)
-                    : TextButton(onPressed: _next, child: Text(AppLocalizations.of(context).loadMoreFailed));
-              }
-              if (_loading || _hasMore) {
-                return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
-              }
-              return _items.isEmpty ? EmptyView(widget.emptyText ?? AppLocalizations.of(context).nothingHere) : const SizedBox(height: 24);
-            },
+                    ? EmptyView(
+                        widget.emptyText ??
+                            AppLocalizations.of(context).nothingHere,
+                      )
+                    : const SizedBox(height: 24);
+              },
+            ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
 /// Category filter chips ("All" + categories).
 class CategoryChips extends StatelessWidget {
-  const CategoryChips({super.key, required this.names, required this.selected, required this.onSelected});
+  const CategoryChips({
+    super.key,
+    required this.names,
+    required this.selected,
+    required this.onSelected,
+  });
 
   /// slug => name
   final Map<String, String> names;
@@ -313,16 +412,24 @@ class CategoryChips extends StatelessWidget {
       height: 48,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         children: [
           Padding(
             padding: const EdgeInsets.only(right: 6),
-            child: ChoiceChip(label: Text(AppLocalizations.of(context).all), selected: selected == null, onSelected: (_) => onSelected(null)),
+            child: ChoiceChip(
+              label: Text(AppLocalizations.of(context).all),
+              selected: selected == null,
+              onSelected: (_) => onSelected(null),
+            ),
           ),
           for (final e in names.entries)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(label: Text(e.value), selected: selected == e.key, onSelected: (_) => onSelected(e.key)),
+              child: ChoiceChip(
+                label: Text(e.value),
+                selected: selected == e.key,
+                onSelected: (_) => onSelected(e.key),
+              ),
             ),
         ],
       ),
@@ -332,7 +439,12 @@ class CategoryChips extends StatelessWidget {
 
 /// Header block for detail screens.
 class DetailHeader extends StatelessWidget {
-  const DetailHeader({super.key, required this.title, this.subtitle, this.chips = const []});
+  const DetailHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.chips = const [],
+  });
 
   final String title;
   final String? subtitle;
@@ -341,16 +453,24 @@ class DetailHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (chips.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: chips),
-      if (chips.isNotEmpty) const SizedBox(height: 8),
-      Text(title, style: t.headlineSmall),
-      if (subtitle != null && subtitle!.isNotEmpty) ...[
-        const SizedBox(height: 6),
-        Text(subtitle!, style: t.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.outline)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (chips.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: chips),
+        if (chips.isNotEmpty) const SizedBox(height: 8),
+        Text(title, style: t.headlineSmall),
+        if (subtitle != null && subtitle!.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            subtitle!,
+            style: t.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.outline,
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
       ],
-      const SizedBox(height: 16),
-    ]);
+    );
   }
 }
 
@@ -365,11 +485,141 @@ class SmallChip extends StatelessWidget {
     final c = color ?? Theme.of(context).colorScheme.primary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 14, color: c), const SizedBox(width: 4)],
-        Text(label, style: TextStyle(fontSize: 12, color: c, fontWeight: FontWeight.w600)),
-      ]),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: c),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: c,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Discard your changes?" — used when leaving a form with unsaved edits.
+Future<bool> confirmDiscard(BuildContext context) async {
+  final l = AppLocalizations.of(context);
+  return await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l.discardChangesTitle),
+          content: Text(l.discardChangesBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l.keepEditing),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l.discard),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+}
+
+/// Asks before an action that can't be undone. Returns null when cancelled, otherwise the
+/// (optional) note the user typed — '' when there is no note field or it was left empty.
+Future<String?> confirmAction(
+  BuildContext context, {
+  required String title,
+  String? message,
+  required String confirmLabel,
+  String? noteLabel,
+  bool destructive = false,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _ConfirmDialog(
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      noteLabel: noteLabel,
+      destructive: destructive,
+    ),
+  );
+}
+
+class _ConfirmDialog extends StatefulWidget {
+  const _ConfirmDialog({
+    required this.title,
+    this.message,
+    required this.confirmLabel,
+    this.noteLabel,
+    required this.destructive,
+  });
+  final String title, confirmLabel;
+  final String? message, noteLabel;
+  final bool destructive;
+
+  @override
+  State<_ConfirmDialog> createState() => _ConfirmDialogState();
+}
+
+class _ConfirmDialogState extends State<_ConfirmDialog> {
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.message != null) Text(widget.message!),
+          if (widget.noteLabel != null) ...[
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('confirm-note'),
+              controller: _note,
+              maxLines: 2,
+              maxLength: 500,
+              decoration: InputDecoration(labelText: widget.noteLabel),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          key: const Key('confirm-action'),
+          style: widget.destructive
+              ? FilledButton.styleFrom(
+                  backgroundColor: scheme.error,
+                  foregroundColor: scheme.onError,
+                )
+              : null,
+          onPressed: () => Navigator.pop(context, _note.text.trim()),
+          child: Text(widget.confirmLabel),
+        ),
+      ],
     );
   }
 }

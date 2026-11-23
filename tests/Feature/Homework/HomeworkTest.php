@@ -6,6 +6,7 @@ use App\Models\Subject;
 use App\Services\ModuleManager;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
     $this->s = schoolStructure();
@@ -63,6 +64,7 @@ it('renders homework list for school admin and teachers', function () {
 
 it('allows school admin or teacher to assign homework with attachment', function () {
     Storage::fake('public');
+    $this->s['g5a']->update(['class_teacher_id' => $this->teacherStaff->id]); // an admin assigns as the class teacher
     $this->actingAs(schoolAdmin());
 
     $response = $this->post(route('admin.homework.store'), [
@@ -131,6 +133,8 @@ it('exposes homework via mobile API for students and parents', function () {
         'status' => 'assigned',
     ]);
 
+    $this->getJson(route('api.homework.index'))->assertUnauthorized(); // signed-in only
+    Sanctum::actingAs(schoolAdmin(), ['portal']);
     $response = $this->getJson(route('api.homework.index', [
         'section_id' => $this->s['g5a']->id,
     ]));
@@ -139,4 +143,47 @@ it('exposes homework via mobile API for students and parents', function () {
         ->assertJsonPath('data.0.title', 'Mobile API Homework Test')
         ->assertJsonPath('data.0.subject', 'Compulsory Mathematics')
         ->assertJsonPath('data.0.due_on_bs', '2083-08-19');
+});
+
+it('keeps teachers to their own classes and their own homework', function () {
+    $mine = teacher();
+    $me = StaffMember::create(['name' => 'Me', 'user_id' => $mine->id, 'status' => 'active']);
+    $this->s['g5a']->update(['class_teacher_id' => $me->id]);
+    $base = ['subject_id' => $this->subject->id, 'title' => 'T', 'description' => 'D', 'due_on_bs' => '2083-08-20'];
+
+    $this->actingAs($mine)->post(route('admin.homework.store'), [...$base, 'section_id' => $this->s['g5b']->id])->assertForbidden();
+    $this->actingAs($mine)->post(route('admin.homework.store'), [...$base, 'section_id' => $this->s['g5a']->id])->assertRedirect();
+    expect(Homework::where('staff_id', $me->id)->count())->toBe(1);
+
+    $theirs = Homework::create([
+        'academic_year_id' => $this->s['year']->id, 'school_class_id' => $this->s['g5']->id, 'section_id' => $this->s['g5a']->id,
+        'subject_id' => $this->subject->id, 'staff_id' => $this->teacherStaff->id, 'title' => 'Theirs', 'description' => 'x',
+        'assigned_on' => today(), 'due_on' => today()->addDay(),
+    ]);
+    $this->actingAs($mine)->delete(route('admin.homework.destroy', $theirs))->assertForbidden();
+    expect($theirs->fresh())->not->toBeNull();
+});
+
+it('refuses to credit homework to someone else when the user has no staff record', function () {
+    $this->actingAs(schoolAdmin())->post(route('admin.homework.store'), [
+        'section_id' => $this->s['g5a']->id, 'subject_id' => $this->subject->id, 'title' => 'T', 'description' => 'D', 'due_on_bs' => '2083-08-20',
+    ])->assertSessionHasErrors('section_id');
+    expect(Homework::count())->toBe(0);
+});
+
+it('lets a teacher assign homework from the app to their own sections only', function () {
+    $mine = teacher();
+    $me = StaffMember::create(['name' => 'Me', 'user_id' => $mine->id, 'status' => 'active']);
+    $this->s['g5a']->update(['class_teacher_id' => $me->id]);
+    Sanctum::actingAs($mine, ['portal']);
+
+    $this->getJson('/api/v1/homework/options')->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $this->s['g5a']->id)
+        ->assertJsonPath('data.0.subjects.0.name', 'Compulsory Mathematics');
+
+    $body = ['subject_id' => $this->subject->id, 'title' => 'Exercise 4.1', 'description' => 'Questions 1 to 10', 'due_on' => now()->addDays(2)->toDateString()];
+    $this->postJson('/api/v1/homework', [...$body, 'section_id' => $this->s['g5a']->id])->assertCreated();
+    $this->postJson('/api/v1/homework', [...$body, 'section_id' => $this->s['g5b']->id])->assertForbidden();
+    expect(Homework::where('staff_id', $me->id)->count())->toBe(1);
 });

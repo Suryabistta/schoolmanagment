@@ -9,15 +9,22 @@ typedef PushHandler = void Function(Map<String, String> data);
 class PushService {
   bool available = false;
 
-  Future<void> init({required PushHandler onOpen, required PushHandler onForeground}) async {
+  Future<void> init({
+    required PushHandler onOpen,
+    required PushHandler onForeground,
+  }) async {
     try {
       await Firebase.initializeApp();
       final fm = FirebaseMessaging.instance;
       await fm.requestPermission();
-      FirebaseMessaging.onMessageOpenedApp.listen((m) => onOpen(_strings(m.data)));
+      FirebaseMessaging.onMessageOpenedApp.listen(
+        (m) => onOpen(_strings(m.data)),
+      );
       FirebaseMessaging.onMessage.listen((m) {
         final data = _strings(m.data);
-        if (m.notification?.title != null) data['_title'] = m.notification!.title!;
+        if (m.notification?.title != null) {
+          data['_title'] = m.notification!.title!;
+        }
         onForeground(data);
       });
       final initial = await fm.getInitialMessage();
@@ -30,7 +37,10 @@ class PushService {
   }
 
   /// Subscribes to [wanted] and unsubscribes from anything else in [current]. Returns the new set.
-  Future<List<String>> sync({required List<String> current, required List<String> wanted}) async {
+  Future<List<String>> sync({
+    required List<String> current,
+    required List<String> wanted,
+  }) async {
     if (!available) return current;
     final fm = FirebaseMessaging.instance;
     for (final t in current.where((t) => !wanted.contains(t))) {
@@ -50,5 +60,6 @@ class PushService {
     }
   }
 
-  static Map<String, String> _strings(Map<String, dynamic> d) => d.map((k, v) => MapEntry(k, '$v'));
+  static Map<String, String> _strings(Map<String, dynamic> d) =>
+      d.map((k, v) => MapEntry(k, '$v'));
 }

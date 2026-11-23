@@ -16,7 +16,9 @@ class NepalPhone {
     digits = digits.replaceFirst(_country, '');
     if (_mobile.hasMatch(digits)) return digits;
     if (_landline.hasMatch(digits)) return digits;
-    if (_landlineNoZero.hasMatch(digits) && !digits.startsWith('9')) return '0$digits';
+    if (_landlineNoZero.hasMatch(digits) && !digits.startsWith('9')) {
+      return '0$digits';
+    }
     return null;
   }
 

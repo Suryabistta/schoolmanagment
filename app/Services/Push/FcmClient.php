@@ -26,7 +26,7 @@ class FcmClient
      *
      * @throws RuntimeException when FCM rejects the message
      */
-    public function sendToTopic(string $topic, string $title, string $body, array $data = []): void
+    public function sendToTopic(string $topic, string $title, string $body, array $data = [], ?string $imageUrl = null): void
     {
         $credentials = $this->credentials();
 
@@ -35,10 +35,14 @@ class FcmClient
             ->post("https://fcm.googleapis.com/v1/projects/{$credentials['project_id']}/messages:send", [
                 'message' => [
                     'topic' => $topic,
-                    'notification' => ['title' => $title, 'body' => $body],
+                    // The image shows in the expanded notification on Android and iOS (needs an https URL).
+                    'notification' => array_filter(['title' => $title, 'body' => $body, 'image' => $imageUrl]),
                     'data' => array_map('strval', $data),
                     'android' => ['priority' => 'high', 'notification' => ['channel_id' => 'school_updates']],
-                    'apns' => ['payload' => ['aps' => ['sound' => 'default']]],
+                    'apns' => array_filter([
+                        'payload' => ['aps' => array_filter(['sound' => 'default', 'mutable-content' => $imageUrl ? 1 : null])],
+                        'fcm_options' => $imageUrl ? ['image' => $imageUrl] : null,
+                    ]),
                 ],
             ]);
 

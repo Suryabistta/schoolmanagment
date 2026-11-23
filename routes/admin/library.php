@@ -15,6 +15,7 @@ Route::middleware('module:library')->prefix('library')->name('library.')->group(
         Route::post('/', [LibraryController::class, 'store'])->name('store');
         Route::get('{book}/edit', [LibraryController::class, 'edit'])->name('edit');
         Route::put('{book}', [LibraryController::class, 'update'])->name('update');
+        Route::delete('{book}', [LibraryController::class, 'destroy'])->name('destroy');
 
         Route::get('issues/list', [LibraryController::class, 'issues'])->name('issues');
         Route::get('issues/create', [LibraryController::class, 'createIssue'])->name('issues.create');

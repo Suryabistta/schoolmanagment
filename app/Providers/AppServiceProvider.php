@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Enums\Role;
 use App\Models\AcademicProgram;
+use App\Models\AcademicYear;
 use App\Models\Achievement;
 use App\Models\AdmissionInquiry;
 use App\Models\ContactInquiry;
@@ -21,15 +22,18 @@ use App\Models\NewsCategory;
 use App\Models\Notice;
 use App\Models\NoticeCategory;
 use App\Models\Page;
+use App\Models\StaffMember;
 use App\Models\Statistic;
 use App\Models\Student;
 use App\Models\TeacherProfile;
 use App\Models\Testimonial;
+use App\Models\TimetableSlot;
 use App\Models\User;
 use App\Policies\ContentPolicy;
 use App\Policies\InquiryPolicy;
 use App\Policies\StudentPolicy;
 use App\Services\ModuleManager;
+use App\Services\SchoolManagement\Roster;
 use App\Services\SettingsService;
 use App\Tenancy\CurrentSchool;
 use App\View\Composers\SiteComposer;
@@ -74,9 +78,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Student::class, StudentPolicy::class);
 
         // School abilities limited to school admins (security-sensitive areas).
-        Gate::define('manage-users', fn (User $user) => $user->isSchoolAdmin());
-        Gate::define('manage-settings', fn (User $user) => $user->isSchoolAdmin());
-        Gate::define('view-audit-log', fn (User $user) => $user->isSchoolAdmin());
+        Gate::define('manage-users', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
+        Gate::define('manage-settings', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
+        Gate::define('view-audit-log', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
         // Website content (CMS): admins and content editors. Used to hide CMS menus from teachers/accountants.
         Gate::define('manage-content', fn (User $user) => $user->is_active && $user->role?->managesContent());
 
@@ -87,27 +91,32 @@ class AppServiceProvider extends ServiceProvider
         // Date of birth, address, guardian contact details (Individual Privacy Act 2075).
         Gate::define('view-student-details', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
         Gate::define('manage-staff', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
+        // Timetables: admins and teachers (accountants have no use for them).
+        Gate::define('view-timetable', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher));
         Gate::define('manage-timetable', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
         Gate::define('manage-homework', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher));
         Gate::define('manage-library', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher));
         Gate::define('manage-transport', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
         Gate::define('manage-expenses', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Accountant));
+        Gate::define('use-messages', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher));
+        Gate::define('view-analytics', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
+        Gate::define('view-own-payslips', fn (User $user) => $user->is_active && StaffMember::where('user_id', $user->id)->exists());
         Gate::define('manage-payroll', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Accountant));
         Gate::define('manage-hostel', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
         Gate::define('manage-outpass', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher));
         // Platform console.
         Gate::define('manage-platform', fn (User $user) => $user->isPlatformUser());
 
-        \App\Services\SchoolManagement\Roster::resolveSectionsUsing(function (User $user, ?\App\Models\AcademicYear $year): iterable {
+        Roster::resolveSectionsUsing(function (User $user, ?AcademicYear $year): iterable {
             if (! $user->hasRole(Role::Teacher)) {
                 return [];
             }
-            $staffId = \App\Models\StaffMember::where('user_id', $user->id)->value('id');
+            $staffId = StaffMember::where('user_id', $user->id)->value('id');
             if (! $staffId) {
                 return [];
             }
 
-            $query = \App\Models\TimetableSlot::where('staff_id', $staffId);
+            $query = TimetableSlot::where('staff_id', $staffId);
             if ($year) {
                 $query->where('academic_year_id', $year->id);
             }

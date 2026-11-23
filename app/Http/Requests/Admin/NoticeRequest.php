@@ -17,6 +17,7 @@ class NoticeRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'slug' => $this->slugRules('notices', $this->route('notice')?->id),
             'category_id' => ['nullable', $this->existsInSchool('notice_categories')],
+            'audience' => ['nullable', 'string', 'regex:/^(class|section):\d+$/'],
             'description' => ['nullable', 'string', 'max:100000'],
             'attachment' => $this->pdfRules(),
             'remove_attachment' => ['boolean'],

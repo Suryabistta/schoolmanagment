@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\Payroll\MyPayslipController;
 use App\Http\Controllers\Admin\Payroll\PayrollController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,6 +10,12 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('module:payroll')->prefix('payroll')->name('payroll.')->group(function () {
+    // Every staff member: their own payslips only.
+    Route::middleware('can:view-own-payslips')->group(function () {
+        Route::get('mine', [MyPayslipController::class, 'index'])->name('mine');
+        Route::get('mine/{payroll}', [MyPayslipController::class, 'show'])->name('mine.show');
+    });
+
     Route::middleware('can:manage-payroll')->group(function () {
         Route::get('/', [PayrollController::class, 'index'])->name('index');
         Route::post('generate', [PayrollController::class, 'generate'])->name('generate');

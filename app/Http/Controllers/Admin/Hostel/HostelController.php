@@ -43,15 +43,7 @@ class HostelController extends Controller
 
     public function storeBuilding(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'type' => ['required', 'in:boys,girls,co-ed'],
-            'warden_name' => ['required', 'string', 'max:100'],
-            'warden_phone' => ['required', 'string', 'max:20'],
-            'address' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        HostelBuilding::create($validated);
+        HostelBuilding::create($request->validate($this->buildingRules()));
 
         return redirect()->route('admin.hostel.index')->with('status', 'Hostel building added successfully.');
     }
@@ -138,5 +130,50 @@ class HostelController extends Controller
         ]);
 
         return back()->with('status', 'Bed marked as vacated.');
+    }
+
+    public function editBuilding(HostelBuilding $building): View
+    {
+        return view('admin.hostel.building_create', ['building' => $building]);
+    }
+
+    public function updateBuilding(Request $request, HostelBuilding $building): RedirectResponse
+    {
+        $building->update($request->validate($this->buildingRules()));
+
+        return redirect()->route('admin.hostel.index')->with('status', 'Hostel updated.');
+    }
+
+    public function destroyBuilding(HostelBuilding $building): RedirectResponse
+    {
+        if (BedAllocation::whereIn('hostel_room_id', $building->rooms()->select('id'))->where('status', 'active')->exists()) {
+            return back()->with('error', 'Students still live in this hostel. Vacate their beds first.');
+        }
+        $building->rooms()->delete();
+        $building->delete();
+
+        return redirect()->route('admin.hostel.index')->with('status', 'Hostel deleted.');
+    }
+
+    public function destroyRoom(HostelBuilding $building, HostelRoom $room): RedirectResponse
+    {
+        abort_unless($room->hostel_building_id === $building->id, 404);
+        if (BedAllocation::where('hostel_room_id', $room->id)->where('status', 'active')->exists()) {
+            return back()->with('error', 'This room has students. Vacate their beds first.');
+        }
+        $room->delete();
+
+        return back()->with('status', 'Room removed.');
+    }
+
+    private function buildingRules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:100'],
+            'type' => ['required', 'in:boys,girls,co-ed'],
+            'warden_name' => ['required', 'string', 'max:100'],
+            'warden_phone' => ['required', 'string', 'max:20'],
+            'address' => ['nullable', 'string', 'max:255'],
+        ];
     }
 }

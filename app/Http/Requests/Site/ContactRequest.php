@@ -27,8 +27,8 @@ class ContactRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required_without' => 'Give an email address or a phone number so we can reply.',
-            'phone.required_without' => 'Give a phone number or an email address so we can reply.',
+            'email.required_without' => __('Give an email address or a phone number so we can reply.'),
+            'phone.required_without' => __('Give a phone number or an email address so we can reply.'),
         ];
     }
 

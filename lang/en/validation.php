@@ -1,0 +1,35 @@
+<?php
+
+// Merged over Laravel's own English messages: friendlier field names in error messages.
+return [
+    'attributes' => [
+        'admission_no' => 'admission number',
+        'date_of_birth' => 'date of birth',
+        'date_of_birth_bs' => 'date of birth (BS)',
+        'joined_on' => 'joining date',
+        'due_on' => 'due date',
+        'due_on_bs' => 'due date (BS)',
+        'from_date' => 'start date',
+        'to_date' => 'end date',
+        'paid_on' => 'payment date',
+        'section_id' => 'section',
+        'subject_id' => 'subject',
+        'school_class_id' => 'class',
+        'academic_year_id' => 'academic year',
+        'student_id' => 'student',
+        'staff_id' => 'staff member',
+        'vehicle_id' => 'vehicle',
+        'pickup_point_id' => 'pickup stop',
+        'transport_route_id' => 'route',
+        'fee_head_id' => 'fee head',
+        'bus_no' => 'vehicle number',
+        'driver_phone' => 'driver phone',
+        'warden_phone' => 'warden phone',
+        'guardian_phone' => 'guardian phone',
+        'link_url' => 'link',
+        'amount_rupees' => 'amount',
+        'period_start' => 'period start',
+        'period_end' => 'period end',
+        'weekly_off_days' => 'weekly days off',
+    ],
+];

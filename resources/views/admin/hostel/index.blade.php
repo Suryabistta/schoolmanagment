@@ -80,6 +80,10 @@
                     <a href="{{ route('admin.hostel.rooms', $b) }}" class="btn btn-secondary w-full text-xs">
                         Manage Rooms &amp; Beds →
                     </a>
+                    <div class="mt-3 flex justify-center gap-4">
+                        <a href="{{ route('admin.hostel.buildings.edit', $b) }}" class="text-xs font-medium text-link hover:underline">Edit</a>
+                        <form method="POST" action="{{ route('admin.hostel.buildings.destroy', $b) }}" class="inline" onsubmit="return confirm('Delete this hostel and its rooms?')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Delete</button></form>
+                    </div>
                 </div>
             </div>
         @empty

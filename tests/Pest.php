@@ -6,6 +6,7 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\Push\FcmClient;
 use App\Services\SchoolManagement\StudentService;
 use App\Support\SpamGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,4 +82,21 @@ function makeStudent(string $first, Section $section, AcademicYear $year, ?int $
         [],
         ['academic_year_id' => $year->id, 'section_id' => $section->id, 'roll_no' => $roll],
     );
+}
+
+/** Records pushes instead of calling Firebase. Bind with app()->instance(FcmClient::class, $fake). */
+class FakeFcm extends FcmClient
+{
+    /** @var list<array{topic: string, title: string, body: string, data: array, image: ?string}> */
+    public array $sent = [];
+
+    public function isConfigured(): bool
+    {
+        return true;
+    }
+
+    public function sendToTopic(string $topic, string $title, string $body, array $data = [], ?string $imageUrl = null): void
+    {
+        $this->sent[] = ['topic' => $topic, 'title' => $title, 'body' => $body, 'data' => $data, 'image' => $imageUrl];
+    }
 }

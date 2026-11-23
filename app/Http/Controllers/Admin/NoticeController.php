@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\NoticeRequest;
 use App\Models\Notice;
 use App\Models\NoticeCategory;
 use App\Services\ContentService;
+use App\Support\ClassAudience;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -98,12 +99,19 @@ class NoticeController extends Controller
 
     private function form(Notice $notice): View
     {
-        return view('admin.notices.form', ['notice' => $notice, 'categories' => NoticeCategory::orderBy('sort_order')->pluck('name', 'id')]);
+        return view('admin.notices.form', [
+            'notice' => $notice,
+            'categories' => NoticeCategory::orderBy('sort_order')->pluck('name', 'id'),
+            'audiences' => ClassAudience::options(),
+            'audience' => ClassAudience::valueFor($notice->school_class_id, $notice->section_id),
+        ]);
     }
 
     private function data(NoticeRequest $request): array
     {
-        $data = $request->safe()->except('remove_attachment');
+        $data = $request->safe()->except(['remove_attachment', 'audience']);
+        [$class, $section] = ClassAudience::resolve($request->validated('audience'));
+        [$data['school_class_id'], $data['section_id']] = [$class?->id, $section?->id];
         $data['is_pinned'] = $request->boolean('is_pinned');
         $data['slug'] = ($data['slug'] ?? null) ?: null;
 

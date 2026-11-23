@@ -8,10 +8,19 @@
 @section('content')
     <x-admin.page-header title="Students" :description="$year ? 'Class placement shown for '.$year->name.'.' : 'No current academic year is set yet.'">
         @if ($manage)
-            <a href="{{ route('admin.students.id-cards', request()->query()) }}" class="btn btn-secondary"><x-heroicon-o-identification class="size-4" aria-hidden="true" /> Print ID Cards</a>
-            <a href="{{ route('admin.students.promote') }}" class="btn btn-secondary"><x-heroicon-o-arrow-up-circle class="size-4" aria-hidden="true" /> Promote</a>
-            <a href="{{ route('admin.students.import') }}" class="btn btn-secondary"><x-heroicon-o-arrow-up-tray class="size-4" aria-hidden="true" /> Import</a>
-            <a href="{{ route('admin.students.export', request()->query()) }}" class="btn btn-secondary"><x-heroicon-o-arrow-down-tray class="size-4" aria-hidden="true" /> Export CSV</a>
+            {{-- Secondary actions in one menu so the toolbar stays on one line on phones. --}}
+            <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false">
+                <button type="button" class="btn btn-secondary" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" data-allow-resubmit>
+                    More <x-heroicon-o-chevron-down class="size-4" aria-hidden="true" />
+                </button>
+                <div x-show="open" x-cloak x-transition.opacity role="menu" class="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-(--radius-card) border border-line bg-white py-1 text-sm shadow-lg">
+                    <a role="menuitem" href="{{ route('admin.students.import') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-surface"><x-heroicon-o-arrow-up-tray class="size-4" aria-hidden="true" /> Import students</a>
+                    <a role="menuitem" href="{{ route('admin.guardians.import') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-surface"><x-heroicon-o-arrow-up-tray class="size-4" aria-hidden="true" /> Import guardians</a>
+                    <a role="menuitem" href="{{ route('admin.students.export', request()->query()) }}" class="flex items-center gap-2 px-4 py-2 hover:bg-surface"><x-heroicon-o-arrow-down-tray class="size-4" aria-hidden="true" /> Export CSV</a>
+                    <a role="menuitem" href="{{ route('admin.students.promote') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-surface"><x-heroicon-o-arrow-up-circle class="size-4" aria-hidden="true" /> Promote to next year</a>
+                    <a role="menuitem" href="{{ route('admin.students.id-cards', request()->query()) }}" class="flex items-center gap-2 px-4 py-2 hover:bg-surface"><x-heroicon-o-identification class="size-4" aria-hidden="true" /> Print ID cards</a>
+                </div>
+            </div>
             <a href="{{ route('admin.students.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> Admit a student</a>
         @endif
     </x-admin.page-header>
