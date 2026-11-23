@@ -445,5 +445,13 @@
   "nextDay": "अर्को दिन",
   "allClasses": "सबै कक्षा",
   "seeDefaulters": "बक्यौता हेर्नुहोस्",
-  "myTimetable": "मेरो समय तालिका"
+  "myTimetable": "मेरो समय तालिका",
+  "accountsTitle": "खाताहरू",
+  "accountsHint": "शिक्षक, अभिभावक र अन्य विद्यालयबीच फेर्नुहोस्",
+  "addAccountTitle": "अर्को खाता थप्नुहोस्",
+  "addAccountSubtitle": "आफ्नो अर्को लगइन (जस्तै अभिभावकको फोन नम्बर) बाट साइन इन गर्नुहोस्। हालको खाता खुलै रहन्छ।",
+  "addAccountHint": "शिक्षक पनि र अभिभावक पनि? दुवै थप्नुहोस्।",
+  "removeAccount": "यो खाताबाट साइन आउट",
+  "removeAccountConfirm": "{name} ({role}) लाई यो फोनबाट साइन आउट गर्ने?",
+  "switchedTo": "{name} मा फेरियो"
 }

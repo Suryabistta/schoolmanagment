@@ -1542,4 +1542,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myTimetable => 'My timetable';
+
+  @override
+  String get accountsTitle => 'Accounts';
+
+  @override
+  String get accountsHint => 'Switch between teacher, parent and other schools';
+
+  @override
+  String get addAccountTitle => 'Add another account';
+
+  @override
+  String get addAccountSubtitle =>
+      'Sign in with your other login, e.g. your parent phone number. Your current account stays signed in.';
+
+  @override
+  String get addAccountHint => 'Teacher who is also a parent? Add both.';
+
+  @override
+  String get removeAccount => 'Sign out this account';
+
+  @override
+  String removeAccountConfirm(String name, String role) {
+    return 'Sign $name ($role) out of this phone?';
+  }
+
+  @override
+  String switchedTo(String name) {
+    return 'Switched to $name';
+  }
 }

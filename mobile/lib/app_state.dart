@@ -122,6 +122,58 @@ class AppState extends ChangeNotifier {
     return found;
   }
 
+  /// Stable identity of an account across sign-ins (the token changes each time).
+  static String accountKey(PortalAccount a) =>
+      '${_trimUrl(a.apiUrl)}|${a.role}|${a.name}';
+
+  /// Signs in with another login (e.g. a teacher who is also a parent) and keeps the
+  /// accounts already saved. Switches to the first new account. Throws [ApiException].
+  Future<List<PortalAccount>> addAccount(String login, String secret) async {
+    final found = (await directory.signIn(
+      login: login,
+      secret: secret,
+    )).where(_allowed).toList();
+    if (found.isEmpty) {
+      throw ApiException('Those details did not match.', status: 422);
+    }
+    final merged = [...accounts];
+    for (final f in found) {
+      final i = merged.indexWhere((a) => accountKey(a) == accountKey(f));
+      i >= 0 ? merged[i] = f : merged.add(f);
+    }
+    accounts = merged;
+    await useAccount(found.first);
+    return found;
+  }
+
+  /// Signs one account out of this phone (revoking its token); the others stay.
+  Future<void> removeAccount(PortalAccount a) async {
+    if (accounts.length <= 1) return signOut();
+    try {
+      await (ApiClient(
+        a.apiUrl,
+        httpClient: httpClient,
+      )..token = a.token).signOut();
+    } catch (_) {
+      // Offline or already revoked: dropped locally anyway.
+    }
+    final key = accountKey(a);
+    final wasActive = account != null && accountKey(account!) == key;
+    accounts = accounts.where((x) => accountKey(x) != key).toList();
+    final topics = settings.accountTopics..remove(key);
+    await settings.setAccountTopics(topics);
+    if (wasActive) {
+      await useAccount(accounts.first);
+    } else {
+      await sessions.save(
+        accounts,
+        account == null ? null : accounts.indexOf(account!),
+      );
+    }
+    await syncPush();
+    notifyListeners();
+  }
+
   /// Switches to [a] (one of [accounts]) and opens its school.
   Future<void> useAccount(PortalAccount a) async {
     account = a;
@@ -162,7 +214,7 @@ class AppState extends ChangeNotifier {
     account = null;
     client?.token = null;
     await sessions.clear();
-    childTopics = const [];
+    await settings.setAccountTopics({});
     await syncPush();
     notifyListeners();
   }
@@ -224,14 +276,28 @@ class AppState extends ChangeNotifier {
   /// Setting key for the per-child absence alerts.
   static const attendanceChannel = 'attendance';
 
-  /// Private topics of the signed-in parent's children, from the portal API.
-  List<String> childTopics = const [];
+  /// Private topics of every saved account (children's absence alerts, staff topics),
+  /// so a teacher who is also a parent keeps the children's alerts in the teacher view.
+  List<String> get childTopics {
+    final keys = accounts.map(accountKey).toSet();
+    final all = <String>{
+      for (final e in settings.accountTopics.entries)
+        if (keys.contains(e.key)) ...e.value,
+    };
+    return all.toList()..sort();
+  }
 
-  /// Called with the children the portal returned; resubscribes only when the set changed.
+  /// Called with the topics the portal returned for the account in use; resubscribes
+  /// only when that account's set changed.
   Future<void> setChildTopics(List<String> topics) async {
+    final a = account;
+    if (a == null) return;
     final next = topics.toSet().toList()..sort();
-    if (next.join('|') == childTopics.join('|')) return;
-    childTopics = next;
+    final map = settings.accountTopics;
+    final key = accountKey(a);
+    if ((map[key] ?? const []).join('|') == next.join('|')) return;
+    map[key] = next;
+    await settings.setAccountTopics(map);
     await syncPush();
   }
 

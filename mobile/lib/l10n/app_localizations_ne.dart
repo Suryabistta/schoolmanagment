@@ -1484,4 +1484,33 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get myTimetable => 'मेरो समय तालिका';
+
+  @override
+  String get accountsTitle => 'खाताहरू';
+
+  @override
+  String get accountsHint => 'शिक्षक, अभिभावक र अन्य विद्यालयबीच फेर्नुहोस्';
+
+  @override
+  String get addAccountTitle => 'अर्को खाता थप्नुहोस्';
+
+  @override
+  String get addAccountSubtitle =>
+      'आफ्नो अर्को लगइन (जस्तै अभिभावकको फोन नम्बर) बाट साइन इन गर्नुहोस्। हालको खाता खुलै रहन्छ।';
+
+  @override
+  String get addAccountHint => 'शिक्षक पनि र अभिभावक पनि? दुवै थप्नुहोस्।';
+
+  @override
+  String get removeAccount => 'यो खाताबाट साइन आउट';
+
+  @override
+  String removeAccountConfirm(String name, String role) {
+    return '$name ($role) लाई यो फोनबाट साइन आउट गर्ने?';
+  }
+
+  @override
+  String switchedTo(String name) {
+    return '$name मा फेरियो';
+  }
 }

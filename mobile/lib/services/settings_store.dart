@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/models.dart';
@@ -40,6 +42,23 @@ class SettingsStore {
       _prefs.setStringList('push_disabled', c.toList());
 
   /// Topics we are currently subscribed to, so they can be dropped on school switch.
+  /// Private push topics per saved account (children's absence alerts, staff topic), so
+  /// switching accounts keeps every account's alerts coming.
+  Map<String, List<String>> get accountTopics {
+    try {
+      final raw = jsonDecode(_prefs.getString('account_topics') ?? '{}');
+      return {
+        for (final e in (raw as Map<String, dynamic>).entries)
+          e.key: [for (final t in e.value as List) '$t'],
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> setAccountTopics(Map<String, List<String>> v) =>
+      _prefs.setString('account_topics', jsonEncode(v));
+
   List<String> get subscribedTopics =>
       _prefs.getStringList('subscribed_topics') ?? const [];
   Future<void> setSubscribedTopics(List<String> t) =>

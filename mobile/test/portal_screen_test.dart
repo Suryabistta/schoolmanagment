@@ -128,11 +128,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.account?.schoolName, 'Everest Academy');
 
-    await tester.tap(find.text('Profile').last);
+    // Later: one tap to the other school from the greeting card.
+    await tester.tap(find.byKey(const Key('greeting-switch')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Switch school'));
+    expect(find.text('Accounts'), findsOneWidget);
+    await tester.tap(find.textContaining('Himalayan Valley').last);
     await tester.pumpAndSettle();
-    expect(find.text('Choose a school'), findsOneWidget);
+    expect(app.account?.schoolName, 'Himalayan Valley');
   });
 
   testWidgets('an expired or revoked token sends the user back to sign-in', (

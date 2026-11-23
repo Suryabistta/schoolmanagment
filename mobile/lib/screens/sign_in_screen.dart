@@ -12,7 +12,10 @@ import '../widgets/ui.dart';
 /// Central sign-in. Parents type their phone and app PIN, staff their email and password;
 /// the server works out the school, so nobody has to pick one first.
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({super.key, this.addAccount = false});
+
+  /// Adds another login (e.g. a teacher's parent account) next to the saved ones.
+  final bool addAccount;
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -67,7 +70,11 @@ class _SignInScreenState extends State<SignInScreen> {
     final app = context.read<AppState>();
     final nav = Navigator.of(context);
     try {
-      await app.signIn(login, secret);
+      if (widget.addAccount) {
+        await app.addAccount(login, secret);
+      } else {
+        await app.signIn(login, secret);
+      }
       // Opened from the public pages: the app root now shows the portal.
       if (nav.canPop()) nav.popUntil((r) => r.isFirst);
     } on ApiException catch (e) {
@@ -131,7 +138,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      l.signInTitle,
+                      widget.addAccount ? l.addAccountTitle : l.signInTitle,
                       style: t.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.5,
@@ -139,7 +146,9 @@ class _SignInScreenState extends State<SignInScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      l.signInSubtitle,
+                      widget.addAccount
+                          ? l.addAccountSubtitle
+                          : l.signInSubtitle,
                       style: t.bodyLarge?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),

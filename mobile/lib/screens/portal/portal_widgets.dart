@@ -1,3 +1,4 @@
+import '../sign_in_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -185,6 +186,14 @@ class GreetingCard extends StatelessWidget {
                 ],
               ),
             ),
+            // Teacher + parent, or several schools: one tap to the other account.
+            if (context.watch<AppState>().accounts.length > 1)
+              IconButton(
+                key: const Key('greeting-switch'),
+                tooltip: l.accountsTitle,
+                icon: Icon(Icons.swap_horiz, color: scheme.onPrimary),
+                onPressed: () => showAccountSwitcher(context),
+              ),
           ],
         ),
       ),
@@ -457,17 +466,18 @@ class PortalProfileTab extends StatelessWidget {
             ],
           ),
         ),
-        if (context.watch<AppState>().accounts.length > 1)
-          AppGroup(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.swap_horiz),
-                title: Text(l.switchSchool),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.read<AppState>().chooseAnotherAccount(),
-              ),
-            ],
-          ),
+        AppGroup(
+          children: [
+            ListTile(
+              key: const Key('open-accounts'),
+              leading: const Icon(Icons.switch_account_outlined),
+              title: Text(l.accountsTitle),
+              subtitle: Text(l.accountsHint),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showAccountSwitcher(context),
+            ),
+          ],
+        ),
         if (services.isNotEmpty)
           AppGroup(
             title: l.servicesSection,
@@ -673,6 +683,123 @@ class QuickActions extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Every account saved on this phone (teacher + parent, several schools): tap to switch,
+/// add another login, or sign one out.
+Future<void> showAccountSwitcher(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheet) => const _AccountSwitcher(),
+  );
+}
+
+class _AccountSwitcher extends StatelessWidget {
+  const _AccountSwitcher();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final current = app.account == null
+        ? null
+        : AppState.accountKey(app.account!);
+    String role(PortalAccount a) => switch (a.role) {
+      'teacher' => l.roleTeacher,
+      'admin' => l.roleAdmin,
+      'accountant' => l.roleAccountant,
+      'student' => l.roleStudent,
+      _ => l.roleGuardian,
+    };
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(l.accountsTitle, style: t.titleMedium),
+            ),
+            for (final a in app.accounts)
+              ListTile(
+                key: Key('account-${app.accounts.indexOf(a)}'),
+                leading: CircleAvatar(
+                  backgroundColor: scheme.primary.withValues(alpha: 0.12),
+                  child: Text(
+                    a.name.isEmpty ? '?' : a.name.characters.first,
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                title: Text('${a.name} · ${role(a)}'),
+                subtitle: Text(
+                  [
+                    a.schoolName,
+                    if (a.subtitle.isNotEmpty) a.subtitle,
+                  ].join(' · '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                selected: AppState.accountKey(a) == current,
+                trailing: AppState.accountKey(a) == current
+                    ? Icon(Icons.check_circle, color: scheme.primary)
+                    : PopupMenuButton<String>(
+                        key: Key('account-menu-${app.accounts.indexOf(a)}'),
+                        tooltip: l.tabMore,
+                        onSelected: (_) async {
+                          final ok = await confirmAction(
+                            context,
+                            title: l.removeAccountConfirm(a.name, role(a)),
+                            confirmLabel: l.removeAccount,
+                            destructive: true,
+                          );
+                          if (ok != null) await app.removeAccount(a);
+                        },
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'remove',
+                            child: Text(l.removeAccount),
+                          ),
+                        ],
+                      ),
+                onTap: () async {
+                  Navigator.pop(context);
+                  if (AppState.accountKey(a) != current) {
+                    await app.useAccount(a);
+                  }
+                },
+              ),
+            const Divider(),
+            ListTile(
+              key: const Key('add-account'),
+              leading: const Icon(Icons.person_add_alt_1_outlined),
+              title: Text(l.addAccountTitle),
+              subtitle: Text(l.addAccountHint),
+              onTap: () {
+                final nav = Navigator.of(context);
+                nav.pop();
+                nav.push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SignInScreen(addAccount: true),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }

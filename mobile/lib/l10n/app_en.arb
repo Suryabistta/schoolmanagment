@@ -783,5 +783,30 @@
       }
     }
   },
-  "myTimetable": "My timetable"
+  "myTimetable": "My timetable",
+  "accountsTitle": "Accounts",
+  "accountsHint": "Switch between teacher, parent and other schools",
+  "addAccountTitle": "Add another account",
+  "addAccountSubtitle": "Sign in with your other login, e.g. your parent phone number. Your current account stays signed in.",
+  "addAccountHint": "Teacher who is also a parent? Add both.",
+  "removeAccount": "Sign out this account",
+  "removeAccountConfirm": "Sign {name} ({role}) out of this phone?",
+  "switchedTo": "Switched to {name}",
+  "@removeAccountConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "@switchedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -2773,6 +2773,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'My timetable'**
   String get myTimetable;
+
+  /// No description provided for @accountsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get accountsTitle;
+
+  /// No description provided for @accountsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch between teacher, parent and other schools'**
+  String get accountsHint;
+
+  /// No description provided for @addAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another account'**
+  String get addAccountTitle;
+
+  /// No description provided for @addAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your other login, e.g. your parent phone number. Your current account stays signed in.'**
+  String get addAccountSubtitle;
+
+  /// No description provided for @addAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher who is also a parent? Add both.'**
+  String get addAccountHint;
+
+  /// No description provided for @removeAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out this account'**
+  String get removeAccount;
+
+  /// No description provided for @removeAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign {name} ({role}) out of this phone?'**
+  String removeAccountConfirm(String name, String role);
+
+  /// No description provided for @switchedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to {name}'**
+  String switchedTo(String name);
 }
 
 class _AppLocalizationsDelegate
