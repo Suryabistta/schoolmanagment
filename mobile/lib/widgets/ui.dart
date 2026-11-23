@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 
@@ -107,7 +110,10 @@ class AppBottomNav extends StatelessWidget {
       child: NavigationBar(
         backgroundColor: Colors.transparent,
         selectedIndex: selectedIndex,
-        onDestinationSelected: onSelected,
+        onDestinationSelected: (i) {
+          if (i != selectedIndex) HapticFeedback.selectionClick();
+          onSelected(i);
+        },
         destinations: destinations,
       ),
     );
@@ -161,7 +167,13 @@ class AppButton extends StatelessWidget {
               Flexible(child: Text(label, textAlign: TextAlign.center)),
             ],
           );
-    final press = loading ? null : onPressed;
+    final tap = onPressed;
+    final press = loading || tap == null
+        ? null
+        : () {
+            if (primary) HapticFeedback.lightImpact();
+            tap();
+          };
     return SizedBox(
       width: double.infinity,
       child: primary
@@ -276,6 +288,25 @@ class IconBadge extends StatelessWidget {
   }
 }
 
+/// A status colour (green/amber/blue/red) adjusted to be readable as small text on [on]
+/// (default: the card surface): lightened in dark mode, deepened in light mode, until it
+/// reaches WCAG 4.5:1. The raw status colours were picked for white and fail on dark cards.
+Color readableStatus(BuildContext context, Color c, {Color? on}) {
+  final scheme = Theme.of(context).colorScheme;
+  final bg = on ?? scheme.surface;
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  double ratio(Color a) {
+    final la = a.computeLuminance(), lb = bg.computeLuminance();
+    return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+  }
+
+  var out = c;
+  for (var i = 1; i <= 20 && ratio(out) < 4.5; i++) {
+    out = Color.lerp(c, dark ? Colors.white : Colors.black, i * 0.05)!;
+  }
+  return out;
+}
+
 /// Small coloured label, e.g. a status or subject.
 class StatusPill extends StatelessWidget {
   const StatusPill(this.label, {super.key, this.color, this.icon});
@@ -285,11 +316,16 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Theme.of(context).colorScheme.primary;
+    final base = color ?? Theme.of(context).colorScheme.primary;
+    final bg = Color.alphaBlend(
+      base.withValues(alpha: 0.12),
+      Theme.of(context).colorScheme.surface,
+    );
+    final c = readableStatus(context, base, on: bg);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
+        color: bg,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -424,38 +460,99 @@ class EmptyState extends StatelessWidget {
     required this.title,
     this.message,
     this.compact = false,
+    this.actionLabel,
+    this.onAction,
   });
   final IconData icon;
   final String title;
   final String? message;
   final bool compact;
 
+  /// Optional next step (e.g. "Request leave"), shown as a button.
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final brand = scheme.primary;
+    // In the school's colour: a soft halo for full-page states, a small badge inline.
+    final art = compact
+        ? Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: brand.withValues(alpha: 0.10),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: brand, size: 26),
+          )
+        : SizedBox(
+            width: 128,
+            height: 128,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: brand.withValues(alpha: 0.06),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Container(
+                  width: 92,
+                  height: 92,
+                  decoration: BoxDecoration(
+                    color: brand.withValues(alpha: 0.10),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: brand.withValues(alpha: 0.18),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Icon(icon, color: brand, size: 30),
+                ),
+              ],
+            ),
+          );
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: 32,
-        vertical: compact ? 20 : 48,
+        vertical: compact ? 20 : 40,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: scheme.onSurfaceVariant),
+          ExcludeSemantics(child: art),
+          SizedBox(height: compact ? 12 : 18),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: compact ? t.titleSmall : t.titleMedium,
           ),
-          const SizedBox(height: 14),
-          Text(title, textAlign: TextAlign.center, style: t.titleSmall),
           if (message != null) ...[
-            const SizedBox(height: 4),
-            Text(message!, textAlign: TextAlign.center, style: t.bodySmall),
+            const SizedBox(height: 6),
+            Text(
+              message!,
+              textAlign: TextAlign.center,
+              style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 16),
+            FilledButton.tonal(onPressed: onAction, child: Text(actionLabel!)),
           ],
         ],
       ),

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Small, dependency-free charts for the portal. One hue (the school's brand colour) for
 /// magnitude, thin rounded marks anchored to the baseline, recessive axes, selective direct
@@ -216,7 +217,10 @@ class _ColumnChartState extends State<ColumnChart> {
                             behavior: HitTestBehavior.opaque,
                             onTap: pts[i].$2 == null
                                 ? null
-                                : () => setState(() => _selected = i),
+                                : () {
+                                    HapticFeedback.selectionClick();
+                                    setState(() => _selected = i);
+                                  },
                           ),
                         ),
                     ],

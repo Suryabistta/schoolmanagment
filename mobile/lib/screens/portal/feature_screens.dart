@@ -280,7 +280,7 @@ class FeesScreen extends StatelessWidget {
                       Text(
                         l.noDues,
                         style: t.bodyMedium?.copyWith(
-                          color: StatusColors.success,
+                          color: readableStatus(context, StatusColors.success),
                         ),
                       ),
                     ],
@@ -341,7 +341,10 @@ class FeesScreen extends StatelessWidget {
                                 Text(
                                   l.includesLateFine,
                                   style: t.bodySmall?.copyWith(
-                                    color: StatusColors.danger,
+                                    color: readableStatus(
+                                      context,
+                                      StatusColors.danger,
+                                    ),
                                   ),
                                 ),
                             ],
@@ -524,7 +527,7 @@ class _TermCard extends StatelessWidget {
                         Text(
                           l.statusAbsent,
                           style: t.bodySmall?.copyWith(
-                            color: StatusColors.danger,
+                            color: readableStatus(context, StatusColors.danger),
                           ),
                         ),
                       const SizedBox(width: 12),
@@ -534,7 +537,9 @@ class _TermCard extends StatelessWidget {
                           s.grade,
                           textAlign: TextAlign.right,
                           style: t.titleSmall?.copyWith(
-                            color: s.passed ? null : StatusColors.danger,
+                            color: s.passed
+                                ? null
+                                : readableStatus(context, StatusColors.danger),
                           ),
                         ),
                       ),

@@ -146,7 +146,7 @@ class _DefaulterCard extends StatelessWidget {
                   child: Text(
                     d.due,
                     style: t.titleMedium?.copyWith(
-                      color: StatusColors.danger,
+                      color: readableStatus(context, StatusColors.danger),
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -312,7 +312,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     d.total,
                     style: t.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: StatusColors.success,
+                      color: readableStatus(context, StatusColors.success),
                     ),
                   ),
                   Text(l.receiptsCount(d.receipts), style: t.bodySmall),
@@ -432,12 +432,16 @@ class _PaymentRow extends StatelessWidget {
               if (p.pending)
                 Text(
                   l.awaitingApproval,
-                  style: t.labelSmall?.copyWith(color: StatusColors.warning),
+                  style: t.labelSmall?.copyWith(
+                    color: readableStatus(context, StatusColors.warning),
+                  ),
                 )
               else if (p.approval == 'rejected')
                 Text(
                   l.reject,
-                  style: t.labelSmall?.copyWith(color: StatusColors.danger),
+                  style: t.labelSmall?.copyWith(
+                    color: readableStatus(context, StatusColors.danger),
+                  ),
                 ),
             ],
           ),

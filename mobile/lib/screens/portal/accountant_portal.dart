@@ -195,7 +195,12 @@ class AccountantPortal extends StatelessWidget {
                             Text(
                               l.awaitingApproval,
                               style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(color: StatusColors.warning),
+                                  ?.copyWith(
+                                    color: readableStatus(
+                                      context,
+                                      StatusColors.warning,
+                                    ),
+                                  ),
                             ),
                         ],
                       ),
