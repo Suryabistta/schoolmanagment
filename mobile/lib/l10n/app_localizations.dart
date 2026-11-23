@@ -2527,6 +2527,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payslip PDF'**
   String get downloadPayslip;
+
+  /// No description provided for @idCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ID card'**
+  String get idCardTitle;
+
+  /// No description provided for @idCardScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this at the gate or library. Scanning the code confirms the student with the school.'**
+  String get idCardScan;
+
+  /// No description provided for @idCardValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid {year}'**
+  String idCardValid(String year);
+
+  /// No description provided for @idCardAdmissionNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Adm. no.'**
+  String get idCardAdmissionNo;
+
+  /// No description provided for @idCardRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll'**
+  String get idCardRoll;
+
+  /// No description provided for @idCardBlood.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood'**
+  String get idCardBlood;
+
+  /// No description provided for @idCardEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency'**
+  String get idCardEmergency;
+
+  /// No description provided for @idCardNotEnrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'No ID card yet'**
+  String get idCardNotEnrolled;
+
+  /// No description provided for @idCardNotEnrolledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The school hasn\'t enrolled this student for the current year.'**
+  String get idCardNotEnrolledHint;
 }
 
 class _AppLocalizationsDelegate

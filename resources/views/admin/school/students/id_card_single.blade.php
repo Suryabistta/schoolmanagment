@@ -97,6 +97,11 @@
                         <span class="block text-slate-500">Valid:</span>
                         <strong class="text-brand font-bold">{{ $year?->name }} BS</strong>
                     </div>
+                    @if ($enrollment)
+                        <div class="h-[11mm] w-[11mm]" title="Scan to verify">
+                            {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(42)->margin(0)->generate(app(\App\Services\IdCards\StudentIdLink::class)->url($enrollment)) !!}
+                        </div>
+                    @endif
                     <div class="text-center">
                         <div class="h-3 border-b border-dashed border-slate-400 w-12 mb-0.5"></div>
                         <span class="text-[6px] text-slate-500 uppercase">Principal</span>

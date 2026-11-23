@@ -19,6 +19,7 @@ use App\Services\Exams\ResultService;
 use App\Services\Fees\Gateways\GatewayManager;
 use App\Services\Fees\Money;
 use App\Services\Fees\PaymentService;
+use App\Services\IdCards\StudentIdLink;
 use App\Services\Mobile\PortalAccess;
 use App\Support\NepaliDate;
 use Carbon\CarbonPeriod;
@@ -283,6 +284,30 @@ class PortalChildController extends ApiController
                 'returned' => $o->actual_return_at ? NepaliDate::bs($o->actual_return_at, 'Y-m-d').' '.$o->actual_return_at->format('H:i') : null,
                 'picked_up_by' => $o->guardian_name,
             ])->values(),
+        ]]);
+    }
+
+    /** Digital ID card: the app draws the QR itself, so it still shows offline once loaded. */
+    public function idCard(Request $request, StudentIdLink $link): JsonResponse
+    {
+        // Full record: a signed-in student's own model is loaded with only the login columns.
+        $student = $this->student($request)->fresh(['currentEnrollment.section.schoolClass', 'currentEnrollment.academicYear']);
+        $enrollment = $student->currentEnrollment ?? abort(404, 'This student is not enrolled this year.');
+
+        return response()->json(['data' => [
+            'name' => $student->fullName(),
+            'name_np' => $student->name_np,
+            'photo_url' => $student->photoUrl(),
+            'admission_no' => $student->admission_no,
+            'class' => $enrollment->section?->schoolClass?->name,
+            'section' => $enrollment->section?->name,
+            'roll_no' => $enrollment->roll_no,
+            'blood_group' => $student->blood_group,
+            'year' => $enrollment->academicYear?->name,
+            'school' => setting('school_name') ?: current_school()?->name,
+            'school_phone' => setting('phone'),
+            'guardian_phone' => $student->primaryGuardian()?->phone,
+            'qr_url' => $link->url($enrollment),
         ]]);
     }
 

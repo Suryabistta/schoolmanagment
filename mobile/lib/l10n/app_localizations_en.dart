@@ -1385,4 +1385,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadPayslip => 'Payslip PDF';
+
+  @override
+  String get idCardTitle => 'ID card';
+
+  @override
+  String get idCardScan =>
+      'Show this at the gate or library. Scanning the code confirms the student with the school.';
+
+  @override
+  String idCardValid(String year) {
+    return 'Valid $year';
+  }
+
+  @override
+  String get idCardAdmissionNo => 'Adm. no.';
+
+  @override
+  String get idCardRoll => 'Roll';
+
+  @override
+  String get idCardBlood => 'Blood';
+
+  @override
+  String get idCardEmergency => 'Emergency';
+
+  @override
+  String get idCardNotEnrolled => 'No ID card yet';
+
+  @override
+  String get idCardNotEnrolledHint =>
+      'The school hasn\'t enrolled this student for the current year.';
 }

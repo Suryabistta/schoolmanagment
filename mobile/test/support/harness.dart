@@ -561,6 +561,21 @@ class FakeApi {
           },
         ],
       ]),
+      '/portal/id-card' => _authed(r, {
+        'name': 'Aarav Sharma',
+        'name_np': 'आरव शर्मा',
+        'photo_url': null,
+        'admission_no': '2081-0042',
+        'class': 'Grade 10',
+        'section': 'A',
+        'roll_no': 12,
+        'blood_group': 'O+',
+        'year': '2083',
+        'school': 'Everest Academy',
+        'school_phone': '01-5550000',
+        'guardian_phone': '9801234567',
+        'qr_url': 'https://everest.test/verify/student/41?signature=abc',
+      }),
       '/portal/library' => _authed(r, {
         'borrowed': [
           {
@@ -787,8 +802,9 @@ class FakeApi {
 
   http.Response _overview(http.Request r) {
     final auth = r.headers['Authorization'] ?? '';
-    if (!auth.startsWith('Bearer tok-'))
+    if (!auth.startsWith('Bearer tok-')) {
       return _json({'message': 'Unauthenticated.'}, 401);
+    }
     final role = auth.substring('Bearer tok-'.length);
     final children = [
       {

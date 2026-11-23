@@ -145,15 +145,11 @@
                 @foreach ($students as $student)
                     @php
                         $guardian = $student->primaryGuardian();
-                        $qrPayload = json_encode([
-                            'id' => $student->admission_no,
-                            'name' => $student->fullName(),
-                            'class' => $student->enrollment?->section?->label() ?? '',
-                            'dob' => $student->date_of_birth ? \App\Support\NepaliDate::bs($student->date_of_birth, 'Y-m-d') : '',
-                            'blood' => $student->blood_group ?? '',
-                            'emis' => $student->emis_no ?? '',
-                            'phone' => $guardian?->phone ?? '',
-                        ]);
+                        // Signed verify link: scanning shows the student's photo and whether the card is valid
+                        // (no personal details inside the code, and it cannot be forged).
+                        $qrPayload = $student->enrollment
+                            ? app(\App\Services\IdCards\StudentIdLink::class)->url($student->enrollment)
+                            : $student->admission_no;
                     @endphp
 
                     @if ($side === 'front' || $side === 'both')

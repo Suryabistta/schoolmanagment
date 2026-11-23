@@ -16,6 +16,7 @@ use App\Http\Controllers\Site\NoticeController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\Site\TeamController;
+use App\Http\Controllers\Site\VerifyIdController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -66,6 +67,9 @@ Route::get('contact/thank-you', [ContactController::class, 'thanks'])->name('con
 require __DIR__.'/fees-public.php';
 
 Route::get('page/{page:slug}', PageController::class)->name('page.show');
+
+// Student ID card QR: any phone camera can check a card (signature checked in the controller).
+Route::get('verify/student/{enrollment}', [VerifyIdController::class, 'student'])->middleware('throttle:60,1')->name('verify.student');
 
 // PDF documents from the mobile app: short-lived signed links (see PortalChildController).
 Route::middleware(['signed', 'throttle:30,1'])->prefix('documents')->name('documents.')->group(function () {

@@ -504,6 +504,13 @@ class ApiClient {
     query: {'student': student?.toString()},
   );
 
+  /// Cached, so the card (and its QR) still opens without internet.
+  Future<Loaded<StudentIdCard>> idCard({int? student}) => _get(
+    '/portal/id-card',
+    (j) => StudentIdCard.fromJson(_data(j)),
+    query: {'student': student?.toString()},
+  );
+
   Future<Loaded<MyPayslips>> payslips() => _get(
     '/portal/payslips',
     (j) => MyPayslips.fromJson(_data(j)),

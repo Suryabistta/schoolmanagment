@@ -1752,3 +1752,47 @@ class TimetableSlot {
     type: _str(j['type']) ?? 'class',
   );
 }
+
+/// A student's digital ID card. [qrUrl] is a signed link the school's verify page checks.
+class StudentIdCard {
+  const StudentIdCard({
+    required this.name,
+    required this.qrUrl,
+    this.nameNp,
+    this.photoUrl,
+    this.admissionNo,
+    this.className,
+    this.section,
+    this.rollNo,
+    this.bloodGroup,
+    this.year,
+    this.school,
+    this.schoolPhone,
+    this.guardianPhone,
+  });
+  final String name, qrUrl;
+  final String? nameNp, photoUrl, admissionNo, className, section, bloodGroup;
+  final String? year, school, schoolPhone, guardianPhone;
+  final int? rollNo;
+
+  String get classLabel => [
+    className,
+    section,
+  ].whereType<String>().where((s) => s.isNotEmpty).join(' – ');
+
+  factory StudentIdCard.fromJson(Map<String, dynamic> j) => StudentIdCard(
+    name: _str(j['name']) ?? '',
+    qrUrl: _str(j['qr_url']) ?? '',
+    nameNp: _str(j['name_np']),
+    photoUrl: _str(j['photo_url']),
+    admissionNo: _str(j['admission_no']),
+    className: _str(j['class']),
+    section: _str(j['section']),
+    rollNo: j['roll_no'] == null ? null : _int(j['roll_no']),
+    bloodGroup: _str(j['blood_group']),
+    year: _str(j['year']),
+    school: _str(j['school']),
+    schoolPhone: _str(j['school_phone']),
+    guardianPhone: _str(j['guardian_phone']),
+  );
+}

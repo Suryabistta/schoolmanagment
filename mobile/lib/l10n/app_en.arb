@@ -694,5 +694,21 @@
   "sharePdfHint": "WhatsApp, Viber, email…",
   "preparingPdf": "Preparing PDF…",
   "pdfShareFailed": "Couldn't download the PDF. Check your internet and try again.",
-  "downloadPayslip": "Payslip PDF"
+  "downloadPayslip": "Payslip PDF",
+  "idCardTitle": "ID card",
+  "idCardScan": "Show this at the gate or library. Scanning the code confirms the student with the school.",
+  "idCardValid": "Valid {year}",
+  "idCardAdmissionNo": "Adm. no.",
+  "idCardRoll": "Roll",
+  "idCardBlood": "Blood",
+  "idCardEmergency": "Emergency",
+  "idCardNotEnrolled": "No ID card yet",
+  "idCardNotEnrolledHint": "The school hasn't enrolled this student for the current year.",
+  "@idCardValid": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  }
 }

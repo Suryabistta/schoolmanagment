@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/ui.dart';
 import 'feature_screens.dart';
 import 'homework_timetable_screens.dart';
+import 'id_card_screen.dart';
 import 'leave_screen.dart';
 import 'more_screens.dart';
 import 'portal_widgets.dart';
@@ -88,6 +89,12 @@ class _GuardianPortalState extends State<GuardianPortal> {
             l.transportTitle,
             () => TransportScreen(studentId: id),
           ),
+        QuickAction(
+          Icons.badge_outlined,
+          l.idCardTitle,
+          () => IdCardScreen(studentId: id),
+          color: StatusColors.info,
+        ),
         if (data.has('library'))
           QuickAction(
             Icons.local_library_outlined,

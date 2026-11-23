@@ -1345,4 +1345,35 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get downloadPayslip => 'तलब विवरण PDF';
+
+  @override
+  String get idCardTitle => 'परिचय पत्र';
+
+  @override
+  String get idCardScan =>
+      'गेट वा पुस्तकालयमा देखाउनुहोस्। कोड स्क्यान गर्दा विद्यालयबाट विद्यार्थी पुष्टि हुन्छ।';
+
+  @override
+  String idCardValid(String year) {
+    return '$year सम्म मान्य';
+  }
+
+  @override
+  String get idCardAdmissionNo => 'भर्ना नं.';
+
+  @override
+  String get idCardRoll => 'रोल';
+
+  @override
+  String get idCardBlood => 'रक्त समूह';
+
+  @override
+  String get idCardEmergency => 'आपतकालीन';
+
+  @override
+  String get idCardNotEnrolled => 'परिचय पत्र छैन';
+
+  @override
+  String get idCardNotEnrolledHint =>
+      'विद्यालयले यो विद्यार्थीलाई यस वर्ष भर्ना गरेको छैन।';
 }

@@ -404,5 +404,14 @@
   "sharePdfHint": "WhatsApp, Viber, इमेल…",
   "preparingPdf": "PDF तयार हुँदैछ…",
   "pdfShareFailed": "PDF डाउनलोड हुन सकेन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
-  "downloadPayslip": "तलब विवरण PDF"
+  "downloadPayslip": "तलब विवरण PDF",
+  "idCardTitle": "परिचय पत्र",
+  "idCardScan": "गेट वा पुस्तकालयमा देखाउनुहोस्। कोड स्क्यान गर्दा विद्यालयबाट विद्यार्थी पुष्टि हुन्छ।",
+  "idCardValid": "{year} सम्म मान्य",
+  "idCardAdmissionNo": "भर्ना नं.",
+  "idCardRoll": "रोल",
+  "idCardBlood": "रक्त समूह",
+  "idCardEmergency": "आपतकालीन",
+  "idCardNotEnrolled": "परिचय पत्र छैन",
+  "idCardNotEnrolledHint": "विद्यालयले यो विद्यार्थीलाई यस वर्ष भर्ना गरेको छैन।"
 }

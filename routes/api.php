@@ -51,6 +51,7 @@ Route::middleware(['auth:sanctum', 'module:portal'])->group(function () {
     Route::get('portal/results', [PortalChildController::class, 'results'])->name('portal.results');
     Route::get('portal/transport', [PortalChildController::class, 'transport'])->name('portal.transport');
     Route::get('portal/library', [PortalChildController::class, 'library'])->name('portal.library');
+    Route::get('portal/id-card', [PortalChildController::class, 'idCard'])->name('portal.id-card');
     Route::get('portal/hostel', [PortalChildController::class, 'hostel'])->name('portal.hostel');
     Route::get('portal/outpasses', [PortalChildController::class, 'outpasses'])->name('portal.outpasses');
 
