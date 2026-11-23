@@ -398,5 +398,11 @@
   "appLockEnableReason": "एप लक खोल्न आफू नै हो भनी पुष्टि गर्नुहोस्",
   "notNow": "अहिले होइन",
   "turnOn": "खोल्नुहोस्",
-  "confirmPaymentReason": "शुल्क तिर्नुअघि आफू नै हो भनी पुष्टि गर्नुहोस्"
+  "confirmPaymentReason": "शुल्क तिर्नुअघि आफू नै हो भनी पुष्टि गर्नुहोस्",
+  "openPdf": "खोल्नुहोस्",
+  "sharePdf": "सेयर गर्नुहोस्",
+  "sharePdfHint": "WhatsApp, Viber, इमेल…",
+  "preparingPdf": "PDF तयार हुँदैछ…",
+  "pdfShareFailed": "PDF डाउनलोड हुन सकेन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
+  "downloadPayslip": "तलब विवरण PDF"
 }

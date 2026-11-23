@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Http\Controllers\Admin\Payroll\PayrollController;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\ExamTerm;
 use App\Models\Fees\FeePayment;
+use App\Models\Payroll;
+use App\Models\SalaryStructure;
 use App\Models\Section;
 use App\Services\Documents\PdfRenderer;
 use App\Services\Exams\ResultService;
@@ -44,5 +47,17 @@ class DocumentController extends Controller
             'result' => $result,
             'subjects' => $results->subjectsFor(Section::findOrFail($enrollment->section_id)),
         ], 'report-card-'.$enrollment->student->admission_no.'-'.str($term->name)->slug());
+    }
+
+    public function payslip(Payroll $payroll, PdfRenderer $pdf): Response
+    {
+        $payroll->load('staff');
+        $month = PayrollController::MONTHS_BS[$payroll->month_bs] ?? "Month {$payroll->month_bs}";
+
+        return $pdf->download('pdf.payslip', [
+            'payroll' => $payroll,
+            'structure' => SalaryStructure::where('staff_id', $payroll->staff_id)->first(),
+            'monthName' => $month,
+        ], 'payslip-'.str($payroll->staff->name)->slug().'-'.$payroll->year_bs.'-'.str_pad((string) $payroll->month_bs, 2, '0', STR_PAD_LEFT));
     }
 }

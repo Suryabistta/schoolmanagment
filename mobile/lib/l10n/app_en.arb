@@ -688,5 +688,11 @@
         "type": "int"
       }
     }
-  }
+  },
+  "openPdf": "Open",
+  "sharePdf": "Share",
+  "sharePdfHint": "WhatsApp, Viber, email…",
+  "preparingPdf": "Preparing PDF…",
+  "pdfShareFailed": "Couldn't download the PDF. Check your internet and try again.",
+  "downloadPayslip": "Payslip PDF"
 }

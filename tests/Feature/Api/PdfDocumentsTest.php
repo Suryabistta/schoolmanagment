@@ -5,6 +5,8 @@ use App\Enums\Fees\PaymentMethod;
 use App\Models\ExamTerm;
 use App\Models\Fees\FeeInvoice;
 use App\Models\Mark;
+use App\Models\Payroll;
+use App\Models\StaffMember;
 use App\Models\Subject;
 use App\Services\Fees\PaymentService;
 use Illuminate\Support\Carbon;
@@ -42,4 +44,16 @@ it('downloads a report card for a published term only', function () {
     $term->forceFill(['published_at' => now()])->save();
     $response = $this->get($link())->assertOk()->assertHeader('Content-Type', 'application/pdf');
     expect(substr($response->getContent(), 0, 4))->toBe('%PDF');
+});
+
+it('downloads a payslip as PDF only through a valid signed link', function () {
+    $staff = StaffMember::create(['name' => 'Gita Karki', 'designation' => 'Teacher', 'status' => 'active']);
+    $payroll = Payroll::create(['staff_id' => $staff->id, 'year_bs' => 2083, 'month_bs' => 7, 'basic_salary' => 30000,
+        'total_allowance' => 5000, 'total_deduction' => 3000, 'net_salary' => 32000, 'payment_status' => 'paid', 'paid_at' => now(), 'payment_mode' => 'bank_transfer']);
+
+    $url = URL::temporarySignedRoute('documents.payslip', now()->addMinutes(30), ['payroll' => $payroll->id]);
+    $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect(substr($response->getContent(), 0, 4))->toBe('%PDF');
+
+    $this->get(route('documents.payslip', $payroll))->assertForbidden();
 });

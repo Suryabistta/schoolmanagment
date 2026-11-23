@@ -1326,4 +1326,23 @@ class AppLocalizationsNe extends AppLocalizations {
   @override
   String get confirmPaymentReason =>
       'शुल्क तिर्नुअघि आफू नै हो भनी पुष्टि गर्नुहोस्';
+
+  @override
+  String get openPdf => 'खोल्नुहोस्';
+
+  @override
+  String get sharePdf => 'सेयर गर्नुहोस्';
+
+  @override
+  String get sharePdfHint => 'WhatsApp, Viber, इमेल…';
+
+  @override
+  String get preparingPdf => 'PDF तयार हुँदैछ…';
+
+  @override
+  String get pdfShareFailed =>
+      'PDF डाउनलोड हुन सकेन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।';
+
+  @override
+  String get downloadPayslip => 'तलब विवरण PDF';
 }

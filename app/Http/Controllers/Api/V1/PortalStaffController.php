@@ -25,6 +25,7 @@ use App\Support\NepaliDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 
 /** Staff-only things in the app: assigning homework and their own payslips. */
 class PortalStaffController extends ApiController
@@ -200,6 +201,7 @@ class PortalStaffController extends ApiController
                 'status' => $p->payment_status,
                 'paid_bs' => $p->paid_at ? NepaliDate::bs($p->paid_at, 'Y-m-d') : null,
                 'payment_mode' => $p->payment_mode,
+                'pdf_url' => URL::temporarySignedRoute('documents.payslip', now()->addMinutes(30), ['payroll' => $p->id]),
             ])->values();
 
         return response()->json(['data' => [

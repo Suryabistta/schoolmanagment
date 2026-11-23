@@ -475,6 +475,7 @@ class FakeApi {
             'net': 'Rs. 38,700.00',
             'status': 'paid',
             'paid_bs': '2083-07-30',
+            'pdf_url': 'https://everest.test/documents/payslip/1?signature=x',
           },
         ],
       }),

@@ -7,6 +7,7 @@ import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
+import '../../widgets/documents.dart';
 import '../../widgets/ui.dart';
 
 /// Loads portal data; a rejected token (401) signs the user out.
@@ -356,9 +357,12 @@ class FeesScreen extends StatelessWidget {
                                   icon: const Icon(
                                     Icons.picture_as_pdf_outlined,
                                   ),
-                                  onPressed: () => openExternal(
+                                  onPressed: () => showDocumentActions(
                                     context,
-                                    f.payments[i].pdfUrl,
+                                    url: f.payments[i].pdfUrl!,
+                                    title: l.downloadReceipt,
+                                    fileName:
+                                        'receipt-${f.payments[i].receiptNo}',
                                   ),
                                 )
                               : const Icon(
@@ -484,7 +488,12 @@ class _TermCard extends StatelessWidget {
               AppButton(
                 icon: Icons.picture_as_pdf_outlined,
                 label: l.downloadReportCard,
-                onPressed: () => openExternal(context, r.pdfUrl),
+                onPressed: () => showDocumentActions(
+                  context,
+                  url: r.pdfUrl!,
+                  title: l.downloadReportCard,
+                  fileName: 'report-card-${r.term}',
+                ),
               ),
             ],
           ],
@@ -1198,6 +1207,20 @@ class PayslipsScreen extends StatelessWidget {
                         const Divider(),
                         InfoRow(l.netPay, p.net),
                         if (p.paidBs != null) InfoRow(l.paidOn, p.paidBs!),
+                        if (p.pdfUrl != null) ...[
+                          const SizedBox(height: 8),
+                          AppButton(
+                            key: Key('payslip-pdf-${p.month}'),
+                            icon: Icons.picture_as_pdf_outlined,
+                            label: l.downloadPayslip,
+                            onPressed: () => showDocumentActions(
+                              context,
+                              url: p.pdfUrl!,
+                              title: '${l.downloadPayslip} · ${p.month}',
+                              fileName: 'payslip-${p.month}',
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

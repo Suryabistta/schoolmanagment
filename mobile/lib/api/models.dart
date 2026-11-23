@@ -1301,10 +1301,11 @@ class Payslip {
     required this.net,
     required this.paid,
     this.paidBs,
+    this.pdfUrl,
   });
   final String month, basic, allowances, deductions, net;
   final bool paid;
-  final String? paidBs;
+  final String? paidBs, pdfUrl;
 
   factory Payslip.fromJson(Map<String, dynamic> j) => Payslip(
     month: _str(j['month']) ?? '',
@@ -1314,6 +1315,7 @@ class Payslip {
     net: _str(j['net']) ?? '',
     paid: j['status'] == 'paid',
     paidBs: _str(j['paid_bs']),
+    pdfUrl: _str(j['pdf_url']),
   );
 }
 

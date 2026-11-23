@@ -2491,6 +2491,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Confirm it\'s you before paying fees'**
   String get confirmPaymentReason;
+
+  /// No description provided for @openPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openPdf;
+
+  /// No description provided for @sharePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get sharePdf;
+
+  /// No description provided for @sharePdfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp, Viber, email…'**
+  String get sharePdfHint;
+
+  /// No description provided for @preparingPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing PDF…'**
+  String get preparingPdf;
+
+  /// No description provided for @pdfShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download the PDF. Check your internet and try again.'**
+  String get pdfShareFailed;
+
+  /// No description provided for @downloadPayslip.
+  ///
+  /// In en, this message translates to:
+  /// **'Payslip PDF'**
+  String get downloadPayslip;
 }
 
 class _AppLocalizationsDelegate

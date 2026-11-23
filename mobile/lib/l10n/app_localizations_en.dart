@@ -1366,4 +1366,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get confirmPaymentReason => 'Confirm it\'s you before paying fees';
+
+  @override
+  String get openPdf => 'Open';
+
+  @override
+  String get sharePdf => 'Share';
+
+  @override
+  String get sharePdfHint => 'WhatsApp, Viber, email…';
+
+  @override
+  String get preparingPdf => 'Preparing PDF…';
+
+  @override
+  String get pdfShareFailed =>
+      'Couldn\'t download the PDF. Check your internet and try again.';
+
+  @override
+  String get downloadPayslip => 'Payslip PDF';
 }
