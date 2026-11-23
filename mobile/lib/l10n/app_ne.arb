@@ -457,5 +457,12 @@
   "slowConnection": "इन्टरनेट ढिलो छ, प्रयास जारी छ…",
   "noNetwork": "इन्टरनेट छैन। यो फोनमा सुरक्षित जानकारी देखाउँदै।",
   "backOnline": "इन्टरनेट फेरि जोडियो",
-  "loading": "लोड हुँदैछ…"
+  "loading": "लोड हुँदैछ…",
+  "attendanceTrend": "पछिल्लो ६ महिना",
+  "attendanceTrendSpoken": "महिनाअनुसार हाजिरी: {list}",
+  "feesPaidThisYear": "यस वर्ष तिरेको",
+  "feesPaidOf": "{billed} मध्ये {paid}",
+  "resultsBySubjectSpoken": "विषयअनुसार अंक: {list}",
+  "last14Days": "पछिल्लो १४ दिन",
+  "last14DaysSpoken": "दैनिक संकलन: {list}"
 }

@@ -6,6 +6,7 @@ import '../../api/models.dart';
 import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/bs_date.dart';
+import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/documents.dart';
 import '../../widgets/ui.dart';
@@ -155,6 +156,30 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   ],
                 ),
               ),
+              if (a.trend.where((m) => m.$2 != null).length >= 2) ...[
+                SectionHeader(l.attendanceTrend),
+                AppCard(
+                  child: ColumnChart(
+                    key: const Key('attendance-trend'),
+                    max: 100,
+                    target: 75,
+                    targetLabel: '75%',
+                    semanticsLabel: l.attendanceTrendSpoken(
+                      a.trend
+                          .map((m) => '${m.$1} ${m.$2?.round() ?? '–'}%')
+                          .join(', '),
+                    ),
+                    points: [
+                      for (final m in a.trend)
+                        (
+                          m.$1.length > 4 ? m.$1.substring(0, 4) : m.$1,
+                          m.$2,
+                          m.$2 == null ? '–' : '${m.$2!.round()}%',
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               if (a.days.isEmpty)
                 EmptyState(
                   icon: Icons.event_available_outlined,
@@ -281,6 +306,18 @@ class FeesScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (f.yearBilled > 0)
+                AppCard(
+                  child: Meter(
+                    key: const Key('fees-meter'),
+                    fraction: f.yearPaid / f.yearBilled,
+                    label: l.feesPaidThisYear,
+                    valueText: l.feesPaidOf(
+                      f.yearPaidFormatted,
+                      f.yearBilledFormatted,
+                    ),
+                  ),
+                ),
               if (f.dues.isNotEmpty) ...[
                 SectionHeader(l.feesDue),
                 for (final d in f.dues)
@@ -452,33 +489,58 @@ class _TermCard extends StatelessWidget {
             ),
           ),
           children: [
-            for (final s in r.subjects)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(s.name, style: t.bodyMedium)),
-                    if (s.absent)
-                      Text(
-                        l.statusAbsent,
-                        style: t.bodySmall?.copyWith(
-                          color: StatusColors.danger,
-                        ),
-                      ),
-                    const SizedBox(width: 12),
-                    SizedBox(
-                      width: 40,
-                      child: Text(
-                        s.grade,
-                        textAlign: TextAlign.right,
-                        style: t.titleSmall?.copyWith(
-                          color: s.passed ? null : StatusColors.danger,
-                        ),
-                      ),
-                    ),
-                  ],
+            if (r.subjects.any((s) => s.percent != null))
+              BarList(
+                key: const Key('results-bars'),
+                max: 100,
+                semanticsLabel: l.resultsBySubjectSpoken(
+                  r.subjects
+                      .map(
+                        (s) =>
+                            '${s.name} ${s.percent?.round() ?? '–'}% ${s.grade}',
+                      )
+                      .join(', '),
                 ),
-              ),
+                rows: [
+                  for (final s in r.subjects)
+                    (
+                      s.name,
+                      s.percent,
+                      s.absent
+                          ? '${l.statusAbsent} · ${s.grade}'
+                          : '${s.percent?.round() ?? '–'}% · ${s.grade}',
+                      s.absent || !s.passed,
+                    ),
+                ],
+              )
+            else
+              for (final s in r.subjects)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(s.name, style: t.bodyMedium)),
+                      if (s.absent)
+                        Text(
+                          l.statusAbsent,
+                          style: t.bodySmall?.copyWith(
+                            color: StatusColors.danger,
+                          ),
+                        ),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 40,
+                        child: Text(
+                          s.grade,
+                          textAlign: TextAlign.right,
+                          style: t.titleSmall?.copyWith(
+                            color: s.passed ? null : StatusColors.danger,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             if (r.remark != null) ...[
               const Divider(),
               InfoRow(l.remark, r.remark!),

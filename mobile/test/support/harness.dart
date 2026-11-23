@@ -383,6 +383,30 @@ class FakeApi {
         'outstanding': 'Rs. 1,20,000.00',
         'students_with_dues': 14,
         'pending_approval': 2,
+        'daily': [
+          for (var i = 0; i < 14; i++)
+            {
+              'date_bs': '2083-08-${(i + 1).toString().padLeft(2, '0')}',
+              'amount': [
+                0,
+                120000,
+                450000,
+                80000,
+                0,
+                300000,
+                510000,
+                220000,
+                90000,
+                0,
+                640000,
+                380000,
+                150000,
+                1250000,
+              ][i],
+              'amount_formatted':
+                  'Rs. ${[0, 1200, 4500, 800, 0, 3000, 5100, 2200, 900, 0, 6400, 3800, 1500, 12500][i]}.00',
+            },
+        ],
         'by_class': [
           {
             'class_id': 10,
@@ -780,6 +804,50 @@ class FakeApi {
       '/portal/attendance' => _authed(r, {
         'student': {'id': 1, 'name': 'Aarav Sharma'},
         'month': {'year': 2083, 'month': 8, 'name': 'Mangsir'},
+        'trend': [
+          {
+            'year': 2083,
+            'month': 3,
+            'name': 'Asar',
+            'marked': 0,
+            'percent': null,
+          },
+          {
+            'year': 2083,
+            'month': 4,
+            'name': 'Shrawan',
+            'marked': 22,
+            'percent': 95.5,
+          },
+          {
+            'year': 2083,
+            'month': 5,
+            'name': 'Bhadra',
+            'marked': 20,
+            'percent': 90.0,
+          },
+          {
+            'year': 2083,
+            'month': 6,
+            'name': 'Ashwin',
+            'marked': 12,
+            'percent': 70.0,
+          },
+          {
+            'year': 2083,
+            'month': 7,
+            'name': 'Kartik',
+            'marked': 10,
+            'percent': 80.0,
+          },
+          {
+            'year': 2083,
+            'month': 8,
+            'name': 'Mangsir',
+            'marked': 20,
+            'percent': 90.0,
+          },
+        ],
         'summary': {
           'present': 18,
           'absent': 1,
@@ -812,6 +880,10 @@ class FakeApi {
       }),
       '/portal/fees' => _authed(r, {
         'total_due': 250000,
+        'year_billed': 1000000,
+        'year_paid': 750000,
+        'year_billed_formatted': 'Rs. 10,000.00',
+        'year_paid_formatted': 'Rs. 7,500.00',
         'total_due_formatted': 'Rs. 2,500.00',
         'dues': [
           {
@@ -852,12 +924,21 @@ class FakeApi {
                 'grade': 'A+',
                 'passed': true,
                 'absent': false,
+                'percent': 92.0,
               },
               {
                 'name': 'Science',
                 'grade': 'B+',
                 'passed': true,
                 'absent': false,
+                'percent': 71.0,
+              },
+              {
+                'name': 'Nepali',
+                'grade': 'NG',
+                'passed': false,
+                'absent': false,
+                'percent': 31.0,
               },
             ],
           },

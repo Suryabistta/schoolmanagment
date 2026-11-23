@@ -812,5 +812,43 @@
   "slowConnection": "Slow connection, still trying…",
   "noNetwork": "No internet. Showing what's saved on this phone.",
   "backOnline": "Back online",
-  "loading": "Loading…"
+  "loading": "Loading…",
+  "attendanceTrend": "Last 6 months",
+  "attendanceTrendSpoken": "Attendance by month: {list}",
+  "feesPaidThisYear": "Paid this year",
+  "feesPaidOf": "{paid} of {billed}",
+  "resultsBySubjectSpoken": "Marks by subject: {list}",
+  "last14Days": "Last 14 days",
+  "last14DaysSpoken": "Collection per day: {list}",
+  "@attendanceTrendSpoken": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "@resultsBySubjectSpoken": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "@last14DaysSpoken": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "@feesPaidOf": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "billed": {
+        "type": "String"
+      }
+    }
+  }
 }

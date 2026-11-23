@@ -1525,4 +1525,33 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get loading => 'लोड हुँदैछ…';
+
+  @override
+  String get attendanceTrend => 'पछिल्लो ६ महिना';
+
+  @override
+  String attendanceTrendSpoken(String list) {
+    return 'महिनाअनुसार हाजिरी: $list';
+  }
+
+  @override
+  String get feesPaidThisYear => 'यस वर्ष तिरेको';
+
+  @override
+  String feesPaidOf(String paid, String billed) {
+    return '$billed मध्ये $paid';
+  }
+
+  @override
+  String resultsBySubjectSpoken(String list) {
+    return 'विषयअनुसार अंक: $list';
+  }
+
+  @override
+  String get last14Days => 'पछिल्लो १४ दिन';
+
+  @override
+  String last14DaysSpoken(String list) {
+    return 'दैनिक संकलन: $list';
+  }
 }

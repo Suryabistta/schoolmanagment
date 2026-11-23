@@ -167,6 +167,8 @@ class PortalStaffController extends ApiController
             'outstanding' => $rs((int) (clone $outstanding)->selectRaw('COALESCE(SUM(amount + fine - paid), 0) as d')->value('d')),
             'students_with_dues' => (clone $outstanding)->distinct()->count('student_id'),
             'pending_approval' => FeePayment::valid()->where('approval', 'pending')->count(),
+            // Last 14 days' collection, oldest first, for the column chart.
+            'daily' => $this->dailyCollection($rs),
             'by_class' => $byClass->map(fn ($r) => ['class_id' => (int) $r->class_id, 'class' => $r->class, 'due' => $rs((int) $r->due), 'students' => (int) $r->students])->values(),
             'recent' => FeePayment::with('student')->valid()->latest('id')->limit(15)->get()->map(fn (FeePayment $p) => [
                 'receipt_no' => $p->receipt_no,
@@ -177,6 +179,23 @@ class PortalStaffController extends ApiController
                 'pending' => $p->isPending(),
             ])->values(),
         ]]);
+    }
+
+    /** Collection per day for the last 14 days (oldest first), one query. */
+    private function dailyCollection(callable $rs): array
+    {
+        $from = today()->subDays(13);
+        $sums = FeePayment::counted()->whereDate('paid_on', '>=', $from)
+            ->get(['paid_on', 'amount'])
+            ->groupBy(fn (FeePayment $p) => $p->paid_on->toDateString())
+            ->map(fn ($g) => (int) $g->sum('amount'));
+
+        return collect(range(0, 13))->map(function (int $i) use ($from, $sums, $rs) {
+            $day = $from->copy()->addDays($i);
+            $sum = $sums[$day->toDateString()] ?? 0;
+
+            return ['date' => $day->toDateString(), 'date_bs' => NepaliDate::bs($day, 'Y-m-d'), 'amount' => $sum, 'amount_formatted' => $rs($sum)];
+        })->all();
     }
 
     public function payslips(Request $request): JsonResponse

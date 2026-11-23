@@ -1583,4 +1583,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loading => 'Loading…';
+
+  @override
+  String get attendanceTrend => 'Last 6 months';
+
+  @override
+  String attendanceTrendSpoken(String list) {
+    return 'Attendance by month: $list';
+  }
+
+  @override
+  String get feesPaidThisYear => 'Paid this year';
+
+  @override
+  String feesPaidOf(String paid, String billed) {
+    return '$paid of $billed';
+  }
+
+  @override
+  String resultsBySubjectSpoken(String list) {
+    return 'Marks by subject: $list';
+  }
+
+  @override
+  String get last14Days => 'Last 14 days';
+
+  @override
+  String last14DaysSpoken(String list) {
+    return 'Collection per day: $list';
+  }
 }

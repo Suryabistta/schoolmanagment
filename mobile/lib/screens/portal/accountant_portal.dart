@@ -1,3 +1,4 @@
+import '../../widgets/charts.dart';
 import 'accounts_screens.dart';
 import 'package:flutter/material.dart';
 
@@ -112,6 +113,31 @@ class AccountantPortal extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (a.daily.any((d) => d.$2 > 0)) ...[
+                  SectionHeader(l.last14Days),
+                  AppCard(
+                    child: ColumnChart(
+                      key: const Key('daily-collection'),
+                      max: a.daily
+                          .map((d) => d.$2)
+                          .reduce((x, y) => x > y ? x : y)
+                          .toDouble(),
+                      semanticsLabel: l.last14DaysSpoken(
+                        a.daily.map((d) => '${d.$1}: ${d.$3}').join(', '),
+                      ),
+                      points: [
+                        for (final d in a.daily)
+                          (
+                            d.$1.length >= 2
+                                ? d.$1.substring(d.$1.length - 2)
+                                : d.$1,
+                            d.$2.toDouble(),
+                            d.$3,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (a.byClass.isNotEmpty) ...[
                   SectionHeader(l.duesByClass),
                   AppCard(

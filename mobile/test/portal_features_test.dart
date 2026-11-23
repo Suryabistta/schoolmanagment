@@ -73,7 +73,7 @@ void main() {
       await tester.tap(find.text('First Terminal'));
       await tester.pumpAndSettle();
       expect(find.text('Mathematics'), findsOneWidget);
-      expect(find.text('A+'), findsOneWidget);
+      expect(find.text('92% · A+'), findsOneWidget);
       expect(find.text('Download report card (PDF)'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();

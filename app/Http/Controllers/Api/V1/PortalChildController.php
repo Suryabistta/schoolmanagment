@@ -26,6 +26,7 @@ use App\Support\NepaliDate;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -79,6 +80,7 @@ class PortalChildController extends ApiController
 
         return response()->json(['data' => [
             'student' => $this->access->childJson($student),
+            'trend' => $enrollment ? $this->attendanceTrend($enrollment->id, $bsYear, $bsMonth, $attendance) : [],
             'month' => ['year' => $bsYear, 'month' => $bsMonth, 'name' => AttendanceService::BS_MONTHS[$bsMonth]],
             'summary' => [
                 ...$counts->all(),
@@ -87,6 +89,45 @@ class PortalChildController extends ApiController
             ],
             'days' => array_reverse($days), // newest first
         ]]);
+    }
+
+    /**
+     * Attendance % for the 6 BS months up to the given one (oldest first), for the trend chart.
+     * Months with nothing marked have a null percent (shown as a gap, not as 0%).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function attendanceTrend(int $enrollmentId, int $year, int $month, AttendanceService $attendance): array
+    {
+        $months = [];
+        [$y, $m] = [$year, $month];
+        for ($i = 0; $i < 6; $i++) {
+            if ($range = $attendance->bsMonthRange($y, $m)) {
+                $months[] = ['year' => $y, 'month' => $m, 'range' => $range];
+            }
+            [$y, $m] = $m === 1 ? [$y - 1, 12] : [$y, $m - 1];
+        }
+        $months = array_reverse($months);
+        if ($months === []) {
+            return [];
+        }
+        $records = StudentAttendance::where('enrollment_id', $enrollmentId)
+            ->whereBetween('date', [$months[0]['range'][0]->toDateString(), end($months)['range'][1]->toDateString()])
+            ->get(['date', 'status']);
+
+        return array_map(function (array $mo) use ($records) {
+            [$from, $to] = $mo['range'];
+            $in = $records->filter(fn ($r) => $r->date->betweenIncluded($from, $to));
+            $marked = $in->count();
+
+            return [
+                'year' => $mo['year'],
+                'month' => $mo['month'],
+                'name' => AttendanceService::BS_MONTHS[$mo['month']],
+                'marked' => $marked,
+                'percent' => $marked > 0 ? round($in->filter(fn ($r) => $r->status->attended())->count() / $marked * 100, 1) : null,
+            ];
+        }, $months);
     }
 
     /** Outstanding fees (oldest first, with late fines), recent payments, and a link to pay online. */
@@ -104,6 +145,13 @@ class PortalChildController extends ApiController
             'student' => $this->access->childJson($student),
             'total_due' => $total,
             'total_due_formatted' => Money::format($total),
+            // This academic year's bills vs what's paid, for the progress meter.
+            'year_billed' => $billed = (int) FeeInvoice::where('student_id', $student->id)
+                ->where('academic_year_id', $student->currentEnrollment?->academic_year_id)->sum(DB::raw('amount + fine')),
+            'year_paid' => $paid = (int) FeeInvoice::where('student_id', $student->id)
+                ->where('academic_year_id', $student->currentEnrollment?->academic_year_id)->sum('paid'),
+            'year_billed_formatted' => Money::format($billed),
+            'year_paid_formatted' => Money::format($paid),
             'dues' => $dues->map(fn (FeeInvoice $i) => [
                 'invoice_no' => $i->invoice_no,
                 'period' => $i->periodLabel(),
@@ -171,6 +219,8 @@ class PortalChildController extends ApiController
                     'name_np' => $subjects->get($subjectId)?->name_np,
                     'theory' => $row['theory'],
                     'practical' => $row['practical'],
+                    'percent' => ($full = (float) ($subjects->get($subjectId)?->theory_full_marks ?? 0) + (float) ($subjects->get($subjectId)?->practical_full_marks ?? 0)) > 0
+                        ? round(((float) $row['theory'] + (float) $row['practical']) / $full * 100, 1) : null,
                     'absent' => $row['absent'],
                     'grade' => $row['grade']->finalGrade->letter,
                     'point' => $row['grade']->point(),

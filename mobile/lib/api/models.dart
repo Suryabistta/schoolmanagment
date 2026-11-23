@@ -760,8 +760,12 @@ class ChildAttendance {
     required this.daysMarked,
     this.percent,
     required this.days,
+    this.trend = const [],
   });
   final BsMonth month;
+
+  /// Last 6 BS months, oldest first: (month name, attendance %, or null when nothing was marked).
+  final List<(String, double?)> trend;
   final Map<String, int> counts;
   final int daysMarked;
   final double? percent;
@@ -779,6 +783,10 @@ class ChildAttendance {
       days: _list(
         j['days'],
       ).whereType<Map<String, dynamic>>().map(AttendanceDay.fromJson).toList(),
+      trend: [
+        for (final t in _list(j['trend']).whereType<Map<String, dynamic>>())
+          (_str(t['name']) ?? '', _double(t['percent'])),
+      ],
     );
   }
 }
@@ -843,7 +851,15 @@ class ChildFees {
     required this.dues,
     required this.payments,
     this.payUrl,
+    this.yearBilled = 0,
+    this.yearPaid = 0,
+    this.yearBilledFormatted = '',
+    this.yearPaidFormatted = '',
   });
+
+  /// This academic year's bills and payments (paisa), for the progress meter.
+  final int yearBilled, yearPaid;
+  final String yearBilledFormatted, yearPaidFormatted;
 
   /// Paisa.
   final int totalDue;
@@ -864,6 +880,10 @@ class ChildFees {
       j['payments'],
     ).whereType<Map<String, dynamic>>().map(FeeReceipt.fromJson).toList(),
     payUrl: _str(j['pay_url']),
+    yearBilled: _int(j['year_billed']),
+    yearPaid: _int(j['year_paid']),
+    yearBilledFormatted: _str(j['year_billed_formatted']) ?? '',
+    yearPaidFormatted: _str(j['year_paid_formatted']) ?? '',
   );
 }
 
@@ -875,8 +895,12 @@ class SubjectResult {
     required this.absent,
     required this.grade,
     required this.passed,
+    this.percent,
   });
   final String name;
+
+  /// Marks as a share of the subject's full marks (0–100), for the results chart.
+  final double? percent;
   final double? theory;
   final double? practical;
   final bool absent;
@@ -890,6 +914,7 @@ class SubjectResult {
     absent: _bool(j['absent']),
     grade: _str(j['grade']) ?? '',
     passed: _bool(j['passed']),
+    percent: _double(j['percent']),
   );
 }
 
@@ -1466,6 +1491,7 @@ class AccountsOverview {
     required this.pendingApproval,
     required this.byClass,
     required this.recent,
+    this.daily = const [],
   });
   final String month, today, thisMonth, outstanding;
   final int studentsWithDues, pendingApproval;
@@ -1473,6 +1499,9 @@ class AccountsOverview {
   /// (class name, amount due, students, class id for the defaulters list)
   final List<(String, String, int, int?)> byClass;
   final List<Map<String, dynamic>> recent;
+
+  /// Last 14 days, oldest first: (BS date, paisa, formatted amount).
+  final List<(String, int, String)> daily;
 
   factory AccountsOverview.fromJson(Map<String, dynamic> j) => AccountsOverview(
     month: _str(j['month']) ?? '',
@@ -1491,6 +1520,14 @@ class AccountsOverview {
         ),
     ],
     recent: _list(j['recent']).whereType<Map<String, dynamic>>().toList(),
+    daily: [
+      for (final d in _list(j['daily']).whereType<Map<String, dynamic>>())
+        (
+          _str(d['date_bs']) ?? '',
+          _int(d['amount']),
+          _str(d['amount_formatted']) ?? '',
+        ),
+    ],
   );
 }
 

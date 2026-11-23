@@ -2845,6 +2845,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading…'**
   String get loading;
+
+  /// No description provided for @attendanceTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 months'**
+  String get attendanceTrend;
+
+  /// No description provided for @attendanceTrendSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance by month: {list}'**
+  String attendanceTrendSpoken(String list);
+
+  /// No description provided for @feesPaidThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid this year'**
+  String get feesPaidThisYear;
+
+  /// No description provided for @feesPaidOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{paid} of {billed}'**
+  String feesPaidOf(String paid, String billed);
+
+  /// No description provided for @resultsBySubjectSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks by subject: {list}'**
+  String resultsBySubjectSpoken(String list);
+
+  /// No description provided for @last14Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 14 days'**
+  String get last14Days;
+
+  /// No description provided for @last14DaysSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection per day: {list}'**
+  String last14DaysSpoken(String list);
 }
 
 class _AppLocalizationsDelegate

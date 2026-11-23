@@ -58,6 +58,10 @@ it('summarises a day\'s collection by method and shows pending deposits', functi
         ->and($day['pending'])->toHaveCount(1)
         ->and($day['can_approve'])->toBeFalse();
 
+    $daily = $this->getJson('/api/v1/portal/accounts')->json('data.daily');
+    expect($daily)->toHaveCount(14)
+        ->and(end($daily))->toMatchArray(['date' => '2026-11-23', 'amount' => 300000]); // pending deposit not counted
+
     $this->getJson('/api/v1/portal/accounts/collections?date=2026-11-22')->assertOk()->assertJsonPath('data.receipts', 0);
     $this->getJson('/api/v1/portal/accounts/collections?date=2026-12-30')->assertStatus(422);
 

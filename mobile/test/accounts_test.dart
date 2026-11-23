@@ -52,6 +52,11 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('dues-class-10')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await _tap(tester, find.byKey(const Key('dues-class-10')));
       expect(find.text('Defaulters · Grade 10'), findsOneWidget);
       expect(find.text('Sita Sharma'), findsNothing);

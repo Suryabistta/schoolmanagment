@@ -76,6 +76,12 @@ it('gives parents a month of their child\'s attendance with a summary', function
         ->assertJsonPath('data.days.0.date', '2026-11-23') // newest first, never in the future
         ->assertJsonPath('data.days.0.status', 'late');
 
+    // Trend: 6 BS months, oldest first; this month 66.7%, earlier months empty (null, not 0).
+    $trend = $this->getJson('/api/v1/portal/attendance')->json('data.trend');
+    expect($trend)->toHaveCount(6)
+        ->and(end($trend))->toMatchArray(['marked' => 3, 'percent' => 66.7])
+        ->and($trend[0]['percent'])->toBeNull();
+
     $this->getJson('/api/v1/portal/attendance?student='.$this->other->id)->assertForbidden();
 });
 
@@ -90,6 +96,8 @@ it('shows dues and a signed link that opens the school\'s pay page for that chil
     $this->getJson('/api/v1/portal/fees')
         ->assertOk()
         ->assertJsonPath('data.total_due', 200000)
+        ->assertJsonPath('data.year_billed', 250000)
+        ->assertJsonPath('data.year_paid', 50000)
         ->assertJsonPath('data.dues.0.invoice_no', 'INV-1')
         ->assertJsonPath('data.dues.0.is_overdue', false)
         ->assertJsonPath('data.pay_url', null); // no gateway configured in tests
@@ -114,6 +122,7 @@ it('shows only published exam results', function () {
         ->assertJsonCount(1, 'data.terms')
         ->assertJsonPath('data.terms.0.term', 'First Terminal')
         ->assertJsonPath('data.terms.0.subjects.0.name', 'Mathematics')
+        ->assertJsonPath('data.terms.0.subjects.0.percent', 82)
         ->assertJsonPath('data.terms.0.passed', true);
 });
 
