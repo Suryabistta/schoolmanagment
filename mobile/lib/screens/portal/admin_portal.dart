@@ -1,3 +1,4 @@
+import 'gate_screen.dart';
 import 'accounts_screens.dart';
 import 'package:flutter/material.dart';
 
@@ -103,6 +104,12 @@ class AdminPortal extends StatelessWidget {
                       l.calendarTitle,
                       () => const CalendarScreen(),
                     ),
+                    if (data.has('outpass'))
+                      QuickAction(
+                        Icons.door_front_door_outlined,
+                        l.gateTitle,
+                        () => const GateScreen(),
+                      ),
                     if (data.has('notices'))
                       QuickAction(
                         Icons.campaign_outlined,

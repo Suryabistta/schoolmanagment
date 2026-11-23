@@ -2887,6 +2887,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Collection per day: {list}'**
   String last14DaysSpoken(String list);
+
+  /// No description provided for @swipeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe right to approve, left to reject.'**
+  String get swipeHint;
+
+  /// No description provided for @gateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate passes'**
+  String get gateTitle;
+
+  /// No description provided for @gateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe right when the student leaves, and again when they return.'**
+  String get gateHint;
+
+  /// No description provided for @gateLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get gateLeft;
+
+  /// No description provided for @gateReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get gateReturned;
+
+  /// No description provided for @gateMarkLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark left'**
+  String get gateMarkLeft;
+
+  /// No description provided for @gateMarkReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark returned'**
+  String get gateMarkReturned;
+
+  /// No description provided for @gateOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out now'**
+  String get gateOut;
+
+  /// No description provided for @gateLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving today'**
+  String get gateLeaving;
+
+  /// No description provided for @gateOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Late back'**
+  String get gateOverdue;
+
+  /// No description provided for @gateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No gate passes today'**
+  String get gateNone;
+
+  /// No description provided for @gateExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Back by {time}'**
+  String gateExpected(String time);
+
+  /// No description provided for @gateLeaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaves {time}'**
+  String gateLeaves(String time);
+
+  /// No description provided for @gateMarkedLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} marked as left.'**
+  String gateMarkedLeft(String name);
+
+  /// No description provided for @gateMarkedReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is back.'**
+  String gateMarkedReturned(String name);
+
+  /// No description provided for @rejectPaymentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject {amount} from {name}?'**
+  String rejectPaymentConfirm(String amount, String name);
 }
 
 class _AppLocalizationsDelegate

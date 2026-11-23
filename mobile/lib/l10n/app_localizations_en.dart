@@ -1612,4 +1612,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String last14DaysSpoken(String list) {
     return 'Collection per day: $list';
   }
+
+  @override
+  String get swipeHint => 'Swipe right to approve, left to reject.';
+
+  @override
+  String get gateTitle => 'Gate passes';
+
+  @override
+  String get gateHint =>
+      'Swipe right when the student leaves, and again when they return.';
+
+  @override
+  String get gateLeft => 'Left';
+
+  @override
+  String get gateReturned => 'Returned';
+
+  @override
+  String get gateMarkLeft => 'Mark left';
+
+  @override
+  String get gateMarkReturned => 'Mark returned';
+
+  @override
+  String get gateOut => 'Out now';
+
+  @override
+  String get gateLeaving => 'Leaving today';
+
+  @override
+  String get gateOverdue => 'Late back';
+
+  @override
+  String get gateNone => 'No gate passes today';
+
+  @override
+  String gateExpected(String time) {
+    return 'Back by $time';
+  }
+
+  @override
+  String gateLeaves(String time) {
+    return 'Leaves $time';
+  }
+
+  @override
+  String gateMarkedLeft(String name) {
+    return '$name marked as left.';
+  }
+
+  @override
+  String gateMarkedReturned(String name) {
+    return '$name is back.';
+  }
+
+  @override
+  String rejectPaymentConfirm(String amount, String name) {
+    return 'Reject $amount from $name?';
+  }
 }

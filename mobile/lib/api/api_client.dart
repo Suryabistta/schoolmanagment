@@ -490,6 +490,18 @@ class ApiClient {
         'approve': approve,
       }, isForm: false);
 
+  Future<Loaded<List<GateItem>>> gate() => _get(
+    '/portal/gate',
+    (j) => _list(
+      j['data'],
+    ).whereType<Map<String, dynamic>>().map(GateItem.fromJson).toList(),
+    cacheable: false,
+  );
+
+  /// Moves a pass on at the gate: [to] is 'departed' or 'returned'.
+  Future<Map<String, dynamic>> gateStep(int id, String to) =>
+      postJson('/portal/gate/$id', {'to': to}, isForm: false);
+
   Future<void> decideLeave(int id, {required bool approve, String? note}) =>
       postJson('/portal/leave/$id/decision', {
         'decision': approve ? 'approve' : 'reject',

@@ -128,6 +128,9 @@ class FakeApi {
   final leaveActions = <String>[];
   final decidedPayments = <String>[];
 
+  /// Gate pass id -> status, moved on by POST /portal/gate/{id}.
+  final gate = <int, String>{21: 'approved', 22: 'departed'};
+
   /// Body of the last roll-call save.
   Map<String, dynamic>? savedRollCall;
 
@@ -235,6 +238,13 @@ class FakeApi {
         return _json({
           'data': {'id': 9},
         }, 201);
+      }
+      if (path.startsWith('/portal/gate/')) {
+        final id = int.parse(path.split('/').last);
+        gate[id] = body['to'] as String;
+        return _json({
+          'data': {'id': id, 'status': gate[id]},
+        });
       }
       if (path.startsWith('/portal/accounts/payments/')) {
         decidedPayments.add('$path ${r.body}');
@@ -508,6 +518,23 @@ class FakeApi {
             : [],
         'can_approve': (r.headers['Authorization'] ?? '').contains('admin'),
       }),
+      '/portal/gate' => _authedList(r, [
+        for (final e in gate.entries)
+          if (e.value != 'returned')
+            {
+              'id': e.key,
+              'student': e.key == 21 ? 'Sita Sharma' : 'Hari Thapa',
+              'class': 'Grade 10 – A',
+              'type': 'medical',
+              'reason': 'Dentist',
+              'status': e.value,
+              'departure': '11:00',
+              'expected_return': '13:00',
+              'overdue': e.key == 22,
+              'picked_up_by': 'Ram Sharma',
+              'guardian_phone': '9801234567',
+            },
+      ]),
       '/portal/hostel' => _authed(r, {
         'allocated': true,
         'building': 'Girls Hostel',

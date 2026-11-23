@@ -5,6 +5,7 @@ import '../../api/models.dart';
 import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/common.dart';
+import '../../widgets/swipe.dart';
 import '../../widgets/ui.dart';
 import 'feature_screens.dart' show portalLoad;
 
@@ -229,11 +230,24 @@ class _CollectionScreenState extends State<CollectionScreen> {
   void _shift(int days) =>
       setState(() => _day = _day.add(Duration(days: days)));
 
-  Future<void> _decide(CollectedPayment p, bool approve) async {
+  /// Approve (fingerprint when the lock is on) or reject (asks first). True when done.
+  Future<bool> _decide(CollectedPayment p, bool approve) async {
     final app = context.read<AppState>();
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    if (approve && !await app.confirmIdentity(l.confirmApprovePayment)) return;
+    if (approve && !await app.confirmIdentity(l.confirmApprovePayment)) {
+      return false;
+    }
+    if (!approve) {
+      if (!mounted) return false;
+      final ok = await confirmAction(
+        context,
+        title: l.rejectPaymentConfirm(p.amount, p.student ?? ''),
+        confirmLabel: l.reject,
+        destructive: true,
+      );
+      if (ok == null) return false;
+    }
     try {
       await app.client!.decidePayment(p.id, approve: approve);
       messenger.showSnackBar(
@@ -242,8 +256,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
         ),
       );
       if (mounted) setState(() => _reload++);
+      return true;
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('$e')));
+      return false;
     }
   }
 
@@ -311,34 +327,54 @@ class _CollectionScreenState extends State<CollectionScreen> {
             if (d.pending.isNotEmpty) ...[
               SectionHeader(l.pendingApprovals),
               for (final p in d.pending)
-                AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _PaymentRow(p),
-                      if (d.canApprove) ...[
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                key: Key('reject-${p.id}'),
-                                onPressed: () => _decide(p, false),
-                                child: Text(l.reject),
+                SwipeRow(
+                  key: Key('swipe-payment-${p.id}'),
+                  id: 'payment-${p.id}',
+                  start: d.canApprove
+                      ? SwipeSide(
+                          label: l.approve,
+                          icon: Icons.check,
+                          color: StatusColors.success,
+                          onSwipe: () => _decide(p, true),
+                        )
+                      : null,
+                  end: d.canApprove
+                      ? SwipeSide(
+                          label: l.reject,
+                          icon: Icons.close,
+                          color: StatusColors.danger,
+                          onSwipe: () => _decide(p, false),
+                        )
+                      : null,
+                  child: AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _PaymentRow(p),
+                        if (d.canApprove) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  key: Key('reject-${p.id}'),
+                                  onPressed: () => _decide(p, false),
+                                  child: Text(l.reject),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: FilledButton(
-                                key: Key('approve-${p.id}'),
-                                onPressed: () => _decide(p, true),
-                                child: Text(l.approve),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: FilledButton(
+                                  key: Key('approve-${p.id}'),
+                                  onPressed: () => _decide(p, true),
+                                  child: Text(l.approve),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
             ],

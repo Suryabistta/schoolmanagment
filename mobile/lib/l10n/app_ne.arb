@@ -464,5 +464,21 @@
   "feesPaidOf": "{billed} मध्ये {paid}",
   "resultsBySubjectSpoken": "विषयअनुसार अंक: {list}",
   "last14Days": "पछिल्लो १४ दिन",
-  "last14DaysSpoken": "दैनिक संकलन: {list}"
+  "last14DaysSpoken": "दैनिक संकलन: {list}",
+  "swipeHint": "स्वीकृत गर्न दायाँ, अस्वीकार गर्न बायाँ स्वाइप गर्नुहोस्।",
+  "gateTitle": "गेट पास",
+  "gateHint": "विद्यार्थी निस्कँदा दायाँ स्वाइप गर्नुहोस्, फर्किँदा फेरि।",
+  "gateLeft": "निस्कियो",
+  "gateReturned": "फर्कियो",
+  "gateMarkLeft": "निस्कियो भनी जनाउनुहोस्",
+  "gateMarkReturned": "फर्कियो भनी जनाउनुहोस्",
+  "gateOut": "बाहिर",
+  "gateLeaving": "आज निस्कने",
+  "gateOverdue": "फर्कन ढिलो",
+  "gateNone": "आज गेट पास छैन",
+  "gateExpected": "{time} सम्म फर्कने",
+  "gateLeaves": "{time} मा निस्कने",
+  "gateMarkedLeft": "{name} निस्कियो भनी जनाइयो।",
+  "gateMarkedReturned": "{name} फर्कियो।",
+  "rejectPaymentConfirm": "{name} को {amount} अस्वीकार गर्ने?"
 }

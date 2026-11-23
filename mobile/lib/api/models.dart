@@ -2048,3 +2048,42 @@ class DayCollection {
     );
   }
 }
+
+/// A gate pass as staff see it at the gate.
+class GateItem {
+  const GateItem({
+    required this.id,
+    required this.student,
+    required this.status,
+    required this.overdue,
+    this.className,
+    this.type,
+    this.reason,
+    this.departure,
+    this.expectedReturn,
+    this.pickedUpBy,
+    this.guardianPhone,
+  });
+  final int id;
+  final String student, status;
+  final bool overdue;
+  final String? className, type, reason, departure, expectedReturn;
+  final String? pickedUpBy, guardianPhone;
+
+  /// Still to leave (approved) vs out now (departed).
+  bool get isOut => status == 'departed';
+
+  factory GateItem.fromJson(Map<String, dynamic> j) => GateItem(
+    id: _int(j['id']),
+    student: _str(j['student']) ?? '',
+    status: _str(j['status']) ?? '',
+    overdue: _bool(j['overdue']),
+    className: _str(j['class']),
+    type: _str(j['type']),
+    reason: _str(j['reason']),
+    departure: _str(j['departure']),
+    expectedReturn: _str(j['expected_return']),
+    pickedUpBy: _str(j['picked_up_by']),
+    guardianPhone: _str(j['guardian_phone']),
+  );
+}

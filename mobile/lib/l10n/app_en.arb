@@ -850,5 +850,59 @@
         "type": "String"
       }
     }
+  },
+  "swipeHint": "Swipe right to approve, left to reject.",
+  "gateTitle": "Gate passes",
+  "gateHint": "Swipe right when the student leaves, and again when they return.",
+  "gateLeft": "Left",
+  "gateReturned": "Returned",
+  "gateMarkLeft": "Mark left",
+  "gateMarkReturned": "Mark returned",
+  "gateOut": "Out now",
+  "gateLeaving": "Leaving today",
+  "gateOverdue": "Late back",
+  "gateNone": "No gate passes today",
+  "gateExpected": "Back by {time}",
+  "gateLeaves": "Leaves {time}",
+  "gateMarkedLeft": "{name} marked as left.",
+  "gateMarkedReturned": "{name} is back.",
+  "@gateExpected": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@gateLeaves": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@gateMarkedLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@gateMarkedReturned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectPaymentConfirm": "Reject {amount} from {name}?",
+  "@rejectPaymentConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

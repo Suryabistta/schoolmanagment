@@ -1554,4 +1554,64 @@ class AppLocalizationsNe extends AppLocalizations {
   String last14DaysSpoken(String list) {
     return 'दैनिक संकलन: $list';
   }
+
+  @override
+  String get swipeHint =>
+      'स्वीकृत गर्न दायाँ, अस्वीकार गर्न बायाँ स्वाइप गर्नुहोस्।';
+
+  @override
+  String get gateTitle => 'गेट पास';
+
+  @override
+  String get gateHint =>
+      'विद्यार्थी निस्कँदा दायाँ स्वाइप गर्नुहोस्, फर्किँदा फेरि।';
+
+  @override
+  String get gateLeft => 'निस्कियो';
+
+  @override
+  String get gateReturned => 'फर्कियो';
+
+  @override
+  String get gateMarkLeft => 'निस्कियो भनी जनाउनुहोस्';
+
+  @override
+  String get gateMarkReturned => 'फर्कियो भनी जनाउनुहोस्';
+
+  @override
+  String get gateOut => 'बाहिर';
+
+  @override
+  String get gateLeaving => 'आज निस्कने';
+
+  @override
+  String get gateOverdue => 'फर्कन ढिलो';
+
+  @override
+  String get gateNone => 'आज गेट पास छैन';
+
+  @override
+  String gateExpected(String time) {
+    return '$time सम्म फर्कने';
+  }
+
+  @override
+  String gateLeaves(String time) {
+    return '$time मा निस्कने';
+  }
+
+  @override
+  String gateMarkedLeft(String name) {
+    return '$name निस्कियो भनी जनाइयो।';
+  }
+
+  @override
+  String gateMarkedReturned(String name) {
+    return '$name फर्कियो।';
+  }
+
+  @override
+  String rejectPaymentConfirm(String amount, String name) {
+    return '$name को $amount अस्वीकार गर्ने?';
+  }
 }

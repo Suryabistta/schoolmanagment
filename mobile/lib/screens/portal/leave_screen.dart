@@ -7,6 +7,7 @@ import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
+import '../../widgets/swipe.dart';
 import '../../widgets/ui.dart';
 import 'feature_screens.dart' show portalLoad;
 
@@ -25,7 +26,8 @@ class _LeaveScreenState extends State<LeaveScreen> {
 
   void _refresh() => setState(() => _reload++);
 
-  Future<void> _run(
+  /// Runs [action]; true when it went through (the list reloads).
+  Future<bool> _run(
     Future<void> Function(ApiClient c) action,
     String done,
   ) async {
@@ -34,9 +36,14 @@ class _LeaveScreenState extends State<LeaveScreen> {
       await action(context.read<AppState>().client!);
       messenger.showSnackBar(SnackBar(content: Text(done)));
       _refresh();
+      return true;
     } on ApiException catch (e) {
-      if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(context, e))));
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(apiErrorText(context, e))),
+        );
+      }
+      return false;
     }
   }
 
@@ -57,7 +64,8 @@ class _LeaveScreenState extends State<LeaveScreen> {
     }
   }
 
-  Future<void> _decide(LeaveItem item, {required bool approve}) async {
+  /// Asks (with an optional note), then decides. False if cancelled or it failed.
+  Future<bool> _decide(LeaveItem item, {required bool approve}) async {
     final l = AppLocalizations.of(context);
     final note = await confirmAction(
       context,
@@ -69,8 +77,8 @@ class _LeaveScreenState extends State<LeaveScreen> {
       noteLabel: l.leaveNoteOptional,
       destructive: !approve,
     );
-    if (note == null || !mounted) return;
-    await _run(
+    if (note == null || !mounted) return false;
+    return _run(
       (c) => c.decideLeave(
         item.id,
         approve: approve,
@@ -106,21 +114,44 @@ class _LeaveScreenState extends State<LeaveScreen> {
           children: [
             if (data.toReview.isNotEmpty) ...[
               SectionHeader(l.leaveToReview),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                child: Text(
+                  l.swipeHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
               for (final item in data.toReview)
-                _LeaveCard(
-                  item: item,
-                  actions: [
-                    OutlinedButton(
-                      key: Key('reject-${item.id}'),
-                      onPressed: () => _decide(item, approve: false),
-                      child: Text(l.reject),
-                    ),
-                    FilledButton(
-                      key: Key('approve-${item.id}'),
-                      onPressed: () => _decide(item, approve: true),
-                      child: Text(l.approve),
-                    ),
-                  ],
+                SwipeRow(
+                  key: Key('swipe-leave-${item.id}'),
+                  id: 'leave-${item.id}',
+                  start: SwipeSide(
+                    label: l.approve,
+                    icon: Icons.check,
+                    color: StatusColors.success,
+                    onSwipe: () => _decide(item, approve: true),
+                  ),
+                  end: SwipeSide(
+                    label: l.reject,
+                    icon: Icons.close,
+                    color: StatusColors.danger,
+                    onSwipe: () => _decide(item, approve: false),
+                  ),
+                  child: _LeaveCard(
+                    item: item,
+                    actions: [
+                      OutlinedButton(
+                        key: Key('reject-${item.id}'),
+                        onPressed: () => _decide(item, approve: false),
+                        child: Text(l.reject),
+                      ),
+                      FilledButton(
+                        key: Key('approve-${item.id}'),
+                        onPressed: () => _decide(item, approve: true),
+                        child: Text(l.approve),
+                      ),
+                    ],
+                  ),
                 ),
             ],
             SectionHeader(widget.isStaff ? l.myLeave : l.leaveRequests),

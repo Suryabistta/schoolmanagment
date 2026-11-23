@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\PortalAccountsController;
 use App\Http\Controllers\Api\V1\PortalAttendanceController;
 use App\Http\Controllers\Api\V1\PortalChildController;
 use App\Http\Controllers\Api\V1\PortalController;
+use App\Http\Controllers\Api\V1\PortalGateController;
 use App\Http\Controllers\Api\V1\PortalLeaveController;
 use App\Http\Controllers\Api\V1\PortalMessageController;
 use App\Http\Controllers\Api\V1\PortalStaffController;
@@ -56,6 +57,8 @@ Route::middleware(['auth:sanctum', 'module:portal'])->group(function () {
     Route::get('portal/exams', [PortalChildController::class, 'exams'])->name('portal.exams');
     Route::get('portal/hostel', [PortalChildController::class, 'hostel'])->name('portal.hostel');
     Route::get('portal/outpasses', [PortalChildController::class, 'outpasses'])->name('portal.outpasses');
+    Route::get('portal/gate', [PortalGateController::class, 'index'])->name('portal.gate');
+    Route::post('portal/gate/{outpass}', [PortalGateController::class, 'step'])->middleware('throttle:60,1')->name('portal.gate.step');
 
     // Leave requests (parents for their children, staff for themselves; class teachers/admins decide)
     Route::middleware('module:attendance')->group(function () {

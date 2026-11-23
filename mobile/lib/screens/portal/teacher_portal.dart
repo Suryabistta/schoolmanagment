@@ -1,3 +1,4 @@
+import 'gate_screen.dart';
 import 'homework_timetable_screens.dart';
 import 'package:flutter/material.dart';
 
@@ -63,6 +64,12 @@ class TeacherPortal extends StatelessWidget {
                     l.calendarTitle,
                     () => const CalendarScreen(),
                   ),
+                  if (data.has('outpass'))
+                    QuickAction(
+                      Icons.door_front_door_outlined,
+                      l.gateTitle,
+                      () => const GateScreen(),
+                    ),
                   if (data.has('notices'))
                     QuickAction(
                       Icons.campaign_outlined,
