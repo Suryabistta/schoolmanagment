@@ -19,7 +19,7 @@ class ExamTerm extends Model
     {
         return [
             'weightage' => 'integer', 'sort_order' => 'integer',
-            'starts_on' => 'date', 'result_on' => 'date', 'published_at' => 'datetime',
+            'starts_on' => 'date', 'result_on' => 'date', 'published_at' => 'datetime', 'routine_published_at' => 'datetime',
         ];
     }
 
@@ -31,6 +31,16 @@ class ExamTerm extends Model
     public function marks(): HasMany
     {
         return $this->hasMany(Mark::class);
+    }
+
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(ExamSchedule::class);
+    }
+
+    public function routinePublished(): bool
+    {
+        return $this->routine_published_at !== null;
     }
 
     public function isPublished(): bool

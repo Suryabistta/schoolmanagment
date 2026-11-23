@@ -15,6 +15,7 @@ use App\Models\StudentOutpass;
 use App\Models\StudentTransport;
 use App\Models\Subject;
 use App\Services\Attendance\AttendanceService;
+use App\Services\Exams\ExamRoutine;
 use App\Services\Exams\ResultService;
 use App\Services\Fees\Gateways\GatewayManager;
 use App\Services\Fees\Money;
@@ -285,6 +286,15 @@ class PortalChildController extends ApiController
                 'picked_up_by' => $o->guardian_name,
             ])->values(),
         ]]);
+    }
+
+    /** Published exam routines for the child's class, with a signed admit card per exam. */
+    public function exams(Request $request, ExamRoutine $routine): JsonResponse
+    {
+        $this->access->requireModule('exams');
+        $enrollment = $this->student($request)->currentEnrollment;
+
+        return response()->json(['data' => $enrollment ? $routine->forEnrollment($enrollment) : []]);
     }
 
     /** Digital ID card: the app draws the QR itself, so it still shows offline once loaded. */

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Admin\Payroll\PayrollController;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
+use App\Models\ExamSchedule;
 use App\Models\ExamTerm;
 use App\Models\Fees\FeePayment;
 use App\Models\Payroll;
@@ -12,6 +13,7 @@ use App\Models\SalaryStructure;
 use App\Models\Section;
 use App\Services\Documents\PdfRenderer;
 use App\Services\Exams\ResultService;
+use App\Services\IdCards\StudentIdLink;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -59,5 +61,18 @@ class DocumentController extends Controller
             'structure' => SalaryStructure::where('staff_id', $payroll->staff_id)->first(),
             'monthName' => $month,
         ], 'payslip-'.str($payroll->staff->name)->slug().'-'.$payroll->year_bs.'-'.str_pad((string) $payroll->month_bs, 2, '0', STR_PAD_LEFT));
+    }
+
+    public function admitCard(Enrollment $enrollment, ExamTerm $term, PdfRenderer $pdf, StudentIdLink $link): Response
+    {
+        abort_unless($term->routinePublished() && $term->academic_year_id === $enrollment->academic_year_id, 404);
+        $enrollment->load(['student', 'section.schoolClass']);
+
+        return $pdf->download('pdf.admit-card', [
+            'term' => $term,
+            'cards' => collect([['enrollment' => $enrollment, 'qr' => $link->url($enrollment)]]),
+            'schedule' => ExamSchedule::with('subject')->where('exam_term_id', $term->id)->where('school_class_id', $enrollment->school_class_id)
+                ->orderBy('exam_date')->orderBy('starts_at')->get(),
+        ], 'admit-card-'.$enrollment->student->admission_no.'-'.str($term->name)->slug());
     }
 }

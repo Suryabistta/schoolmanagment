@@ -710,5 +710,31 @@
         "type": "String"
       }
     }
+  },
+  "examsTitle": "Exams",
+  "examRoutine": "Exam routine",
+  "noExams": "No exam routine yet",
+  "noExamsHint": "The school will publish the routine and admit cards here before exams.",
+  "admitCard": "Admit card",
+  "examFinished": "Finished",
+  "examToday": "Exam today",
+  "examTomorrow": "Exam tomorrow",
+  "examInDays": "{n} days to go",
+  "nextExamLabel": "Next exam",
+  "examCountdownToday": "Today",
+  "examCountdownDays": "{n, plural, =1{day} other{days}}",
+  "@examInDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@examCountdownDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

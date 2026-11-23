@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../api/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui.dart';
+import 'exams_screen.dart';
 import 'feature_screens.dart';
 import 'homework_timetable_screens.dart';
 import 'id_card_screen.dart';
@@ -89,6 +90,12 @@ class _GuardianPortalState extends State<GuardianPortal> {
             l.transportTitle,
             () => TransportScreen(studentId: id),
           ),
+        if (data.has('exams'))
+          QuickAction(
+            Icons.event_note_outlined,
+            l.examsTitle,
+            () => ExamsScreen(studentId: id),
+          ),
         QuickAction(
           Icons.badge_outlined,
           l.idCardTitle,
@@ -139,6 +146,11 @@ class _GuardianPortalState extends State<GuardianPortal> {
               ChildSwitcher(data: data, onSelected: pick),
               ...noChild(data),
               if (data.student != null) ...[
+                if (data.nextExam != null)
+                  ExamCountdownCard(
+                    exam: data.nextExam!,
+                    studentId: data.student?.id,
+                  ),
                 QuickActions(actions: actions(data)),
                 SectionHeader(l.todayRoutine),
                 ...routineSection(context, data, limit: 3),

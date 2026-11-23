@@ -1376,4 +1376,45 @@ class AppLocalizationsNe extends AppLocalizations {
   @override
   String get idCardNotEnrolledHint =>
       'विद्यालयले यो विद्यार्थीलाई यस वर्ष भर्ना गरेको छैन।';
+
+  @override
+  String get examsTitle => 'परीक्षा';
+
+  @override
+  String get examRoutine => 'परीक्षा तालिका';
+
+  @override
+  String get noExams => 'परीक्षा तालिका छैन';
+
+  @override
+  String get noExamsHint =>
+      'परीक्षाअघि विद्यालयले तालिका र प्रवेश पत्र यहाँ प्रकाशित गर्नेछ।';
+
+  @override
+  String get admitCard => 'प्रवेश पत्र';
+
+  @override
+  String get examFinished => 'सकियो';
+
+  @override
+  String get examToday => 'आज परीक्षा';
+
+  @override
+  String get examTomorrow => 'भोलि परीक्षा';
+
+  @override
+  String examInDays(int n) {
+    return '$n दिन बाँकी';
+  }
+
+  @override
+  String get nextExamLabel => 'अर्को परीक्षा';
+
+  @override
+  String get examCountdownToday => 'आज';
+
+  @override
+  String examCountdownDays(int n) {
+    return 'दिन';
+  }
 }

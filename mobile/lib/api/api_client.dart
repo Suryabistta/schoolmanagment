@@ -504,6 +504,15 @@ class ApiClient {
     query: {'student': student?.toString()},
   );
 
+  /// Cached: the routine is checked often and rarely changes.
+  Future<Loaded<List<ExamRoutineTerm>>> exams({int? student}) => _get(
+    '/portal/exams',
+    (j) => _list(
+      j['data'],
+    ).whereType<Map<String, dynamic>>().map(ExamRoutineTerm.fromJson).toList(),
+    query: {'student': student?.toString()},
+  );
+
   /// Cached, so the card (and its QR) still opens without internet.
   Future<Loaded<StudentIdCard>> idCard({int? student}) => _get(
     '/portal/id-card',

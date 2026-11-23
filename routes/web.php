@@ -77,4 +77,5 @@ Route::middleware(['signed', 'throttle:30,1'])->prefix('documents')->name('docum
     Route::get('receipt/{payment}', [DocumentController::class, 'receipt'])->middleware('module:fees')->name('receipt');
     Route::get('report-card/{enrollment}/{term}', [DocumentController::class, 'reportCard'])->middleware('module:exams')->name('report-card');
     Route::get('payslip/{payroll}', [DocumentController::class, 'payslip'])->middleware('module:payroll')->name('payslip');
+    Route::get('admit-card/{enrollment}/{term}', [DocumentController::class, 'admitCard'])->middleware('module:exams')->name('admit-card');
 });

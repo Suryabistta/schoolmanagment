@@ -18,6 +18,7 @@ use App\Models\TimetableSlot;
 use App\Models\TransportRoute;
 use App\Models\User;
 use App\Services\Attendance\AttendanceService;
+use App\Services\Exams\ExamRoutine;
 use App\Services\Messaging\ConversationService;
 use App\Services\Mobile\PortalAccess;
 use App\Services\ModuleManager;
@@ -82,6 +83,7 @@ class PortalController extends ApiController
             'stats' => [],
             'recent_homework' => [],
             'today_routine' => [],
+            'next_exam' => null,
         ];
 
         if (PortalAccess::isFamily($role)) {
@@ -93,6 +95,7 @@ class PortalController extends ApiController
                 $scope = fn (Builder $q) => $q->where('academic_year_id', $year->id)->where('section_id', $enrollment->section_id);
                 $data['today_routine'] = $modules->enabled('timetable') ? $this->routine(TimetableSlot::query()->tap($scope), $day) : [];
                 $data['recent_homework'] = $modules->enabled('homework') ? $this->homework(Homework::query()->tap($scope)) : [];
+                $data['next_exam'] = $modules->enabled('exams') ? app(ExamRoutine::class)->next($enrollment) : null;
             }
         } elseif ($role === 'teacher') {
             $staff = StaffMember::where('user_id', $account->id)->first();

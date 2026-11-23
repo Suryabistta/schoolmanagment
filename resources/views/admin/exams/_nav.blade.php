@@ -1,7 +1,7 @@
 {{-- Tabs shared by the exams pages. --}}
 @php
     $tabs = [['Overview', 'admin.exams.index', 'enter-marks'], ['Marks entry', 'admin.exams.marks.edit', 'enter-marks'], ['Results', 'admin.exams.results.index', 'manage-exams'],
-        ['Exam terms', 'admin.exams.terms.index', 'manage-exams'], ['Subjects', 'admin.exams.subjects.index', 'manage-exams'], ['Subject teachers', 'admin.exams.assignments.edit', 'manage-exams']];
+        ['Exam terms', 'admin.exams.terms.index', 'manage-exams'], ['Exam routine', 'admin.exams.routine.edit', 'manage-exams'], ['Subjects', 'admin.exams.subjects.index', 'manage-exams'], ['Subject teachers', 'admin.exams.assignments.edit', 'manage-exams']];
 @endphp
 <nav class="mb-6 flex flex-wrap gap-1 border-b border-line" aria-label="Exams">
     @foreach ($tabs as [$label, $route, $ability])

@@ -413,5 +413,17 @@
   "idCardBlood": "रक्त समूह",
   "idCardEmergency": "आपतकालीन",
   "idCardNotEnrolled": "परिचय पत्र छैन",
-  "idCardNotEnrolledHint": "विद्यालयले यो विद्यार्थीलाई यस वर्ष भर्ना गरेको छैन।"
+  "idCardNotEnrolledHint": "विद्यालयले यो विद्यार्थीलाई यस वर्ष भर्ना गरेको छैन।",
+  "examsTitle": "परीक्षा",
+  "examRoutine": "परीक्षा तालिका",
+  "noExams": "परीक्षा तालिका छैन",
+  "noExamsHint": "परीक्षाअघि विद्यालयले तालिका र प्रवेश पत्र यहाँ प्रकाशित गर्नेछ।",
+  "admitCard": "प्रवेश पत्र",
+  "examFinished": "सकियो",
+  "examToday": "आज परीक्षा",
+  "examTomorrow": "भोलि परीक्षा",
+  "examInDays": "{n} दिन बाँकी",
+  "nextExamLabel": "अर्को परीक्षा",
+  "examCountdownToday": "आज",
+  "examCountdownDays": "दिन"
 }

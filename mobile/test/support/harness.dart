@@ -561,6 +561,52 @@ class FakeApi {
           },
         ],
       ]),
+      '/portal/exams' => _authedList(r, [
+        {
+          'id': 2,
+          'name': 'Second Terminal',
+          'finished': false,
+          'admit_card_url':
+              'https://everest.test/documents/admit-card/41/2?signature=x',
+          'papers': [
+            {
+              'date': '2026-11-28',
+              'date_bs': '2083-08-12',
+              'day': 'Saturday',
+              'subject': 'Mathematics',
+              'starts_at': '10:00',
+              'ends_at': '13:00',
+              'room': 'Hall A',
+            },
+            {
+              'date': '2026-11-30',
+              'date_bs': '2083-08-14',
+              'day': 'Monday',
+              'subject': 'Nepali',
+              'starts_at': '10:00',
+              'ends_at': '13:00',
+              'room': null,
+            },
+          ],
+        },
+        {
+          'id': 1,
+          'name': 'First Terminal',
+          'finished': true,
+          'admit_card_url': null,
+          'papers': [
+            {
+              'date': '2026-08-10',
+              'date_bs': '2083-04-25',
+              'day': 'Monday',
+              'subject': 'Science',
+              'starts_at': '10:00',
+              'ends_at': '13:00',
+              'room': null,
+            },
+          ],
+        },
+      ]),
       '/portal/id-card' => _authed(r, {
         'name': 'Aarav Sharma',
         'name_np': 'आरव शर्मा',
@@ -892,6 +938,19 @@ class FakeApi {
             'teacher': 'Hari Prasad',
           },
         ],
+        'next_exam': role == 'guardian' || role == 'student'
+            ? {
+                'term': 'Second Terminal',
+                'date': '2026-11-28',
+                'date_bs': '2083-08-12',
+                'day': 'Saturday',
+                'subject': 'Mathematics',
+                'starts_at': '10:00',
+                'ends_at': '13:00',
+                'room': 'Hall A',
+                'days_left': 5,
+              }
+            : null,
       },
     });
   }

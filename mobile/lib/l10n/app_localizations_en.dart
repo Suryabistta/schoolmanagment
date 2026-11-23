@@ -1416,4 +1416,51 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get idCardNotEnrolledHint =>
       'The school hasn\'t enrolled this student for the current year.';
+
+  @override
+  String get examsTitle => 'Exams';
+
+  @override
+  String get examRoutine => 'Exam routine';
+
+  @override
+  String get noExams => 'No exam routine yet';
+
+  @override
+  String get noExamsHint =>
+      'The school will publish the routine and admit cards here before exams.';
+
+  @override
+  String get admitCard => 'Admit card';
+
+  @override
+  String get examFinished => 'Finished';
+
+  @override
+  String get examToday => 'Exam today';
+
+  @override
+  String get examTomorrow => 'Exam tomorrow';
+
+  @override
+  String examInDays(int n) {
+    return '$n days to go';
+  }
+
+  @override
+  String get nextExamLabel => 'Next exam';
+
+  @override
+  String get examCountdownToday => 'Today';
+
+  @override
+  String examCountdownDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'days',
+      one: 'day',
+    );
+    return '$_temp0';
+  }
 }

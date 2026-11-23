@@ -462,6 +462,7 @@ class PortalData {
     required this.stats,
     required this.recentHomework,
     required this.todayRoutine,
+    this.nextExam,
     this.role = '',
     this.features = const [],
     this.staffPushTopic,
@@ -500,6 +501,9 @@ class PortalData {
   final List<PortalHomework> recentHomework;
   final List<PortalRoutineSlot> todayRoutine;
 
+  /// Next exam paper (parents/students), for the countdown card.
+  final NextExam? nextExam;
+
   factory PortalData.fromJson(Map<String, dynamic> j) {
     final today = _map(j['today']);
     final rawStats = _map(j['stats']);
@@ -537,6 +541,9 @@ class PortalData {
       stats: stats,
       recentHomework: homeworkList,
       todayRoutine: routineList,
+      nextExam: j['next_exam'] is Map<String, dynamic>
+          ? NextExam.fromJson(j['next_exam'] as Map<String, dynamic>)
+          : null,
     );
   }
 }
@@ -1794,5 +1801,77 @@ class StudentIdCard {
     school: _str(j['school']),
     schoolPhone: _str(j['school_phone']),
     guardianPhone: _str(j['guardian_phone']),
+  );
+}
+
+/// One paper in an exam routine.
+class ExamPaper {
+  const ExamPaper({
+    required this.date,
+    required this.subject,
+    this.dateBs,
+    this.day,
+    this.startsAt,
+    this.endsAt,
+    this.room,
+  });
+  final DateTime? date;
+  final String subject;
+  final String? dateBs, day, startsAt, endsAt, room;
+
+  factory ExamPaper.fromJson(Map<String, dynamic> j) => ExamPaper(
+    date: DateTime.tryParse(_str(j['date']) ?? ''),
+    subject: _str(j['subject']) ?? '',
+    dateBs: _str(j['date_bs']),
+    day: _str(j['day']),
+    startsAt: _str(j['starts_at']),
+    endsAt: _str(j['ends_at']),
+    room: _str(j['room']),
+  );
+}
+
+/// A published exam (term) with its papers and a signed admit card link.
+class ExamRoutineTerm {
+  const ExamRoutineTerm({
+    required this.name,
+    required this.papers,
+    required this.finished,
+    this.nameNp,
+    this.admitCardUrl,
+  });
+  final String name;
+  final String? nameNp, admitCardUrl;
+  final bool finished;
+  final List<ExamPaper> papers;
+
+  factory ExamRoutineTerm.fromJson(Map<String, dynamic> j) => ExamRoutineTerm(
+    name: _str(j['name']) ?? '',
+    nameNp: _str(j['name_np']),
+    finished: _bool(j['finished']),
+    admitCardUrl: _str(j['admit_card_url']),
+    papers: _list(
+      j['papers'],
+    ).whereType<Map<String, dynamic>>().map(ExamPaper.fromJson).toList(),
+  );
+}
+
+/// The next paper, for "exams in N days".
+class NextExam {
+  const NextExam({
+    required this.term,
+    required this.paper,
+    required this.daysLeft,
+    this.termNp,
+  });
+  final String term;
+  final String? termNp;
+  final ExamPaper paper;
+  final int daysLeft;
+
+  factory NextExam.fromJson(Map<String, dynamic> j) => NextExam(
+    term: _str(j['term']) ?? '',
+    termNp: _str(j['term_np']),
+    paper: ExamPaper.fromJson(j),
+    daysLeft: _int(j['days_left']),
   );
 }

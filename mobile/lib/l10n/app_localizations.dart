@@ -2581,6 +2581,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The school hasn\'t enrolled this student for the current year.'**
   String get idCardNotEnrolledHint;
+
+  /// No description provided for @examsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exams'**
+  String get examsTitle;
+
+  /// No description provided for @examRoutine.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam routine'**
+  String get examRoutine;
+
+  /// No description provided for @noExams.
+  ///
+  /// In en, this message translates to:
+  /// **'No exam routine yet'**
+  String get noExams;
+
+  /// No description provided for @noExamsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The school will publish the routine and admit cards here before exams.'**
+  String get noExamsHint;
+
+  /// No description provided for @admitCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Admit card'**
+  String get admitCard;
+
+  /// No description provided for @examFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get examFinished;
+
+  /// No description provided for @examToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam today'**
+  String get examToday;
+
+  /// No description provided for @examTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam tomorrow'**
+  String get examTomorrow;
+
+  /// No description provided for @examInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days to go'**
+  String examInDays(int n);
+
+  /// No description provided for @nextExamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next exam'**
+  String get nextExamLabel;
+
+  /// No description provided for @examCountdownToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get examCountdownToday;
+
+  /// No description provided for @examCountdownDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{day} other{days}}'**
+  String examCountdownDays(int n);
 }
 
 class _AppLocalizationsDelegate
