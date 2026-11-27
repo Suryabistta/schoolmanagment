@@ -144,6 +144,9 @@ class PortalChildController extends ApiController
             'student' => $this->access->childJson($student),
             'total_due' => $total,
             'total_due_formatted' => Money::format($total),
+            // Paid ahead and held for later invoices (FeeCreditEntry ledger).
+            'advance' => $advance = $payments->advance($student),
+            'advance_formatted' => Money::format($advance),
             // This academic year's bills vs what's paid, for the progress meter.
             'year_billed' => $billed = (int) FeeInvoice::where('student_id', $student->id)
                 ->where('academic_year_id', $student->currentEnrollment?->academic_year_id)->sum(DB::raw('amount + fine')),
@@ -171,6 +174,8 @@ class PortalChildController extends ApiController
                 'amount_formatted' => Money::format($p->amount),
                 'method' => $p->method?->value,
                 'is_pending' => $p->isPending(),
+                'is_test' => $p->isTest(),
+                'excess' => (int) $p->unallocated,
                 'pdf_url' => URL::temporarySignedRoute('documents.receipt', now()->addMinutes(30), ['payment' => $p->id]),
             ])->values(),
             // Opens the school's own eSewa/Khalti payment page for this child, already identified.

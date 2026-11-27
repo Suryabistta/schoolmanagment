@@ -78,7 +78,7 @@ Parents pass `?student={id}` to choose a child (default: the first); another fam
 | GET | `/me` | all | `role`, `features` (modules the app may show), `weekly_off_days`, `children` with `push_topic` and `section_push_topic` |
 | GET | `/portal/overview` | all | today (BS date, `is_day_off`), routine, homework; admin `stats`; staff `staff_push_topic` |
 | GET | `/portal/attendance` | family | `?month=2083-08` (BS). Summary counts + `percent`, and each day's status/holiday |
-| GET | `/portal/fees` | family | dues (paisa + formatted, `is_overdue`, fines), recent payments with `pdf_url`, `pay_url` (30-min signed link to the school's eSewa/Khalti page) |
+| GET | `/portal/fees` | family | dues (paisa + formatted, `is_overdue`, fines), `advance` + `advance_formatted` (paid ahead, held for later invoices), recent payments with `method` (incl. `qr`), `is_pending`, `is_test` (sandbox receipt, not real money), `excess` (paisa kept as advance) and `pdf_url`, `pay_url` (30-min signed link to the school's eSewa/Khalti page) |
 | GET | `/portal/results` | family | published terms only: GPA, grade, rank, subjects (only those the child takes), `withheld` + `missing_electives` (elective not chosen: no GPA, grade `–`), `pdf_url` (report card). See docs/07-EXAMS.md |
 | GET | `/portal/transport` · `/portal/library` · `/portal/hostel` · `/portal/outpasses` | family | bus/stop/driver; borrowed books and fines; bed and warden; gate passes |
 | GET | `/portal/calendar` | all | `?month=` (BS): holidays, weekly days off, events |
@@ -92,6 +92,7 @@ Parents pass `?student={id}` to choose a child (default: the first); another fam
 | GET | `/timetable` | all (scoped) | `?section_id=` within the user's own sections |
 | GET | `/portal/payslips` | staff | own payslips |
 | GET | `/portal/accounts` | accountant, admin | collections today/this month, outstanding, approvals waiting, dues by class, recent receipts |
+| GET | `/portal/accounts/defaulters` | accountant, admin | overdue students, biggest due first. `?q=` (name or admission no), `?class=`, `?page=` (50 per page). `total` and `count` cover every match; `students` is this page; `page`, `last_page`, `per_page` |
 
 ## Versioning
 `/api/v1` changes only by adding things: new fields or endpoints. Breaking changes will go to `/api/v2`, with v1 kept running until old app versions are gone.
