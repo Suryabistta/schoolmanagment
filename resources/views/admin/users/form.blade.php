@@ -8,7 +8,7 @@
 @section('content')
     <x-admin.page-header :title="$editing ? __('Edit :name', ['name' => $user->name]) : __('Add a user')">
         @if ($editing && $user->is_active)
-            <form method="POST" action="{{ route('admin.users.invite', $user) }}">@csrf<button class="btn btn-secondary">{{ __('Send a sign-in link') }}</button></form>
+            <form method="POST" action="{{ route('admin.users.invite', $user) }}">@csrf<button class="btn btn-secondary"><x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" /> {{ __('Send a sign-in link') }}</button></form>
         @endif
     </x-admin.page-header>
 
@@ -22,7 +22,7 @@
                 <x-admin.field name="email" :label="__('Email')" type="email" :value="$user->email" autocomplete="off" maxlength="150" />
                 <x-admin.field name="phone" :label="__('Mobile number')" type="tel" inputmode="numeric" :value="$user->phone" autocomplete="off" maxlength="20" placeholder="98XXXXXXXX" />
             </div>
-            <p class="-mt-3 text-xs text-muted">{{ __('Fill in at least one. The person signs in with either their email or this mobile number.') }}</p>
+            <p class="form-help -mt-3">{{ __('Fill in at least one. The person signs in with either their email or this mobile number.') }}</p>
             <x-admin.select name="role" :label="__('Role')" required :value="$user->role"
                             :options="collect(\App\Enums\Role::schoolRoles())->mapWithKeys(fn ($r) => [$r->value => $r->label().' — '.$r->description()])->all()" />
             @if ($editing)
@@ -33,15 +33,15 @@
                 <fieldset>
                     <legend class="form-label">{{ __('How will they get their password?') }}</legend>
                     <div class="mt-1 space-y-2">
-                        <label class="flex items-start gap-3 rounded-(--radius-control) border border-line p-3 text-sm">
-                            <input type="radio" name="password_setup" value="invite" x-model="setup" class="mt-0.5">
+                        <label class="flex cursor-pointer items-start gap-3 rounded-(--radius-control) border border-line p-3 text-sm transition-colors duration-150 hover:bg-surface has-[:checked]:border-brand/40 has-[:checked]:bg-brand-50">
+                            <input type="radio" name="password_setup" value="invite" x-model="setup" class="mt-0.5 text-brand">
                             <span>
                                 <span class="block font-medium text-ink">{{ __('Send them a link to set their own password') }}</span>
                                 <span class="block text-muted">{{ $canSendSms ? __('By email, and by SMS to the mobile number. The link works for :days days.', ['days' => \App\Services\AccountInvitations::VALID_DAYS]) : __('By email. (SMS is not set up, so a phone-only account needs a temporary password.)') }}</span>
                             </span>
                         </label>
-                        <label class="flex items-start gap-3 rounded-(--radius-control) border border-line p-3 text-sm">
-                            <input type="radio" name="password_setup" value="temporary" x-model="setup" class="mt-0.5">
+                        <label class="flex cursor-pointer items-start gap-3 rounded-(--radius-control) border border-line p-3 text-sm transition-colors duration-150 hover:bg-surface has-[:checked]:border-brand/40 has-[:checked]:bg-brand-50">
+                            <input type="radio" name="password_setup" value="temporary" x-model="setup" class="mt-0.5 text-brand">
                             <span>
                                 <span class="block font-medium text-ink">{{ __('I will type a temporary password and give it to them') }}</span>
                                 <span class="block text-muted">{{ __('They must choose their own password when they first sign in.') }}</span>

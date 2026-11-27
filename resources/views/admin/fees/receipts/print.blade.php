@@ -63,6 +63,13 @@
         .sign { margin-top: 28px; border-top: 1px solid #0f172a; padding-top: 3px; text-align: center; min-width: 40mm; }
         .stamp { margin: 6px 0; padding: 4px; border: 2px solid #b91c1c; color: #b91c1c; text-align: center; font-weight: 800; letter-spacing: 1px; }
         .printed { margin-top: 8px; font-size: 9.5px; color: #64748b; text-align: center; }
+        /* Phones: the sheet fits the screen instead of scrolling sideways (printing keeps the paper size). */
+        @media screen and (max-width: 640px) {
+            .toolbar { padding: 8px 12px; }
+            .sheet, .paper-a4 .sheet { width: auto; margin: 8px; padding: 14px; }
+            .meta { grid-template-columns: 1fr; }
+            .foot { flex-direction: column; }
+        }
         @media print {
             body { background: #fff; }
             .toolbar { display: none; }

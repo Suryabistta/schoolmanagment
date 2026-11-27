@@ -57,6 +57,43 @@ Alpine.data('navGroup', (key, openByDefault, mustBeOpen) => ({
     },
 }));
 
+// Module tabs under the page header (components/admin/subnav.blade.php): tabs that do not fit the row move
+// into a "More" menu at its end, from the right; the current tab always stays in the row. Re-fits on resize.
+Alpine.data('subnav', () => ({
+    hidden: [],
+    open: false,
+    init() {
+        this.fit();
+        if ('ResizeObserver' in window) new ResizeObserver(() => this.fit()).observe(this.$el);
+    },
+    fit() {
+        const tabs = [...this.$refs.list.querySelectorAll('[data-tab]')];
+        tabs.forEach((tab) => { tab.hidden = false; });
+        const room = this.$el.clientWidth;
+        if (this.$refs.list.scrollWidth <= room) {
+            this.hidden = [];
+            return;
+        }
+        const gap = 4;
+        const widths = tabs.map((tab) => tab.offsetWidth + gap);
+        const current = tabs.findIndex((tab) => tab.getAttribute('aria-current') === 'page');
+        let left = room - 96 - (current >= 0 ? widths[current] : 0); // 96 px: the "More" button
+        let full = false;
+        const hidden = [];
+        tabs.forEach((tab, index) => {
+            if (index === current) return;
+            if (!full && widths[index] <= left) {
+                left -= widths[index];
+            } else {
+                full = true;
+                hidden.push(index);
+                tab.hidden = true;
+            }
+        });
+        this.hidden = hidden;
+    },
+}));
+
 Alpine.plugin(collapse);
 registerCharts(Alpine);
 registerStudentPicker(Alpine);
@@ -91,9 +128,14 @@ document.addEventListener('submit', (event) => {
 }, true);
 
 // Stacked tables on phones: copy each column's header text onto its cells (and totals rows) as data-label.
+// A header with only screen-reader text (the "Actions" column) gives no label, so action links run on their own.
 function labelStackedTables(root = document) {
     root.querySelectorAll('.table-stack table').forEach((table) => {
-        const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+        const heads = [...table.querySelectorAll('thead th')].map((th) => {
+            const visible = th.cloneNode(true);
+            visible.querySelectorAll('.sr-only').forEach((el) => el.remove());
+            return visible.textContent.trim();
+        });
         table.querySelectorAll('tbody tr, tfoot tr').forEach((tr) => {
             let col = 0;
             [...tr.children].forEach((td) => {

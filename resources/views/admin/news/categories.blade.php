@@ -6,7 +6,7 @@
 @section('content')
     <x-admin.page-header :title="__('News categories')" :description="__('Group articles so visitors can filter them on the News page.')" />
 
-    <form method="POST" action="{{ route('admin.news-categories.store') }}" class="panel mb-6 flex flex-wrap items-end gap-3 p-5">
+    <form method="POST" action="{{ route('admin.news-categories.store') }}" class="card mb-6 flex flex-wrap items-end gap-3 p-5">
         @csrf
         <div class="min-w-60 flex-1"><x-admin.field name="name" :label="__('New category')" maxlength="100" required :placeholder="__('e.g. Sports')" /></div>
         <button type="submit" class="btn btn-primary">{{ __('Add category') }}</button>
@@ -15,11 +15,11 @@
     @if ($categories->isEmpty())
         <x-admin.empty :title="__('No categories yet')" icon="tag">{{ __('Add one above. Categories are optional.') }}</x-admin.empty>
     @else
-        <ul class="panel divide-y divide-line">
+        <ul class="card divide-y divide-line-soft">
             @foreach ($categories as $category)
                 <li x-data="{ editing: false }" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                     <div x-show="!editing" x-transition:enter.opacity.duration.150ms class="min-w-0">
-                        <p class="font-medium text-ink">{{ $category->name }}</p>
+                        <p class="text-sm font-medium text-ink">{{ $category->name }}</p>
                         <p class="text-xs text-muted">{{ trans_choice(':count article|:count articles', $category->articles_count) }}</p>
                     </div>
                     <form x-show="editing" x-transition:enter.opacity.duration.150ms x-cloak method="POST" action="{{ route('admin.news-categories.update', $category) }}" class="flex flex-1 gap-2">

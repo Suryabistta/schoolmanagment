@@ -12,9 +12,12 @@
     </x-admin.page-header>
 
     @unless ($inquiry->notified_at)
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-control) border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            <span>{{ $isAdmission ? __('The notification email for this admission inquiry was not sent.') : __('The notification email for this message was not sent.') }}</span>
-            <form method="POST" action="{{ route($config['route'].'.resend', $inquiry) }}">@csrf<button class="font-semibold underline">{{ __('Try again') }}</button></form>
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-control) border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+            <span class="flex items-start gap-2">
+                <x-heroicon-o-exclamation-triangle class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                {{ $isAdmission ? __('The notification email for this admission inquiry was not sent.') : __('The notification email for this message was not sent.') }}
+            </span>
+            <form method="POST" action="{{ route($config['route'].'.resend', $inquiry) }}">@csrf<button class="font-semibold underline underline-offset-2 hover:no-underline">{{ __('Try again') }}</button></form>
         </div>
     @endunless
 
@@ -27,19 +30,19 @@
                     __('Applying for') => $inquiry->applying_grade,
                     __('Previous school') => $inquiry->previous_school,
                 ] : [__('Name') => $inquiry->name, __('Subject') => $inquiry->subject]) as $label => $value)
-                    <div><dt class="text-xs font-medium text-muted">{{ $label }}</dt><dd class="mt-0.5 text-ink">{{ $value }}</dd></div>
+                    <div><dt class="text-xs font-medium text-muted">{{ $label }}</dt><dd class="mt-0.5 text-sm text-ink">{{ $value }}</dd></div>
                 @endforeach
                 @if ($inquiry->phone)
-                    <div><dt class="text-xs font-medium text-muted">{{ __('Phone') }}</dt><dd class="mt-0.5"><a href="tel:{{ $inquiry->phone }}" class="text-link hover:underline">{{ $inquiry->phone }}</a></dd></div>
+                    <div><dt class="text-xs font-medium text-muted">{{ __('Phone') }}</dt><dd class="mt-0.5 text-sm"><a href="tel:{{ $inquiry->phone }}" class="text-link hover:underline">{{ $inquiry->phone }}</a></dd></div>
                 @endif
                 @if ($inquiry->email)
-                    <div><dt class="text-xs font-medium text-muted">{{ __('Email') }}</dt><dd class="mt-0.5"><a href="mailto:{{ $inquiry->email }}?subject={{ rawurlencode('Re: '.$inquiry->reference) }}" class="break-all text-link hover:underline">{{ $inquiry->email }}</a></dd></div>
+                    <div><dt class="text-xs font-medium text-muted">{{ __('Email') }}</dt><dd class="mt-0.5 text-sm"><a href="mailto:{{ $inquiry->email }}?subject={{ rawurlencode('Re: '.$inquiry->reference) }}" class="break-all text-link hover:underline">{{ $inquiry->email }}</a></dd></div>
                 @endif
             </dl>
             @if ($inquiry->message)
-                <div class="mt-6 border-t border-line pt-5">
+                <div class="mt-6 border-t border-line-soft pt-5">
                     <h2 class="text-xs font-medium text-muted">{{ __('Message') }}</h2>
-                    <p class="mt-1 leading-relaxed whitespace-pre-line text-ink">{{ $inquiry->message }}</p>
+                    <p class="mt-1 text-sm leading-relaxed whitespace-pre-line text-ink">{{ $inquiry->message }}</p>
                 </div>
             @endif
         </div>

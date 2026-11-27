@@ -11,14 +11,14 @@
     </x-admin.page-header>
 
     @if (session('import_errors'))
-        <div class="panel mb-6 border-red-200 p-5" role="alert">
-            <h2 class="font-semibold text-red-900">{{ __('Problems found') }}</h2>
+        <div class="card mb-6 border-red-200 p-5" role="alert">
+            <h2 class="card-title text-red-900">{{ __('Problems found') }}</h2>
             <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-red-900">@foreach (session('import_errors') as $m)<li>{{ $m }}</li>@endforeach</ul>
         </div>
     @endif
 
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <form method="POST" action="{{ route($isStaff ? 'admin.staff.import.store' : 'admin.guardians.import.store') }}" enctype="multipart/form-data" class="panel space-y-5 p-5 sm:p-6">
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <form method="POST" action="{{ route($isStaff ? 'admin.staff.import.store' : 'admin.guardians.import.store') }}" enctype="multipart/form-data" class="card space-y-5 p-5 sm:p-6" x-data="{ saving: false }" @submit="saving = true">
             @csrf
             <div>
                 <label for="f-file" class="form-label">{{ __('CSV file') }} <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -30,10 +30,10 @@
                 <x-admin.checkbox name="give_app_access" :label="__('Give these parents app access')" :checked="false"
                     :help="__('Creates a 6-digit app PIN for each parent who has none yet, and downloads a CSV with their PINs. Keep that file private and delete it after handing out the PINs.')" />
             @endunless
-            <button type="submit" class="btn btn-primary">{{ __('Check and import') }}</button>
+            <button type="submit" class="btn btn-primary" :disabled="saving">{{ __('Check and import') }}</button>
         </form>
-        <aside class="panel p-5 text-sm">
-            <h2 class="font-semibold text-ink">{{ __('Columns') }}</h2>
+        <aside class="card p-5 text-sm">
+            <h2 class="card-title">{{ __('Columns') }}</h2>
             <ul class="mt-3 space-y-1 font-mono text-xs text-ink">@foreach ($columns as $c)<li>{{ $c }}</li>@endforeach</ul>
             <ul class="mt-3 list-disc space-y-1 pl-5 text-muted">
                 @if ($isStaff)

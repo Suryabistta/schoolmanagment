@@ -36,7 +36,7 @@
 
         <x-admin.form-actions :cancel="route('admin.teachers.index')" :submit="__('Save profile')">
             @if ($editing)
-                <x-admin.delete-button :action="route('admin.teachers.destroy', $teacher)" :what="__('this profile')" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.teachers.destroy', $teacher)" :what="__('this profile')" />
             @endif
         </x-admin.form-actions>
     </form>

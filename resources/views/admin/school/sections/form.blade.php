@@ -8,11 +8,11 @@
 @section('content')
     <x-admin.page-header :title="$editing ? __(':class – Section :name', ['class' => $class->label(), 'name' => $section->name]) : __('Add a section to :class', ['class' => $class->label()])" />
 
-    <form method="POST" action="{{ $editing ? route('admin.sections.update', $section) : route('admin.sections.store', $class) }}" x-data="{ saving: false }" @submit="saving = true">
+    <form method="POST" action="{{ $editing ? route('admin.sections.update', $section) : route('admin.sections.store', $class) }}" class="max-w-3xl" x-data="{ saving: false }" @submit="saving = true">
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="panel grid grid-cols-1 max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <div class="card grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
             <x-admin.field name="name" :label="__('Section name')" :value="$section->name" required maxlength="20" :placeholder="__('e.g. A')" />
             <x-admin.field name="capacity" type="number" :label="__('Capacity')" :value="$section->capacity" min="1" max="500" :help="__('Optional. Shown next to the student count.')" />
             @if ($staff)
@@ -24,7 +24,7 @@
 
         <x-admin.form-actions :cancel="route('admin.classes.index')" :submit="__('Save section')">
             @if ($editing)
-                <x-admin.delete-button :action="route('admin.sections.destroy', $section)" :what="__('section :name', ['name' => $section->name])" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.sections.destroy', $section)" :what="__('section :name', ['name' => $section->name])" />
             @endif
         </x-admin.form-actions>
     </form>

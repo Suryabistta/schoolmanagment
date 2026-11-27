@@ -13,8 +13,8 @@
             <x-admin.field name="email" :label="__('Email')" type="email" autocomplete="username" required autofocus />
         @endif
         <x-admin.field name="password" :label="__('Password')" type="password" autocomplete="current-password" required />
-        <div class="flex items-center justify-between text-sm">
-            <label class="flex items-center gap-2"><input type="checkbox" name="remember" value="1" class="rounded border-slate-300"> {{ __('Keep me signed in') }}</label>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+            <label class="flex items-center gap-2 text-ink"><input type="checkbox" name="remember" value="1" class="size-4 rounded border-slate-300 text-brand focus:ring-link/30"> {{ __('Keep me signed in') }}</label>
             <a href="{{ route($area.'.password.request') }}" class="link-action">{{ __('Forgot password?') }}</a>
         </div>
         <button type="submit" class="btn btn-primary w-full">{{ __('Sign in') }}</button>

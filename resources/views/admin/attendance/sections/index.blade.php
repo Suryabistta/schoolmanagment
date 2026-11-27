@@ -4,20 +4,12 @@
 @section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Attendance')]]" />@endsection
 
 @section('content')
-    <x-admin.page-header :title="__('Attendance')" :description="__('Daily student attendance by section.')">
-        <a href="{{ route('admin.attendance.register') }}" class="btn btn-secondary">{{ __('Monthly register') }}</a>
-        @can('manage-school-structure')
-            <a href="{{ route('admin.attendance.holidays.index') }}" class="btn btn-secondary">{{ __('Holidays') }}</a>
-        @endcan
-        @if (module_enabled('staff') && auth()->user()->can('manage-staff'))
-            <a href="{{ route('admin.attendance.staff.edit', ['date' => $date->toDateString()]) }}" class="btn btn-secondary">{{ __('Staff attendance') }}</a>
-        @endif
-    </x-admin.page-header>
+    <x-admin.page-header :title="__('Attendance')" :description="$date->translatedFormat('l').', '.\App\Support\NepaliDate::format($date)" />
 
     @include('admin.attendance.partials.date-picker', ['action' => route('admin.attendance.index')])
 
     @if ($holiday)
-        <p class="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ __('Holiday: :name. Attendance is not taken.', ['name' => $holiday]) }}</p>
+        <p class="mb-6 rounded-(--radius-control) border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">{{ __('Holiday: :name. Attendance is not taken.', ['name' => $holiday]) }}</p>
     @endif
 
     @if ($sections->isEmpty())
@@ -33,13 +25,19 @@
             </x-slot:head>
             @foreach ($sections as $section)
                 @php $done = (int) ($marked[$section->id] ?? 0); $size = (int) ($sizes[$section->id] ?? 0); @endphp
-                <tr class="hover:bg-surface">
+                <tr>
                     <td class="px-4 py-3 font-medium text-ink">{{ $section->label() }}</td>
-                    <td class="px-4 py-3 text-muted">{{ $done }} / {{ $size }} @if ($size && $done >= $size)<span class="badge ml-1 bg-emerald-50 text-emerald-800">{{ __('Done') }}</span>@endif</td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap">
-                        <a href="{{ route('admin.attendance.sections.edit', [$section, 'date' => $date->toDateString()]) }}" class="link-action">{{ __('Open') }}</a>
-                        <span class="mx-1.5 text-slate-300">|</span>
-                        <a href="{{ route('admin.attendance.register', ['section' => $section->id]) }}" class="link-action">{{ __('Register') }}</a>
+                    <td class="px-4 py-3">
+                        <span class="inline-flex items-center gap-2">
+                            <span class="tabular-nums text-muted">{{ $done }} / {{ $size }}</span>
+                            @if ($size && $done >= $size)<span class="badge badge-success">{{ __('Done') }}</span>@endif
+                        </span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex justify-end gap-3">
+                            <a href="{{ route('admin.attendance.sections.edit', [$section, 'date' => $date->toDateString()]) }}" class="link-action">{{ __('Open') }}</a>
+                            <a href="{{ route('admin.attendance.register', ['section' => $section->id]) }}" class="link-action">{{ __('Register') }}</a>
+                        </div>
                     </td>
                 </tr>
             @endforeach

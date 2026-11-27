@@ -9,7 +9,7 @@
     <x-admin.page-header :title="$editing ? $album->title : __('Create an album')">
         @if ($editing)
             <x-admin.status-badge :model="$album" />
-            @if ($album->isPublished())<a href="{{ route('gallery.show', $album) }}" target="_blank" class="btn btn-secondary">{{ __('View on website') }}</a>@endif
+            @if ($album->isPublished())<a href="{{ route('gallery.show', $album) }}" target="_blank" class="btn btn-secondary"><x-heroicon-o-arrow-top-right-on-square class="size-4" aria-hidden="true" /> {{ __('View on website') }}</a>@endif
         @endif
     </x-admin.page-header>
 
@@ -35,7 +35,7 @@
 
         <x-admin.form-actions :cancel="route('admin.gallery.index')" :submit="$editing ? __('Save album') : __('Create album')">
             @if ($editing)
-                <x-admin.delete-button :action="route('admin.gallery.destroy', $album)" :what="__('this album')" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.gallery.destroy', $album)" :what="__('this album')" />
             @endif
         </x-admin.form-actions>
     </form>

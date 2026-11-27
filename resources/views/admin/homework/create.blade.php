@@ -1,22 +1,20 @@
 @extends('layouts.admin')
 
-@section('title', __('Assign Homework'))
+@section('title', __('Assign homework'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
         ['label' => __('Homework'), 'url' => route('admin.homework.index')],
-        ['label' => __('Assign Homework')]
+        ['label' => __('Assign homework')]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header :title="__('Assign Daily Homework')" :description="__('Create homework for a section with instructions and optional attachments.')">
-        <a href="{{ route('admin.homework.index') }}" class="btn btn-secondary">{{ __('Back to list') }}</a>
-    </x-admin.page-header>
+    <x-admin.page-header :title="__('Assign homework')" />
 
     @if ($errors->any())
-        <div class="mb-6 rounded-lg bg-rose-50 p-4 border border-rose-200">
-            <h3 class="text-sm font-semibold text-rose-800 mb-2">{{ __('Please correct the following:') }}</h3>
-            <ul class="list-disc list-inside text-xs text-rose-700 space-y-1">
+        <div class="card mb-6 max-w-3xl border-red-200 p-5" role="alert">
+            <h2 class="card-title text-red-900">{{ __('Please correct the following:') }}</h2>
+            <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-red-900">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
@@ -24,13 +22,13 @@
         </div>
     @endif
 
-    <div class="max-w-3xl">
-        <form method="POST" action="{{ route('admin.homework.store') }}" enctype="multipart/form-data" class="card p-6 space-y-6">
-            @csrf
+    <form method="POST" action="{{ route('admin.homework.store') }}" enctype="multipart/form-data" class="max-w-3xl" x-data="{ saving: false }" @submit="saving = true">
+        @csrf
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="card space-y-5 p-5 sm:p-6">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
-                    <label for="section_id" class="form-label required">{{ __('Target Class & Section') }}</label>
+                    <label for="section_id" class="form-label required">{{ __('Class and section') }}</label>
                     <select name="section_id" id="section_id" class="form-select w-full" required data-filter-options="#subject_id">
                         <option value="">{{ __('— Select Section —') }}</option>
                         @foreach ($classes as $c)
@@ -58,37 +56,28 @@
                         @endforeach
                     </select>
                 </div>
-            </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-admin.date-field name="assigned_on_bs" id="assigned_on_bs" posts="bs" :label="__('Assigned date')" :value="$todayBs" :help="__('Today, unless you change it.')" />
                 <x-admin.date-field name="due_on_bs" id="due_on_bs" posts="bs" :label="__('Submission due date')" :value="$tomorrowBs" required />
             </div>
 
             <div>
-                <label for="title" class="form-label required">{{ __('Homework Title') }}</label>
-                <input type="text" name="title" id="title" value="{{ old('title') }}" placeholder="{{ __('e.g. Chapter 4: Force and Motion Questions 1-5') }}" class="form-input w-full" required>
+                <label for="title" class="form-label required">{{ __('Title') }}</label>
+                <input type="text" name="title" id="title" value="{{ old('title') }}" placeholder="{{ __('e.g. Chapter 4: Force and Motion Questions 1-5') }}" class="form-input" required>
             </div>
 
             <div>
-                <label for="description" class="form-label required">{{ __('Instructions / Task Details') }}</label>
-                <textarea name="description" id="description" rows="5" class="form-input w-full" placeholder="{{ __('Specify instructions, exercises, questions, and expectations for students...') }}" required>{{ old('description') }}</textarea>
+                <label for="description" class="form-label required">{{ __('Instructions') }}</label>
+                <textarea name="description" id="description" rows="5" class="form-textarea" placeholder="{{ __('Specify instructions, exercises, questions, and expectations for students...') }}" required>{{ old('description') }}</textarea>
             </div>
 
             <div>
-                <label for="attachment" class="form-label">{{ __('Attachment (Optional Document or Photo)') }}</label>
-                <input type="file" name="attachment" id="attachment" class="form-input w-full file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20">
-                <p class="text-2xs text-muted mt-1">{{ __('PDF, image, Word doc (max 10MB). E.g. worksheet photo or questions PDF.') }}</p>
+                <label for="attachment" class="form-label">{{ __('Attachment') }}</label>
+                <input type="file" name="attachment" id="attachment" class="block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:font-medium file:text-brand">
+                <p class="form-help">{{ __('PDF, image, Word doc (max 10MB). E.g. worksheet photo or questions PDF.') }}</p>
             </div>
+        </div>
 
-            <div class="pt-4 border-t border-border flex justify-end gap-3">
-                <a href="{{ route('admin.homework.index') }}" class="btn btn-secondary">{{ __('Cancel') }}</a>
-                <button type="submit" class="btn btn-primary">
-                    <x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" />
-                    <span>{{ __('Publish Homework') }}</span>
-                </button>
-            </div>
-        </form>
-    </div>
-
+        <x-admin.form-actions :cancel="route('admin.homework.index')" :submit="__('Publish homework')" />
+    </form>
 @endsection

@@ -9,7 +9,7 @@
     <x-admin.page-header :title="$editing ? __('Edit facility') : __('Add a facility')">
         @if ($editing)
             <x-admin.status-badge :model="$facility" />
-            @if ($facility->isPublished())<a href="{{ route('facilities.show', $facility) }}" target="_blank" class="btn btn-secondary">{{ __('View on website') }}</a>@endif
+            @if ($facility->isPublished())<a href="{{ route('facilities.show', $facility) }}" target="_blank" class="btn btn-secondary"><x-heroicon-o-arrow-top-right-on-square class="size-4" aria-hidden="true" /> {{ __('View on website') }}</a>@endif
         @endif
     </x-admin.page-header>
 
@@ -37,18 +37,20 @@
 
         <x-admin.form-actions :cancel="route('admin.facilities.index')" :submit="__('Save facility')">
             @if ($editing)
-                <x-admin.delete-button :action="route('admin.facilities.destroy', $facility)" :what="__('this facility')" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.facilities.destroy', $facility)" :what="__('this facility')" />
             @endif
         </x-admin.form-actions>
     </form>
 
     {{-- Additional photos: separate forms so uploads don't resubmit the main form. --}}
     @if ($editing)
-        <section class="panel mt-8 p-5 sm:p-6" aria-labelledby="photos-heading">
-            <h2 id="photos-heading" class="font-semibold text-ink">{{ __('More photos') }}</h2>
-            <p class="mt-1 text-sm text-muted">{{ __('Shown in a photo grid on the facility page. Up to 20 photos at a time, 4 MB each.') }}</p>
+        <section class="mt-8 max-w-6xl" aria-labelledby="photos-heading">
+            <div class="mb-3">
+                <h2 id="photos-heading" class="card-title">{{ __('More photos') }}</h2>
+                <p class="card-subtitle">{{ __('Shown in a photo grid on the facility page. Up to 20 photos at a time, 4 MB each.') }}</p>
+            </div>
 
-            <form method="POST" action="{{ route('admin.facilities.images.store', $facility) }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-3"
+            <form method="POST" action="{{ route('admin.facilities.images.store', $facility) }}" enctype="multipart/form-data" class="card mb-6 flex flex-wrap items-end gap-3 p-5"
                   x-data="{ uploading: false, count: 0 }" @submit="uploading = true">
                 @csrf
                 <div class="min-w-64 flex-1">
@@ -65,20 +67,20 @@
             </form>
 
             @if ($facility->images->isEmpty())
-                <p class="mt-6 text-sm text-muted">{{ __('No extra photos yet.') }}</p>
+                <x-admin.empty :title="__('No extra photos yet')" icon="photo" />
             @else
-                <ul class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($facility->images as $image)
-                        <li class="overflow-hidden rounded-(--radius-control) border border-line">
-                            <img src="{{ $image->url() }}" alt="{{ $image->caption }}" loading="lazy" class="aspect-[4/3] w-full object-cover">
-                            <div class="space-y-3 p-3">
+                        <li class="card flex flex-col overflow-hidden">
+                            <img src="{{ $image->url() }}" alt="{{ $image->caption }}" loading="lazy" class="aspect-[4/3] w-full bg-surface object-cover">
+                            <div class="flex flex-1 flex-col gap-3 p-4">
                                 <form method="POST" action="{{ route('admin.facilities.images.update', [$facility, $image]) }}" class="flex gap-2">
                                     @csrf @method('PUT')
                                     <label for="caption-{{ $image->id }}" class="sr-only">{{ __('Caption') }}</label>
                                     <input id="caption-{{ $image->id }}" name="caption" value="{{ $image->caption }}" maxlength="255" placeholder="{{ __('Add a caption') }}" class="form-input">
                                     <button class="btn btn-secondary">{{ __('Save') }}</button>
                                 </form>
-                                <div class="flex items-center justify-between">
+                                <div class="mt-auto flex items-center justify-between">
                                     <x-admin.move-buttons :action="route('admin.facilities.images.move', [$facility, $image])" :first="$loop->first" :last="$loop->last" :label="__('photo')" />
                                     <x-admin.delete-button :action="route('admin.facilities.images.destroy', [$facility, $image])" :what="__('this photo')" :confirm="__('The photo file is deleted permanently.')" />
                                 </div>

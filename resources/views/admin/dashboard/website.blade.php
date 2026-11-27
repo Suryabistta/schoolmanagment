@@ -1,69 +1,78 @@
-{{-- Website numbers, new inquiries, shortcuts and drafts: only for users who edit the website (manage-content). --}}
-<section aria-labelledby="dash-website" class="mt-2">
-    <h2 id="dash-website" class="text-sm font-semibold text-muted">{{ __('Website') }}</h2>
-
-    @php $cols = [2 => 'lg:grid-cols-2', 3 => 'lg:grid-cols-3', 4 => 'lg:grid-cols-4', 5 => 'lg:grid-cols-5'][max(2, min($cards->count(), 5))]; @endphp
-    <dl class="mt-3 grid grid-cols-2 gap-4 {{ $cols }}">
-        @foreach ($cards as $card)
-            <div class="panel p-4">
-                <dt class="text-sm text-muted">{{ $card['label'] }}</dt>
-                <dd class="mt-1 text-3xl font-semibold text-ink tabular-nums">
-                    @if ($card['url'])<a href="{{ $card['url'] }}" class="hover:text-brand">{{ $card['count'] }}</a>@else{{ $card['count'] }}@endif
-                </dd>
-            </div>
-        @endforeach
-    </dl>
-
-    @if ($inquiries->isNotEmpty())
-        <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            @foreach ($inquiries as $box)
-                <section class="panel p-5">
-                    <div class="flex items-center justify-between gap-3">
-                        <h3 class="font-semibold text-ink">{{ $box['label'] }}</h3>
-                        <a href="{{ $box['url'] }}" @class(['rounded-full px-2.5 py-0.5 text-sm font-semibold tabular-nums', 'bg-blue-50 text-blue-800' => $box['count'], 'bg-surface text-muted' => ! $box['count']])>{{ $box['count'] }}</a>
-                    </div>
-                    @if ($box['recent']->isEmpty())
-                        <p class="mt-3 text-sm text-muted">{{ __('Nothing received yet.') }}</p>
-                    @else
-                        <ul class="mt-3 divide-y divide-line text-sm">
-                            @foreach ($box['recent'] as $item)
-                                <li class="flex items-center justify-between gap-3 py-2">
-                                    <a href="{{ route(str_replace('.index', '.show', $box['route']), $item) }}" class="min-w-0 truncate text-ink hover:text-brand">
-                                        <span class="font-mono text-xs text-muted">{{ $item->reference }}</span> {{ $item->guardian_name ?? $item->name }}
-                                    </a>
-                                    <span class="badge shrink-0 {{ $item->status->badgeClasses() }}">{{ $item->status->label() }}</span>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </section>
+{{--
+    The website at a glance, for those who edit it (manage-content). $compact: one small card of counts (school
+    admins, whose dashboard is about the school); otherwise counts as tiles, the newest inquiries and drafts
+    (content editors, whose dashboard it is).
+--}}
+@if ($compact ?? false)
+    <section class="card flex h-full flex-col" aria-labelledby="dash-website">
+        <div class="card-header">
+            <h2 id="dash-website" class="card-title">{{ __('Website') }}</h2>
+            <a href="{{ route('home') }}" target="_blank" class="card-link">{{ __('View website') }} <x-heroicon-m-arrow-top-right-on-square class="size-3.5" aria-hidden="true" /></a>
+        </div>
+        <dl class="grid flex-1 grid-cols-2 gap-px overflow-hidden rounded-b-(--radius-card) bg-line-soft">
+            @foreach ($website['cards']->take(4) as $card)
+                <div class="flex flex-col-reverse justify-center bg-white px-5 py-3.5">
+                    <dt class="text-xs text-muted">{{ $card['label'] }}</dt>
+                    <dd class="text-lg font-semibold text-ink tabular-nums">
+                        @if ($card['url'])<a href="{{ $card['url'] }}" class="hover:text-brand">{{ $card['count'] }}</a>@else{{ $card['count'] }}@endif
+                    </dd>
+                </div>
+            @endforeach
+        </dl>
+    </section>
+@else
+    <section aria-labelledby="dash-website" class="space-y-6">
+        <h2 id="dash-website" class="sr-only">{{ __('Website') }}</h2>
+        <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+            @foreach ($website['cards'] as $card)
+                <x-admin.kpi :label="$card['label']" :value="$card['count']" :href="$card['url']" :icon="$card['icon']" />
             @endforeach
         </div>
-    @endif
 
-    @if ($quick->isNotEmpty())
-        <h3 class="mt-8 text-sm font-semibold text-muted">{{ __('Quick actions') }}</h3>
-        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ($quick as [$label, $route, $module, $icon])
-                <a href="{{ route($route) }}" class="panel flex items-center gap-3 p-4 font-medium text-ink hover:border-brand/30">
-                    <span class="grid size-9 place-items-center rounded-full bg-brand-50 text-brand"><x-dynamic-component :component="'heroicon-o-'.$icon" class="size-5" aria-hidden="true" /></span>
-                    {{ __($label) }}
-                </a>
-            @endforeach
-        </div>
-    @endif
-
-    @if ($drafts->isNotEmpty())
-        <section class="panel mt-8 p-5">
-            <h3 class="font-semibold text-ink">{{ __('Unfinished drafts') }}</h3>
-            <ul class="mt-3 divide-y divide-line">
-                @foreach ($drafts as $draft)
-                    <li class="flex items-center justify-between gap-3 py-2.5 text-sm">
-                        <a href="{{ route('admin.news.edit', $draft) }}" class="font-medium text-ink hover:text-brand">{{ $draft->title }}</a>
-                        <span class="shrink-0 text-xs text-muted">{{ $draft->updated_at->diffForHumans() }}</span>
-                    </li>
+        @if ($website['inquiries']->isNotEmpty())
+            <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                @foreach ($website['inquiries'] as $box)
+                    <section class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">{{ $box['label'] }}</h3>
+                            <a href="{{ $box['url'] }}" @class(['badge tabular-nums', 'badge-info' => $box['count'], 'badge-neutral' => ! $box['count']])>{{ $box['count'] }}</a>
+                        </div>
+                        @if ($box['recent']->isEmpty())
+                            <p class="px-5 py-8 text-center text-sm text-muted">{{ __('Nothing received yet.') }}</p>
+                        @else
+                            <ul class="divide-y divide-line-soft">
+                                @foreach ($box['recent'] as $item)
+                                    <li>
+                                        <a href="{{ route(str_replace('.index', '.show', $box['route']), $item) }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm transition-colors duration-150 hover:bg-slate-50/80">
+                                            <span class="min-w-0 truncate">
+                                                <span class="font-medium text-ink">{{ $item->guardian_name ?? $item->name }}</span>
+                                                <span class="ml-1 text-xs text-muted tabular-nums">{{ $item->reference }}</span>
+                                            </span>
+                                            <span class="badge shrink-0 {{ $item->status->badgeClasses() }}">{{ $item->status->label() }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </section>
                 @endforeach
-            </ul>
-        </section>
-    @endif
-</section>
+            </div>
+        @endif
+
+        @if ($website['drafts']->isNotEmpty())
+            <section class="card">
+                <div class="card-header"><h3 class="card-title">{{ __('Unfinished drafts') }}</h3></div>
+                <ul class="divide-y divide-line-soft">
+                    @foreach ($website['drafts'] as $draft)
+                        <li>
+                            <a href="{{ route('admin.news.edit', $draft) }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm transition-colors duration-150 hover:bg-slate-50/80">
+                                <span class="min-w-0 truncate font-medium text-ink">{{ $draft->title }}</span>
+                                <span class="shrink-0 text-xs text-muted">{{ $draft->updated_at->diffForHumans() }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+    </section>
+@endif

@@ -5,10 +5,7 @@
         'admin.admission-inquiries.index' => module_enabled('admissions') ? \App\Models\AdmissionInquiry::where('status', 'new')->count() : 0,
         'admin.contact-inquiries.index' => \App\Models\ContactInquiry::where('status', 'new')->count(),
     ] : [];
-    $groups = collect(config('navigation.admin'))
-        ->map(fn ($g) => [...$g, 'items' => array_values(array_filter($g['items'], fn ($i) =>
-            \App\Support\Navigation::visible($i) && (! isset($i['can']) || $user->can($i['can']))))])
-        ->filter(fn ($g) => $g['items']);
+    $groups = \App\Support\Navigation::admin($user);
     // The top-bar search box appears only for users who can search something (see GlobalSearchController).
     $searchScopes = \App\Http\Controllers\Admin\GlobalSearchController::scopesFor($user, app(\App\Services\ModuleManager::class));
     $supportSession = app(\App\Services\Platform\SupportSession::class);
@@ -21,19 +18,35 @@
     :logout-url="route('admin.logout')" :locale-url="$support ? null : route('admin.locale.update')">
     <x-slot:nav>
         @foreach ($groups as $group)
-            @php
-                $groupId = 'nav-'.\Illuminate\Support\Str::slug($group['group'] ?? 'main');
-                $groupActive = collect($group['items'])->contains(fn ($i) => request()->routeIs($i['match']));
-            @endphp
-            {{-- A collapsible group is folded by default for staff who rarely need it; open when you are on one of its pages, and for content editors. --}}
-            <x-admin.nav-group :id="$groupId" :label="$group['group'] ? __($group['group']) : null" :collapsible="$group['collapsible'] ?? false"
-                :open="$groupActive || $user->role === \App\Enums\Role::Editor" :active="$groupActive"
-                :badge="collect($group['items'])->sum(fn ($i) => $badges[$i['route']] ?? 0)">
-                @foreach ($group['items'] as $item)
-                    <x-admin.nav-link :href="route($item['route'])" :icon="$item['icon']" :active="request()->routeIs($item['match'])" :badge="$badges[$item['route']] ?? 0">{{ __($item['label']) }}</x-admin.nav-link>
-                @endforeach
-            </x-admin.nav-group>
+            @php($groupId = 'nav-'.\Illuminate\Support\Str::slug($group['group'] ?? 'main'))
+            @if ($group['group'] === null || count($group['items']) === 1)
+                {{-- Ungrouped links, and a group with a single link for this user: the link alone, with its own icon. --}}
+                <ul id="{{ $groupId }}" class="mt-0.5 space-y-0.5">
+                    @foreach ($group['items'] as $item)
+                        <x-admin.nav-link :href="route($item['route'])" :icon="$item['icon']" :active="request()->routeIs($item['match'])" :badge="$badges[$item['route']] ?? 0">{{ __($item['label']) }}</x-admin.nav-link>
+                    @endforeach
+                </ul>
+            @else
+                {{-- Folded unless it holds the current page (content editors: open, the website is all they use); the browser remembers the reader's choice. --}}
+                <x-admin.nav-group :id="$groupId" :label="__($group['group'])" :icon="$group['icon']" collapsible sub
+                    :open="$group['active'] || $user->role === \App\Enums\Role::Editor" :active="$group['active']"
+                    :badge="collect($group['items'])->sum(fn ($i) => $badges[$i['route']] ?? 0)">
+                    @foreach ($group['items'] as $item)
+                        <x-admin.nav-link sub :href="route($item['route'])" :active="request()->routeIs($item['match'])" :badge="$badges[$item['route']] ?? 0">{{ __($item['label']) }}</x-admin.nav-link>
+                    @endforeach
+                </x-admin.nav-group>
+            @endif
         @endforeach
+        {{-- Before the first paint: unfold the groups this browser left open, so the menu does not jump when scripts start. --}}
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
+            document.querySelectorAll('[data-nav-key]').forEach(function (group) {
+                try {
+                    if (window.localStorage.getItem(group.dataset.navKey) !== '1') return;
+                    group.querySelector('ul')?.removeAttribute('x-cloak');
+                    group.querySelector('button')?.setAttribute('aria-expanded', 'true');
+                } catch (e) {}
+            });
+        </script>
     </x-slot:nav>
 
     <x-slot:sidebarFooter>
@@ -46,12 +59,16 @@
 
     <x-slot:toolbar>
         @if ($searchScopes)
-            <form method="GET" action="{{ route('admin.search') }}" role="search" class="hidden md:block">
+            {{-- "/" anywhere outside a field jumps to the search box. --}}
+            <form method="GET" action="{{ route('admin.search') }}" role="search" class="hidden md:block"
+                  x-data @keydown.window="if ($event.key === '/' && ! $event.target.closest('input, textarea, select, [contenteditable]')) { $event.preventDefault(); $refs.q.focus(); }">
                 <label for="admin-global-search" class="sr-only">{{ __('Search students and staff') }}</label>
                 <div class="relative">
-                    <x-heroicon-o-magnifying-glass class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                    <input id="admin-global-search" type="search" name="q" maxlength="50" value="{{ request()->routeIs('admin.search') ? request('q') : '' }}"
-                           placeholder="{{ in_array('staff', $searchScopes, true) ? __('Search students, staff…') : __('Search students…') }}" class="form-input w-48 pl-8 lg:w-64 xl:w-72">
+                    <x-heroicon-o-magnifying-glass class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+                    <input id="admin-global-search" x-ref="q" type="search" name="q" maxlength="50" value="{{ request()->routeIs('admin.search') ? request('q') : '' }}"
+                           placeholder="{{ in_array('staff', $searchScopes, true) ? __('Search students, staff…') : __('Search students…') }}"
+                           class="form-input w-52 rounded-full border-transparent bg-slate-100 pr-9 pl-9 shadow-none hover:border-transparent focus:bg-white lg:w-72 xl:w-80">
+                    <kbd class="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-slate-300 bg-white px-1.5 font-sans text-[0.6875rem] leading-4 text-muted lg:block" aria-hidden="true">/</kbd>
                 </div>
             </form>
             <a href="{{ route('admin.search') }}" class="grid size-10 shrink-0 place-items-center rounded-(--radius-control) transition-[background-color,transform] duration-150 hover:bg-surface active:scale-95 md:hidden" aria-label="{{ __('Search') }}">

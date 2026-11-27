@@ -81,8 +81,9 @@
     </div>
     <input type="hidden" name="{{ $name }}" :value="value" value="{{ $posted }}">
 
-    <div x-ref="anchor" @class(['flex min-w-0 items-stretch gap-2', 'flex-wrap' => $layout === 'bare'])>
-        <div class="relative" :class="mode === 'bs' ? '' : 'hidden'" @class(['min-w-0 flex-1' => $layout === 'stacked', 'w-36 shrink-0' => $small])>
+    {{-- With a time, date and time share a row while the date fits (10rem); in a narrow column the time wraps below. --}}
+    <div x-ref="anchor" @class(['flex min-w-0 items-stretch gap-2', 'flex-wrap' => $layout === 'bare' || $time])>
+        <div :class="mode === 'bs' ? '' : 'hidden'" @class(['relative', 'min-w-0 flex-1' => $layout === 'stacked', 'basis-40' => $layout === 'stacked' && $time, 'w-36 shrink-0' => $small])>
             <input id="{{ $id }}" x-ref="text" type="text" inputmode="numeric" autocomplete="off" maxlength="10"
                    x-model="text" @input="typed()" @change="typed(true); changed()" value="{{ $bsText }}"
                    :required="required && mode === 'bs'" @if ($required && $startMode === 'bs') required @endif
@@ -98,7 +99,7 @@
         <input id="{{ $id }}-ad" type="date" x-model="adIso" @change="changed()" value="{{ $ad }}" x-cloak
                :class="mode === 'ad' ? '' : 'hidden'" :required="required && mode === 'ad'"
                aria-describedby="{{ $id }}-hint" @error($errorKey) aria-invalid="true" @enderror
-               @class(['form-input', 'min-w-0 flex-1' => $layout === 'stacked', 'w-40 shrink-0 text-xs' => $small])>
+               @class(['form-input', 'min-w-0 flex-1' => $layout === 'stacked', 'basis-40' => $layout === 'stacked' && $time, 'w-40 shrink-0 text-xs' => $small])>
         @if ($time)
             <label for="{{ $id }}-time" class="sr-only">{{ __(':label (time)', ['label' => $label]) }}</label>
             <input id="{{ $id }}-time" type="time" x-model="time" value="{{ $clock }}" @if ($required) required @endif
@@ -113,8 +114,9 @@
         @endif
     </div>
 
-    <p id="{{ $id }}-hint" @class(['tabular-nums', 'form-help' => ! $small, 'w-full text-2xs text-muted' => $small]) :class="error ? 'text-red-600' : ''" aria-live="polite" x-text="hint"></p>
-    @if ($help)<p @class(['form-help', 'w-full' => $layout === 'inline'])>{{ $help }}</p>@endif
+    {{-- Inline (filter bars): the hint takes its own line without widening the field (w-0 min-w-full). --}}
+    <p id="{{ $id }}-hint" @class(['tabular-nums', 'form-help' => ! $small, 'text-2xs text-muted' => $small, 'w-0 min-w-full' => $layout === 'inline', 'w-full' => $layout === 'bare']) :class="error ? 'text-red-600' : ''" aria-live="polite" x-text="hint"></p>
+    @if ($help)<p @class(['form-help', 'w-0 min-w-full' => $layout === 'inline'])>{{ $help }}</p>@endif
     @error($errorKey)<p class="form-error">{{ $message }}</p>@enderror
 
     {{-- Calendar: one BS month, Sunday first; each day also shows its AD day in the corner. --}}

@@ -5,15 +5,18 @@
 
 @section('content')
     <x-admin.page-header :title="__('Holidays :year BS', ['year' => $bsYear])" :description="__('School holidays (Dashain, Tihar, local festivals …). Saturdays are always off and need no entry.')">
-        <a href="{{ route('admin.attendance.holidays.index', ['year' => $bsYear - 1]) }}" class="btn btn-secondary">{{ $bsYear - 1 }}</a>
-        <a href="{{ route('admin.attendance.holidays.index', ['year' => $bsYear + 1]) }}" class="btn btn-secondary">{{ $bsYear + 1 }}</a>
+        <a href="{{ route('admin.attendance.holidays.index', ['year' => $bsYear - 1]) }}" class="btn btn-secondary" aria-label="{{ __('Holidays :year BS', ['year' => $bsYear - 1]) }}"><x-heroicon-m-chevron-left class="size-4" aria-hidden="true" /> {{ $bsYear - 1 }}</a>
+        <a href="{{ route('admin.attendance.holidays.index', ['year' => $bsYear + 1]) }}" class="btn btn-secondary" aria-label="{{ __('Holidays :year BS', ['year' => $bsYear + 1]) }}">{{ $bsYear + 1 }} <x-heroicon-m-chevron-right class="size-4" aria-hidden="true" /></a>
     </x-admin.page-header>
 
-    <form method="POST" action="{{ route('admin.attendance.holidays.store') }}" class="panel mb-6 grid grid-cols-1 max-w-3xl gap-4 p-5 sm:grid-cols-2" x-data="{ saving: false }" @submit="saving = true">
+    <form method="POST" action="{{ route('admin.attendance.holidays.store') }}" class="card mb-6 max-w-3xl p-5" x-data="{ saving: false }" @submit="saving = true">
         @csrf
-        <x-admin.date-field name="date" :label="__('Date')" required />
-        <x-admin.field name="title" :label="__('Holiday')" required maxlength="150" :placeholder="__('e.g. Dashain (Vijaya Dashami)')" />
-        <div class="sm:col-span-2"><button type="submit" class="btn btn-primary" :disabled="saving">{{ __('Add holiday') }}</button></div>
+        <h2 class="card-title mb-4">{{ __('Add holiday') }}</h2>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <x-admin.date-field name="date" :label="__('Date')" required />
+            <x-admin.field name="title" :label="__('Holiday')" required maxlength="150" :placeholder="__('e.g. Dashain (Vijaya Dashami)')" />
+        </div>
+        <div class="mt-5"><button type="submit" class="btn btn-primary" :disabled="saving"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Add holiday') }}</button></div>
     </form>
 
     @if ($holidays->isEmpty())
@@ -30,8 +33,8 @@
             @foreach ($holidays as $holiday)
                 <tr>
                     <td class="px-4 py-3 text-muted">{{ \App\Support\NepaliDate::format($holiday->date) }} · {{ $holiday->date->translatedFormat('D') }}</td>
-                    <td class="px-4 py-3 text-ink">{{ $holiday->title }}</td>
-                    <td class="px-4 py-3 text-right"><x-admin.delete-button :action="route('admin.attendance.holidays.destroy', $holiday)" what="{{ $holiday->title }}" /></td>
+                    <td class="px-4 py-3 font-medium text-ink">{{ $holiday->title }}</td>
+                    <td class="px-4 py-3"><div class="flex justify-end gap-3"><x-admin.delete-button :action="route('admin.attendance.holidays.destroy', $holiday)" what="{{ $holiday->title }}" /></div></td>
                 </tr>
             @endforeach
         </x-admin.table>

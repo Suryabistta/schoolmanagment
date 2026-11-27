@@ -1,37 +1,35 @@
 @extends('layouts.admin')
 
-@section('title', __('ID Card: :name', ['name' => $student->fullName()]))
+@section('title', __('ID card: :name', ['name' => $student->fullName()]))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
         ['label' => __('Students'), 'url' => route('admin.students.index')],
         ['label' => $student->fullName(), 'url' => route('admin.students.show', $student)],
-        ['label' => __('ID Card')]
+        ['label' => __('ID card')]
     ]" />
 @endsection
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
-        <div>
-            <h1 class="text-xl font-bold text-ink">{{ __('Student ID Card: :name', ['name' => $student->fullName()]) }}</h1>
-            <p class="text-sm text-muted">{{ __('Front and Back cards ready for PVC lanyard printing.') }}</p>
-        </div>
-        <div class="flex items-center gap-3">
-            <button type="button" data-print class="btn btn-primary">
-                <x-heroicon-o-printer class="size-4" aria-hidden="true" />
-                <span>{{ __('Print ID Card') }}</span>
-            </button>
-            <a href="{{ route('admin.students.show', $student) }}" class="btn btn-secondary">{{ __('Back to student') }}</a>
-        </div>
-    </div>
+    <x-admin.page-header class="print:hidden" :title="__('ID card: :name', ['name' => $student->fullName()])" :description="__('Front and Back cards ready for PVC lanyard printing.')">
+        <button type="button" data-print class="btn btn-primary"><x-heroicon-o-printer class="size-4" aria-hidden="true" /> {{ __('Print') }}</button>
+    </x-admin.page-header>
 
     @php
         $guardian = $student->primaryGuardian();
     @endphp
 
-    <div class="flex flex-wrap gap-8 justify-center p-6 bg-slate-100 rounded-(--radius-card) print:bg-white print:p-0">
+    {{-- Printing shows only the two cards (no sidebar, top bar or page header). --}}
+    <style>
+        @media print {
+            body { background: white !important; }
+            header, aside, nav, footer { display: none !important; }
+        }
+    </style>
+
+    <div class="flex flex-wrap justify-center gap-8 rounded-(--radius-card) bg-slate-100 p-6 print:bg-white print:p-0">
         {{-- FRONT SIDE (Portrait CR80) --}}
         <div>
-            <span class="block text-xs font-semibold text-muted text-center mb-2 uppercase tracking-wider print:hidden">{{ __('Front Side') }}</span>
+            <span class="mb-2 block text-center text-xs font-medium text-muted print:hidden">{{ __('Front Side') }}</span>
             <div class="id-card relative w-[54mm] h-[85.6mm] bg-white border border-slate-300 rounded-[3mm] overflow-hidden shadow-md flex flex-col justify-between text-ink select-none box-border print:shadow-none print:border-slate-400">
                 {{-- Header --}}
                 <div class="bg-brand text-white p-2 text-center">
@@ -112,7 +110,7 @@
 
         {{-- BACK SIDE (Portrait CR80) --}}
         <div>
-            <span class="block text-xs font-semibold text-muted text-center mb-2 uppercase tracking-wider print:hidden">{{ __('Back Side') }}</span>
+            <span class="mb-2 block text-center text-xs font-medium text-muted print:hidden">{{ __('Back Side') }}</span>
             <div class="id-card relative w-[54mm] h-[85.6mm] bg-white border border-slate-300 rounded-[3mm] overflow-hidden shadow-md flex flex-col justify-between text-ink select-none box-border p-3 print:shadow-none print:border-slate-400">
                 <div>
                     <div class="text-center border-b border-slate-200 pb-2">

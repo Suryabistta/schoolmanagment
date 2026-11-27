@@ -19,6 +19,8 @@ async function loadChart() {
         Chart.defaults.plugins.tooltip.padding = 10;
         Chart.defaults.plugins.tooltip.cornerRadius = 6;
         Chart.defaults.maintainAspectRatio = false;
+        // One short draw-in (250 ms), none when the reader asks for less motion.
+        Chart.defaults.animation.duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250;
         chartLib = Chart;
     }
     return chartLib;
@@ -36,10 +38,10 @@ function resolveColors(value, css) {
     return value;
 }
 
-/** Formats axis/tooltip numbers: "rs" (Rs. 12,345), "pct" (93.5%), or plain. */
+/** Formats axis/tooltip numbers: "rs" (रु 12,345), "pct" (93.5%), or plain. */
 function formatter(kind) {
     const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 });
-    const rupees = document.documentElement.lang === 'ne' ? 'रु. ' : 'Rs. ';
+    const rupees = 'रु '; // as Money::format prints amounts everywhere else
     if (kind === 'rs') return (v) => rupees + nf.format(v);
     if (kind === 'pct') return (v) => nf.format(v) + '%';
     return (v) => nf.format(v);
@@ -59,7 +61,8 @@ export function registerCharts(Alpine) {
                 cfg.options ??= {};
                 cfg.options.scales ??= {};
                 const axis = horizontal ? 'x' : 'y';
-                cfg.options.scales[axis] = { ...(cfg.options.scales[axis] ?? {}), ticks: { callback: f } };
+                const scale = cfg.options.scales[axis] ?? {};
+                cfg.options.scales[axis] = { ...scale, ticks: { ...(scale.ticks ?? {}), callback: f } };
                 cfg.options.plugins ??= {};
                 cfg.options.plugins.tooltip = {
                     ...(cfg.options.plugins.tooltip ?? {}),

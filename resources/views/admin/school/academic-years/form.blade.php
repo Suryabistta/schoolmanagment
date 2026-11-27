@@ -8,11 +8,11 @@
 @section('content')
     <x-admin.page-header :title="$editing ? __('Edit :name', ['name' => $year->name]) : __('Add an academic year')" :description="__('Nepali schools usually run Baisakh to Chaitra. Dates can be entered in AD or BS.')" />
 
-    <form method="POST" action="{{ $editing ? route('admin.academic-years.update', $year) : route('admin.academic-years.store') }}" x-data="{ saving: false }" @submit="saving = true">
+    <form method="POST" action="{{ $editing ? route('admin.academic-years.update', $year) : route('admin.academic-years.store') }}" class="max-w-3xl" x-data="{ saving: false }" @submit="saving = true">
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="panel grid grid-cols-1 max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <div class="card grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
             <div class="sm:col-span-2">
                 <x-admin.field name="name" :label="__('Year (BS)')" :value="$year->name" required maxlength="20" :placeholder="__('e.g. 2083')" :help="__('Shown everywhere students, classes and results are listed.')" />
             </div>

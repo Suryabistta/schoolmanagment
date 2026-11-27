@@ -3,19 +3,23 @@
 @section('title', __('Overview'))
 
 @section('content')
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ __('Overview') }}</h1>
+    <x-admin.page-header :title="__('Overview')">
         <a href="{{ route('console.schools.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Add a school') }}</a>
-    </div>
+    </x-admin.page-header>
 
-    <dl class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-5">
-        @foreach ($stats as $label => $value)
-            <div class="panel p-4">
-                <dt class="text-sm text-muted">{{ __($label) }}</dt>
-                <dd class="mt-1 text-2xl font-semibold text-ink tabular-nums">{{ $value }}</dd>
+    @php
+        // The first five figures count schools by status; the rest are things to follow up.
+        $schoolCounts = array_slice($stats, 0, 5, true);
+        $followUps = array_slice($stats, 5, null, true);
+    @endphp
+    <div class="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
+        @foreach ($schoolCounts as $label => $value)
+            <div @class(['card kpi', 'col-span-2 sm:col-span-1' => $loop->first])>
+                <p class="kpi-label">{{ __($label) }}</p>
+                <p class="kpi-value">{{ number_format($value) }}</p>
             </div>
         @endforeach
-    </dl>
+    </div>
 
     @php
         $a = $analytics;
@@ -25,14 +29,32 @@
         $moduleLabels = array_map(fn ($label) => __($label), $a['modules']['labels']);
     @endphp
 
-    <dl class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div class="panel p-4"><dt class="text-sm text-muted">{{ __('Yearly run-rate (active plans)') }}</dt><dd class="mt-1 text-2xl font-semibold tabular-nums text-ink">{{ __('Rs. :amount', ['amount' => number_format($a['revenue']['run_rate'])]) }}</dd></div>
-        <div class="panel p-4"><dt class="text-sm text-muted">{{ __('Unpaid invoices') }}</dt><dd class="mt-1 text-2xl font-semibold tabular-nums text-ink">{{ \App\Services\Fees\Money::format($a['revenue']['unpaid']) }}</dd></div>
-        <div class="panel p-4"><dt class="text-sm text-muted">{{ __('Parents with app access') }}</dt><dd class="mt-1 text-2xl font-semibold tabular-nums text-ink">{{ number_format($a['app']['guardians_with_pin']) }} <span class="text-sm font-normal text-muted">{{ __('of :total', ['total' => number_format($a['app']['guardians'])]) }}</span></dd></div>
-        <div class="panel p-4"><dt class="text-sm text-muted">{{ __('Parents active (30 days)') }}</dt><dd class="mt-1 text-2xl font-semibold tabular-nums text-ink">{{ number_format($a['app']['guardians_active_30d']) }}</dd></div>
-    </dl>
+    <div class="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        @foreach ($followUps as $label => $value)
+            <div class="card kpi">
+                <p class="kpi-label">{{ __($label) }}</p>
+                <p class="kpi-value">{{ number_format($value) }}</p>
+            </div>
+        @endforeach
+        <div class="card kpi col-span-2 lg:col-span-1">
+            <p class="kpi-label">{{ __('Yearly run-rate (active plans)') }}</p>
+            <p class="kpi-value break-words">{{ __('Rs. :amount', ['amount' => number_format($a['revenue']['run_rate'])]) }}</p>
+        </div>
+        <div class="card kpi col-span-2 lg:col-span-1">
+            <p class="kpi-label">{{ __('Unpaid') }}</p>
+            <p class="kpi-value break-words">{{ \App\Services\Fees\Money::format($a['revenue']['unpaid']) }}</p>
+        </div>
+        <div class="card kpi">
+            <p class="kpi-label">{{ __('Parents with app access') }}</p>
+            <p class="kpi-value">{{ number_format($a['app']['guardians_with_pin']) }} <span class="text-sm font-normal tracking-normal text-muted">{{ __('of :total', ['total' => number_format($a['app']['guardians'])]) }}</span></p>
+        </div>
+        <div class="card kpi">
+            <p class="kpi-label">{{ __('Parents active (30 days)') }}</p>
+            <p class="kpi-value">{{ number_format($a['app']['guardians_active_30d']) }}</p>
+        </div>
+    </div>
 
-    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <x-admin.chart :title="__('Revenue collected')" :description="__('Paid school invoices per month, in rupees.')" format="rs"
             :empty="array_sum($a['revenue']['values']) == 0 ? __('No invoices paid in the last 12 months.') : false"
             :config="$barCfg($a['revenue']['labels'], $a['revenue']['values'], __('Revenue'), 'var(--viz-series-1)')"
@@ -46,6 +68,11 @@
             :table="['head' => [__('Module'), __('Schools')], 'rows' => $rows($moduleLabels, $a['modules']['values'])]" />
     </div>
 
-    <h2 class="mt-10 text-lg font-semibold text-ink">{{ __('Recently added schools') }}</h2>
-    @include('console.schools.table', ['schools' => $recent])
+    <section class="mt-8" aria-labelledby="h-recent-schools">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="h-recent-schools" class="card-title">{{ __('Recently added schools') }}</h2>
+            <a href="{{ route('console.schools.index') }}" class="card-link">{{ __('All schools') }} <x-heroicon-o-arrow-right class="size-4" aria-hidden="true" /></a>
+        </div>
+        @include('console.schools.table', ['schools' => $recent])
+    </section>
 @endsection

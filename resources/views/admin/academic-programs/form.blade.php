@@ -9,7 +9,7 @@
     <x-admin.page-header :title="$editing ? __('Edit program') : __('Add a program')">
         @if ($editing)
             <x-admin.status-badge :model="$program" />
-            @if ($program->isPublished())<a href="{{ route('academics.program', $program) }}" target="_blank" class="btn btn-secondary">{{ __('View on website') }}</a>@endif
+            @if ($program->isPublished())<a href="{{ route('academics.program', $program) }}" target="_blank" class="btn btn-secondary"><x-heroicon-o-arrow-top-right-on-square class="size-4" aria-hidden="true" /> {{ __('View on website') }}</a>@endif
         @endif
     </x-admin.page-header>
 
@@ -39,7 +39,7 @@
 
         <x-admin.form-actions :cancel="route('admin.academic-programs.index')" :submit="__('Save program')">
             @if ($editing)
-                <x-admin.delete-button :action="route('admin.academic-programs.destroy', $program)" :what="__('this program')" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.academic-programs.destroy', $program)" :what="__('this program')" />
             @endif
         </x-admin.form-actions>
     </form>

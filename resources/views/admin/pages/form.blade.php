@@ -19,13 +19,14 @@
     <x-admin.page-header :title="$editing ? __('Edit page') : __('Add a page')">
         @if ($editing)
             <x-admin.status-badge :model="$page" />
-            @if ($page->isPublished())<a href="{{ $publicUrl($page) }}" target="_blank" class="btn btn-secondary">{{ __('View on website') }}</a>@endif
+            @if ($page->isPublished())<a href="{{ $publicUrl($page) }}" target="_blank" class="btn btn-secondary"><x-heroicon-o-arrow-top-right-on-square class="size-4" aria-hidden="true" /> {{ __('View on website') }}</a>@endif
         @endif
     </x-admin.page-header>
 
     @if ($core)
-        <p class="mb-6 rounded-(--radius-control) border border-line bg-white px-4 py-3 text-sm text-muted">
-            {{ __('This page is built into the website, so its section and web address are fixed and it can\'t be deleted. You can still edit its content or move it to drafts.') }}
+        <p class="mb-6 flex items-start gap-2 rounded-(--radius-control) border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+            <x-heroicon-o-information-circle class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>{{ __('This page is built into the website, so its section and web address are fixed and it can\'t be deleted. You can still edit its content or move it to drafts.') }}</span>
         </p>
     @endif
 
@@ -45,7 +46,7 @@
 
                 @if ($isPrincipal)
                     <div class="panel grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
-                        <h2 class="font-semibold text-ink sm:col-span-2">{{ __('Principal') }}</h2>
+                        <h2 class="form-section-title sm:col-span-2">{{ __('Principal') }}</h2>
                         <x-admin.field name="data[name]" :label="__('Name')" :value="$page->datum('name')" maxlength="150" />
                         <x-admin.field name="data[designation]" :label="__('Designation')" :value="$page->datum('designation')" maxlength="150" :placeholder="__('Principal')" />
                         <div class="sm:col-span-2"><x-admin.field name="data[qualification]" :label="__('Qualification')" :value="$page->datum('qualification')" maxlength="200" :placeholder="__('e.g. M.Ed., Tribhuvan University')" /></div>
@@ -79,7 +80,7 @@
 
         <x-admin.form-actions :cancel="route('admin.pages.index')" :submit="__('Save page')">
             @if ($editing && ! $core)
-                <x-admin.delete-button :action="route('admin.pages.destroy', $page)" :what="__('this page')" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.pages.destroy', $page)" :what="__('this page')" />
             @endif
         </x-admin.form-actions>
     </form>

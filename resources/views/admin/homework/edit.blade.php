@@ -10,14 +10,12 @@
 @endsection
 
 @section('content')
-    <x-admin.page-header :title="__('Edit: :title', ['title' => $homework->title])" :description="__(':class (Section :section)', ['class' => $homework->schoolClass->name, 'section' => $homework->section->name])">
-        <a href="{{ route('admin.homework.show', $homework) }}" class="btn btn-secondary">{{ __('Cancel') }}</a>
-    </x-admin.page-header>
+    <x-admin.page-header :title="__('Edit: :title', ['title' => $homework->title])" :description="__(':class (Section :section)', ['class' => $homework->schoolClass->name, 'section' => $homework->section->name])" />
 
     @if ($errors->any())
-        <div class="mb-6 rounded-lg bg-rose-50 p-4 border border-rose-200">
-            <h3 class="text-sm font-semibold text-rose-800 mb-2">{{ __('Please correct the following:') }}</h3>
-            <ul class="list-disc list-inside text-xs text-rose-700 space-y-1">
+        <div class="card mb-6 max-w-3xl border-red-200 p-5" role="alert">
+            <h2 class="card-title text-red-900">{{ __('Please correct the following:') }}</h2>
+            <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-red-900">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
@@ -25,12 +23,12 @@
         </div>
     @endif
 
-    <div class="max-w-3xl">
-        <form method="POST" action="{{ route('admin.homework.update', $homework) }}" enctype="multipart/form-data" class="card p-6 space-y-6">
-            @csrf
-            @method('PUT')
+    <form method="POST" action="{{ route('admin.homework.update', $homework) }}" enctype="multipart/form-data" class="max-w-3xl" x-data="{ saving: false }" @submit="saving = true">
+        @csrf
+        @method('PUT')
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="card space-y-5 p-5 sm:p-6">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
                     <label for="subject_id" class="form-label required">{{ __('Subject') }}</label>
                     <select name="subject_id" id="subject_id" class="form-select w-full" required>
@@ -50,37 +48,29 @@
                         <option value="closed" @selected(old('status', $homework->status) === 'closed')>{{ __('Closed') }}</option>
                     </select>
                 </div>
-            </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-admin.date-field name="due_on_bs" id="due_on_bs" posts="bs" :label="__('Submission due date')" :value="$homework->due_on_bs" required />
             </div>
 
             <div>
-                <label for="title" class="form-label required">{{ __('Homework Title') }}</label>
-                <input type="text" name="title" id="title" value="{{ old('title', $homework->title) }}" class="form-input w-full" required>
+                <label for="title" class="form-label required">{{ __('Title') }}</label>
+                <input type="text" name="title" id="title" value="{{ old('title', $homework->title) }}" class="form-input" required>
             </div>
 
             <div>
-                <label for="description" class="form-label required">{{ __('Instructions / Task Details') }}</label>
-                <textarea name="description" id="description" rows="5" class="form-input w-full" required>{{ old('description', $homework->description) }}</textarea>
+                <label for="description" class="form-label required">{{ __('Instructions') }}</label>
+                <textarea name="description" id="description" rows="5" class="form-textarea" required>{{ old('description', $homework->description) }}</textarea>
             </div>
 
             <div>
-                <label for="attachment" class="form-label">{{ __('Replace Attachment (Optional)') }}</label>
+                <label for="attachment" class="form-label">{{ __('Replace attachment') }}</label>
                 @if ($homework->attachment)
-                    <p class="text-xs text-muted mb-2">{{ __('Current file:') }} <a href="{{ $homework->attachmentUrl() }}" target="_blank" class="text-primary underline">{{ basename($homework->attachment) }}</a></p>
+                    <p class="mb-2 text-sm text-muted">{{ __('Current file:') }} <a href="{{ $homework->attachmentUrl() }}" target="_blank" class="text-link hover:underline">{{ basename($homework->attachment) }}</a></p>
                 @endif
-                <input type="file" name="attachment" id="attachment" class="form-input w-full file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20">
+                <input type="file" name="attachment" id="attachment" class="block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:font-medium file:text-brand">
             </div>
+        </div>
 
-            <div class="pt-4 border-t border-border flex justify-end gap-3">
-                <a href="{{ route('admin.homework.show', $homework) }}" class="btn btn-secondary">{{ __('Cancel') }}</a>
-                <button type="submit" class="btn btn-primary">
-                    <x-heroicon-o-check class="size-4" aria-hidden="true" />
-                    <span>{{ __('Save Changes') }}</span>
-                </button>
-            </div>
-        </form>
-    </div>
+        <x-admin.form-actions :cancel="route('admin.homework.show', $homework)" :submit="__('Save changes')" />
+    </form>
 @endsection

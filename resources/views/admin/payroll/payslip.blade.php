@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('Salary Payslip - :name (:month :year BS)', ['name' => $payroll->staff?->name, 'month' => __($monthName), 'year' => $payroll->year_bs]) }}</title>
     <style>
         @page { size: A4 portrait; margin: 15mm; }
@@ -27,6 +28,17 @@
         .sign-line { border-top: 1px dashed #94a3b8; padding-top: 6px; font-size: 11px; color: #64748b; font-weight: 600; }
         .no-print { margin-bottom: 15px; text-align: right; max-width: 750px; margin: 0 auto 15px; }
         .btn { background: #2563eb; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+        /* Phones: one column for the details and signatures, so nothing scrolls sideways (printing keeps A4). */
+        @media screen and (max-width: 640px) {
+            body { padding: 12px; font-size: 12px; }
+            .payslip-container { padding: 14px; }
+            .meta-grid { grid-template-columns: 1fr; gap: 0; }
+            .salary-table th, .salary-table td { padding: 6px 8px; }
+            .salary-table table td { padding: 5px 6px !important; }
+            .amount-col { font-size: 11.5px; white-space: nowrap; }
+            .net-pay-box { flex-wrap: wrap; gap: 6px; }
+            .sign-grid { grid-template-columns: 1fr; gap: 28px; margin-top: 28px; }
+        }
         @media print {
             .no-print { display: none; }
             body { padding: 0; }

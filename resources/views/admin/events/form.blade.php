@@ -9,7 +9,7 @@
     <x-admin.page-header :title="$editing ? __('Edit event') : __('Add an event')">
         @if ($editing)
             <x-admin.status-badge :model="$event" />
-            @if ($event->isPublished())<a href="{{ route('events.show', $event) }}" target="_blank" class="btn btn-secondary">{{ __('View on website') }}</a>@endif
+            @if ($event->isPublished())<a href="{{ route('events.show', $event) }}" target="_blank" class="btn btn-secondary"><x-heroicon-o-arrow-top-right-on-square class="size-4" aria-hidden="true" /> {{ __('View on website') }}</a>@endif
         @endif
     </x-admin.page-header>
 
@@ -43,7 +43,7 @@
 
         <x-admin.form-actions :cancel="route('admin.events.index')" :submit="__('Save event')">
             @if ($editing)
-                <x-admin.delete-button :action="route('admin.events.destroy', $event)" :what="__('this event')" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.events.destroy', $event)" :what="__('this event')" />
             @endif
         </x-admin.form-actions>
     </form>

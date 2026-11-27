@@ -9,45 +9,28 @@
 @endsection
 
 @section('content')
-    <x-admin.page-header :title="__('Edit expense voucher')" :description="__('Correct a voucher. Every change is kept in the activity log.')">
-        <a href="{{ route('admin.expenses.index') }}" class="btn btn-secondary">{{ __('Back to Expenses') }}</a>
-    </x-admin.page-header>
+    <x-admin.page-header :title="__('Edit expense voucher')" :description="__('Correct a voucher. Every change is kept in the activity log.')" />
 
-    @if ($errors->hasAny(['voucher_no', 'date', 'expense_category_id', 'amount', 'payment_mode', 'paid_to', 'notes']))
-        <div class="mb-6 max-w-2xl rounded-lg bg-rose-50 p-4 border border-rose-200">
-            <ul class="list-disc list-inside text-xs text-rose-700 space-y-1">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <div class="max-w-2xl space-y-6">
-        <form method="POST" action="{{ route('admin.expenses.update', $expense) }}" class="card p-6 space-y-4">
-            @csrf
-            @method('PUT')
-
+    <form method="POST" action="{{ route('admin.expenses.update', $expense) }}" class="max-w-3xl" x-data="{ saving: false }" @submit="saving = true">
+        @csrf
+        @method('PUT')
+        <div class="card p-5 sm:p-6">
             @include('admin.expenses.partials.fields')
+        </div>
+        <x-admin.form-actions :cancel="route('admin.expenses.index')" :submit="__('Save changes')" />
+    </form>
 
-            <div class="pt-4 border-t border-border flex justify-end gap-3">
-                <a href="{{ route('admin.expenses.index') }}" class="btn btn-secondary">{{ __('Cancel') }}</a>
-                <button type="submit" class="btn btn-primary">{{ __('Save changes') }}</button>
-            </div>
-        </form>
-
-        <form method="POST" action="{{ route('admin.expenses.void', $expense) }}" class="card p-6 space-y-3 border-rose-200">
-            @csrf
-            <h2 class="text-sm font-semibold text-rose-800">{{ __('Void this voucher') }}</h2>
-            <p class="text-xs text-muted">{{ __('For a voucher entered by mistake or twice. It stays in the list, marked void, and leaves every total. This cannot be undone.') }}</p>
-            <div>
+    <form method="POST" action="{{ route('admin.expenses.void', $expense) }}" class="card mt-8 max-w-3xl p-5 sm:p-6">
+        @csrf
+        <h2 class="form-section-title">{{ __('Void this voucher') }}</h2>
+        <p class="form-section-help">{{ __('For a voucher entered by mistake or twice. It stays in the list, marked void, and leaves every total. This cannot be undone.') }}</p>
+        <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
+            <div class="min-w-0 flex-1">
                 <label for="void_reason" class="form-label required">{{ __('Reason') }}</label>
-                <input type="text" name="void_reason" id="void_reason" maxlength="255" value="{{ old('void_reason') }}" class="form-input w-full" placeholder="{{ __('e.g. Entered twice; same bill as EXP-2083-0012') }}" required>
+                <input type="text" name="void_reason" id="void_reason" maxlength="255" value="{{ old('void_reason') }}" class="form-input" placeholder="{{ __('e.g. Entered twice; same bill as EXP-2083-0012') }}" required @error('void_reason') aria-invalid="true" @enderror>
                 @error('void_reason')<p class="form-error">{{ $message }}</p>@enderror
             </div>
-            <div class="flex justify-end">
-                <button type="submit" class="btn btn-secondary text-rose-700 border-rose-200 hover:bg-rose-50">{{ __('Void voucher') }}</button>
-            </div>
-        </form>
-    </div>
+            <button type="submit" class="btn btn-secondary text-red-700 sm:mt-[1.625rem]">{{ __('Void voucher') }}</button>
+        </div>
+    </form>
 @endsection

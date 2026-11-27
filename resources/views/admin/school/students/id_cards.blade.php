@@ -1,102 +1,51 @@
 @extends('layouts.admin')
 
-@section('title', __('Student ID Cards (Batch Print)'))
+@section('title', __('Student ID cards'))
 @section('breadcrumbs')
-    <x-admin.crumbs :items="[['label' => __('Students'), 'url' => route('admin.students.index')], ['label' => __('ID Cards')]]" />
+    <x-admin.crumbs :items="[['label' => __('Students'), 'url' => route('admin.students.index')], ['label' => __('ID cards')]]" />
 @endsection
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
-        <div>
-            <h1 class="text-xl font-bold text-ink">{{ __('Print Student ID Cards') }}</h1>
-            <p class="text-sm text-muted">{{ __('Formatted for standard A4 sheet printing (10 cards per A4 page in 2×5 portrait or 5×2 landscape) with dashed crop lines.') }}</p>
-        </div>
-        <div class="flex items-center gap-3">
-            <button type="button" data-print class="btn btn-primary">
-                <x-heroicon-o-printer class="size-4" aria-hidden="true" />
-                <span>{{ __('Print 10-Card Sheet') }}</span>
-            </button>
-            <a href="{{ route('admin.students.index') }}" class="btn btn-secondary">{{ __('Back to students') }}</a>
-        </div>
-    </div>
-
-    {{-- Filter Panel (Hidden when printing) --}}
-    <div class="card mb-6 p-4 print:hidden" x-data="{
-        selectAll: false,
-        selectedCount: 0,
-        updateCount() {
-            this.selectedCount = document.querySelectorAll('.student-checkbox:checked').length;
-        },
-        toggleAll(val) {
-            document.querySelectorAll('.student-checkbox').forEach(cb => cb.checked = val);
-            this.updateCount();
-        }
-    }">
-        <form method="GET" action="{{ route('admin.students.id-cards') }}" id="filterForm" class="flex flex-wrap items-end gap-3 mb-4">
-            <div class="w-auto">
-                <label for="year-select" class="form-label text-xs">{{ __('Academic Year') }}</label>
-                <select id="year-select" name="year" class="form-select text-xs w-auto">
-                    @foreach ($years as $id => $name)
-                        <option value="{{ $id }}" @selected($year?->id == $id)>{{ $name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="w-auto">
-                <label for="class-select" class="form-label text-xs">{{ __('Class') }}</label>
-                <select id="class-select" name="class" data-auto-submit class="form-select text-xs w-auto">
-                    @foreach ($classes as $c)
-                        <option value="{{ $c->id }}" @selected($classId == $c->id)>{{ $c->label() }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="w-auto">
-                <label for="section-select" class="form-label text-xs">{{ __('Section') }}</label>
-                <select id="section-select" name="section" data-auto-submit class="form-select text-xs w-auto">
-                    @if ($classes->firstWhere('id', $classId))
-                        @foreach ($classes->firstWhere('id', $classId)->sections as $s)
-                            <option value="{{ $s->id }}" @selected($sectionId == $s->id)>{{ $s->name }}</option>
-                        @endforeach
-                    @endif
-                </select>
-            </div>
-            <div class="w-auto">
-                <label for="layout-select" class="form-label text-xs">{{ __('Orientation') }}</label>
-                <select id="layout-select" name="layout" data-auto-submit class="form-select text-xs w-auto">
-                    <option value="portrait" @selected($layout === 'portrait')>{{ __('Portrait (2 × 5 Grid = 10 Cards)') }}</option>
-                    <option value="landscape" @selected($layout === 'landscape')>{{ __('Landscape (5 × 2 Grid = 10 Cards)') }}</option>
-                </select>
-            </div>
-            <div class="w-auto">
-                <label for="side-select" class="form-label text-xs">{{ __('Card Side') }}</label>
-                <select id="side-select" name="side" data-auto-submit class="form-select text-xs w-auto">
-                    <option value="front" @selected($side === 'front')>{{ __('Front Side (Photo & Info)') }}</option>
-                    <option value="back" @selected($side === 'back')>{{ __('Back Side (Rules & Emergency)') }}</option>
-                    <option value="both" @selected($side === 'both')>{{ __('Both (Front & Back)') }}</option>
-                </select>
-            </div>
-            <div>
-                <button type="submit" class="btn btn-secondary btn-sm">{{ __('Load Section') }}</button>
-            </div>
-        </form>
-
+    <x-admin.page-header class="print:hidden" :title="__('Student ID cards')" :description="__('Ten cards per A4 sheet, with dashed crop lines.')">
         @if ($students->isNotEmpty())
-            <div class="flex items-center justify-between border-t border-border pt-3 text-xs">
-                <div class="flex items-center gap-3">
-                    <label class="inline-flex items-center gap-2 cursor-pointer font-medium text-ink">
-                        <input type="checkbox" x-model="selectAll" @change="toggleAll(selectAll)" class="rounded border-slate-300">
-                        <span>{{ __('Select All (:count)', ['count' => $students->count()]) }}</span>
-                    </label>
-                    <span class="text-muted" x-show="selectedCount > 0" x-text="@js(__(':count selected for printing')).replace(':count', selectedCount)"></span>
-                </div>
-                <div>
-                    <button type="button" @click="window.print()" class="btn btn-primary btn-sm">
-                        <x-heroicon-o-printer class="size-3.5 inline mr-1" />
-                        <span>{{ __('Print Sheet') }}</span>
-                    </button>
-                </div>
-            </div>
+            <button type="button" data-print class="btn btn-primary"><x-heroicon-o-printer class="size-4" aria-hidden="true" /> {{ __('Print') }}</button>
         @endif
-    </div>
+    </x-admin.page-header>
+
+    <form method="GET" action="{{ route('admin.students.id-cards') }}" id="filterForm" class="toolbar print:hidden">
+        <label for="year-select" class="sr-only">{{ __('Academic Year') }}</label>
+        <select id="year-select" name="year" class="form-select">
+            @foreach ($years as $id => $name)
+                <option value="{{ $id }}" @selected($year?->id == $id)>{{ $name }}</option>
+            @endforeach
+        </select>
+        <label for="class-select" class="sr-only">{{ __('Class') }}</label>
+        <select id="class-select" name="class" data-auto-submit class="form-select">
+            @foreach ($classes as $c)
+                <option value="{{ $c->id }}" @selected($classId == $c->id)>{{ $c->label() }}</option>
+            @endforeach
+        </select>
+        <label for="section-select" class="sr-only">{{ __('Section') }}</label>
+        <select id="section-select" name="section" data-auto-submit class="form-select">
+            @if ($classes->firstWhere('id', $classId))
+                @foreach ($classes->firstWhere('id', $classId)->sections as $s)
+                    <option value="{{ $s->id }}" @selected($sectionId == $s->id)>{{ __('Section :name', ['name' => $s->name]) }}</option>
+                @endforeach
+            @endif
+        </select>
+        <label for="layout-select" class="sr-only">{{ __('Orientation') }}</label>
+        <select id="layout-select" name="layout" data-auto-submit class="form-select">
+            <option value="portrait" @selected($layout === 'portrait')>{{ __('Portrait (2 × 5 Grid = 10 Cards)') }}</option>
+            <option value="landscape" @selected($layout === 'landscape')>{{ __('Landscape (5 × 2 Grid = 10 Cards)') }}</option>
+        </select>
+        <label for="side-select" class="sr-only">{{ __('Card Side') }}</label>
+        <select id="side-select" name="side" data-auto-submit class="form-select">
+            <option value="front" @selected($side === 'front')>{{ __('Front Side (Photo & Info)') }}</option>
+            <option value="back" @selected($side === 'back')>{{ __('Back Side (Rules & Emergency)') }}</option>
+            <option value="both" @selected($side === 'both')>{{ __('Both (Front & Back)') }}</option>
+        </select>
+        <button type="submit" class="btn btn-secondary">{{ __('Filter') }}</button>
+    </form>
 
     @if ($students->isEmpty())
         <x-admin.empty :title="__('No active students found')" icon="identification">
@@ -141,7 +90,7 @@
                 }
             </style>
 
-            <div class="id-card-sheet flex flex-wrap gap-4 justify-center">
+            <div class="id-card-sheet flex flex-wrap justify-center gap-4 rounded-(--radius-card) bg-slate-100 p-4 sm:p-6 print:bg-white print:p-0">
                 @foreach ($students as $student)
                     @php
                         $guardian = $student->primaryGuardian();

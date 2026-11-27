@@ -1,6 +1,6 @@
 {{--
     One sidebar link (x-admin.shell). "badge" is a gold count of new items (inquiries); "count" is a quiet
-    total (console: schools per status). "sub" indents it under the link above, without an icon.
+    total (console: schools per status). "sub" is a link inside a group: indented under the group, no icon.
 --}}
 @props(['href', 'icon' => null, 'active' => false, 'badge' => 0, 'count' => null, 'sub' => false])
 <li>
@@ -10,12 +10,13 @@
            'py-2 font-medium' => ! $sub,
            'py-1.5' => $sub,
            'bg-white/10 text-white' => $active,
+           'font-medium' => $active && $sub,
            'hover:bg-white/5 hover:text-white' => ! $active,
        ]) }}>
-        @if ($icon)
-            <x-dynamic-component :component="'heroicon-o-'.$icon" @class(['size-5 shrink-0', 'text-gold' => $active]) aria-hidden="true" />
+        @if ($icon && ! $sub)
+            <x-dynamic-component :component="'heroicon-o-'.$icon" @class(['size-5 shrink-0', 'text-gold' => $active, 'text-white/55' => ! $active]) aria-hidden="true" />
         @endif
-        <span class="min-w-0 flex-1">{{ $slot }}</span>
+        <span class="min-w-0 flex-1 truncate">{{ $slot }}</span>
         @if ($badge)
             <span class="rounded-full bg-gold px-1.5 text-xs font-semibold text-brand-900 tabular-nums" aria-label="{{ __(':count new', ['count' => $badge]) }}">{{ $badge }}</span>
         @elseif ($count !== null)

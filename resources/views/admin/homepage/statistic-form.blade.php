@@ -9,10 +9,10 @@
     <x-admin.page-header :title="$editing ? __('Edit statistic') : __('Add a statistic')" />
 
     <form method="POST" action="{{ $editing ? route('admin.homepage.statistics.update', $statistic) : route('admin.homepage.statistics.store') }}"
-          x-data="{ saving: false }" @submit="saving = true">
+          class="max-w-2xl" x-data="{ saving: false }" @submit="saving = true">
         @csrf
         @if ($editing) @method('PUT') @endif
-        <div class="panel max-w-2xl space-y-5 p-5 sm:p-6">
+        <div class="panel space-y-5 p-5 sm:p-6">
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-[1fr_8rem]">
                 <x-admin.field name="value" :label="__('Number')" :value="$statistic->value" required maxlength="20" placeholder="850" />
                 <x-admin.field name="suffix" :label="__('After the number')" :value="$statistic->suffix" maxlength="10" placeholder="+" />

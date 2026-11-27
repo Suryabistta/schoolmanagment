@@ -9,7 +9,7 @@
     <x-admin.page-header :title="$editing ? __('Edit notice') : __('Post a notice')">
         @if ($editing)
             <x-admin.status-badge :model="$notice" />
-            @if ($notice->isPublished())<a href="{{ route('notices.show', $notice) }}" target="_blank" class="btn btn-secondary">{{ __('View on website') }}</a>@endif
+            @if ($notice->isPublished())<a href="{{ route('notices.show', $notice) }}" target="_blank" class="btn btn-secondary"><x-heroicon-o-arrow-top-right-on-square class="size-4" aria-hidden="true" /> {{ __('View on website') }}</a>@endif
         @endif
     </x-admin.page-header>
 
@@ -46,7 +46,7 @@
 
         <x-admin.form-actions :cancel="route('admin.notices.index')" :submit="__('Save notice')">
             @if ($editing)
-                <x-admin.delete-button :action="route('admin.notices.destroy', $notice)" :what="__('this notice')" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.notices.destroy', $notice)" :what="__('this notice')" />
             @endif
         </x-admin.form-actions>
     </form>

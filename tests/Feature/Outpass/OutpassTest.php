@@ -31,7 +31,7 @@ it('allows admin to issue a student gate outpass', function () {
 
     $this->get(route('admin.outpass.create'))
         ->assertOk()
-        ->assertSee('Issue Student Gate Pass');
+        ->assertSee('Issue gate pass');
 
     $this->post(route('admin.outpass.store'), [
         'student_id' => $student->id,

@@ -25,8 +25,8 @@ it('allows admin to register a hostel building and room', function () {
 
     $this->get(route('admin.hostel.index'))
         ->assertOk()
-        ->assertSee('Hostel &amp; Boarding Management', false)
-        ->assertSee('Add Hostel Building');
+        ->assertSee('Hostel')
+        ->assertSee('Add building');
 
     $this->post(route('admin.hostel.buildings.store'), [
         'name' => 'Mount Annapurna Hostel',

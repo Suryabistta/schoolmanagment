@@ -10,10 +10,10 @@
         'push_auto_events' => [__('When an event is published'), __('Sports week, parents\' meetings.')],
     ];
     $statusClasses = [
-        'sent' => 'bg-emerald-50 text-emerald-800',
-        'failed' => 'bg-red-50 text-red-800',
-        'skipped' => 'bg-amber-50 text-amber-800',
-        'pending' => 'bg-slate-100 text-slate-700',
+        'sent' => 'badge-success',
+        'failed' => 'badge-danger',
+        'skipped' => 'badge-warning',
+        'pending' => 'badge-neutral',
     ];
     // "pending": saved and waiting for the queue worker, which sends it to Firebase within moments.
     $statusLabels = ['sent' => __('Sent'), 'failed' => __('Failed'), 'skipped' => __('Not sent'), 'pending' => __('Queued')];
@@ -23,7 +23,8 @@
     <x-admin.page-header :title="__('App notifications')" :description="__('Alerts that appear on parents\' and students\' phones through the school app.')" />
 
     @unless ($configured)
-        <p class="mb-6 rounded-(--radius-control) border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p class="mb-6 flex items-start gap-2 rounded-(--radius-control) border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+            <x-heroicon-o-exclamation-triangle class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {{ __('Push notifications are not set up on the server yet. Messages are saved here but not delivered. Ask the platform team to add the Firebase key.') }}
         </p>
     @endunless
@@ -34,7 +35,7 @@
                   x-data="{ title: @js(old('title', '')), body: @js(old('body', '')), link: @js(old('link_url', '')), image: null, audience: @js(old('audience', '')), sending: false }" @submit="sending = true">
                 @csrf
                 <div>
-                    <h2 class="font-semibold text-ink">{{ __('Send an announcement') }}</h2>
+                    <h2 class="card-title">{{ __('Send an announcement') }}</h2>
                     <p class="mt-1 text-sm text-muted">{{ __("For urgent news that can't wait, such as a closure for heavy rain or a bandh. Send it to everyone, or only to parents of one class. You can send :count more today.", ['count' => $remaining]) }}</p>
                 </div>
                 <div>
@@ -51,7 +52,7 @@
                                    :help="__('Opened when the parent taps the notification, e.g. a form or a news page.')" />
                     <div>
                         <label for="f-image" class="form-label">{{ __('Image (optional)') }}</label>
-                        <input id="f-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="form-input"
+                        <input id="f-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="form-input py-1.5 text-muted file:mr-3 file:rounded-(--radius-control) file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-sm file:font-medium file:text-brand"
                                @change="const f = $event.target.files[0]; image = f ? URL.createObjectURL(f) : null">
                         <p class="form-help">{{ __('JPG, PNG or WebP, up to 2 MB. Shown inside the notification.') }}</p>
                         @error('image')<p class="form-error">{{ $message }}</p>@enderror
@@ -70,9 +71,9 @@
                     @endif
                 </div>
 
-                <div class="rounded-(--radius-card) bg-slate-100 p-4" aria-hidden="true">
+                <div class="rounded-(--radius-control) bg-surface p-4" aria-hidden="true">
                     <p class="mb-2 text-xs text-muted">{{ __('Preview') }}</p>
-                    <div class="overflow-hidden rounded-xl bg-white shadow-sm">
+                    <div class="max-w-sm overflow-hidden rounded-xl bg-white ring-1 ring-line-soft">
                         <div class="p-3">
                             <p class="truncate text-sm font-semibold text-ink" x-text="title || @js(__('Title'))"></p>
                             <p class="line-clamp-3 text-sm text-muted" x-text="body || @js(__('Your message'))"></p>
@@ -82,7 +83,7 @@
                     </div>
                 </div>
 
-                <div class="flex justify-end">
+                <div class="flex flex-wrap items-center gap-3 border-t border-line-soft pt-5">
                     <button type="submit" class="btn btn-primary" :disabled="sending || {{ $remaining ? 'false' : 'true' }}"
                             @click="if (!confirm(audience ? @js(__('Send this to parents of the chosen class? This cannot be undone.')) : @js(__('Send this to everyone with the school app? This cannot be undone.')))) $event.preventDefault()">
                         <x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" /> {{ __('Send to app') }}
@@ -91,7 +92,7 @@
             </form>
 
             <section>
-                <h2 class="mb-3 font-semibold text-ink">{{ __('History') }}</h2>
+                <h2 class="card-title mb-3">{{ __('History') }}</h2>
                 @if ($messages->isEmpty())
                     <x-admin.empty :title="__('No notifications yet')" icon="bell">{{ __('Notifications appear here as they are sent.') }}</x-admin.empty>
                 @else
@@ -132,7 +133,7 @@
             @csrf
             @method('PUT')
             <div>
-                <h2 class="font-semibold text-ink">{{ __('Send automatically') }}</h2>
+                <h2 class="card-title">{{ __('Send automatically') }}</h2>
                 <p class="mt-1 text-sm text-muted">{{ __('Each item is announced once, when it goes live, including items scheduled for later.') }}</p>
             </div>
             @forelse ($auto as $key => $on)
@@ -141,7 +142,7 @@
                 <p class="text-sm text-muted">{{ __('Notices, news and events are switched off for this school.') }}</p>
             @endforelse
             @if ($auto->isNotEmpty())
-                <button type="submit" class="btn btn-secondary w-full justify-center">{{ __('Save') }}</button>
+                <button type="submit" class="btn btn-secondary">{{ __('Save') }}</button>
             @endif
         </form>
     </div>

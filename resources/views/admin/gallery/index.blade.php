@@ -10,14 +10,14 @@
 
     <x-admin.filters :search="$search" :placeholder="__('Search albums')">
         <label for="filter-category" class="sr-only">{{ __('Category') }}</label>
-        <select id="filter-category" name="category" class="form-input w-auto">
+        <select id="filter-category" name="category" class="form-select">
             <option value="">{{ __('All categories') }}</option>
             @foreach ($categories as $id => $name)
                 <option value="{{ $id }}" @selected((string) request('category') === (string) $id)>{{ $name }}</option>
             @endforeach
         </select>
         <label for="filter-status" class="sr-only">{{ __('Status') }}</label>
-        <select id="filter-status" name="status" class="form-input w-auto">
+        <select id="filter-status" name="status" class="form-select">
             <option value="">{{ __('All statuses') }}</option>
             <option value="published" @selected(request('status') === 'published')>{{ __('Published') }}</option>
             <option value="draft" @selected(request('status') === 'draft')>{{ __('Draft') }}</option>
@@ -30,7 +30,7 @@
     @else
         <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($albums as $album)
-                <li class="panel flex flex-col overflow-hidden">
+                <li class="card flex flex-col overflow-hidden">
                     <a href="{{ route('admin.gallery.edit', $album) }}" class="block aspect-[16/10] bg-surface">
                         @if ($album->coverUrl())
                             <img src="{{ $album->coverUrl() }}" alt="" loading="lazy" class="size-full object-cover">

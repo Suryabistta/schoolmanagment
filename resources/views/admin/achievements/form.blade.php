@@ -37,7 +37,7 @@
 
         <x-admin.form-actions :cancel="route('admin.achievements.index')" :submit="__('Save achievement')">
             @if ($editing)
-                <x-admin.delete-button :action="route('admin.achievements.destroy', $achievement)" :what="__('this achievement')" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.achievements.destroy', $achievement)" :what="__('this achievement')" />
             @endif
         </x-admin.form-actions>
     </form>

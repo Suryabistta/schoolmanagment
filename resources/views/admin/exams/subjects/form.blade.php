@@ -8,11 +8,11 @@
 @section('content')
     <x-admin.page-header :title="$editing ? __('Edit :name', ['name' => $subject->name]) : __('Add a subject')" />
 
-    <form method="POST" action="{{ $editing ? route('admin.exams.subjects.update', $subject) : route('admin.exams.subjects.store') }}" x-data="{ saving: false, practical: {{ (float) old('practical_full_marks', $subject->practical_full_marks) > 0 ? 'true' : 'false' }}, elective: {{ old('kind', $subject->kind?->value) === 'elective' ? 'true' : 'false' }} }" @submit="saving = true">
+    <form method="POST" action="{{ $editing ? route('admin.exams.subjects.update', $subject) : route('admin.exams.subjects.store') }}" class="max-w-3xl" x-data="{ saving: false, practical: {{ (float) old('practical_full_marks', $subject->practical_full_marks) > 0 ? 'true' : 'false' }}, elective: {{ old('kind', $subject->kind?->value) === 'elective' ? 'true' : 'false' }} }" @submit="saving = true">
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="panel grid grid-cols-1 max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <div class="card grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
             <x-admin.select name="school_class_id" :label="__('Class')" :options="$classes" :value="$subject->school_class_id" :placeholder="__('Choose a class')" required />
             <x-admin.field name="name" :label="__('Subject name')" :value="$subject->name" required maxlength="100" :placeholder="__('e.g. Science and Technology')" />
             <x-admin.field name="name_np" :label="__('Name in Nepali')" :value="$subject->name_np" maxlength="100" lang="ne" :placeholder="__('e.g. विज्ञान तथा प्रविधि')" :help="__('Shown on the Nepali marksheet.')" />

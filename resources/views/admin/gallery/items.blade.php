@@ -1,9 +1,9 @@
 {{-- Photos & videos of an album (on the album edit page). --}}
-<section class="mt-10" aria-labelledby="items-heading">
-    <h2 id="items-heading" class="text-lg font-semibold text-ink">{{ __('Photos and videos') }} <span class="text-sm font-normal text-muted">({{ $album->items->count() }})</span></h2>
+<section class="mt-8 max-w-6xl" aria-labelledby="items-heading">
+    <h2 id="items-heading" class="card-title mb-3">{{ __('Photos and videos') }} <span class="font-normal text-muted tabular-nums">({{ $album->items->count() }})</span></h2>
 
-    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <form method="POST" action="{{ route('admin.gallery.items.photos', $album) }}" enctype="multipart/form-data" class="panel p-5"
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <form method="POST" action="{{ route('admin.gallery.items.photos', $album) }}" enctype="multipart/form-data" class="card p-5"
               x-data="{ saving: false, count: 0 }" @submit="saving = true">
             @csrf
             <label for="f-photos" class="form-label">{{ __('Add photos') }}</label>
@@ -18,7 +18,7 @@
             </button>
         </form>
 
-        <form method="POST" action="{{ route('admin.gallery.items.video', $album) }}" class="panel space-y-4 p-5">
+        <form method="POST" action="{{ route('admin.gallery.items.video', $album) }}" class="card space-y-4 p-5">
             @csrf
             <x-admin.field name="video_url" :label="__('Add a video')" type="url" placeholder="https://www.youtube.com/watch?v=…" :help="__('YouTube or Vimeo links only.')" />
             <x-admin.field name="caption" :label="__('Caption')" maxlength="255" />
@@ -27,26 +27,26 @@
     </div>
 
     @if ($album->items->isEmpty())
-        <x-admin.empty :title="__('No photos yet')" icon="photo" class="mt-4">{{ __('Upload photos above. Visitors see them in this order.') }}</x-admin.empty>
+        <x-admin.empty :title="__('No photos yet')" icon="photo" class="mt-6">{{ __('Upload photos above. Visitors see them in this order.') }}</x-admin.empty>
     @else
         <ul class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             @foreach ($album->items as $item)
                 @php $isCover = $album->cover_image_id === $item->id; @endphp
-                <li class="panel flex flex-col overflow-hidden">
+                <li class="card flex flex-col overflow-hidden">
                     <div class="relative aspect-square bg-surface">
                         @if ($item->thumbUrl())
                             <img src="{{ $item->thumbUrl() }}" alt="{{ $item->caption }}" loading="lazy" class="size-full object-cover">
                         @else
                             <span class="grid size-full place-items-center"><x-heroicon-o-film class="size-10 text-slate-300" aria-hidden="true" /></span>
                         @endif
-                        @if ($item->isVideo())<span class="absolute top-2 left-2 rounded bg-brand-900/80 px-1.5 py-0.5 text-xs text-white">{{ __('Video') }}</span>@endif
-                        @if ($isCover)<span class="absolute top-2 right-2 rounded bg-gold px-1.5 py-0.5 text-xs font-medium text-brand-900">{{ __('Cover') }}</span>@endif
+                        @if ($item->isVideo())<span class="badge badge-neutral absolute top-2 left-2">{{ __('Video') }}</span>@endif
+                        @if ($isCover)<span class="badge badge-brand absolute top-2 right-2">{{ __('Cover') }}</span>@endif
                     </div>
                     <div class="flex flex-1 flex-col gap-2 p-3">
                         <form method="POST" action="{{ route('admin.gallery.items.update', [$album, $item]) }}" class="flex gap-1">
                             @csrf @method('PUT')
                             <label for="caption-{{ $item->id }}" class="sr-only">{{ __('Caption') }}</label>
-                            <input id="caption-{{ $item->id }}" name="caption" value="{{ $item->caption }}" maxlength="255" placeholder="{{ __('Caption') }}" class="form-input px-2 py-1 text-xs">
+                            <input id="caption-{{ $item->id }}" name="caption" value="{{ $item->caption }}" maxlength="255" placeholder="{{ __('Caption') }}" class="form-input min-h-8 px-2 py-1 text-xs">
                             <button class="btn btn-secondary btn-sm">{{ __('Save') }}</button>
                         </form>
                         <div class="mt-auto flex items-center justify-between gap-2">

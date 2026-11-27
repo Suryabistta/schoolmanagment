@@ -13,14 +13,14 @@
             {{ __('Answer the questions families ask most, such as when admission opens or whether there is an entrance test.') }}
         </x-admin.empty>
     @else
-        <ul class="panel divide-y divide-line">
+        <ul class="card divide-y divide-line-soft">
             @foreach ($faqs as $faq)
                 <li class="flex flex-wrap items-start gap-4 px-5 py-4">
                     <x-admin.move-buttons :action="route('admin.faqs.move', $faq)" :first="$loop->first" :last="$loop->last" :label="__('question')" />
                     <div class="min-w-0 flex-1">
-                        <p class="font-medium text-ink">{{ $faq->question }}</p>
+                        <p class="text-sm font-medium text-ink">{{ $faq->question }}</p>
                         <p class="mt-1 line-clamp-2 text-sm text-muted">{{ $faq->answer }}</p>
-                        @unless ($faq->is_active)<span class="badge mt-1 bg-slate-100 text-slate-700">{{ __('Hidden') }}</span>@endunless
+                        @unless ($faq->is_active)<span class="badge badge-neutral mt-1.5">{{ __('Hidden') }}</span>@endunless
                     </div>
                     <div class="flex items-center gap-3 whitespace-nowrap">
                         <a href="{{ route('admin.faqs.edit', $faq) }}" class="link-action">{{ __('Edit') }}</a>

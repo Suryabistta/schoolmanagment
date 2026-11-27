@@ -26,8 +26,8 @@ it('allows admin to register a vehicle to fleet', function () {
 
     $this->get(route('admin.transport.index'))
         ->assertOk()
-        ->assertSee('Bus Fleet &amp; Transport', false)
-        ->assertSee('Add Vehicle');
+        ->assertSee('Transport')
+        ->assertSee('Add vehicle');
 
     $this->post(route('admin.transport.vehicles.store'), [
         'bus_no' => 'Ba 2 Ka 4567',

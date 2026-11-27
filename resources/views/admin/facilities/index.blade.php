@@ -18,23 +18,23 @@
                 <tr>
                     <th class="w-24 px-4 py-3 font-medium">{{ __('Order') }}</th>
                     <th class="px-4 py-3 font-medium">{{ __('Facility') }}</th>
-                    <th class="px-4 py-3 font-medium">{{ __('Photos') }}</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ __('Photos') }}</th>
                     <th class="px-4 py-3 font-medium">{{ __('Status') }}</th>
                     <th class="px-4 py-3 font-medium"><span class="sr-only">{{ __('Actions') }}</span></th>
                 </tr>
             </x-slot:head>
             @foreach ($facilities as $facility)
-                <tr class="hover:bg-surface">
+                <tr>
                     <td class="px-4 py-3"><x-admin.move-buttons :action="route('admin.facilities.move', $facility)" :first="$loop->first" :last="$loop->last" :label="$facility->title" /></td>
                     <td class="px-4 py-3"><a href="{{ route('admin.facilities.edit', $facility) }}" class="font-medium text-ink hover:text-brand">{{ $facility->title }}</a></td>
-                    <td class="px-4 py-3 text-muted">{{ $facility->images_count + ($facility->image ? 1 : 0) }}</td>
+                    <td class="px-4 py-3 text-right text-muted tabular-nums">{{ $facility->images_count + ($facility->image ? 1 : 0) }}</td>
                     <td class="px-4 py-3"><x-admin.status-badge :model="$facility" /></td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap">
-                        <x-admin.content-status-toggle :action="route('admin.facilities.status', $facility)" :published="$facility->isPublished()" />
-                        <span class="mx-1.5 text-slate-300">|</span>
-                        <a href="{{ route('admin.facilities.edit', $facility) }}" class="link-action">{{ __('Edit') }}</a>
-                        <span class="mx-1.5 text-slate-300">|</span>
-                        <x-admin.delete-button :action="route('admin.facilities.destroy', $facility)" what="“{{ $facility->title }}”" />
+                    <td class="px-4 py-3">
+                        <div class="flex justify-end gap-3 whitespace-nowrap">
+                            <x-admin.content-status-toggle :action="route('admin.facilities.status', $facility)" :published="$facility->isPublished()" />
+                            <a href="{{ route('admin.facilities.edit', $facility) }}" class="link-action">{{ __('Edit') }}</a>
+                            <x-admin.delete-button :action="route('admin.facilities.destroy', $facility)" what="“{{ $facility->title }}”" />
+                        </div>
                     </td>
                 </tr>
             @endforeach

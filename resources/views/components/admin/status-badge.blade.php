@@ -3,10 +3,10 @@
 @php
     $status = $model->status instanceof \BackedEnum ? $model->status->value : $model->status;
     [$label, $classes] = match (true) {
-        $status !== 'published' => [__('Draft'), 'bg-slate-100 text-slate-700'],
-        isset($model->published_at) && $model->published_at?->isFuture() => [__('Scheduled'), 'bg-blue-50 text-blue-800'],
-        method_exists($model, 'isExpired') && $model->isExpired() => [__('Expired'), 'bg-amber-50 text-amber-800'],
-        default => [__('Published'), 'bg-emerald-50 text-emerald-800'],
+        $status !== 'published' => [__('Draft'), 'badge-neutral'],
+        isset($model->published_at) && $model->published_at?->isFuture() => [__('Scheduled'), 'badge-info'],
+        method_exists($model, 'isExpired') && $model->isExpired() => [__('Expired'), 'badge-warning'],
+        default => [__('Published'), 'badge-success'],
     };
 @endphp
 <span class="badge {{ $classes }}">{{ $label }}</span>

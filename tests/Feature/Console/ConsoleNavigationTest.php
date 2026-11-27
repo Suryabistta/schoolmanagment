@@ -22,7 +22,7 @@ it('puts every console section in the sidebar, in order, with sign out', functio
 it('marks only the current section', function (string $uri, string $current) {
     $page = $this->actingAs(platformOwner())->get($uri)->assertOk();
 
-    preg_match_all('/aria-current="page"[^>]*>.*?<span class="min-w-0 flex-1">([^<]+)</s', $page->getContent(), $matches);
+    preg_match_all('/aria-current="page"[^>]*>.*?<span class="min-w-0 flex-1[^"]*">([^<]+)</s', $page->getContent(), $matches);
     expect($matches[1])->toBe([$current]);
 })->with([
     'overview' => ['/', 'Overview'],

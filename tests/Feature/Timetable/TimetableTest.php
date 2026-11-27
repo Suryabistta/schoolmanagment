@@ -40,7 +40,7 @@ it('renders class routine index for school admin and teachers', function () {
 
     $this->get(route('admin.timetable.index'))
         ->assertOk()
-        ->assertSee('Class Routine & Timetable')
+        ->assertSee('Class routine')
         ->assertSee('Sunday')
         ->assertSee('Friday')
         ->assertSee('Period 1')
@@ -55,7 +55,7 @@ it('allows school admin to view and edit section routine', function () {
         'academic_year_id' => $this->s['year']->id,
     ]))
         ->assertOk()
-        ->assertSee('Edit Routine')
+        ->assertSee('Edit routine')
         ->assertSee('Science & Technology')
         ->assertSee('Bikram Adhikari');
 });

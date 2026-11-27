@@ -10,7 +10,7 @@
 
     <x-admin.filters :search="$search" :placeholder="__('Search name or text')">
         <label for="filter-status" class="sr-only">{{ __('Status') }}</label>
-        <select id="filter-status" name="status" class="form-input w-auto">
+        <select id="filter-status" name="status" class="form-select">
             <option value="">{{ __('All') }}</option>
             <option value="published" @selected(request('status') === 'published')>{{ __('Approved') }}</option>
             <option value="draft" @selected(request('status') === 'draft')>{{ __('Waiting for approval') }}</option>
@@ -31,7 +31,7 @@
                 </tr>
             </x-slot:head>
             @foreach ($testimonials as $t)
-                <tr class="hover:bg-surface">
+                <tr>
                     <td class="px-4 py-3"><x-admin.move-buttons :action="route('admin.testimonials.move', $t)" :first="$loop->first" :last="$loop->last" :label="$t->name" /></td>
                     <td class="px-4 py-3">
                         <a href="{{ route('admin.testimonials.edit', $t) }}" class="font-medium text-ink hover:text-brand">{{ $t->name }}</a>
@@ -39,14 +39,14 @@
                     </td>
                     <td class="max-w-md px-4 py-3 text-muted"><span class="line-clamp-2">{{ $t->body }}</span></td>
                     <td class="px-4 py-3">
-                        <span @class(['badge', 'bg-emerald-50 text-emerald-800' => $t->isPublished(), 'bg-slate-100 text-slate-700' => ! $t->isPublished()])>{{ $t->isPublished() ? __('Approved') : __('Not approved') }}</span>
+                        <span @class(['badge', 'badge-success' => $t->isPublished(), 'badge-neutral' => ! $t->isPublished()])>{{ $t->isPublished() ? __('Approved') : __('Not approved') }}</span>
                     </td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap">
-                        <x-admin.content-status-toggle :action="route('admin.testimonials.status', $t)" :published="$t->isPublished()" :publish-label="__('Approve')" :unpublish-label="__('Hide')" />
-                        <span class="mx-1.5 text-slate-300">|</span>
-                        <a href="{{ route('admin.testimonials.edit', $t) }}" class="link-action">{{ __('Edit') }}</a>
-                        <span class="mx-1.5 text-slate-300">|</span>
-                        <x-admin.delete-button :action="route('admin.testimonials.destroy', $t)" :what="__('this testimonial')" />
+                    <td class="px-4 py-3">
+                        <div class="flex justify-end gap-3 whitespace-nowrap">
+                            <x-admin.content-status-toggle :action="route('admin.testimonials.status', $t)" :published="$t->isPublished()" :publish-label="__('Approve')" :unpublish-label="__('Hide')" />
+                            <a href="{{ route('admin.testimonials.edit', $t) }}" class="link-action">{{ __('Edit') }}</a>
+                            <x-admin.delete-button :action="route('admin.testimonials.destroy', $t)" :what="__('this testimonial')" />
+                        </div>
                     </td>
                 </tr>
             @endforeach

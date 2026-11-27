@@ -56,7 +56,7 @@ it('renders homework list for school admin and teachers', function () {
 
     $this->get(route('admin.homework.index'))
         ->assertOk()
-        ->assertSee('Daily Homework & Digital Diary')
+        ->assertSee('Assign homework')
         ->assertSee('Geometry Chapter 3 Exercise 3.1')
         ->assertSee('Compulsory Mathematics')
         ->assertSee('Gita Sharma');

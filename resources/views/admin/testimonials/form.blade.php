@@ -33,7 +33,7 @@
 
         <x-admin.form-actions :cancel="route('admin.testimonials.index')" :submit="__('Save testimonial')">
             @if ($editing)
-                <x-admin.delete-button :action="route('admin.testimonials.destroy', $testimonial)" :what="__('this testimonial')" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.testimonials.destroy', $testimonial)" :what="__('this testimonial')" />
             @endif
         </x-admin.form-actions>
     </form>

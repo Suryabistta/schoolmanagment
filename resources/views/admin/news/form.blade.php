@@ -9,9 +9,10 @@
     <x-admin.page-header :title="$editing ? __('Edit article') : __('Write an article')">
         @if ($editing)
             <x-admin.status-badge :model="$article" />
-            <a href="{{ route('admin.news.preview', $article) }}" target="_blank" class="btn btn-secondary">{{ __('Preview') }}</a>
             @if ($article->isPublished())
-                <a href="{{ route('news.show', $article) }}" target="_blank" class="btn btn-secondary">{{ __('View on website') }}</a>
+                <a href="{{ route('news.show', $article) }}" target="_blank" class="btn btn-secondary"><x-heroicon-o-arrow-top-right-on-square class="size-4" aria-hidden="true" /> {{ __('View on website') }}</a>
+            @else
+                <a href="{{ route('admin.news.preview', $article) }}" target="_blank" class="btn btn-secondary"><x-heroicon-o-eye class="size-4" aria-hidden="true" /> {{ __('Preview') }}</a>
             @endif
         @endif
     </x-admin.page-header>
@@ -31,7 +32,7 @@
                 </div>
 
                 <details class="panel p-5 sm:p-6" @if ($errors->hasAny(['slug', 'seo_title', 'seo_description'])) open @endif>
-                    <summary class="cursor-pointer font-medium text-ink">{{ __('Search engines and web address') }}</summary>
+                    <summary class="form-section-title cursor-pointer">{{ __('Search engines and web address') }}</summary>
                     <div class="mt-5 space-y-5">
                         <x-admin.field name="slug" :label="__('Web address')" :value="$article->slug" :placeholder="__('generated from the title')"
                                        :help="__('The end of the link: :url', ['url' => url('/news').'/'.($article->slug ?: 'your-article-title')])" />
@@ -57,7 +58,7 @@
 
         <x-admin.form-actions :cancel="route('admin.news.index')" :submit="__('Save article')">
             @if ($editing)
-                <x-admin.delete-button :action="route('admin.news.destroy', $article)" :what="__('this article')" class="mr-auto self-center" />
+                <x-admin.delete-button :action="route('admin.news.destroy', $article)" :what="__('this article')" />
             @endif
         </x-admin.form-actions>
     </form>

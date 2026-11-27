@@ -3,17 +3,17 @@
     @php
         $examTerms = \App\Models\ExamTerm::published()->whereIn('academic_year_id', $student->enrollments->pluck('academic_year_id'))->ordered()->get()->groupBy('academic_year_id');
     @endphp
-    <section class="panel p-5 sm:p-6" aria-labelledby="h-exam-results">
-        <h2 id="h-exam-results" class="mb-4 font-semibold text-ink">{{ __('Exam results') }}</h2>
+    <section class="card p-5" aria-labelledby="h-exam-results">
+        <h2 id="h-exam-results" class="card-title mb-1">{{ __('Exam results') }}</h2>
         @if ($examTerms->isEmpty())
-            <p class="text-sm text-muted">{{ __('No published results yet.') }}</p>
+            <p class="mt-3 text-sm text-muted">{{ __('No published results yet.') }}</p>
         @else
-            <ul class="divide-y divide-line text-sm">
+            <ul class="divide-y divide-line-soft text-sm">
                 @foreach ($student->enrollments as $enrollment)
                     @foreach ($examTerms[$enrollment->academic_year_id] ?? [] as $examTerm)
-                        <li class="flex items-center justify-between py-2">
-                            <span>{{ $enrollment->academicYear->name }} · {{ $examTerm->name }}</span>
-                            <a href="{{ route('admin.exams.results.marksheet', [$enrollment, 'term' => $examTerm->id]) }}" target="_blank" class="text-link hover:underline">{{ __('Marksheet') }}</a>
+                        <li class="flex items-center justify-between gap-4 py-3 last:pb-0">
+                            <span class="text-ink">{{ $enrollment->academicYear->name }} · {{ $examTerm->name }}</span>
+                            <a href="{{ route('admin.exams.results.marksheet', [$enrollment, 'term' => $examTerm->id]) }}" target="_blank" class="link-action">{{ __('Marksheet') }}</a>
                         </li>
                     @endforeach
                 @endforeach

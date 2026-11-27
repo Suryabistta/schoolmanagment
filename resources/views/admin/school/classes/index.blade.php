@@ -8,14 +8,17 @@
         <a href="{{ route('admin.classes.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Add a class') }}</a>
     </x-admin.page-header>
 
-    <details class="panel mb-6 p-5" @if ($classes->isEmpty()) open @endif>
-        <summary class="cursor-pointer font-medium text-ink">{{ __('Add the standard NEB classes') }}</summary>
-        <form method="POST" action="{{ route('admin.classes.defaults') }}" class="mt-4 space-y-4">
+    <details class="card group mb-6" @if ($classes->isEmpty()) open @endif>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
+            <span class="card-title">{{ __('Add the standard NEB classes') }}</span>
+            <x-heroicon-m-chevron-down class="size-5 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <form method="POST" action="{{ route('admin.classes.defaults') }}" class="space-y-4 border-t border-line-soft px-5 py-4">
             @csrf
             <p class="text-sm text-muted">{{ __('Adds any missing classes from Nursery, LKG and UKG to Grade 10, each with section A. Tick the +2 streams you run to add Grade 11 and 12 for them.') }}</p>
             <div class="flex flex-wrap gap-4">
                 @foreach (\App\Enums\Stream::options() as $value => $label)
-                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="streams[]" value="{{ $value }}" class="rounded border-slate-300"> {{ $label }}</label>
+                    <label class="flex items-center gap-2 text-sm text-ink"><input type="checkbox" name="streams[]" value="{{ $value }}" class="size-4 rounded border-slate-300 text-brand focus:ring-link/30"> {{ $label }}</label>
                 @endforeach
             </div>
             <button type="submit" class="btn btn-secondary">{{ __('Add standard classes') }}</button>
@@ -35,8 +38,8 @@
                 </tr>
             </x-slot:head>
             @foreach ($classes as $class)
-                <tr class="align-top hover:bg-surface">
-                    <td class="px-4 py-3 text-muted">{{ $class->sort_order }}</td>
+                <tr class="align-top">
+                    <td class="px-4 py-3 text-muted tabular-nums">{{ $class->sort_order }}</td>
                     <td class="px-4 py-3"><a href="{{ route('admin.classes.edit', $class) }}" class="font-medium text-ink hover:text-brand">{{ $class->label() }}</a></td>
                     <td class="px-4 py-3">
                         <ul class="space-y-1">
@@ -50,12 +53,13 @@
                                 </li>
                             @endforeach
                         </ul>
-                        <a href="{{ route('admin.sections.create', $class) }}" class="mt-1 inline-block text-xs font-medium text-link hover:underline">{{ __('+ Add section') }}</a>
+                        <a href="{{ route('admin.sections.create', $class) }}" class="link-action mt-1.5 inline-block text-xs">{{ __('+ Add section') }}</a>
                     </td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap">
-                        <a href="{{ route('admin.classes.edit', $class) }}" class="link-action">{{ __('Edit') }}</a>
-                        <span class="mx-1.5 text-slate-300">|</span>
-                        <x-admin.delete-button :action="route('admin.classes.destroy', $class)" what="{{ $class->label() }}" :confirm="__('Its sections are deleted too. Classes with enrolled students cannot be deleted.')" />
+                    <td class="px-4 py-3">
+                        <div class="flex justify-end gap-3">
+                            <a href="{{ route('admin.classes.edit', $class) }}" class="link-action">{{ __('Edit') }}</a>
+                            <x-admin.delete-button :action="route('admin.classes.destroy', $class)" what="{{ $class->label() }}" :confirm="__('Its sections are deleted too. Classes with enrolled students cannot be deleted.')" />
+                        </div>
                     </td>
                 </tr>
             @endforeach

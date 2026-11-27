@@ -10,107 +10,79 @@
 
 @section('content')
     <x-admin.page-header :title="$homework->title" :description="__(':class (Section :section)', ['class' => $homework->schoolClass->name, 'section' => $homework->section->name]).' · '.$homework->subject->name">
-        <div class="flex flex-wrap items-center gap-2">
-            @can('manage-homework')
-                <form method="POST" action="{{ route('admin.homework.toggle-status', $homework) }}">
-                    @csrf
-                    <button type="submit" class="btn btn-secondary">
-                        @if ($homework->status === 'reviewed')
-                            <span>{{ __('Mark as Assigned') }}</span>
-                        @else
-                            <x-heroicon-o-check-circle class="size-4 text-emerald-600" aria-hidden="true" />
-                            <span>{{ __('Mark as Reviewed') }}</span>
-                        @endif
-                    </button>
-                </form>
-                <a href="{{ route('admin.homework.edit', $homework) }}" class="btn btn-secondary">
-                    <x-heroicon-o-pencil-square class="size-4" aria-hidden="true" />
-                    <span>{{ __('Edit') }}</span>
-                </a>
+        @can('manage-homework')
+            <x-slot:more>
                 <form method="POST" action="{{ route('admin.homework.destroy', $homework) }}" data-confirm="{{ __('Are you sure you want to delete this homework assignment?') }}">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-ghost text-rose-600 hover:bg-rose-50" aria-label="{{ __('Delete') }}">
-                        <x-heroicon-o-trash class="size-4" aria-hidden="true" />
-                    </button>
+                    <button type="submit" class="menu-item text-red-700"><x-heroicon-o-trash class="size-4" aria-hidden="true" /> {{ __('Delete') }}</button>
                 </form>
-            @endcan
-            <a href="{{ route('admin.homework.index') }}" class="btn btn-secondary">{{ __('Back to list') }}</a>
-        </div>
+            </x-slot:more>
+            <form method="POST" action="{{ route('admin.homework.toggle-status', $homework) }}">
+                @csrf
+                <button type="submit" class="btn btn-secondary">
+                    @if ($homework->status === 'reviewed')
+                        <x-heroicon-o-arrow-uturn-left class="size-4" aria-hidden="true" /> {{ __('Mark as Assigned') }}
+                    @else
+                        <x-heroicon-o-check-circle class="size-4" aria-hidden="true" /> {{ __('Mark as Reviewed') }}
+                    @endif
+                </button>
+            </form>
+            <a href="{{ route('admin.homework.edit', $homework) }}" class="btn btn-primary"><x-heroicon-o-pencil-square class="size-4" aria-hidden="true" /> {{ __('Edit') }}</a>
+        @endcan
     </x-admin.page-header>
 
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <section class="card p-5" aria-labelledby="h-instructions">
+            <h2 id="h-instructions" class="card-title">{{ __('Instructions') }}</h2>
+            <div class="mt-3 text-sm leading-relaxed whitespace-pre-line text-ink">{{ $homework->description }}</div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 space-y-6">
-            <div class="card p-6">
-                <h2 class="text-sm font-semibold uppercase tracking-wider text-muted mb-3">{{ __('Task Instructions') }}</h2>
-                <div class="prose max-w-none text-ink text-sm leading-relaxed whitespace-pre-wrap">
-{{ $homework->description }}
-                </div>
-
-                @if ($homework->attachment)
-                    <div class="mt-6 pt-6 border-t border-border">
-                        <h3 class="text-xs font-semibold text-muted uppercase tracking-wider mb-2">{{ __('Attachment') }}</h3>
-                        <div class="flex items-center gap-3 rounded-lg border border-border bg-slate-50 p-3">
-                            <span class="text-2xl">📎</span>
-                            <div class="flex-1 truncate">
-                                <div class="text-xs font-medium text-ink truncate">{{ basename($homework->attachment) }}</div>
-                                <div class="text-2xs text-muted">{{ __('Uploaded worksheet / file') }}</div>
-                            </div>
-                            <a href="{{ $homework->attachmentUrl() }}" target="_blank" download class="btn btn-secondary btn-sm">
-                                {{ __('Download') }}
-                            </a>
-                        </div>
+            @if ($homework->attachment)
+                <div class="mt-5 flex items-center gap-3 rounded-(--radius-control) bg-surface p-4">
+                    <span class="icon-chip"><x-heroicon-o-paper-clip class="size-5" aria-hidden="true" /></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium text-ink">{{ basename($homework->attachment) }}</p>
+                        <p class="text-xs text-muted">{{ __('Uploaded worksheet / file') }}</p>
                     </div>
-                @endif
-            </div>
-        </div>
+                    <a href="{{ $homework->attachmentUrl() }}" target="_blank" download class="btn btn-secondary btn-sm">{{ __('Download') }}</a>
+                </div>
+            @endif
+        </section>
 
-        <div class="space-y-6">
-            <div class="card p-5 space-y-4">
-                <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Assignment Overview') }}</h3>
-
+        <section class="card p-5" aria-labelledby="h-overview">
+            <h2 id="h-overview" class="card-title">{{ __('Details') }}</h2>
+            <dl class="mt-1 divide-y divide-line-soft text-sm [&>div]:py-3 [&>div:last-child]:pb-0 [&_dt]:text-xs [&_dt]:text-muted [&_dd]:mt-0.5">
                 <div>
-                    <div class="text-2xs text-muted">{{ __('Status') }}</div>
-                    <div class="mt-1">
+                    <dt>{{ __('Status') }}</dt>
+                    <dd class="mt-1">
                         @if ($homework->status === 'reviewed')
-                            <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
-                                {{ __('Reviewed & Completed') }}
-                            </span>
+                            <span class="badge badge-success">{{ __('Reviewed & Completed') }}</span>
                         @elseif ($homework->status === 'closed')
-                            <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                                {{ __('Closed') }}
-                            </span>
+                            <span class="badge badge-neutral">{{ __('Closed') }}</span>
                         @else
-                            <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 border border-amber-200">
-                                {{ __('Active (Pending Submission)') }}
-                            </span>
+                            <span class="badge badge-warning">{{ __('Active (Pending Submission)') }}</span>
                         @endif
-                    </div>
+                    </dd>
                 </div>
-
-                <div class="border-t border-border pt-3">
-                    <div class="text-2xs text-muted">{{ __('Assigned Teacher') }}</div>
-                    <div class="text-sm font-semibold text-ink mt-0.5">{{ $homework->teacher->name }}</div>
-                    <div class="text-2xs text-muted">{{ $homework->teacher->designation ?? __('Teacher') }}</div>
+                <div>
+                    <dt>{{ __('Teacher') }}</dt>
+                    <dd class="font-medium text-ink">{{ $homework->teacher->name }}</dd>
+                    <dd class="text-xs text-muted">{{ $homework->teacher->designation ?? __('Teacher') }}</dd>
                 </div>
-
-                <div class="border-t border-border pt-3">
-                    <div class="text-2xs text-muted">{{ __('Assigned On') }}</div>
-                    <div class="text-sm font-medium text-ink mt-0.5">{{ \App\Support\NepaliDate::format($homework->assigned_on) }}</div>
+                <div>
+                    <dt>{{ __('Assigned date') }}</dt>
+                    <dd class="text-ink">{{ \App\Support\NepaliDate::format($homework->assigned_on) }}</dd>
                 </div>
-
-                <div class="border-t border-border pt-3">
-                    <div class="text-2xs text-muted">{{ __('Submission Due Date') }}</div>
-                    <div class="text-sm font-bold text-ink mt-0.5">{{ \App\Support\NepaliDate::format($homework->due_on, 'bs') }}</div>
-                    <div class="text-2xs text-muted">({{ \App\Support\NepaliDate::format($homework->due_on, 'ad') }})</div>
+                <div>
+                    <dt>{{ __('Submission due date') }}</dt>
+                    <dd class="font-medium text-ink">{{ \App\Support\NepaliDate::format($homework->due_on, 'bs') }}</dd>
+                    <dd class="text-xs text-muted">{{ \App\Support\NepaliDate::format($homework->due_on, 'ad') }}</dd>
                 </div>
-
-                <div class="border-t border-border pt-3">
-                    <div class="text-2xs text-muted">{{ __('Academic Year') }}</div>
-                    <div class="text-sm font-medium text-ink mt-0.5">{{ $homework->academicYear->name }}</div>
+                <div>
+                    <dt>{{ __('Academic year') }}</dt>
+                    <dd class="text-ink">{{ $homework->academicYear->name }}</dd>
                 </div>
-            </div>
-        </div>
+            </dl>
+        </section>
     </div>
 @endsection

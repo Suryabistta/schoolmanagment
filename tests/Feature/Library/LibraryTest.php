@@ -24,8 +24,8 @@ it('allows admin to view catalog and create a new book', function () {
 
     $this->get(route('admin.library.index'))
         ->assertOk()
-        ->assertSee('Library Management')
-        ->assertSee('Add Book');
+        ->assertSee('Library')
+        ->assertSee('Add book');
 
     $this->post(route('admin.library.store'), [
         'accession_no' => 'LIB-1001',

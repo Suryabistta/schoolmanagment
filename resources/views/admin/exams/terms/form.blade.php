@@ -8,11 +8,11 @@
 @section('content')
     <x-admin.page-header :title="$editing ? __('Edit :name', ['name' => $term->name]) : __('Add an exam')" />
 
-    <form method="POST" action="{{ $editing ? route('admin.exams.terms.update', $term) : route('admin.exams.terms.store') }}" x-data="{ saving: false }" @submit="saving = true">
+    <form method="POST" action="{{ $editing ? route('admin.exams.terms.update', $term) : route('admin.exams.terms.store') }}" class="max-w-3xl" x-data="{ saving: false }" @submit="saving = true">
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="panel grid grid-cols-1 max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <div class="card grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
             @unless ($editing)
                 <x-admin.select name="academic_year_id" :label="__('Academic year')" :options="$years" :value="$term->academic_year_id" required />
             @endunless

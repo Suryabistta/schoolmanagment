@@ -23,6 +23,12 @@ final class Money
         return ($symbol ? 'रु ' : '').$sign.$rupees.'.'.$fraction;
     }
 
+    /** Whole rupees for headline figures (dashboard tiles): 31360050 → "रु 3,13,601" (rounded to the nearest rupee). */
+    public static function whole(int $paisa, bool $symbol = true): string
+    {
+        return substr(self::format((int) round($paisa / 100) * 100, $symbol), 0, -3);
+    }
+
     /**
      * Same display as format() for modules that store decimal rupees (payroll, expenses, hostel,
      * transport, library): "125000.5" → "रु 1,25,000.50". Views must not add their own "Rs " prefix.

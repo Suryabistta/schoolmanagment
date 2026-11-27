@@ -26,6 +26,15 @@ it('can leave out the symbol', function () {
     expect(Money::rupees('1500.00', symbol: false))->toBe('1,500.00');
 });
 
+it('rounds headline figures to whole rupees', function (int $paisa, string $expected) {
+    expect(Money::whole($paisa))->toBe($expected);
+})->with([
+    'lakh grouping' => [31360000, 'रु 3,13,600'],
+    'rounds up from 50 paisa' => [31360050, 'रु 3,13,601'],
+    'zero' => [0, 'रु 0'],
+    'negative' => [-250000, 'रु -2,500'],
+]);
+
 it('writes an amount in words with Nepali lakh and crore numbering', function (int $paisa, string $expected) {
     expect(Money::inWords($paisa))->toBe($expected);
 })->with([

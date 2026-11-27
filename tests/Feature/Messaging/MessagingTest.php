@@ -27,8 +27,8 @@ it('renders messaging dashboard and compose form for admin', function () {
 
     $this->get(route('admin.messaging.index'))
         ->assertOk()
-        ->assertSee('SMS &amp; Messaging Gateway', false)
-        ->assertSee('Compose SMS');
+        ->assertSee('Recent messages')
+        ->assertSee('Send SMS');
 
     $this->get(route('admin.messaging.compose'))
         ->assertOk()

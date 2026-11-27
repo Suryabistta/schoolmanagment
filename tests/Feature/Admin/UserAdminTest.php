@@ -181,10 +181,10 @@ it('shows this school\'s activity only', function () {
 it('shows a module-aware dashboard', function () {
     $this->post('/admin/notices', ['title' => 'Something happened', 'status' => 'draft']);
 
-    $this->get('/admin')->assertOk()->assertSee('Post a notice')->assertSee('Recent activity');
+    $this->get('/admin')->assertOk()->assertSee('New notice')->assertSee('Recent activity');
 
     app(ModuleManager::class)->override($this->school, 'notices', false);
-    $this->get('/admin')->assertOk()->assertDontSee('Post a notice')->assertDontSee('Active notices');
+    $this->get('/admin')->assertOk()->assertDontSee('New notice')->assertDontSee('Active notices');
 });
 
 it('finds users by name, email or mobile, and by role', function () {

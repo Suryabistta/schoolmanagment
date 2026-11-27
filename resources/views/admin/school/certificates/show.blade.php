@@ -11,19 +11,9 @@
 @endsection
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
-        <div>
-            <h1 class="text-xl font-bold text-ink">{{ __('Certificate #:number', ['number' => $certificate->certificate_no]) }}</h1>
-            <p class="text-sm text-muted">{{ __($certificate->typeLabel()) }} · {{ __('Issued on :bs BS (:ad AD)', ['bs' => $certificate->bs_date, 'ad' => $certificate->issued_on->format('Y-m-d')]) }}</p>
-        </div>
-        <div class="flex items-center gap-3">
-            <button type="button" data-print class="btn btn-primary">
-                <x-heroicon-o-printer class="size-4" aria-hidden="true" />
-                <span>{{ __('Print Certificate') }}</span>
-            </button>
-            <a href="{{ route('admin.students.certificates.index', $student) }}" class="btn btn-secondary">{{ __('Back to certificates') }}</a>
-        </div>
-    </div>
+    <x-admin.page-header class="print:hidden" :title="__('Certificate #:number', ['number' => $certificate->certificate_no])" :description="__($certificate->typeLabel()).' · '.__('Issued on :bs BS (:ad AD)', ['bs' => $certificate->bs_date, 'ad' => $certificate->issued_on->format('Y-m-d')])">
+        <button type="button" data-print class="btn btn-primary"><x-heroicon-o-printer class="size-4" aria-hidden="true" /> {{ __('Print') }}</button>
+    </x-admin.page-header>
 
     @php
         $father = $student->guardians->first(fn ($g) => $g->pivot->relation === 'father')?->name ?? '—';
@@ -63,7 +53,7 @@
     </style>
 
     {{-- Certificate Container (Ornate Border) --}}
-    <div class="certificate-container mx-auto max-w-4xl bg-white p-8 sm:p-12 rounded-(--radius-card) border-4 border-double border-brand-900 shadow-lg text-ink select-none relative overflow-hidden">
+    <div class="certificate-container mx-auto max-w-4xl bg-white p-8 sm:p-12 rounded-(--radius-card) border-4 border-double border-brand-900 shadow-(--shadow-soft) text-ink select-none relative overflow-hidden">
         {{-- Watermark background --}}
         <div class="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none" aria-hidden="true">
             <span class="text-9xl font-extrabold uppercase text-brand-900">{{ current_school()->name }}</span>
