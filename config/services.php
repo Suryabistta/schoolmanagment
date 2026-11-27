@@ -41,4 +41,10 @@ return [
         'credentials' => env('FCM_CREDENTIALS'),
     ],
 
+    // SMS broadcasts from the admin "Compose SMS" page: the most one school may queue per day,
+    // so a mistake cannot run up a large SMS bill. Automatic alerts (absence, fee reminders) don't count.
+    'sms' => [
+        'daily_broadcast_limit' => (int) env('SMS_DAILY_BROADCAST_LIMIT', 5000),
+    ],
+
 ];

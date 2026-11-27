@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Models\AcademicYear;
+use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Services\Push\FcmClient;
 use App\Services\SchoolManagement\StudentService;
 use App\Support\SpamGuard;
+use App\Tenancy\CurrentSchool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
@@ -30,9 +32,10 @@ function editor(array $attributes = []): User
     return User::factory()->create(['role' => Role::Editor, ...$attributes]);
 }
 
+/** Platform owner with two-factor sign-in set up (the console requires it); codes from UserFactory::TWO_FACTOR_SECRET. */
 function platformOwner(array $attributes = []): User
 {
-    return User::factory()->create(['role' => Role::PlatformOwner, 'school_id' => null, ...$attributes]);
+    return User::factory()->withTwoFactor()->create(['role' => Role::PlatformOwner, 'school_id' => null, ...$attributes]);
 }
 
 /** Spam-guard fields as a real browser would send them (form shown 10 seconds ago). */
@@ -98,5 +101,24 @@ class FakeFcm extends FcmClient
     public function sendToTopic(string $topic, string $title, string $body, array $data = [], ?string $imageUrl = null): void
     {
         $this->sent[] = ['topic' => $topic, 'title' => $title, 'body' => $body, 'data' => $data, 'image' => $imageUrl];
+    }
+}
+
+/**
+ * Run a queued job the way the queue worker does: with no current school (no request host).
+ * Returns the school the job left current (should be null), then puts the test's school back.
+ */
+function runAsWorker(object $job): ?School
+{
+    $current = app(CurrentSchool::class);
+    $testSchool = $current->get();
+    $current->set(null);
+
+    try {
+        $job->handle();
+
+        return $current->get();
+    } finally {
+        $current->set($testSchool);
     }
 }

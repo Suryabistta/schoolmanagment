@@ -85,7 +85,7 @@
                     </div>
                 @endunless
                 <div class="panel p-5">
-                    <x-admin.image-field name="photo" label="Photo" :current="$student->photo" help="Passport-style. JPG, PNG or WebP, up to 4 MB." />
+                    <x-admin.image-field name="photo" label="Photo" :current="$student->photo" :current-url="$student->photoUrl()" help="Passport-style. JPG, PNG or WebP, up to 4 MB." />
                 </div>
             </div>
         </div>

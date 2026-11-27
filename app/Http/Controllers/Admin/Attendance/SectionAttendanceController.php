@@ -94,7 +94,7 @@ class SectionAttendanceController extends Controller
 
         $result = $this->attendance->saveSection($section, $year, $date, $data['attendance'], $user);
 
-        app(AbsenceAlerts::class)->send($result['newly_absent'], $date);
+        app(AbsenceAlerts::class)->queue($result['newly_absent'], $date);
 
         return $back->with('success', "Attendance saved ({$result['created']} new, {$result['changed']} changed).");
     }

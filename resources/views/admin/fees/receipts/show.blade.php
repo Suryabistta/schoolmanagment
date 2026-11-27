@@ -52,6 +52,12 @@
             </div>
         </div>
 
+        @if ($payment->isTest())
+            <div class="my-4 rounded border-2 border-amber-300 bg-amber-50 p-3 text-center text-xs font-semibold text-amber-900" role="alert">
+                TEST PAYMENT: made through the gateway's sandbox. No real money was received; it is left out of every collection total.
+            </div>
+        @endif
+
         {{-- Status Notice if not valid --}}
         @if ($payment->status === 'cancelled')
             <div class="my-4 rounded border border-rose-300 bg-rose-50 p-3 text-center text-xs font-semibold text-rose-800">
@@ -60,6 +66,7 @@
         @elseif ($payment->approval === 'pending')
             <div class="my-4 rounded border border-amber-300 bg-amber-50 p-3 text-center text-xs font-semibold text-amber-800">
                 PENDING APPROVAL (Bank deposit awaiting verification by school admin)
+                <span class="block font-normal">The split below is a preview: on approval it is worked out again against the dues at that time.</span>
             </div>
         @elseif ($payment->approval === 'rejected')
             <div class="my-4 rounded border border-rose-300 bg-rose-50 p-3 text-center text-xs font-semibold text-rose-800">
@@ -92,15 +99,23 @@
                             <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($allocation->amount) }}</td>
                         </tr>
                     @empty
-                        <tr>
-                            <td class="py-2 text-ink">General Fee Payment</td>
-                            <td class="py-2 text-right text-ink">Rs {{ \App\Services\Fees\Money::format($payment->amount) }}</td>
-                            <td class="py-2 text-right text-muted">—</td>
-                            <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($payment->amount) }}</td>
-                        </tr>
+                        @unless ($payment->hasExcess())
+                            <tr>
+                                <td class="py-2 text-ink">General Fee Payment</td>
+                                <td class="py-2 text-right text-ink">Rs {{ \App\Services\Fees\Money::format($payment->amount) }}</td>
+                                <td class="py-2 text-right text-muted">—</td>
+                                <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($payment->amount) }}</td>
+                            </tr>
+                        @endunless
                     @endforelse
                 </tbody>
                 <tfoot class="border-t-2 border-line font-bold">
+                    @if ($payment->hasExcess())
+                        <tr>
+                            <td colspan="3" class="py-2 text-right text-violet-800">Excess, not applied to any invoice (refund or hold as advance):</td>
+                            <td class="py-2 text-right text-violet-800">{{ \App\Services\Fees\Money::format($payment->unallocated) }}</td>
+                        </tr>
+                    @endif
                     <tr>
                         <td colspan="3" class="py-3 text-right text-ink">Total Amount Received:</td>
                         <td class="py-3 text-right text-base text-ink">Rs {{ \App\Services\Fees\Money::format($payment->amount) }}</td>

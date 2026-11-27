@@ -61,12 +61,14 @@ Request host
 
 | Level | Role | Scope | Notes |
 |---|---|---|---|
-| Platform | Platform owner | All schools | Separate console; `users.school_id = null`; mandatory 2FA |
+| Platform | Platform owner | All schools | Separate console; `users.school_id = null`; mandatory 2FA (authenticator app, set up at first sign-in) |
 | Platform | Platform support (later) | Read-only, all schools | Every access to a school's data is logged |
 | School | School admin | One school | Replaces the original Super Admin: users, settings and content for their school |
 | School | Content editor | One school | As in the brief: content and inquiries; no users or security settings |
 | School (school management system) | Teacher, accountant, parent, student | One school | Added with the school management system modules; parents and students sign in through the app or a portal |
 
+- **Support access** ("Open admin as support" in the console): a one-time, 2-minute link signs the platform owner in to the school's admin as its first active school admin. The session is read-only (only page views; saving anything is refused), ends by itself after 30 minutes, and every activity-log entry written meanwhile names the platform user (`audit_logs.support_user_id`, shown as "via platform support (name)" to the school and in the console), including the start and the end.
+- **Two-factor sign-in** (TOTP authenticator app, with 8 single-use recovery codes): required for platform users, optional for school users (My account).
 - The same email address can belong to different schools: `unique(school_id, email)`.
 - A login is tied to the school being visited: signing in at school A's admin never authenticates you at school B.
 - Permissions are module-aware. A user can do X only if their role allows it **and** the module is enabled for the school.
@@ -192,7 +194,7 @@ After this phase, the rest of the plan resumes: Phase 3 (school admin CMS), Phas
 - **Server:** VPS with 2 vCPU and 4 GB RAM to start (Hetzner, DigitalOcean or Vultr). Ubuntu 24.04 LTS, Nginx, PHP 8.4-FPM, MySQL 8.
 - **Running the app:** Supervisor runs `queue:work`; cron runs `schedule:run` every minute.
 - **Domains and SSL:** a wildcard certificate for subdomains; on-demand TLS for custom domains, restricted to verified domains.
-- **Backups:** nightly MySQL dumps and `storage/` sent to off-site object storage (Backblaze B2 or S3), kept for 30 days. Per-school export on request.
+- **Backups:** nightly MySQL dumps and `storage/` sent to off-site object storage (Backblaze B2 or S3), kept for 30 days, encrypted with `BACKUP_ENCRYPTION_KEY` before they leave the server (production never copies an unencrypted backup offsite; restore with `php artisan backup:decrypt`, see 02-SETUP). Per-school export on request.
 - **Releases:** zero-downtime deploys through Forge, Ploi or Envoyer. `migrate --force` runs once per release, because all schools share the database.
 - **Monitoring:** uptime checks, error tracking (Sentry or Flare), disk and queue alerts.
 

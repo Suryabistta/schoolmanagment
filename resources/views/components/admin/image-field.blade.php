@@ -1,6 +1,7 @@
 {{-- Image upload with preview of the current file, a live preview of the new one, and a remove option. --}}
-@props(['name', 'label', 'current' => null, 'help' => null, 'accept' => 'image/jpeg,image/png,image/webp'])
-@php $currentUrl = \App\Services\MediaService::url($current); @endphp
+{{-- Pass current-url for a private image (e.g. a student photo); otherwise current is a public-disk path. --}}
+@props(['name', 'label', 'current' => null, 'currentUrl' => null, 'help' => null, 'accept' => 'image/jpeg,image/png,image/webp'])
+@php $currentUrl ??= \App\Services\MediaService::url($current); @endphp
 <div x-data="{ preview: @js($currentUrl), remove: false }">
     <span class="form-label">{{ $label }}</span>
     <div class="flex items-center gap-4">

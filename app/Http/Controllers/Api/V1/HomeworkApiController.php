@@ -51,7 +51,7 @@ class HomeworkApiController extends Controller
                 'due_on' => $h->due_on->toDateString(),
                 'due_on_bs' => $h->due_on_bs,
                 'status' => $h->status,
-                'attachment_url' => $h->attachmentUrl(),
+                'attachment_url' => $h->signedAttachmentUrl(),
             ]),
         ]);
     }
@@ -76,7 +76,7 @@ class HomeworkApiController extends Controller
                 'due_on' => $homework->due_on->toDateString(),
                 'due_on_bs' => $homework->due_on_bs,
                 'status' => $homework->status,
-                'attachment_url' => $homework->attachmentUrl(),
+                'attachment_url' => $homework->signedAttachmentUrl(),
             ],
         ]);
     }

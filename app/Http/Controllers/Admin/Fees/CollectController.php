@@ -9,6 +9,7 @@ use App\Models\Fees\FeeInvoice;
 use App\Models\Fees\FeePayment;
 use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Services\Fees\CashDayClosedException;
 use App\Services\Fees\Money;
 use App\Services\Fees\PaymentService;
 use App\Support\NepaliDate;
@@ -67,6 +68,8 @@ class CollectController extends Controller
             'total' => $dues->sum('due'),
             'fines' => $dues->sum('pending_fine'),
             'receipts' => FeePayment::where('student_id', $student->id)->latest('id')->limit(10)->get(),
+            // Money already handed in but not yet counted: check before taking it a second time.
+            'pendingDeposits' => FeePayment::where('student_id', $student->id)->valid()->where('approval', 'pending')->get(),
             'methods' => PaymentMethod::counterOptions(),
         ]);
     }
@@ -99,6 +102,8 @@ class CollectController extends Controller
 
         try {
             $payment = $this->payments->record($student, $amount, PaymentMethod::from($data['method']), $paidOn, $data['reference'] ?? null, $request->user(), $tendered, $waive);
+        } catch (CashDayClosedException $e) {
+            throw ValidationException::withMessages(['paid_on' => $e->getMessage()]);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['amount' => $e->getMessage()]);
         }

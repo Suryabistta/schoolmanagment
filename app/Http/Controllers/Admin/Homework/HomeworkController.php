@@ -125,9 +125,9 @@ class HomeworkController extends Controller
             $file = $request->file('attachment');
             $mime = $file->getMimeType();
             if (str_starts_with($mime, 'image/')) {
-                $attachmentPath = $this->media->storeImage($file, 'homework');
+                $attachmentPath = $this->media->storeImage($file, 'homework', disk: MediaService::PRIVATE_DISK);
             } else {
-                $attachmentPath = $this->media->storeFile($file, 'homework');
+                $attachmentPath = $this->media->storeFile($file, 'homework', MediaService::PRIVATE_DISK);
             }
         }
 
@@ -182,12 +182,12 @@ class HomeworkController extends Controller
         $dueOn = NepaliDate::toAd($validated['due_on_bs']) ?? $homework->due_on;
 
         if ($request->hasFile('attachment')) {
-            $this->media->delete($homework->attachment);
+            $this->media->delete($homework->attachment, MediaService::PRIVATE_DISK);
             $file = $request->file('attachment');
             $mime = $file->getMimeType();
             $homework->attachment = str_starts_with($mime, 'image/')
-                ? $this->media->storeImage($file, 'homework')
-                : $this->media->storeFile($file, 'homework');
+                ? $this->media->storeImage($file, 'homework', disk: MediaService::PRIVATE_DISK)
+                : $this->media->storeFile($file, 'homework', MediaService::PRIVATE_DISK);
         }
 
         $homework->update([
@@ -210,7 +210,7 @@ class HomeworkController extends Controller
         $this->authorizeOwn($homework);
 
         if ($homework->attachment) {
-            $this->media->delete($homework->attachment);
+            $this->media->delete($homework->attachment, MediaService::PRIVATE_DISK);
         }
 
         $homework->delete();

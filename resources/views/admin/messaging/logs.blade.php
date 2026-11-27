@@ -16,15 +16,38 @@
         </a>
     </x-admin.page-header>
 
+    {{-- One broadcast: per-recipient progress while the queue worker sends it --}}
+    @if ($batchCounts !== null)
+        @php($waiting = ($batchCounts['queued'] ?? 0) + ($batchCounts['sending'] ?? 0))
+        <div class="card mb-6 p-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <div class="font-semibold text-ink">This broadcast</div>
+            <div><span class="font-bold text-emerald-700">{{ number_format($batchCounts['sent'] ?? 0) }}</span> sent</div>
+            <div><span class="font-bold text-slate-700">{{ number_format($waiting) }}</span> waiting</div>
+            <div><span class="font-bold text-rose-700">{{ number_format(($batchCounts['failed'] ?? 0) + ($batchCounts['skipped'] ?? 0)) }}</span> not sent</div>
+            <div class="ml-auto flex items-center gap-3 text-xs">
+                @if ($waiting > 0)
+                    <span class="text-muted">Still sending in the background.</span>
+                    <a href="{{ request()->fullUrl() }}" class="font-semibold text-primary hover:underline">Refresh</a>
+                @endif
+                <a href="{{ route('admin.messaging.logs') }}" class="font-semibold text-primary hover:underline">All logs</a>
+            </div>
+        </div>
+    @endif
+
     {{-- Filters --}}
     <div class="card mb-6 p-4">
         <form method="GET" action="{{ route('admin.messaging.logs') }}" class="flex flex-wrap items-end gap-3">
+            @if (request()->filled('batch'))
+                <input type="hidden" name="batch" value="{{ request('batch') }}">
+            @endif
             <div class="w-full sm:w-44">
                 <label for="status" class="form-label">Status</label>
                 <select name="status" id="status" class="form-select w-full" onchange="this.form.submit()">
                     <option value="">All Statuses</option>
-                    <option value="sent" @selected(request('status') === 'sent')>Delivered (Sent)</option>
+                    <option value="queued" @selected(request('status') === 'queued')>Queued</option>
+                    <option value="sent" @selected(request('status') === 'sent')>Sent</option>
                     <option value="failed" @selected(request('status') === 'failed')>Failed</option>
+                    <option value="skipped" @selected(request('status') === 'skipped')>Not sent (no gateway)</option>
                 </select>
             </div>
 
@@ -47,7 +70,7 @@
 
             <div>
                 <button type="submit" class="btn btn-secondary">Filter</button>
-                @if (request()->hasAny(['status', 'purpose', 'search']))
+                @if (request()->hasAny(['status', 'purpose', 'search', 'batch']))
                     <a href="{{ route('admin.messaging.logs') }}" class="btn btn-ghost text-xs">Clear</a>
                 @endif
             </div>
@@ -94,17 +117,9 @@
                                     {{ $log->gateway }}
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    @if ($log->status === 'sent')
-                                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-2xs font-bold text-emerald-700 border border-emerald-200">
-                                            Delivered
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-2xs font-bold text-rose-700 border border-rose-200" title="{{ $log->error_message }}">
-                                            Failed
-                                        </span>
-                                        @if ($log->error_message)
-                                            <div class="text-3xs text-rose-600 truncate max-w-32">{{ $log->error_message }}</div>
-                                        @endif
+                                    @include('admin.messaging.partials.status-badge', ['log' => $log])
+                                    @if ($log->error_message && in_array($log->status, ['failed', 'skipped'], true))
+                                        <div class="text-3xs text-rose-600 truncate max-w-32">{{ $log->error_message }}</div>
                                     @endif
                                 </td>
                             </tr>

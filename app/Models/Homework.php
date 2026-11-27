@@ -68,9 +68,16 @@ class Homework extends Model
         return $this->belongsTo(StaffMember::class, 'staff_id');
     }
 
+    /** For the admin panel: served to signed-in staff (see routes/admin/homework.php). */
     public function attachmentUrl(): ?string
     {
-        return MediaService::url($this->attachment);
+        return $this->attachment ? route('admin.homework.attachment', $this) : null;
+    }
+
+    /** For the mobile app: a short-lived signed link (no sign-in needed). */
+    public function signedAttachmentUrl(): ?string
+    {
+        return $this->attachment ? MediaService::signedRoute('media.homework', ['homework' => $this->id]) : null;
     }
 
     public function formattedDue(): string

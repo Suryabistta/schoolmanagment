@@ -94,7 +94,7 @@ it('counts unread messages for the overview badge', function () {
 });
 
 it('lets a parent write to a subject teacher and attach a photo', function () {
-    Storage::fake('public');
+    Storage::fake('local');
     $subjectUser = teacher(['name' => 'Hari Sir']);
     $staff = StaffMember::create(['name' => 'Hari Sir', 'user_id' => $subjectUser->id, 'status' => 'active']);
     $subject = Subject::create(['school_class_id' => $this->s['g5']->id, 'name' => 'Science', 'credit_hours' => 4, 'theory_full_marks' => 100, 'theory_pass_marks' => 35]);

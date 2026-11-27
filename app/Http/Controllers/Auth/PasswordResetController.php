@@ -49,6 +49,8 @@ class PasswordResetController extends Controller
                     'password' => $password,
                     'remember_token' => Str::random(60),
                 ])->save();
+                // Whoever had the old password is signed out of every browser and the app.
+                $user->signOutEverywhere();
 
                 event(new PasswordReset($user));
             }

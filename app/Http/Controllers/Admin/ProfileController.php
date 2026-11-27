@@ -41,8 +41,9 @@ class ProfileController extends Controller
 
         $user = $request->user();
         $user->forceFill(['password' => $request->input('password'), 'remember_token' => Str::random(60)])->save();
+        $user->signOutEverywhere($request->session()->getId());
         $audit->log('profile.password_changed', $user);
 
-        return back()->with('success', 'Password changed.');
+        return back()->with('success', 'Password changed. You were signed out on other devices and in the app.');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services\Push;
 
+use App\Jobs\DeliverPushAnnouncement;
 use App\Models\Event;
 use App\Models\NewsArticle;
 use App\Models\Notice;
@@ -116,7 +117,29 @@ class PushService
      */
     public function sendAnnouncement(string $title, string $body, User $sender, ?string $link = null, ?string $image = null, ?SchoolClass $class = null, ?Section $section = null): PushMessage
     {
-        $message = PushMessage::create([
+        return $this->deliverAnnouncement($this->createAnnouncement($title, $body, $sender, $link, $image, $class, $section));
+    }
+
+    /**
+     * Same as sendAnnouncement(), but the queue worker delivers it: the message is returned "pending"
+     * straight away, so the sender's request never waits on Firebase.
+     */
+    public function queueAnnouncement(string $title, string $body, User $sender, ?string $link = null, ?string $image = null, ?SchoolClass $class = null, ?Section $section = null): PushMessage
+    {
+        $message = $this->createAnnouncement($title, $body, $sender, $link, $image, $class, $section);
+        DeliverPushAnnouncement::dispatch($message->school_id, $message->id)->afterCommit();
+
+        return $message;
+    }
+
+    public function deliverAnnouncement(PushMessage $message): PushMessage
+    {
+        return $this->deliver($message, array_filter(['type' => 'announcement', 'id' => (string) $message->id, 'url' => $message->link_url]));
+    }
+
+    private function createAnnouncement(string $title, string $body, User $sender, ?string $link, ?string $image, ?SchoolClass $class, ?Section $section): PushMessage
+    {
+        return PushMessage::create([
             'channel' => 'announcements',
             'title' => $title,
             'body' => $body,
@@ -125,9 +148,8 @@ class PushService
             'school_class_id' => $section?->school_class_id ?? $class?->id,
             'section_id' => $section?->id,
             'sent_by' => $sender->id,
+            'status' => 'pending',
         ]);
-
-        return $this->deliver($message, array_filter(['type' => 'announcement', 'id' => (string) $message->id, 'url' => $link]));
     }
 
     public function announcementsSentToday(): int

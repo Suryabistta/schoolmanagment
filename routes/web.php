@@ -14,6 +14,7 @@ use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\NewsController;
 use App\Http\Controllers\Site\NoticeController;
 use App\Http\Controllers\Site\PageController;
+use App\Http\Controllers\Site\PrivateMediaController;
 use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\Site\TeamController;
 use App\Http\Controllers\Site\VerifyIdController;
@@ -78,4 +79,12 @@ Route::middleware(['signed', 'throttle:30,1'])->prefix('documents')->name('docum
     Route::get('report-card/{enrollment}/{term}', [DocumentController::class, 'reportCard'])->middleware('module:exams')->name('report-card');
     Route::get('payslip/{payroll}', [DocumentController::class, 'payslip'])->middleware('module:payroll')->name('payslip');
     Route::get('admit-card/{enrollment}/{term}', [DocumentController::class, 'admitCard'])->middleware('module:exams')->name('admit-card');
+});
+
+// Children's photos, chat photos and homework files for the app and the ID-card check page: short-lived
+// signed links (MediaService::signedRoute). The admin panel uses its own signed-in routes instead.
+Route::middleware(['signed', 'throttle:120,1'])->prefix('media')->name('media.')->group(function () {
+    Route::get('student-photo/{student}', [PrivateMediaController::class, 'studentPhoto'])->middleware('module:students')->name('student-photo');
+    Route::get('message-photo/{message}', [PrivateMediaController::class, 'messagePhoto'])->middleware('module:portal')->name('message-photo');
+    Route::get('homework/{homework}', [PrivateMediaController::class, 'homeworkAttachment'])->middleware('module:homework')->name('homework');
 });

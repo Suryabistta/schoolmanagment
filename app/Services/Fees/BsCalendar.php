@@ -65,4 +65,28 @@ final class BsCalendar
 
         return $start.'/'.str_pad((string) (($start + 1) % 100), 2, '0', STR_PAD_LEFT);
     }
+
+    /**
+     * First and last AD day of a fiscal year: "2083/84" → 1 Shrawan 2083 to the day before 1 Shrawan 2084.
+     *
+     * @return array{0: Carbon, 1: Carbon}|null null if the label is malformed or outside the supported calendar
+     */
+    public static function fiscalYearRange(string $fiscalYear): ?array
+    {
+        if (! preg_match('/^(\d{4})\/\d{2}$/', $fiscalYear, $m)) {
+            return null;
+        }
+        $start = self::toAd((int) $m[1], 4, 1);
+        $next = self::toAd((int) $m[1] + 1, 4, 1);
+
+        return $start && $next ? [$start, $next->copy()->subDay()] : null;
+    }
+
+    /** @return list<string> the current fiscal year first, then the previous ones, e.g. ["2083/84", "2082/83", …] */
+    public static function recentFiscalYears(int $count = 5, ?DateTimeInterface $date = null): array
+    {
+        $start = (int) substr(self::fiscalYear($date ?? today()), 0, 4);
+
+        return array_map(fn (int $year) => $year.'/'.str_pad((string) (($year + 1) % 100), 2, '0', STR_PAD_LEFT), range($start, $start - $count + 1));
+    }
 }

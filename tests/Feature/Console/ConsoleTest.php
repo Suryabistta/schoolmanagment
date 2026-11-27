@@ -9,7 +9,9 @@ use App\Models\School;
 use App\Models\SchoolDomain;
 use App\Models\User;
 use App\Services\ModuleManager;
+use App\Support\Totp;
 use App\Tenancy\CurrentSchool;
+use Database\Factories\UserFactory;
 
 beforeEach(function () {
     $this->plan = Plan::firstOrCreate(['key' => 'all'], ['name' => 'All', 'modules' => []]);
@@ -20,10 +22,13 @@ it('redirects guests to the console login', function () {
     $this->get('/')->assertRedirect('http://admin.localhost/login');
 });
 
-it('lets the platform owner sign in', function () {
-    platformOwner(['email' => 'owner@example.com']);
+it('lets the platform owner sign in with their password and an authenticator code', function () {
+    $owner = platformOwner(['email' => 'owner@example.com']);
 
-    $this->post('/login', ['email' => 'owner@example.com', 'password' => 'password'])->assertRedirect('http://admin.localhost');
+    $this->post('/login', ['email' => 'owner@example.com', 'password' => 'password'])->assertRedirect('http://admin.localhost/two-factor-challenge');
+    $this->assertGuest();
+    $this->post('/two-factor-challenge', ['code' => Totp::code(UserFactory::TWO_FACTOR_SECRET, Totp::timeStep())])->assertRedirect('http://admin.localhost');
+    $this->assertAuthenticatedAs($owner);
     $this->get('/')->assertOk()->assertSee('Overview');
 });
 

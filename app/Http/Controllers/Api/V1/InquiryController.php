@@ -17,20 +17,25 @@ class InquiryController extends ApiController
 {
     public function admission(AdmissionInquiryRequest $request, InquiryService $inquiries): JsonResponse
     {
-        $inquiry = $inquiries->submit(AdmissionInquiry::class, $request->inquiryData(), $request);
+        // Bots that fill the honeypot get the same response as people, but nothing is saved or emailed.
+        $reference = $request->isSpam()
+            ? 'ADM-'.now()->format('Y').'-0000'
+            : $inquiries->submit(AdmissionInquiry::class, $request->inquiryData(), $request)->reference;
 
         return response()->json(['data' => [
-            'reference' => $inquiry->reference,
+            'reference' => $reference,
             'message' => 'Thank you. The admissions office will contact you soon.',
         ]], 201);
     }
 
     public function contact(ContactRequest $request, InquiryService $inquiries): JsonResponse
     {
-        $inquiry = $inquiries->submit(ContactInquiry::class, $request->inquiryData(), $request);
+        $reference = $request->isSpam()
+            ? 'MSG-'.now()->format('Y').'-0000'
+            : $inquiries->submit(ContactInquiry::class, $request->inquiryData(), $request)->reference;
 
         return response()->json(['data' => [
-            'reference' => $inquiry->reference,
+            'reference' => $reference,
             'message' => 'Thank you. The school will reply soon.',
         ]], 201);
     }

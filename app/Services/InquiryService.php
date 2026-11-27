@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -19,9 +20,18 @@ use Throwable;
  * Saves a public inquiry with a per-school reference such as ADM-2083-0001
  * (Bikram Sambat year), then emails the school. The inquiry is always saved
  * first, so a mail failure never loses it; the admin shows unsent notifications.
+ *
+ * The acknowledgement goes to an address anyone can type, so it is capped per
+ * recipient: the inquiry is still saved, only the extra "we received it" emails stop.
  */
 class InquiryService
 {
+    /** Acknowledgements one address can receive from one school per day. */
+    public const ACKS_PER_SCHOOL_PER_DAY = 3;
+
+    /** Acknowledgements one address can receive from all schools on the platform per day. */
+    public const ACKS_PER_ADDRESS_PER_DAY = 10;
+
     public function __construct(private SettingsService $settings) {}
 
     /**
@@ -50,7 +60,7 @@ class InquiryService
                 Mail::to($to)->send(new NewInquiryNotification($inquiry, $site));
                 $inquiry->forceFill(['notified_at' => now()])->save();
             }
-            if ($inquiry->email) {
+            if ($inquiry->email && $this->mayAcknowledge($inquiry)) {
                 Mail::to($inquiry->email)->send(new InquiryAcknowledgement($inquiry, $site));
             }
 
@@ -60,6 +70,38 @@ class InquiryService
 
             return false;
         }
+    }
+
+    /** Counts the acknowledgement against the recipient's daily caps; false once either cap is reached. */
+    private function mayAcknowledge(Model $inquiry): bool
+    {
+        $address = $this->recipientKey($inquiry->email);
+        $limits = [
+            "inquiry-ack:{$inquiry->school_id}:{$address}" => self::ACKS_PER_SCHOOL_PER_DAY,
+            "inquiry-ack:all:{$address}" => self::ACKS_PER_ADDRESS_PER_DAY,
+        ];
+
+        foreach ($limits as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                Log::info('Inquiry acknowledgement skipped: recipient cap reached', ['reference' => $inquiry->reference, 'school' => $inquiry->school_id]);
+
+                return false;
+            }
+        }
+
+        foreach (array_keys($limits) as $key) {
+            RateLimiter::hit($key, 86400);
+        }
+
+        return true;
+    }
+
+    /** One key per mailbox: case-insensitive, and "name+anything@" counts as "name@". */
+    private function recipientKey(string $email): string
+    {
+        [$local, $domain] = array_pad(explode('@', Str::lower(trim($email)), 2), 2, '');
+
+        return hash('sha256', Str::before($local, '+').'@'.$domain);
     }
 
     private function createWithReference(string $modelClass, array $attributes): Model

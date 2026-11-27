@@ -98,7 +98,7 @@ class PortalAttendanceController extends ApiController
         ]);
 
         $result = $this->attendance->saveSection($section, $year, $date, $data['attendance'], $user);
-        $alerts->send($result['newly_absent'], $date);
+        $alerts->queue($result['newly_absent'], $date);
 
         return response()->json(['data' => [
             'created' => $result['created'],

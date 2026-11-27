@@ -49,7 +49,7 @@
         </x-admin.table>
 
         @if ($years->count() > 1)
-            <form method="POST" x-data="{ to: '{{ $years->first()->id }}' }" :action="'{{ url('admin/academic-years') }}/' + to + '/copy'" class="panel mt-6 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+            <form method="POST" x-data="{ to: @js((string) $years->first()->id) }" :action="@js(url('admin/academic-years')) + '/' + to + '/copy'" class="panel mt-6 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
                 @csrf
                 <div class="sm:col-span-2 lg:col-span-4">
                     <h2 class="font-semibold text-ink">Start a new year faster</h2>

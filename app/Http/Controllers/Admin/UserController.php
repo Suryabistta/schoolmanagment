@@ -54,6 +54,10 @@ class UserController extends Controller
         $this->guardLastAdmin($user, Role::from($data['role']), $data['is_active']);
 
         $user->update($data);
+        // A new password or a switched-off account ends old sign-ins (so switching back on revives none).
+        if ($user->wasChanged(['password', 'is_active'])) {
+            $user->signOutEverywhere($user->is($request->user()) ? $request->session()->getId() : null);
+        }
         $this->audit->log('user.updated', $user, array_keys($user->getChanges()));
 
         return redirect()->route('admin.users.index')->with('success', 'Account updated.');

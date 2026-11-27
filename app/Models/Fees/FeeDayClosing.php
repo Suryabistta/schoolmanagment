@@ -7,7 +7,10 @@ use App\Tenancy\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A collector's cash for one day, confirmed as handed over by an admin. */
+/**
+ * A hand-over of a collector's cash for one day, confirmed by an admin. Append-only: handing a day over
+ * again adds a row, so each snapshot (cash_total, receipt_count at that moment) is kept.
+ */
 class FeeDayClosing extends Model
 {
     use BelongsToSchool;

@@ -12,14 +12,23 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['school_id', 'name', 'email', 'password', 'role', 'is_active'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+
+    /** Two-factor starts off; mirrored here so a just-created account can be asked about it before a reload. */
+    protected $attributes = [
+        'two_factor_secret' => null,
+        'two_factor_recovery_codes' => null,
+        'two_factor_confirmed_at' => null,
+        'two_factor_last_used_step' => null,
+    ];
 
     protected static function booted(): void
     {
@@ -40,6 +49,9 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => Role::class,
             'is_active' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -58,8 +70,30 @@ class User extends Authenticatable
         return $this->role === Role::SchoolAdmin;
     }
 
+    /** Signs in with a code from an authenticator app after the password (required for platform users). */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null;
+    }
+
     public function hasRole(Role ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    /**
+     * Ends the account's mobile app sign-ins and its browser sessions (password changed or reset,
+     * account switched off). Pass the current session's id to keep the person signed in here.
+     */
+    public function signOutEverywhere(?string $exceptSessionId = null): void
+    {
+        $this->tokens()->delete();
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))->table(config('session.table'))
+                ->where('user_id', $this->getKey())
+                ->when($exceptSessionId, fn ($query, string $id) => $query->where('id', '!=', $id))
+                ->delete();
+        }
     }
 }

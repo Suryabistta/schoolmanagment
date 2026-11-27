@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\PrivateMediaController;
 use App\Http\Controllers\Admin\School\AcademicYearController;
 use App\Http\Controllers\Admin\School\CertificateController;
 use App\Http\Controllers\Admin\School\GuardianAppPinController;
@@ -66,6 +67,7 @@ Route::middleware('module:students')->group(function () {
     });
 
     // Index and show are open to teachers/accountants (scoped by StudentPolicy + Roster); the rest is admin-only via the policy.
+    Route::get('students/{student}/photo', [PrivateMediaController::class, 'studentPhoto'])->name('students.photo');
     Route::resource('students', StudentController::class);
 });
 

@@ -68,7 +68,7 @@ class PortalAccountsController extends Controller
         abort_if($date->isFuture(), 422, 'Pick today or an earlier day.');
 
         $payments = FeePayment::with('student')->valid()->whereDate('paid_on', $date)->latest('id')->get();
-        $counted = $payments->where('approval', 'approved');
+        $counted = $payments->where('approval', 'approved')->reject(fn (FeePayment $p) => $p->isTest()); // TEST (sandbox) receipts are not money
 
         return response()->json(['data' => [
             'date' => $date->toDateString(),

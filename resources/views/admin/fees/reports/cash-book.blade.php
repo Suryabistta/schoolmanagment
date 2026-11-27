@@ -23,10 +23,20 @@
     <div class="panel p-5 mb-6 flex items-center justify-between bg-surface">
         <div>
             <span class="block text-xs font-semibold uppercase tracking-wider text-muted">Total Counter Cash on {{ $date->format('Y-m-d') }}</span>
-            <span class="mt-1 block text-3xl font-extrabold text-ink">Rs {{ \App\Services\Fees\Money::format($totalCash) }}</span>
+            <span class="mt-1 block text-3xl font-extrabold text-ink">{{ \App\Services\Fees\Money::format($totalCash) }}</span>
             <span class="text-xs text-muted">{{ $cashPayments->count() }} cash receipts issued</span>
         </div>
     </div>
+
+    @if ($reopened)
+        <div class="panel mb-6 border-rose-300 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
+            <strong class="block">Day reopened: the cash no longer matches what was handed over.</strong>
+            @if ($lateEntries->isNotEmpty())
+                <span class="block mt-1">{{ $lateEntries->count() }} cash receipt(s) were entered after this day's cash had been handed over: {{ $lateEntries->pluck('receipt_no')->implode(', ') }}.</span>
+            @endif
+            <span class="block mt-1">Count the difference shown below and confirm a new hand-over; earlier hand-overs stay in the history.</span>
+        </div>
+    @endif
 
     {{-- Collectors Summary & Hand-over status --}}
     <section class="panel p-5 sm:p-6 mb-6" aria-labelledby="h-collectors">
@@ -41,37 +51,46 @@
                         $user = $item['user'];
                         $closing = $item['closing'];
                     @endphp
-                    <div class="py-4 flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <span class="block font-bold text-ink">{{ $user?->name ?? 'Unknown user' }}</span>
-                            <span class="block text-xs text-muted">{{ $user?->email }}</span>
-                            <div class="mt-1 flex items-center gap-3 text-xs">
-                                <span>Cash collected: <strong class="text-ink">Rs {{ \App\Services\Fees\Money::format($item['total']) }}</strong></span>
-                                <span>Receipts: <strong class="text-ink">{{ $item['count'] }}</strong></span>
-                            </div>
-                        </div>
-
-                        <div>
-                            @if ($closing && $closing->handed_over_at)
-                                <div class="text-right">
-                                    <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-                                        Handed over to {{ $closing->receiver?->name }}
-                                    </span>
-                                    <span class="block text-xs text-muted mt-0.5">{{ $closing->handed_over_at->format('Y-m-d H:i') }}</span>
-                                    @if ($closing->note)
-                                        <span class="block text-xs italic text-muted mt-0.5">"{{ $closing->note }}"</span>
+                    <div class="py-4">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <span class="block font-bold text-ink">{{ $user?->name ?? 'Unknown user' }}</span>
+                                <span class="block text-xs text-muted">{{ $user?->email }}</span>
+                                <div class="mt-1 flex flex-wrap items-center gap-3 text-xs">
+                                    <span>Cash now: <strong class="text-ink">{{ \App\Services\Fees\Money::format($item['total']) }}</strong></span>
+                                    <span>Receipts: <strong class="text-ink">{{ $item['count'] }}</strong></span>
+                                    @if ($closing)
+                                        <span>Handed over: <strong class="text-ink">{{ \App\Services\Fees\Money::format($closing->cash_total) }}</strong> ({{ $closing->receipt_count }} receipts)</span>
                                     @endif
                                 </div>
-                            @else
-                                <div class="flex items-center gap-3">
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                @if ($closing && ! $item['mismatch'])
+                                    <div class="text-right">
+                                        <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                                            Handed over to {{ $closing->receiver?->name }}
+                                        </span>
+                                        <span class="block text-xs text-muted mt-0.5">{{ $closing->handed_over_at->format('Y-m-d H:i') }}</span>
+                                        @if ($closing->note)
+                                            <span class="block text-xs italic text-muted mt-0.5">"{{ $closing->note }}"</span>
+                                        @endif
+                                    </div>
+                                @elseif ($closing)
+                                    <span class="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800">
+                                        Mismatch: {{ $item['difference'] >= 0 ? '+' : '−' }}{{ \App\Services\Fees\Money::format(abs($item['difference'])) }} since hand-over
+                                    </span>
+                                @else
                                     <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
                                         Pending Hand-over
                                     </span>
+                                @endif
 
+                                @if (! $closing || $item['mismatch'])
                                     @can('administer-fees')
                                         <div x-data="{ open: false }">
                                             <button type="button" @click="open = true" class="btn btn-primary text-xs">
-                                                Confirm Hand-over
+                                                {{ $closing ? 'Confirm New Hand-over' : 'Confirm Hand-over' }}
                                             </button>
 
                                             {{-- Confirmation Modal --}}
@@ -79,8 +98,12 @@
                                                 <div class="panel max-w-md w-full p-5" @click.outside="open = false">
                                                     <h3 class="font-bold text-ink text-base">Confirm Cash Hand-over</h3>
                                                     <p class="text-xs text-muted mt-1">
-                                                        Confirm that you have received <strong>Rs {{ \App\Services\Fees\Money::format($item['total']) }}</strong>
-                                                        cash from <strong>{{ $user?->name }}</strong> for {{ $date->format('Y-m-d') }}.
+                                                        Confirm that <strong>{{ $user?->name }}</strong>'s cash for {{ $date->format('Y-m-d') }} now totals
+                                                        <strong>{{ \App\Services\Fees\Money::format($item['total']) }}</strong>
+                                                        @if ($closing)
+                                                            ({{ $item['difference'] >= 0 ? 'collect' : 'return' }} <strong>{{ \App\Services\Fees\Money::format(abs($item['difference'])) }}</strong> against the earlier hand-over of {{ \App\Services\Fees\Money::format($closing->cash_total) }})
+                                                        @endif
+                                                        and that you have it.
                                                     </p>
                                                     <form method="POST" action="{{ route('admin.fees.reports.hand-over') }}" class="mt-4 space-y-3">
                                                         @csrf
@@ -101,9 +124,20 @@
                                             </div>
                                         </div>
                                     @endcan
-                                </div>
-                            @endif
+                                @endif
+                            </div>
                         </div>
+
+                        @if ($item['history']->count() > 1 || $item['mismatch'])
+                            <details class="mt-2 text-xs text-muted">
+                                <summary class="cursor-pointer">Hand-over history ({{ $item['history']->count() }})</summary>
+                                <ul class="mt-1 space-y-0.5">
+                                    @foreach ($item['history'] as $entry)
+                                        <li>{{ $entry->handed_over_at->format('Y-m-d H:i') }}: {{ \App\Services\Fees\Money::format($entry->cash_total) }} ({{ $entry->receipt_count }} receipts) to {{ $entry->receiver?->name }}@if ($entry->note) — "{{ $entry->note }}"@endif</li>
+                                    @endforeach
+                                </ul>
+                            </details>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -131,7 +165,12 @@
                     <tbody class="divide-y divide-line">
                         @foreach ($cashPayments as $p)
                             <tr>
-                                <td class="px-4 py-2 font-mono font-medium text-ink">{{ $p->receipt_no }}</td>
+                                <td class="px-4 py-2 font-mono font-medium text-ink">
+                                    {{ $p->receipt_no }}
+                                    @if ($lateEntries->contains('id', $p->id))
+                                        <span class="ml-1 inline-flex rounded-full bg-rose-50 px-2 py-0.5 font-sans text-xs font-medium text-rose-800" title="Entered {{ $p->created_at->format('Y-m-d H:i') }}">Entered after hand-over</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-2 font-medium text-ink">{{ $p->student?->fullName() }}</td>
                                 <td class="px-4 py-2 font-mono text-xs text-muted">{{ $p->student?->admission_no }}</td>
                                 <td class="px-4 py-2 text-xs text-muted">{{ $p->receiver?->name }}</td>

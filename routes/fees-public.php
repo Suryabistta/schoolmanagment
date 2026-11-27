@@ -17,6 +17,8 @@ Route::middleware('module:fees')->prefix('pay-fees')->name('fees.pay.')->group(f
     Route::post('start/{gateway}', [PayFeeController::class, 'start'])->whereIn('gateway', ['esewa', 'khalti'])->middleware('throttle:20,1')->name('start');
     Route::get('return/{gateway}', [PayFeeController::class, 'callback'])->whereIn('gateway', ['esewa', 'khalti'])->middleware('throttle:30,1')->name('return');
     Route::get('failed/{gateway}', [PayFeeController::class, 'failed'])->whereIn('gateway', ['esewa', 'khalti'])->name('failed');
+    // "We're confirming your payment": re-asks the gateway at most once a minute while it is pending.
+    Route::get('status/{uuid}', [PayFeeController::class, 'status'])->whereUuid('uuid')->middleware('throttle:30,1')->name('status');
     Route::get('receipt/{uuid}', [PayFeeController::class, 'receipt'])->name('receipt');
     Route::post('forget', [PayFeeController::class, 'forget'])->name('forget');
 });

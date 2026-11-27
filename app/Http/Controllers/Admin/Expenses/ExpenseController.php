@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Fees\FeePayment;
+use App\Services\Fees\BsCalendar;
+use App\Services\Fees\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -28,8 +30,8 @@ class ExpenseController extends Controller
             $term = '%'.$request->string('search').'%';
             $query->where(function ($q) use ($term) {
                 $q->where('voucher_no', 'like', $term)
-                  ->orWhere('paid_to', 'like', $term)
-                  ->orWhere('notes', 'like', $term);
+                    ->orWhere('paid_to', 'like', $term)
+                    ->orWhere('notes', 'like', $term);
             });
         }
 
@@ -101,22 +103,44 @@ class ExpenseController extends Controller
         return redirect()->route('admin.expenses.categories')->with('status', 'Expense category created successfully.');
     }
 
-    public function summary(): View
+    /**
+     * Fee income against expenses for one Nepali fiscal year (from 1 Shrawan; the current one by default).
+     * Both sides are worked in integer paisa: fee receipts are stored in paisa, expenses in decimal rupees.
+     */
+    public function summary(Request $request): View
     {
-        $totalIncome = (float) FeePayment::whereNull('cancelled_at')->sum('amount');
-        $totalExpense = (float) Expense::sum('amount');
-        $netBalance = $totalIncome - $totalExpense;
+        $fiscalYears = BsCalendar::recentFiscalYears();
+        $fiscalYear = in_array($request->query('fiscal_year'), $fiscalYears, true) ? $request->query('fiscal_year') : $fiscalYears[0];
+        [$from, $to] = BsCalendar::fiscalYearRange($fiscalYear) ?? [today()->startOfYear(), today()->endOfYear()];
+        // whereDate: SQLite keeps date columns as "Y-m-d 00:00:00", which a plain BETWEEN on the last day misses.
+        $inPeriod = fn ($query) => $query->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString());
 
-        $categoryBreakdown = ExpenseCategory::withSum('expenses', 'amount')
+        // Only money really received: no cancelled, pending, rejected or TEST (sandbox) receipts.
+        $totalIncome = (int) FeePayment::counted()->where('fiscal_year', $fiscalYear)->sum('amount');
+        $totalExpense = $this->paisa(Expense::where($inPeriod)->sum('amount'));
+
+        $categoryBreakdown = ExpenseCategory::withSum(['expenses' => $inPeriod], 'amount')
             ->get()
-            ->filter(fn ($cat) => (float) ($cat->expenses_sum_amount ?? 0) > 0)
-            ->sortByDesc('expenses_sum_amount');
+            ->map(fn (ExpenseCategory $category) => ['name' => $category->name, 'amount' => $this->paisa($category->expenses_sum_amount)])
+            ->filter(fn (array $row) => $row['amount'] > 0)
+            ->sortByDesc('amount')
+            ->values();
 
         return view('admin.expenses.summary', [
+            'fiscalYear' => $fiscalYear,
+            'fiscalYears' => $fiscalYears,
+            'from' => $from,
+            'to' => $to,
             'totalIncome' => $totalIncome,
             'totalExpense' => $totalExpense,
-            'netBalance' => $netBalance,
+            'netBalance' => $totalIncome - $totalExpense,
             'categoryBreakdown' => $categoryBreakdown,
         ]);
+    }
+
+    /** A decimal-rupee sum from the database ("8000.50", or a float on SQLite) as integer paisa. */
+    private function paisa(mixed $rupees): int
+    {
+        return Money::parse(is_float($rupees) ? number_format($rupees, 2, '.', '') : (string) ($rupees ?? '0')) ?? 0;
     }
 }

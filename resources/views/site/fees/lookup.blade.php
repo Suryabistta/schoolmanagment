@@ -16,6 +16,14 @@
                 </p>
             </div>
 
+            @include('site.fees._test-mode')
+
+            @if (session('info'))
+                <div class="mb-6 rounded-(--radius-control) border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800" role="status">
+                    {{ session('info') }}
+                </div>
+            @endif
+
             <div class="rounded-(--radius-card) border border-line bg-white p-6 sm:p-8 shadow-(--shadow-card)">
                 <form method="POST" action="{{ route('fees.pay.lookup') }}" class="space-y-5">
                     @csrf

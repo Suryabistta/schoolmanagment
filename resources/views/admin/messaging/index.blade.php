@@ -34,9 +34,9 @@
         </div>
 
         <div class="card p-4">
-            <div class="text-xs text-muted uppercase tracking-wider font-semibold">Total Delivered</div>
+            <div class="text-xs text-muted uppercase tracking-wider font-semibold">Total Sent</div>
             <div class="text-2xl font-bold text-emerald-600 mt-1">{{ number_format($sentCount) }}</div>
-            <div class="text-2xs text-emerald-700 mt-1">Successful deliveries</div>
+            <div class="text-2xs text-emerald-700 mt-1">Accepted by the gateway</div>
         </div>
 
         <div class="card p-4">
@@ -49,6 +49,9 @@
             <div class="text-xs text-muted uppercase tracking-wider font-semibold">Active Gateway</div>
             <div class="text-xl font-bold text-primary mt-1 uppercase">{{ $activeGateway }}</div>
             <div class="text-2xs text-muted mt-1">
+                @unless ($gatewayReady)
+                    <span class="font-semibold text-rose-700">Not configured: no SMS will be sent.</span>
+                @endunless
                 <a href="{{ route('admin.messaging.settings') }}" class="underline hover:text-primary">Configure provider</a>
             </div>
         </div>
@@ -135,15 +138,7 @@
                                     {{ $log->gateway }}
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    @if ($log->status === 'sent')
-                                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-2xs font-bold text-emerald-700 border border-emerald-200">
-                                            Delivered
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-2xs font-bold text-rose-700 border border-rose-200" title="{{ $log->error_message }}">
-                                            Failed
-                                        </span>
-                                    @endif
+                                    @include('admin.messaging.partials.status-badge', ['log' => $log])
                                 </td>
                             </tr>
                         @endforeach

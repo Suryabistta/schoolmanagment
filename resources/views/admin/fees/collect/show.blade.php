@@ -29,6 +29,16 @@
                     <span class="text-sm font-bold text-amber-700">Total: Rs {{ \App\Services\Fees\Money::format($total) }}</span>
                 </div>
 
+                @if ($pendingDeposits->isNotEmpty())
+                    <div class="mb-4 rounded-(--radius-control) border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900" role="alert">
+                        <strong>{{ $pendingDeposits->count() }} bank deposit(s) of {{ \App\Services\Fees\Money::format($pendingDeposits->sum('amount')) }} await admin approval</strong>
+                        and are not in the dues above yet. Check with the payer before taking the same money again:
+                        @foreach ($pendingDeposits as $deposit)
+                            <a href="{{ route('admin.fees.receipts.show', $deposit) }}" class="text-link hover:underline font-mono">{{ $deposit->receipt_no }}</a>@if (! $loop->last), @endif
+                        @endforeach
+                    </div>
+                @endif
+
                 @if ($dues->isEmpty())
                     <div class="rounded-(--radius-control) bg-emerald-50 p-4 text-sm text-emerald-800">
                         All invoices are fully paid! No fees are currently outstanding for this student.
@@ -100,7 +110,10 @@
                                     <tr>
                                         <td class="py-2 font-mono font-medium text-ink">{{ $receipt->receipt_no }}</td>
                                         <td class="py-2 text-muted">{{ $receipt->paid_on->format('Y-m-d') }}</td>
-                                        <td class="py-2 uppercase text-xs font-medium text-muted">{{ $receipt->method }}</td>
+                                        <td class="py-2 uppercase text-xs font-medium text-muted">
+                                            {{ $receipt->method }}
+                                            @include('admin.fees.receipts._flags', ['receipt' => $receipt])
+                                        </td>
                                         <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($receipt->amount) }}</td>
                                         <td class="py-2 text-right">
                                             <a href="{{ route('admin.fees.receipts.show', $receipt) }}" class="text-link hover:underline text-xs" target="_blank">View / Print</a>

@@ -33,6 +33,42 @@
         </div>
     </div>
 
+    @if ($excessPayments->isNotEmpty())
+        <section class="panel mb-6 overflow-hidden border-violet-200" aria-labelledby="h-excess">
+            <div class="border-b border-line bg-violet-50 p-4">
+                <h2 id="h-excess" class="font-semibold text-violet-900 text-sm">Excess payments: refund or hold as advance ({{ \App\Services\Fees\Money::format($excessTotal) }})</h2>
+                <p class="text-xs text-violet-800">Money received above the dues it could pay (for example a bank deposit approved after the dues were paid another way). It is not applied to any invoice.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-line text-xs font-medium uppercase text-muted">
+                        <tr>
+                            <th scope="col" class="px-4 py-2.5">Receipt No</th>
+                            <th scope="col" class="px-4 py-2.5">Student</th>
+                            <th scope="col" class="px-4 py-2.5">Date</th>
+                            <th scope="col" class="px-4 py-2.5 text-right">Receipt amount</th>
+                            <th scope="col" class="px-4 py-2.5 text-right">Excess</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @foreach ($excessPayments as $payment)
+                            <tr>
+                                <td class="px-4 py-2 font-mono text-xs"><a href="{{ route('admin.fees.receipts.show', $payment) }}" class="text-link hover:underline">{{ $payment->receipt_no }}</a></td>
+                                <td class="px-4 py-2">
+                                    <span class="font-medium text-ink">{{ $payment->student?->fullName() }}</span>
+                                    <span class="block text-xs font-mono text-muted">{{ $payment->student?->admission_no }}</span>
+                                </td>
+                                <td class="px-4 py-2 text-xs text-muted">{{ $payment->paid_on->format('Y-m-d') }}</td>
+                                <td class="px-4 py-2 text-right text-muted">{{ \App\Services\Fees\Money::format($payment->amount) }}</td>
+                                <td class="px-4 py-2 text-right font-bold text-violet-800">{{ \App\Services\Fees\Money::format($payment->unallocated) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
+
     {{-- Filters --}}
     <div class="panel mb-6 p-4">
         <form method="GET" action="{{ route('admin.fees.reports.dues') }}" class="flex flex-wrap items-center gap-3">
@@ -92,7 +128,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-right text-emerald-700">{{ \App\Services\Fees\Money::format($inv->paid) }}</td>
                                 <td class="px-4 py-3 text-right font-bold text-amber-700">
-                                    Rs {{ \App\Services\Fees\Money::format($inv->balance() + $inv->fine) }}
+                                    {{ \App\Services\Fees\Money::format($inv->balance()) }}
                                 </td>
                                 <td class="px-4 py-3 text-right">
                                     <a href="{{ route('admin.fees.collect', $inv->student) }}" class="btn btn-primary text-xs">Collect</a>

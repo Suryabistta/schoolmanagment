@@ -16,7 +16,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <form method="POST" action="{{ route('console.schools.support', $school) }}" target="_blank"
-                  onsubmit="return confirm('Open this school\'s admin as its school admin? This is recorded in the school\'s audit log.')">
+                  onsubmit="return confirm('Open this school\'s admin as its school admin? Read-only, for {{ \App\Services\Platform\SupportSession::MAX_MINUTES }} minutes, recorded in the school\'s audit log.')">
                 @csrf
                 <button class="btn btn-secondary">Open admin as support</button>
             </form>
@@ -117,6 +117,30 @@
             <div class="min-w-64 flex-1"><x-admin.field name="domain" label="Add a custom domain" placeholder="www.school.edu.np" /></div>
             <button type="submit" class="btn btn-primary">Add domain</button>
         </form>
+    </section>
+
+    {{-- Support access --}}
+    <section class="panel mt-8 p-5 sm:p-6">
+        <h2 class="font-semibold text-ink">Support access</h2>
+        <p class="mt-1 text-sm text-muted">Everything platform staff did in this school's admin through "Open admin as support" (read-only, {{ \App\Services\Platform\SupportSession::MAX_MINUTES }} minutes at most). The school sees the same entries in its activity log.</p>
+        @if ($supportLog->isEmpty())
+            <p class="mt-5 text-sm text-muted">No support sessions yet.</p>
+        @else
+            <div class="mt-5 overflow-x-auto">
+                <table class="w-full min-w-[36rem] text-left text-sm">
+                    <thead class="text-xs text-muted"><tr><th class="py-2 pr-3 font-medium">When</th><th class="py-2 pr-3 font-medium">Who</th><th class="py-2 pr-3 font-medium">What</th></tr></thead>
+                    <tbody>
+                        @foreach ($supportLog as $log)
+                            <tr class="border-t border-line align-top">
+                                <td class="py-3 pr-3 whitespace-nowrap text-muted" title="{{ $log->created_at }}">{{ $log->created_at->diffForHumans() }}</td>
+                                <td class="py-3 pr-3">{{ $log->user?->name ?? 'System' }}<span class="block text-xs text-red-700">via platform support ({{ $log->supportUser?->name ?? 'removed user' }})</span></td>
+                                <td class="py-3 pr-3">{{ \Illuminate\Support\Str::ucfirst(str_replace(['_', '.'], ' ', $log->action)) }}@if (($log->changes['reason'] ?? null) === 'expired') <span class="text-xs text-muted">(time limit reached)</span>@endif</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </section>
 
     {{-- Billing --}}

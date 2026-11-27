@@ -31,7 +31,7 @@ function admission(array $overrides = []): array
 }
 
 it('admits a student with BS dates, a generated admission number, guardians and a class place', function () {
-    Storage::fake('public');
+    Storage::fake('local');
     $this->get('/admin/students/create')->assertOk()->assertSee('Grade 5 – A');
 
     $response = $this->post('/admin/students', admission([
@@ -104,6 +104,19 @@ it('edits a student and their guardians, removing orphaned guardians', function 
         ->and($student->admission_no)->toBe('2083-0001') // blank keeps the number
         ->and($student->guardians()->pluck('name')->all())->toBe(['New Guardian'])
         ->and(Guardian::where('name', 'Old Guardian')->exists())->toBeFalse();
+});
+
+it('signs a guardian out of the app when they are removed from their only child', function () {
+    $student = makeStudent('Asha', $this->s['g5a'], $this->s['year']);
+    app(StudentService::class)->syncGuardians($student, [['name' => 'Old Guardian', 'phone' => '9800000009', 'relation' => 'guardian']]);
+    $guardian = Guardian::firstWhere('phone', '9800000009');
+    $guardian->createToken('mobile', ['portal']);
+
+    $this->put("/admin/students/{$student->id}", admission([
+        'status' => 'active', 'guardians' => [['name' => 'New Guardian', 'phone' => '9811111111', 'relation' => 'mother']], 'primary_guardian' => 0,
+    ]))->assertSessionHasNoErrors();
+
+    $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_type' => $guardian->getMorphClass(), 'tokenable_id' => $guardian->id]);
 });
 
 it('shares a guardian between siblings by phone', function () {

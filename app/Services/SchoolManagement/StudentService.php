@@ -34,7 +34,7 @@ class StudentService
     public function create(array $data, array $guardians = [], ?array $enrollment = null, ?UploadedFile $photo = null): Student
     {
         if ($photo) {
-            $data['photo'] = $this->media->storeImage($photo, 'students', 600);
+            $data['photo'] = $this->media->storeImage($photo, 'students', 600, disk: MediaService::PRIVATE_DISK);
         }
 
         $student = DB::transaction(function () use ($data, $guardians, $enrollment) {
@@ -56,7 +56,7 @@ class StudentService
     {
         $oldPhoto = $student->photo;
         if ($photo) {
-            $data['photo'] = $this->media->storeImage($photo, 'students', 600);
+            $data['photo'] = $this->media->storeImage($photo, 'students', 600, disk: MediaService::PRIVATE_DISK);
         } elseif ($removePhoto) {
             $data['photo'] = null;
         }
@@ -72,7 +72,7 @@ class StudentService
         });
 
         if (($photo || $removePhoto) && $oldPhoto) {
-            $this->media->delete($oldPhoto);
+            $this->media->delete($oldPhoto, MediaService::PRIVATE_DISK);
         }
 
         $this->audit->log('student.updated', $student, array_values(array_diff(array_keys($student->getChanges()), ['updated_at'])));
@@ -104,8 +104,8 @@ class StudentService
 
     /**
      * Replace the student's guardians. Guardians are matched by phone within the school so
-     * siblings share one record; guardians left with no students are deleted (data minimisation).
-     * The first row marked primary (or the first row) becomes the primary contact.
+     * siblings share one record; guardians left with no students are deleted (data minimisation)
+     * and signed out of the app. The first row marked primary (or the first row) becomes the primary contact.
      */
     public function syncGuardians(Student $student, array $rows): void
     {
@@ -131,7 +131,10 @@ class StudentService
 
         $removed = $previous->diff(array_keys($sync));
         if ($removed->isNotEmpty()) {
-            Guardian::whereIn('id', $removed)->whereDoesntHave('students')->delete();
+            Guardian::whereIn('id', $removed)->whereDoesntHave('students')->get()->each(function (Guardian $orphan) {
+                $orphan->tokens()->delete();
+                $orphan->delete();
+            });
         }
     }
 

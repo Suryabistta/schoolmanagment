@@ -33,7 +33,10 @@
             @foreach ($logs as $log)
                 <tr>
                     <td class="px-4 py-3 whitespace-nowrap text-muted" title="{{ $log->created_at }}">{{ $log->created_at->diffForHumans() }}</td>
-                    <td class="px-4 py-3">{{ $log->user?->name ?? 'System' }}</td>
+                    <td class="px-4 py-3">
+                        {{ $log->user?->name ?? 'System' }}
+                        @if ($log->support_user_id)<span class="block text-xs text-red-700">via platform support ({{ $log->supportUser?->name ?? 'removed user' }})</span>@endif
+                    </td>
                     <td class="px-4 py-3">{{ $describe($log->action) }} @if ($log->auditable_id)<span class="text-xs text-muted">#{{ $log->auditable_id }}</span>@endif</td>
                     <td class="max-w-xs truncate px-4 py-3 text-xs text-muted">
                         @if (is_array($log->changes))

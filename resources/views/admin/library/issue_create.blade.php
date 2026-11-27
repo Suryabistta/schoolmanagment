@@ -25,7 +25,7 @@
         </div>
     @endif
 
-    <div class="max-w-2xl" x-data="{ borrowerType: '{{ old('borrower_type', 'student') }}' }">
+    <div class="max-w-2xl" x-data="{ borrowerType: @js(old('borrower_type', 'student')) }">
         <form method="POST" action="{{ route('admin.library.issues.store') }}" class="card p-6 space-y-4">
             @csrf
 

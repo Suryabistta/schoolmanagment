@@ -2,6 +2,7 @@
 
 use App\Models\AuditLog;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 it('shows the login page', function () {
@@ -96,6 +97,23 @@ it('resets the password with a valid token', function () {
     ])->assertRedirect('/admin/login');
 
     expect(Hash::check('NewPassword123', $user->fresh()->password))->toBeTrue();
+});
+
+it('signs the account out of every browser and the app when the password is reset', function () {
+    config(['session.driver' => 'database']);
+    $user = teacher();
+    $user->createToken('mobile', ['portal']);
+    DB::table('sessions')->insert(['id' => str_repeat('b', 40), 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+
+    $this->post('/admin/reset-password', [
+        'token' => Password::createToken($user),
+        'email' => $user->email,
+        'password' => 'NewPassword123',
+        'password_confirmation' => 'NewPassword123',
+    ])->assertRedirect('/admin/login');
+
+    $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
+    expect($user->tokens()->count())->toBe(0);
 });
 
 it('rejects a weak new password', function () {

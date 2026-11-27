@@ -88,7 +88,7 @@ class PortalMessageController extends ApiController
                 'mine' => $m->sender === $side,
                 'from' => $m->sender === 'guardian' ? $conversation->guardian?->name : $conversation->teacher?->name,
                 'body' => $m->body,
-                'photo_url' => $m->attachmentUrl(),
+                'photo_url' => $m->signedAttachmentUrl(),
                 'sent_bs' => NepaliDate::bs($m->created_at, 'Y-m-d').' '.$m->created_at->format('H:i'),
             ])->values(),
         ]]);
@@ -153,7 +153,8 @@ class PortalMessageController extends ApiController
         if (PushMessage::where('sent_by', $user->id)->where('created_at', '>=', now()->startOfDay())->count() >= self::BROADCASTS_PER_DAY) {
             throw ValidationException::withMessages(['body' => 'You have sent '.self::BROADCASTS_PER_DAY.' class notices today. Try again tomorrow.']);
         }
-        $message = $push->sendAnnouncement($data['title'], $data['body'], $user, section: $section);
+        // Delivered by the queue worker; "pending" here means accepted for sending.
+        $message = $push->queueAnnouncement($data['title'], $data['body'], $user, section: $section);
 
         return response()->json(['data' => ['status' => $message->status, 'audience' => $message->audienceLabel()]], 201);
     }
@@ -163,7 +164,7 @@ class PortalMessageController extends ApiController
 
     private function storePhoto(Request $request): ?string
     {
-        return $request->hasFile('photo') ? app(MediaService::class)->storeImage($request->file('photo'), 'messages', 1600, 80) : null;
+        return $request->hasFile('photo') ? app(MediaService::class)->storeImage($request->file('photo'), 'messages', 1600, 80, MediaService::PRIVATE_DISK) : null;
     }
 
     /** @return array<string, mixed> */

@@ -2,34 +2,73 @@
 
 namespace App\Services\Sms;
 
+use App\Jobs\SendQueuedSms;
 use App\Models\Fees\FeeInvoice;
 use App\Models\SmsLog;
 use App\Models\Student;
 use App\Rules\NepalPhone;
 use App\Support\NepaliDate;
+use App\Tenancy\CurrentSchool;
 use DateTimeInterface;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
+/**
+ * SMS to Nepali mobiles through the school's gateway (Sparrow or Aakash); every message gets a row in sms_logs.
+ * Broadcasts and absence alerts are queued: the row is saved as "queued" and App\Jobs\SendQueuedSms sends it
+ * from the queue worker, so no web request waits on the gateway.
+ * Statuses: queued → sending → sent | failed; skipped = not sent because no gateway is configured.
+ */
 class SmsService
 {
+    /** Messages per SendQueuedSms job. */
+    public const CHUNK = 100;
+
+    public const INVALID_NUMBER = 'Not a valid Nepali mobile number.';
+
     /**
      * Resolve the active SMS driver for the school.
      */
     public function driver(): SmsDriverInterface
     {
-        $gateway = setting('sms_gateway', app()->environment('testing') ? 'mock' : 'mock');
-
-        return match ($gateway) {
+        return match ($this->gateway()) {
             'sparrow' => app(SparrowSmsDriver::class),
             'aakash' => app(AakashSmsDriver::class),
             default => app(MockSmsDriver::class),
         };
     }
 
+    public function gateway(): string
+    {
+        return app(SmsSettings::class)->gateway();
+    }
+
+    /** True when messages would really go out. In production the mock driver never counts. */
+    public function isConfigured(): bool
+    {
+        return $this->driver()->isConfigured();
+    }
+
+    /** Outside production, the mock driver records messages in the log without sending them. */
+    public function isTestMode(): bool
+    {
+        return $this->gateway() === 'mock' && $this->isConfigured();
+    }
+
+    /** The 10-digit mobile number (96/97/98…), or null for anything an SMS cannot reach, such as a landline. */
+    public static function mobileNumber(?string $phone): ?string
+    {
+        $normalized = NepalPhone::normalize((string) $phone);
+
+        return $normalized !== null && preg_match('/^9[678]\d{8}$/', $normalized) ? $normalized : null;
+    }
+
     /**
-     * Send a single SMS and record in sms_logs.
+     * Send a single SMS now and record it in sms_logs. For scheduled commands; web requests queue instead.
      *
-     * @return array{success: bool, id?: string, error?: string}
+     * @return array{success: bool, id?: string, error?: string, skipped?: bool}
      */
     public function send(
         string $phone,
@@ -39,46 +78,192 @@ class SmsService
         string $recipientType = 'guardian',
         ?string $batchId = null,
     ): array {
-        $normalizedPhone = NepalPhone::normalize($phone) ?? preg_replace('/\D+/', '', $phone);
-        $gatewayName = setting('sms_gateway', 'mock');
+        $log = $this->queue($phone, $message, $purpose, $recipientName, $recipientType, $batchId);
 
-        if (empty($normalizedPhone)) {
-            SmsLog::create([
-                'recipient_phone' => $phone,
-                'recipient_name' => $recipientName,
-                'recipient_type' => $recipientType,
-                'message' => $message,
-                'gateway' => $gatewayName,
-                'status' => 'failed',
-                'purpose' => $purpose,
-                'error_message' => 'Invalid mobile number.',
-                'batch_id' => $batchId,
-            ]);
+        return $log->status === 'queued'
+            ? $this->deliver($log)
+            : ['success' => false, 'error' => (string) $log->error_message];
+    }
 
-            return ['success' => false, 'error' => 'Invalid mobile number.'];
-        }
+    /**
+     * Record an SMS as queued without sending it (or as failed, for a number SMS cannot reach).
+     * Pass the queued ids to dispatchQueued() to have the queue worker send them.
+     */
+    public function queue(
+        string $phone,
+        string $message,
+        string $purpose = 'custom',
+        ?string $recipientName = null,
+        string $recipientType = 'guardian',
+        ?string $batchId = null,
+    ): SmsLog {
+        $mobile = self::mobileNumber($phone);
 
-        $result = $this->driver()->send($normalizedPhone, $message);
-
-        SmsLog::create([
-            'recipient_phone' => $normalizedPhone,
-            'recipient_name' => $recipientName,
+        return SmsLog::create([
+            'recipient_phone' => $mobile ?? Str::limit(trim($phone), 20, ''),
+            'recipient_name' => $recipientName === null ? null : Str::limit($recipientName, 150, ''),
             'recipient_type' => $recipientType,
             'message' => $message,
-            'gateway' => $gatewayName,
-            'status' => $result['success'] ? 'sent' : 'failed',
+            'gateway' => $this->gateway(),
+            'status' => $mobile ? 'queued' : 'failed',
             'purpose' => $purpose,
-            'error_message' => $result['error'] ?? null,
+            'error_message' => $mobile ? null : self::INVALID_NUMBER,
             'batch_id' => $batchId,
         ]);
+    }
+
+    /**
+     * Hand queued messages to the queue worker, CHUNK per job, once the current transaction commits.
+     *
+     * @param  list<int>  $smsLogIds
+     */
+    public function dispatchQueued(array $smsLogIds): void
+    {
+        $schoolId = app(CurrentSchool::class)->getOrFail()->id;
+
+        foreach (array_chunk($smsLogIds, self::CHUNK) as $chunk) {
+            SendQueuedSms::dispatch($schoolId, $chunk)->afterCommit();
+        }
+    }
+
+    /**
+     * Send one queued message through the gateway and record the outcome. The row is claimed first,
+     * so a message another attempt already took is never sent twice.
+     *
+     * @return array{success: bool, id?: string, error?: string, skipped?: bool}
+     */
+    public function deliver(SmsLog $log): array
+    {
+        $claimed = SmsLog::whereKey($log->getKey())->where('status', 'queued')->update(['status' => 'sending']);
+        if ($claimed === 0) {
+            return ['success' => false, 'error' => 'This message is already being sent.'];
+        }
+
+        $result = $this->driver()->send($log->recipient_phone, $log->message);
+
+        $log->forceFill([
+            'gateway' => $this->gateway(),
+            'status' => match (true) {
+                $result['success'] => 'sent',
+                ! empty($result['skipped']) => 'skipped',
+                default => 'failed',
+            },
+            'error_message' => isset($result['error']) ? Str::limit((string) $result['error'], 250) : null,
+        ])->save();
 
         return $result;
     }
 
     /**
-     * Send automated morning roll-call absence alert to primary guardian.
+     * Queue an announcement to many people: one SMS per distinct mobile number (a guardian of three
+     * siblings gets one copy), all under one batch id so the log can show each recipient's status.
+     *
+     * @param  list<array{phone: ?string, name?: ?string, type?: string}>  $recipients
+     * @return array{queued: int, duplicates: int, invalid: int, batch_id: string}
+     *
+     * @throws ValidationException when no gateway is set up or the school's daily limit would be passed
      */
-    public function sendAbsenceAlert(Student $student, DateTimeInterface $date): ?array
+    public function queueBroadcast(array $recipients, string $message, string $purpose = 'emergency'): array
+    {
+        if (! $this->isConfigured()) {
+            throw ValidationException::withMessages([
+                'message' => 'No SMS gateway is configured, so nothing was sent. Add your Sparrow or Aakash SMS details under Gateway settings first.',
+            ]);
+        }
+
+        $valid = [];
+        $invalid = [];
+        $duplicates = 0;
+        foreach ($recipients as $recipient) {
+            $phone = trim((string) ($recipient['phone'] ?? ''));
+            if ($phone === '') {
+                continue;
+            }
+            $mobile = self::mobileNumber($phone);
+            $key = $mobile ?? 'invalid:'.$phone;
+            if (isset($valid[$key]) || isset($invalid[$key])) {
+                $duplicates++;
+
+                continue;
+            }
+            $row = ['phone' => $mobile ?? $phone, 'name' => $recipient['name'] ?? null, 'type' => $recipient['type'] ?? 'custom'];
+            if ($mobile) {
+                $valid[$key] = $row;
+            } else {
+                $invalid[$key] = $row;
+            }
+        }
+
+        $schoolId = app(CurrentSchool::class)->getOrFail()->id;
+        $batchId = (string) Str::uuid();
+
+        // One broadcast at a time per school, so two admins sending together cannot pass the daily limit.
+        return Cache::lock("school:{$schoolId}:sms-broadcast", 30)->block(10, function () use ($valid, $invalid, $duplicates, $message, $purpose, $schoolId, $batchId) {
+            $left = $this->broadcastsLeftToday();
+            if (count($valid) > $left) {
+                throw ValidationException::withMessages(['message' => sprintf(
+                    'This broadcast needs %s SMS, but only %s of today\'s %s broadcast SMS are left. Send to a smaller group or try again tomorrow.',
+                    number_format(count($valid)), number_format($left), number_format($this->dailyBroadcastLimit()),
+                )]);
+            }
+
+            DB::transaction(function () use ($valid, $invalid, $message, $purpose, $schoolId, $batchId) {
+                $gateway = $this->gateway();
+                $now = now();
+                $row = fn (array $r, string $status, ?string $error) => [
+                    'school_id' => $schoolId,
+                    'recipient_phone' => Str::limit($r['phone'], 20, ''),
+                    'recipient_name' => $r['name'] === null ? null : Str::limit($r['name'], 150, ''),
+                    'recipient_type' => $r['type'],
+                    'message' => $message,
+                    'gateway' => $gateway,
+                    'status' => $status,
+                    'purpose' => $purpose,
+                    'error_message' => $error,
+                    'batch_id' => $batchId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+
+                $rows = [
+                    ...array_map(fn (array $r) => $row($r, 'queued', null), array_values($valid)),
+                    ...array_map(fn (array $r) => $row($r, 'failed', self::INVALID_NUMBER), array_values($invalid)),
+                ];
+                foreach (array_chunk($rows, 500) as $chunk) {
+                    SmsLog::insert($chunk);
+                }
+
+                $this->dispatchQueued(SmsLog::where('batch_id', $batchId)->where('status', 'queued')->orderBy('id')->pluck('id')->all());
+            });
+
+            return ['queued' => count($valid), 'duplicates' => $duplicates, 'invalid' => count($invalid), 'batch_id' => $batchId];
+        });
+    }
+
+    /** Broadcast SMS one school may queue per day (config services.sms.daily_broadcast_limit). */
+    public function dailyBroadcastLimit(): int
+    {
+        return max(0, (int) config('services.sms.daily_broadcast_limit', 5000));
+    }
+
+    /** Broadcast SMS queued or sent today. Automatic alerts (absence, fee reminders) do not count. */
+    public function broadcastsToday(): int
+    {
+        return SmsLog::whereNotNull('batch_id')
+            ->whereIn('status', ['queued', 'sending', 'sent'])
+            ->where('created_at', '>=', now()->startOfDay())
+            ->count();
+    }
+
+    public function broadcastsLeftToday(): int
+    {
+        return max(0, $this->dailyBroadcastLimit() - $this->broadcastsToday());
+    }
+
+    /**
+     * Queue the morning roll-call absence alert to the primary guardian (sent by the queue worker).
+     */
+    public function queueAbsenceAlert(Student $student, DateTimeInterface $date): ?SmsLog
     {
         $guardian = $student->primaryGuardian();
         if (! $guardian || empty($guardian->phone)) {
@@ -90,7 +275,7 @@ class SmsService
 
         $message = "Dear Guardian, your ward {$student->fullName()} was marked ABSENT today ({$bsDate} BS) at {$schoolName}. If unexpected, please contact the school.";
 
-        return $this->send(
+        return $this->queue(
             phone: $guardian->phone,
             message: $message,
             purpose: 'absence_alert',
@@ -123,49 +308,5 @@ class SmsService
             recipientName: $guardian->name,
             recipientType: 'guardian',
         );
-    }
-
-    /**
-     * Broadcast an announcement SMS to multiple recipients.
-     *
-     * @param  list<array{phone: string, name?: string, type?: string}>  $recipients
-     * @return array{total: int, sent: int, failed: int}
-     */
-    public function broadcast(array $recipients, string $message, string $purpose = 'emergency'): array
-    {
-        $batchId = (string) Str::uuid();
-        $sent = 0;
-        $failed = 0;
-
-        foreach ($recipients as $recipient) {
-            $phone = $recipient['phone'] ?? '';
-            if (empty($phone)) {
-                $failed++;
-
-                continue;
-            }
-
-            $res = $this->send(
-                phone: $phone,
-                message: $message,
-                purpose: $purpose,
-                recipientName: $recipient['name'] ?? null,
-                recipientType: $recipient['type'] ?? 'custom',
-                batchId: $batchId,
-            );
-
-            if ($res['success']) {
-                $sent++;
-            } else {
-                $failed++;
-            }
-        }
-
-        return [
-            'total' => count($recipients),
-            'sent' => $sent,
-            'failed' => $failed,
-            'batch_id' => $batchId,
-        ];
     }
 }

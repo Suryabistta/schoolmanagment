@@ -49,6 +49,20 @@
         </div>
     </div>
 
+    @if ($excessCount > 0)
+        <div class="panel mb-4 border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
+            <strong>{{ \App\Services\Fees\Money::format($excessTotal) }} received above the dues</strong> on {{ $excessCount }} receipt(s) in this period
+            (included in the total above, not applied to any invoice): refund it or hold it as an advance.
+            <a href="{{ route('admin.fees.reports.dues') }}" class="text-link hover:underline">See the list</a>
+        </div>
+    @endif
+    @if ($testCount > 0)
+        <div class="panel mb-4 border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <strong>TEST:</strong> {{ $testCount }} test-mode (sandbox) payment(s) of {{ \App\Services\Fees\Money::format($testTotal) }} are listed below marked TEST.
+            No real money was received; they are left out of every total and the CSV export.
+        </div>
+    @endif
+
     {{-- Filters --}}
     <div class="panel mb-6 p-4">
         <form method="GET" action="{{ route('admin.fees.reports.collection') }}" class="flex flex-wrap items-center gap-3">
@@ -104,8 +118,11 @@
                     </thead>
                     <tbody class="divide-y divide-line">
                         @foreach ($payments as $payment)
-                            <tr class="hover:bg-surface/50">
-                                <td class="px-4 py-3 font-mono font-medium text-ink">{{ $payment->receipt_no }}</td>
+                            <tr class="hover:bg-surface/50 {{ $payment->isTest() ? 'opacity-60' : '' }}">
+                                <td class="px-4 py-3 font-mono font-medium text-ink">
+                                    {{ $payment->receipt_no }}
+                                    @include('admin.fees.receipts._flags', ['receipt' => $payment])
+                                </td>
                                 <td class="px-4 py-3 text-muted text-xs">{{ $payment->paid_on->format('Y-m-d') }}</td>
                                 <td class="px-4 py-3 font-medium text-ink">{{ $payment->student?->fullName() }}</td>
                                 <td class="px-4 py-3 font-mono text-xs text-muted">{{ $payment->student?->admission_no }}</td>

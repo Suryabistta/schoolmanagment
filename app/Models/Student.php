@@ -105,8 +105,21 @@ class Student extends Model implements AuthenticatableContract
         return $this->first_name.' '.$this->last_name;
     }
 
+    /** For the admin panel: served to signed-in staff allowed to see this student. */
     public function photoUrl(): ?string
     {
-        return MediaService::url($this->photo);
+        return $this->photo ? route('admin.students.photo', $this) : null;
+    }
+
+    /** For the mobile app and the ID-card check page: a short-lived signed link (no sign-in needed). */
+    public function signedPhotoUrl(): ?string
+    {
+        return $this->photo ? MediaService::signedRoute('media.student-photo', ['student' => $this->id]) : null;
+    }
+
+    /** For PDFs (mPDF reads the image itself). */
+    public function photoDataUri(): ?string
+    {
+        return MediaService::dataUri($this->photo);
     }
 }

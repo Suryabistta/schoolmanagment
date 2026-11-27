@@ -30,8 +30,8 @@
                     </div>
 
                     <div class="flex items-center gap-4">
-                        @if ($student->photoUrl())
-                            <img src="{{ $student->photoUrl() }}" alt="" class="h-24 w-20 rounded-lg border border-line object-cover">
+                        @if ($photoUrl = $student->signedPhotoUrl())
+                            <img src="{{ $photoUrl }}" alt="" class="h-24 w-20 rounded-lg border border-line object-cover">
                         @else
                             <div class="flex h-24 w-20 items-center justify-center rounded-lg bg-surface text-2xl font-bold text-muted">{{ mb_substr($student->first_name, 0, 1) }}</div>
                         @endif

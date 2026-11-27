@@ -19,6 +19,13 @@
                 </button>
             </div>
 
+            @if ($payment->isTest())
+                <div role="alert" class="mb-6 rounded-(--radius-control) border-2 border-amber-300 bg-amber-50 p-4 text-center text-sm text-amber-900">
+                    <strong class="block font-extrabold uppercase tracking-wider">{{ __('TEST PAYMENT') }}</strong>
+                    {{ __('Made in the gateway\'s test mode: no real money was received and this is not a valid fee receipt.') }}
+                </div>
+            @endif
+
             {{-- Printable Card --}}
             <div class="rounded-(--radius-card) border border-line bg-white p-6 sm:p-8 shadow-(--shadow-card) print:border-none print:shadow-none print:p-0">
                 <div class="border-b-2 border-line pb-4 text-center">
@@ -67,7 +74,7 @@
                                         <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($alloc->amount) }}</td>
                                     </tr>
                                 @endforeach
-                            @else
+                            @elseif (! $payment->hasExcess())
                                 <tr>
                                     <td class="py-2 text-ink">{{ __('School Fee Online Payment') }}</td>
                                     <td class="py-2 text-right text-ink">Rs {{ \App\Services\Fees\Money::format($online->amount) }}</td>
@@ -77,6 +84,12 @@
                             @endif
                         </tbody>
                         <tfoot class="border-t-2 border-line font-bold">
+                            @if ($payment->hasExcess())
+                                <tr class="font-normal">
+                                    <td colspan="3" class="py-2 text-right text-amber-800">{{ __('Paid above the dues (the school will refund it or keep it as an advance):') }}</td>
+                                    <td class="py-2 text-right text-amber-800">{{ \App\Services\Fees\Money::format($payment->unallocated) }}</td>
+                                </tr>
+                            @endif
                             <tr>
                                 <td colspan="3" class="py-3 text-right text-ink">{{ __('Total Amount Paid:') }}</td>
                                 <td class="py-3 text-right text-base text-ink">Rs {{ \App\Services\Fees\Money::format($online->amount) }}</td>
@@ -92,7 +105,11 @@
                         @if ($online->gateway_txn)
                             <p>{{ __('Gateway Ref:') }} <strong class="text-ink">{{ $online->gateway_txn }}</strong></p>
                         @endif
-                        <p>{{ __('Status:') }} <strong class="text-emerald-700 uppercase">{{ __('Confirmed & Settled') }}</strong></p>
+                        @if ($payment->isTest())
+                            <p>{{ __('Status:') }} <strong class="text-amber-800 uppercase">{{ __('TEST – not a real payment') }}</strong></p>
+                        @else
+                            <p>{{ __('Status:') }} <strong class="text-emerald-700 uppercase">{{ __('Confirmed & Settled') }}</strong></p>
+                        @endif
                     </div>
                     <div class="text-right">
                         <p>{{ __('System Generated Electronic Receipt') }}</p>

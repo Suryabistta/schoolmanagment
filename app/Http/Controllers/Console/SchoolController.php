@@ -6,6 +6,7 @@ use App\Enums\SchoolStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Console\StoreSchoolRequest;
 use App\Http\Requests\Console\UpdateSchoolRequest;
+use App\Models\AuditLog;
 use App\Models\Plan;
 use App\Models\School;
 use App\Services\AuditLogger;
@@ -13,6 +14,7 @@ use App\Services\ModuleManager;
 use App\Services\Platform\SchoolBilling;
 use App\Services\SchoolProvisioner;
 use App\Tenancy\HostResolver;
+use App\Tenancy\UserScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -67,6 +69,10 @@ class SchoolController extends Controller
             'catalogue' => collect($modules->catalogue())->groupBy(fn ($m) => $m['group'], preserveKeys: true),
             'enabled' => $modules->resolve($school),
             'overrides' => $school->moduleOverrides->pluck('enabled', 'module_key'),
+            // What platform staff did inside this school through support access.
+            'supportLog' => AuditLog::where('school_id', $school->id)->whereNotNull('support_user_id')
+                ->with(['supportUser:id,name', 'user' => fn ($query) => $query->withoutGlobalScope(UserScope::class)->select('id', 'name')])
+                ->latest('id')->limit(25)->get(),
         ]);
     }
 

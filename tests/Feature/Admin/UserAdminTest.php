@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\ModuleManager;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -47,6 +48,23 @@ it('deactivates a user, which signs them out', function () {
     expect($editor->fresh()->is_active)->toBeFalse();
 
     $this->actingAs($editor->fresh())->get('/admin')->assertRedirect('/admin/login');
+});
+
+it('ends a deactivated user\'s sign-ins, so reactivating them revives none', function () {
+    config(['session.driver' => 'database']);
+    $teacher = teacher();
+    $token = $teacher->createToken('mobile', ['portal'])->plainTextToken;
+    DB::table('sessions')->insert(['id' => str_repeat('t', 40), 'user_id' => $teacher->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+    $form = ['name' => $teacher->name, 'email' => $teacher->email, 'role' => 'teacher'];
+
+    $this->put("/admin/users/{$teacher->id}", [...$form, 'is_active' => 0])->assertRedirect('/admin/users');
+    $this->put("/admin/users/{$teacher->id}", [...$form, 'is_active' => 1])->assertRedirect('/admin/users');
+
+    expect($teacher->tokens()->count())->toBe(0);
+    $this->assertDatabaseMissing('sessions', ['user_id' => $teacher->id]);
+    app(CurrentSchool::class)->set(null);
+    app('auth')->forgetGuards();
+    $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
 });
 
 it('protects the last active school admin and the current user', function () {
@@ -95,6 +113,26 @@ it('lets anyone update their own details and password', function () {
     $this->put('/admin/profile/password', ['current_password' => 'password', 'password' => 'NewPassword123', 'password_confirmation' => 'NewPassword123'])
         ->assertSessionHasNoErrors();
     expect(Hash::check('NewPassword123', $editor->fresh()->password))->toBeTrue();
+});
+
+it('signs you out of other browsers and the app when you change your password, but keeps this session', function () {
+    config(['session.driver' => 'database']);
+    $editor = editor();
+    $editor->createToken('mobile', ['portal']);
+    [$here, $elsewhere] = [str_repeat('h', 40), str_repeat('e', 40)];
+    DB::table('sessions')->insert([
+        ['id' => $here, 'user_id' => $editor->id, 'payload' => '', 'last_activity' => now()->timestamp],
+        ['id' => $elsewhere, 'user_id' => $editor->id, 'payload' => '', 'last_activity' => now()->timestamp],
+    ]);
+
+    $this->actingAs($editor)->withCookie(config('session.cookie'), $here)
+        ->put('/admin/profile/password', ['current_password' => 'password', 'password' => 'NewPassword123', 'password_confirmation' => 'NewPassword123'])
+        ->assertRedirect();
+
+    expect(Hash::check('NewPassword123', $editor->fresh()->password))->toBeTrue()
+        ->and($editor->tokens()->count())->toBe(0);
+    $this->assertDatabaseHas('sessions', ['id' => $here]);
+    $this->assertDatabaseMissing('sessions', ['id' => $elsewhere]);
 });
 
 it('shows this school\'s activity only', function () {

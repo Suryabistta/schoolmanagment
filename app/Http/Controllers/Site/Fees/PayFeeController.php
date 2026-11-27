@@ -6,30 +6,49 @@ use App\Http\Controllers\Controller;
 use App\Models\Fees\FeeOnlinePayment;
 use App\Models\Fees\FeePayment;
 use App\Models\Student;
+use App\Rules\NepalPhone;
 use App\Services\Fees\FeeSettings;
+use App\Services\Fees\Gateways\GatewayException;
 use App\Services\Fees\Gateways\GatewayManager;
-use App\Services\Fees\Gateways\VerificationResult;
+use App\Services\Fees\Gateways\PaymentGateway;
+use App\Services\Fees\OnlinePaymentVerifier;
 use App\Services\Fees\PaymentService;
 use App\Support\NepaliDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/**
+ * Public "pay your fee" pages (docs/08-FEES.md). A payer proves who they are with admission no + date of
+ * birth or guardian phone; the looked-up student stays in the session while it is used (30 minutes idle).
+ */
 class PayFeeController extends Controller
 {
-    public function show(): View|RedirectResponse
+    /** Failed look-ups allowed per admission number (from any IP) before it is locked for an hour. */
+    public const MAX_FAILED_LOOKUPS = 10;
+
+    public const LOOKUP_LOCK_SECONDS = 3600;
+
+    public const IDLE_MINUTES = 30;
+
+    /** Messages for the failure page; the gateway's own text is never echoed from the URL. */
+    private const FAILURE_REASONS = [
+        'not_found' => 'We could not find this payment. If money was deducted, please contact the school office with your reference.',
+        'not_completed' => 'The payment was not completed or was cancelled.',
+    ];
+
+    public function show(Request $request, GatewayManager $gateways, FeeSettings $settings): View|RedirectResponse
     {
-        if ($studentId = session('fee_student_id')) {
-            if (Student::whereKey($studentId)->exists()) {
-                return redirect()->route('fees.pay.dues');
-            }
-            session()->forget('fee_student_id');
+        // The dues page checks the student and the idle time, and comes back here if either is gone.
+        if ($request->session()->has('fee_student_id')) {
+            return redirect()->route('fees.pay.dues');
         }
 
-        return view('site.fees.lookup');
+        return view('site.fees.lookup', ['testGateways' => $this->testModeLabels($gateways, $settings)]);
     }
 
     public function lookup(Request $request): RedirectResponse
@@ -41,57 +60,50 @@ class PayFeeController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
+        // Counted per school and admission number across all IPs, whether or not the number exists.
+        $limiterKey = 'fee-lookup-student|'.current_school()->id.'|'.Str::upper((string) preg_replace('/\s+/', '', $data['admission_no']));
+        if (RateLimiter::tooManyAttempts($limiterKey, self::MAX_FAILED_LOOKUPS)) {
+            throw ValidationException::withMessages([
+                'admission_no' => __('Too many attempts. Please try again later or contact the school office.'),
+            ]);
+        }
+
         $student = Student::where('admission_no', trim($data['admission_no']))->first();
-        if (! $student) {
+        if (! $student || ! $this->identityMatches($student, $data)) {
+            RateLimiter::hit($limiterKey, self::LOOKUP_LOCK_SECONDS);
+
+            // One message for every failure, so the form does not reveal which admission numbers exist.
             throw ValidationException::withMessages([
-                'admission_no' => __('No student found with this admission number in our records.'),
+                'admission_no' => __('We could not find a student with these details. Check the admission number and the date of birth or guardian phone.'),
             ]);
         }
 
-        $dob = filled($data['date_of_birth_bs'] ?? null)
-            ? NepaliDate::toAd($data['date_of_birth_bs'])
-            : (filled($data['date_of_birth'] ?? null) ? Carbon::parse($data['date_of_birth']) : null);
-
-        $dobMatches = $dob && $student->date_of_birth && $student->date_of_birth->isSameDay($dob);
-        $phoneMatches = false;
-
-        if (filled($data['phone'] ?? null)) {
-            $inputPhone = preg_replace('/\D+/', '', $data['phone']);
-            $studentPhones = $student->guardians()->pluck('phone')
-                ->map(fn ($p) => preg_replace('/\D+/', '', (string) $p))->all();
-            $phoneMatches = in_array($inputPhone, $studentPhones, true);
-        }
-
-        if (! $dobMatches && ! $phoneMatches) {
-            throw ValidationException::withMessages([
-                'date_of_birth' => __('The date of birth or guardian phone number does not match school records.'),
-            ]);
-        }
-
-        session(['fee_student_id' => $student->id]);
+        RateLimiter::clear($limiterKey);
+        $request->session()->regenerate();
+        $this->rememberStudent($request, $student);
 
         return redirect()->route('fees.pay.dues');
     }
 
     /** Signed link from the mobile app (made for a signed-in parent): skip the lookup form. */
-    public function fromApp(Student $student): RedirectResponse
+    public function fromApp(Request $request, Student $student): RedirectResponse
     {
-        session()->regenerate();
-        session(['fee_student_id' => $student->id]);
+        $request->session()->regenerate();
+        $this->rememberStudent($request, $student);
 
         return redirect()->route('fees.pay.dues');
     }
 
-    public function dues(PaymentService $payments, GatewayManager $gateways): View|RedirectResponse
+    public function dues(Request $request, PaymentService $payments, GatewayManager $gateways, FeeSettings $settings): View|RedirectResponse
     {
-        $studentId = session('fee_student_id');
+        $studentId = $this->lookedUpStudentId($request);
         if (! $studentId) {
             return redirect()->route('fees.pay.show');
         }
 
         $student = Student::with(['currentEnrollment.section.schoolClass', 'currentEnrollment.academicYear'])->find($studentId);
         if (! $student) {
-            session()->forget('fee_student_id');
+            $this->forgetStudent($request);
 
             return redirect()->route('fees.pay.show');
         }
@@ -104,19 +116,21 @@ class PayFeeController extends Controller
             'total' => $dues->sum('due'),
             'fines' => $dues->sum('pending_fine'),
             'gateways' => $gateways->available(),
+            'testGateways' => $this->testModeLabels($gateways, $settings),
         ]);
     }
 
-    public function start(string $gateway, PaymentService $payments, GatewayManager $gateways, FeeSettings $settings): View|RedirectResponse
+    public function start(Request $request, string $gateway, PaymentService $payments, GatewayManager $gateways, FeeSettings $settings): View|RedirectResponse
     {
-        $studentId = session('fee_student_id');
+        $studentId = $this->lookedUpStudentId($request);
         if (! $studentId) {
             return redirect()->route('fees.pay.show');
         }
 
         $student = Student::findOrFail($studentId);
-        $driver = $gateways->driver($gateway);
-        if (! $driver || ! $driver->isConfigured()) {
+        // Not configured, switched off, or in sandbox mode on the live site: pay at the office instead.
+        $driver = $gateways->usable($gateway);
+        if (! $driver) {
             return redirect()->route('fees.pay.dues')->with('error', __('Online payment is temporarily unavailable. Please pay at the school office or try again later.'));
         }
 
@@ -140,57 +154,70 @@ class PayFeeController extends Controller
         $failureUrl = route('fees.pay.failed', ['gateway' => $gateway, 'ref' => $online->transaction_uuid]);
         $websiteUrl = url('/');
 
-        $redirect = $driver->initiate($online, $returnUrl, $failureUrl, $websiteUrl);
+        try {
+            $redirect = $driver->initiate($online, $returnUrl, $failureUrl, $websiteUrl);
+        } catch (GatewayException $e) {
+            $online->forceFill(['status' => 'failed', 'status_note' => $e->getMessage(), 'checked_at' => now()])->save();
+
+            return redirect()->route('fees.pay.dues')->with('error', __('Online payment is temporarily unavailable. Please pay at the school office or try again later.'));
+        }
 
         if ($redirect->method === 'POST') {
-            return view('site.fees.gateway_redirect', ['redirect' => $redirect]);
+            return view('site.fees.gateway_redirect', ['redirect' => $redirect, 'testMode' => $online->isTest()]);
         }
 
         return redirect()->away($redirect->url);
     }
 
-    public function callback(string $gateway, Request $request, GatewayManager $gateways, PaymentService $payments): RedirectResponse
+    /** The payer's browser coming back from the gateway. The gateway is asked server to server what happened. */
+    public function callback(string $gateway, Request $request, GatewayManager $gateways, OnlinePaymentVerifier $verifier): RedirectResponse
     {
-        $driver = $gateways->driver($gateway);
-        if (! $driver) {
-            return redirect()->route('fees.pay.failed', ['gateway' => $gateway, 'error' => 'Unknown gateway']);
-        }
-
-        $online = $driver->findPayment($request);
+        $online = $gateways->driver($gateway)?->findPayment($request);
         if (! $online) {
-            return redirect()->route('fees.pay.failed', ['gateway' => $gateway, 'error' => 'Payment reference was not found.']);
+            return redirect()->route('fees.pay.failed', ['gateway' => $gateway, 'reason' => 'not_found']);
         }
 
-        $verification = $driver->verify($online);
-        if ($verification->status === VerificationResult::COMPLETED) {
-            $txn = $verification->transactionId ?? $online->transaction_uuid;
-            $payments->settleOnline($online, $txn, $verification->raw);
+        return match ($verifier->check($online)) {
+            'completed' => redirect()->route('fees.pay.receipt', ['uuid' => $online->transaction_uuid])
+                ->with('success', __('Fee payment confirmed successfully!')),
+            'failed' => redirect()->route('fees.pay.failed', ['gateway' => $gateway, 'ref' => $online->transaction_uuid, 'reason' => 'not_completed']),
+            default => redirect()->route('fees.pay.status', ['uuid' => $online->transaction_uuid]),
+        };
+    }
 
-            return redirect()->route('fees.pay.receipt', ['uuid' => $online->transaction_uuid])
-                ->with('success', __('Fee payment confirmed successfully!'));
+    /** "We're confirming your payment": shown while the gateway has not given a final answer (or an admin must check it). */
+    public function status(string $uuid, OnlinePaymentVerifier $verifier): View|RedirectResponse
+    {
+        $online = FeeOnlinePayment::where('transaction_uuid', $uuid)->firstOrFail();
+        if ($online->status === 'pending' && (! $online->checked_at || $online->checked_at->lt(now()->subMinute()))) {
+            $verifier->check($online);
+            $online->refresh();
         }
 
-        $online->forceFill(['status' => 'failed', 'response' => $verification->raw])->save();
-
-        return redirect()->route('fees.pay.failed', [
-            'gateway' => $gateway,
-            'ref' => $online->transaction_uuid,
-            'error' => $verification->error ?? 'Payment was not confirmed by the gateway.',
-        ]);
+        return match ($online->status) {
+            'completed' => redirect()->route('fees.pay.receipt', ['uuid' => $uuid]),
+            'failed' => redirect()->route('fees.pay.failed', ['gateway' => $online->gateway, 'ref' => $uuid, 'reason' => 'not_completed']),
+            default => view('site.fees.confirming', ['online' => $online]),
+        };
     }
 
     public function failed(string $gateway, Request $request): View
     {
+        $reason = (string) $request->query('reason');
+
         return view('site.fees.failed', [
             'gateway' => $gateway,
-            'error' => $request->query('error'),
-            'ref' => $request->query('ref'),
+            'error' => self::FAILURE_REASONS[$reason] ?? null,
+            'ref' => Str::isUuid((string) $request->query('ref')) ? $request->query('ref') : null,
         ]);
     }
 
-    public function receipt(string $uuid): View
+    public function receipt(string $uuid): View|RedirectResponse
     {
         $online = FeeOnlinePayment::where('transaction_uuid', $uuid)->firstOrFail();
+        if ($online->status !== 'completed') {
+            return redirect()->route('fees.pay.status', ['uuid' => $uuid]);
+        }
         $payment = FeePayment::where('fee_online_payment_id', $online->id)
             ->with(['student.currentEnrollment.section.schoolClass', 'allocations.invoice'])
             ->firstOrFail();
@@ -202,10 +229,70 @@ class PayFeeController extends Controller
         ]);
     }
 
-    public function forget(): RedirectResponse
+    public function forget(Request $request): RedirectResponse
     {
-        session()->forget('fee_student_id');
+        $this->forgetStudent($request);
 
         return redirect()->route('fees.pay.show');
+    }
+
+    /** @param  array{date_of_birth?: ?string, date_of_birth_bs?: ?string, phone?: ?string}  $data */
+    private function identityMatches(Student $student, array $data): bool
+    {
+        $dob = filled($data['date_of_birth_bs'] ?? null)
+            ? NepaliDate::toAd($data['date_of_birth_bs'])
+            : (filled($data['date_of_birth'] ?? null) ? Carbon::parse($data['date_of_birth']) : null);
+
+        if ($dob && $student->date_of_birth && $student->date_of_birth->isSameDay($dob)) {
+            return true;
+        }
+
+        $phone = filled($data['phone'] ?? null) ? NepalPhone::normalize($data['phone']) : null;
+        if (! $phone) {
+            return false;
+        }
+
+        return $student->guardians()->pluck('phone')
+            ->map(fn ($stored) => NepalPhone::normalize((string) $stored))
+            ->contains($phone);
+    }
+
+    private function rememberStudent(Request $request, Student $student): void
+    {
+        $request->session()->put(['fee_student_id' => $student->id, 'fee_student_seen_at' => now()->timestamp]);
+    }
+
+    private function forgetStudent(Request $request): void
+    {
+        $request->session()->forget(['fee_student_id', 'fee_student_seen_at']);
+    }
+
+    /** The student looked up in this session, if it was used in the last 30 minutes (each use extends it). */
+    private function lookedUpStudentId(Request $request): ?int
+    {
+        $studentId = $request->session()->get('fee_student_id');
+        if (! $studentId) {
+            return null;
+        }
+
+        if (now()->timestamp - (int) $request->session()->get('fee_student_seen_at', 0) > self::IDLE_MINUTES * 60) {
+            $this->forgetStudent($request);
+            $request->session()->flash('info', __('For your security, please look up the student again.'));
+
+            return null;
+        }
+
+        $request->session()->put('fee_student_seen_at', now()->timestamp);
+
+        return (int) $studentId;
+    }
+
+    /** @return list<string> labels of the gateways offered here that are in sandbox (test) mode */
+    private function testModeLabels(GatewayManager $gateways, FeeSettings $settings): array
+    {
+        return collect($gateways->available())
+            ->filter(fn (PaymentGateway $gateway, string $key) => $settings->isTestMode($key))
+            ->map(fn (PaymentGateway $gateway) => $gateway->label())
+            ->values()->all();
     }
 }

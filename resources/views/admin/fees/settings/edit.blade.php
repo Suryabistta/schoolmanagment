@@ -9,6 +9,18 @@
     <x-admin.page-header title="Fee & Gateway Settings" description="Configure monthly invoice billing rules, late fines, bank approvals, and digital payment gateways (eSewa, Khalti)." />
     @include('admin.fees._nav')
 
+    @if ($testModeGateways)
+        <div role="alert" class="mb-6 max-w-2xl rounded-(--radius-control) border-2 border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <strong class="block font-extrabold uppercase tracking-wider">TEST MODE: {{ implode(' and ', $testModeGateways) }}</strong>
+            <span class="block mt-1">Sandbox sends payments to the gateway's test system: no real money is collected.</span>
+            @if ($testPaymentsAllowed)
+                <span class="block mt-1">On this (non-live) site test payments still run; their receipts are marked TEST and are left out of every collection total.</span>
+            @else
+                <span class="block mt-1">On the live site parents cannot pay online through {{ implode(' or ', $testModeGateways) }} until you switch it to Production with your real merchant credentials; the pay page asks them to pay at the school office.</span>
+            @endif
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('admin.fees.settings.update') }}" class="max-w-2xl space-y-6">
         @csrf
         @method('PUT')
@@ -69,7 +81,7 @@
                     <div class="flex items-center gap-4">
                         <label class="inline-flex items-center gap-1.5 text-xs text-ink cursor-pointer">
                             <input type="radio" name="fees_esewa_mode" value="sandbox" @checked(old('fees_esewa_mode', $esewaMode) === 'sandbox') class="text-brand">
-                            <span>Sandbox / Testing (EPAYTEST)</span>
+                            <span>Sandbox / Test (no real money)</span>
                         </label>
                         <label class="inline-flex items-center gap-1.5 text-xs text-ink cursor-pointer">
                             <input type="radio" name="fees_esewa_mode" value="production" @checked(old('fees_esewa_mode', $esewaMode) === 'production') class="text-brand">
@@ -80,7 +92,8 @@
 
                 <div>
                     <label for="fees_esewa_merchant_code" class="form-label">eSewa Product / Merchant Code</label>
-                    <input type="text" id="fees_esewa_merchant_code" name="fees_esewa_merchant_code" value="{{ old('fees_esewa_merchant_code', $esewaMerchantCode) }}" class="form-input font-mono" placeholder="e.g. EPAYTEST">
+                    <input type="text" id="fees_esewa_merchant_code" name="fees_esewa_merchant_code" value="{{ old('fees_esewa_merchant_code', $esewaMerchantCode) }}" class="form-input font-mono" autocomplete="off">
+                    <p class="mt-1 text-xs text-muted">The product code from the school's own eSewa merchant agreement. Payments go to whichever merchant is entered here.</p>
                     @error('fees_esewa_merchant_code') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
 
@@ -111,7 +124,7 @@
                     <div class="flex items-center gap-4">
                         <label class="inline-flex items-center gap-1.5 text-xs text-ink cursor-pointer">
                             <input type="radio" name="fees_khalti_mode" value="sandbox" @checked(old('fees_khalti_mode', $khaltiMode) === 'sandbox') class="text-brand">
-                            <span>Sandbox / Testing</span>
+                            <span>Sandbox / Test (no real money)</span>
                         </label>
                         <label class="inline-flex items-center gap-1.5 text-xs text-ink cursor-pointer">
                             <input type="radio" name="fees_khalti_mode" value="production" @checked(old('fees_khalti_mode', $khaltiMode) === 'production') class="text-brand">
@@ -127,6 +140,15 @@
                     @error('fees_khalti_secret_key') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
             </div>
+        </section>
+
+        {{-- Re-authentication for gateway credentials --}}
+        <section class="panel p-5 sm:p-6" aria-labelledby="h-confirm">
+            <h2 id="h-confirm" class="font-semibold text-ink mb-1">Confirm it's you</h2>
+            <p class="text-xs text-muted mb-4">Required only when you change a gateway's mode, merchant code or secret key.</p>
+            <label for="current_password" class="form-label">Your current password</label>
+            <input type="password" id="current_password" name="current_password" class="form-input" autocomplete="current-password">
+            @error('current_password') <p class="form-error">{{ $message }}</p> @enderror
         </section>
 
         <div class="flex justify-end gap-3 pt-2">

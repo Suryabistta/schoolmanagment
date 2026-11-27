@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'create'])->name('login');
     Route::post('login', [LoginController::class, 'store'])->middleware('throttle:login');
+    Route::get('two-factor-challenge', [LoginController::class, 'challenge'])->name('two-factor.challenge');
+    Route::post('two-factor-challenge', [LoginController::class, 'verifyChallenge'])->middleware('throttle:login');
 
     Route::get('forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
     Route::post('forgot-password', [PasswordResetController::class, 'sendLink'])
@@ -27,7 +29,8 @@ Route::middleware('guest')->group(function () {
 Route::get('support/enter/{user}', [SupportSessionController::class, 'enter'])
     ->middleware(['signed:relative', 'throttle:10,1'])->name('support.enter');
 
-Route::middleware(['auth', 'active'])->group(function () {
+// "support": a platform support session is read-only and ends after 30 minutes.
+Route::middleware(['auth', 'active', 'support'])->group(function () {
     Route::post('support/end', [SupportSessionController::class, 'end'])->name('support.end');
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');

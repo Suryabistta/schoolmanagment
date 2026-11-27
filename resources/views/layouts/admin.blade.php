@@ -100,9 +100,15 @@
         </header>
 
         <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-            @if (session('support_by'))
+            @php($supportSession = app(\App\Services\Platform\SupportSession::class))
+            @if ($support = $supportSession->current())
                 <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-control) border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="status">
-                    <span><strong>Support session</strong> by {{ session('support_by') }}, signed in as {{ auth()->user()->name }}. Everything you do is recorded.</span>
+                    <span>
+                        <strong>Support session</strong> by {{ $support['by'] }}, signed in as {{ auth()->user()->name }}. Read-only; everything you open is recorded.
+                        <span x-data="{ left: {{ $supportSession->secondsLeft() }} }" x-init="setInterval(() => left = Math.max(0, left - 1), 1000)">
+                            Ends automatically in <strong x-text="Math.ceil(left / 60) + ' min'">{{ (int) ceil($supportSession->secondsLeft() / 60) }} min</strong>.
+                        </span>
+                    </span>
                     <form method="POST" action="{{ route('admin.support.end') }}">@csrf<button class="btn btn-danger">End support session</button></form>
                 </div>
             @endif

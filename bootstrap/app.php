@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\TlsCheckController;
+use App\Http\Middleware\EnforceSupportSession;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\IdentifyTenant;
 use App\Http\Middleware\RequireModule;
 use App\Http\Middleware\RequirePlatformUser;
 use App\Http\Middleware\RequireTenant;
+use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetApiLocale;
 use App\Http\Middleware\SetSiteLocale;
@@ -57,6 +59,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant' => RequireTenant::class,
             'module' => RequireModule::class,
             'platform' => RequirePlatformUser::class,
+            'support' => EnforceSupportSession::class,
+            'two-factor' => RequireTwoFactor::class,
         ]);
         // Read by error pages that render before the session starts; holds only 'en' or 'ne'.
         $middleware->encryptCookies(except: [SetSiteLocale::COOKIE]);
@@ -68,6 +72,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $r) => route($isConsole($r) ? 'console.dashboard' : 'admin.dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Gateway secrets must never be copied into the session as "old input" when a form fails validation.
+        $exceptions->dontFlash(['fees_esewa_secret_key', 'fees_khalti_secret_key', 'sparrow_token', 'aakash_auth_token']);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

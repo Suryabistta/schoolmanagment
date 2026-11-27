@@ -6,6 +6,7 @@ use App\Models\StaffMember;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\TimetableSlot;
+use App\Services\Mobile\MobileAuthService;
 use App\Services\ModuleManager;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Support\Facades\Hash;
@@ -119,6 +120,51 @@ it('locks an account after repeated failures from many addresses', function () {
         test()->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.$i])->postJson('/api/v1/auth/login', ['login' => '9801234567', 'secret' => '111111'])->assertStatus(422);
     }
     test()->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])->postJson('/api/v1/auth/login', ['login' => '9801234567', 'secret' => '246810'])->assertStatus(429);
+});
+
+it('shares one lockout between different spellings of the same phone', function () {
+    parentWithPin(makeStudent('Sita', $this->s['g5a'], $this->s['year']));
+
+    foreach (['9801234567', '980 1234567', '+977-9801234567', '980.123.4567', '(980) 123-4567'] as $spelling) {
+        mobileLogin($spelling, '111111')->assertStatus(422);
+    }
+    mobileLogin('+977 980 123 4567', '246810')->assertStatus(429)->assertHeader('Retry-After');
+});
+
+it('shares the per-account lockout between spellings sent from many addresses', function () {
+    parentWithPin(makeStudent('Sita', $this->s['g5a'], $this->s['year']));
+    test()->actAsConsole();
+
+    foreach (range(1, 15) as $i) {
+        test()->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.$i])
+            ->postJson('/api/v1/auth/login', ['login' => substr_replace('9801234567', str_repeat(' ', $i % 4 + 1), $i % 9 + 1, 0), 'secret' => '111111'])
+            ->assertStatus(422);
+    }
+    test()->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])->postJson('/api/v1/auth/login', ['login' => '+9779801234567', 'secret' => '246810'])->assertStatus(429);
+});
+
+it('only checks the picked school\'s parent when the app sends a school', function () {
+    parentWithPin(makeStudent('Sita', $this->s['g5a'], $this->s['year']), '9801234567', '246810');
+    $other = $this->makeSchool('everest');
+    $this->actAsSchool($other);
+    $s2 = schoolStructure();
+    parentWithPin(makeStudent('Gita', $s2['g5a'], $s2['year']), '9801234567', '246810');
+    test()->actAsConsole();
+
+    test()->postJson('/api/v1/auth/login', ['login' => '9801234567', 'secret' => '246810', 'school' => 'everest'])
+        ->assertOk()
+        ->assertJsonCount(1, 'data.accounts')
+        ->assertJsonPath('data.accounts.0.school.code', 'everest');
+});
+
+it('checks at most five accounts for a phone shared by many schools', function () {
+    foreach (['one', 'two', 'three', 'four', 'five', 'six'] as $code) {
+        $this->actAsSchool($this->makeSchool($code));
+        $s = schoolStructure();
+        parentWithPin(makeStudent('Sita', $s['g5a'], $s['year']), '9801234567', '246810');
+    }
+
+    mobileLogin('9801234567', '246810')->assertOk()->assertJsonCount(MobileAuthService::MAX_CANDIDATES, 'data.accounts');
 });
 
 it('counts pending gate passes and hides stats of modules the school does not use', function () {

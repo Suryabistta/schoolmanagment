@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\URL;
 /**
  * Platform owner → "open this school's admin as support". Issues a one-time link valid for two minutes
  * on the school's own host; the school-side controller (Admin\SupportSessionController) signs in as
- * the school's first active admin, marks the session as support and logs it in the school's audit log.
+ * the school's first active admin, marks the session as support (read-only, 30 minutes at most) and
+ * logs it in the school's audit log, where every entry of the session names the platform user.
  */
 class SupportAccessController extends Controller
 {

@@ -41,14 +41,19 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** Commands allowed to run with an unsafe production config, so it can be repaired. */
+    private const CONFIG_REPAIR_COMMANDS = ['key:generate', 'config:clear', 'config:cache', 'optimize:clear', 'optimize', 'env:decrypt'];
+
     public function register(): void
     {
         $this->app->singleton(SettingsService::class);
@@ -58,9 +63,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->ensureSafeProductionConfig();
+
         Model::shouldBeStrict(! $this->app->isProduction());
 
         Password::defaults(fn () => Password::min(10)->letters()->mixedCase()->numbers());
+
+        // Values echoed into Markdown mail ({{ }}) stay plain text: a visitor's "[Pay here](https://...)" never becomes a link.
+        Markdown::withSecuredEncoding();
 
         // All website content shares one policy; see ContentPolicy.
         foreach ([
@@ -143,5 +153,29 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         View::composer(['layouts.*', 'site.*', 'admin.*', 'auth.*', 'console.*', 'errors.404'], SiteComposer::class);
+    }
+
+    /**
+     * Refuse to run production with debug pages on (they show secrets and children's data)
+     * or without an encryption key. The artisan commands that repair the configuration
+     * still run, so a bad cached config or a missing key can be fixed on the server.
+     *
+     * @throws RuntimeException
+     */
+    private function ensureSafeProductionConfig(): void
+    {
+        if (! $this->app->isProduction() || $this->app->runningConsoleCommand(self::CONFIG_REPAIR_COMMANDS)) {
+            return;
+        }
+
+        if (config('app.debug')) {
+            config(['app.debug' => false]); // so the refusal itself is not rendered as a debug page
+
+            throw new RuntimeException('Refusing to start: APP_DEBUG is true in production. Set APP_DEBUG=false in .env, then run "php artisan config:cache".');
+        }
+
+        if (blank(config('app.key'))) {
+            throw new RuntimeException('Refusing to start: APP_KEY is empty in production. Run "php artisan key:generate --force" (on a new install only: changing the key makes existing encrypted data unreadable), then "php artisan config:cache".');
+        }
     }
 }

@@ -23,5 +23,14 @@
             <x-admin.field name="password_confirmation" label="Confirm new password" type="password" required autocomplete="new-password" />
             <button type="submit" class="btn btn-primary">Change password</button>
         </form>
+
+        <section class="panel space-y-3 p-5 sm:p-6 lg:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="font-semibold text-ink">Two-factor sign-in</h2>
+                <span @class(['rounded-full px-2 py-0.5 text-xs font-medium', 'bg-emerald-50 text-emerald-800' => $user->hasTwoFactorEnabled(), 'bg-slate-100 text-slate-700' => ! $user->hasTwoFactorEnabled()])>{{ $user->hasTwoFactorEnabled() ? 'On' : 'Off' }}</span>
+            </div>
+            <p class="text-sm text-muted">After your password, also type a code from an authenticator app on your phone, so a leaked password alone cannot open your account.</p>
+            <a href="{{ route('admin.two-factor.show') }}" class="btn btn-secondary">{{ $user->hasTwoFactorEnabled() ? 'Manage two-factor sign-in' : 'Set up two-factor sign-in' }}</a>
+        </section>
     </div>
 @endsection

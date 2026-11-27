@@ -29,7 +29,7 @@
         <table class="info">
             <tr>
                 <td style="width: 80px;">
-                    @if ($s->photoUrl())<img src="{{ $s->photoUrl() }}" class="photo">@else<div class="photo"><br><br>Photo</div>@endif
+                    @if ($photo = $s->photoDataUri())<img src="{{ $photo }}" class="photo">@else<div class="photo"><br><br>Photo</div>@endif
                 </td>
                 <td>
                     <b style="font-size: 11pt;">{{ $s->fullName() }}</b>@if ($s->name_np) ({{ $s->name_np }})@endif<br>

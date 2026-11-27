@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Platform\SupportSession;
+use App\Services\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,11 +16,26 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/**
+ * Staff sign-in (console and school admin): email + password, then, when two-factor is on, a code from
+ * the authenticator app or a recovery code. Between the two steps the session only holds a short-lived
+ * "password was right" marker; the person is not signed in until the code checks out.
+ */
 class LoginController extends Controller
 {
     private const MAX_ATTEMPTS = 5;
 
     private const DECAY_SECONDS = 300;
+
+    /** Wrong codes allowed per account before a pause (a stolen password alone must not let codes be guessed). */
+    private const MAX_CODE_ATTEMPTS = 5;
+
+    private const CODE_DECAY_SECONDS = 900;
+
+    /** Minutes to type the code after the password. */
+    private const PENDING_MINUTES = 5;
+
+    private const PENDING = 'two_factor_login';
 
     public function create(): View
     {
@@ -38,29 +56,106 @@ class LoginController extends Controller
         }
 
         $credentials = $request->only('email', 'password') + ['is_active' => true];
+        $guard = Auth::guard('web');
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! $guard->validate($credentials)) {
             RateLimiter::hit($key, self::DECAY_SECONDS);
 
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
         RateLimiter::clear($key);
+        /** @var User $user */
+        $user = $guard->getLastAttempted();
+        // What Auth::attempt() would do: upgrade an old password hash while the plain password is at hand.
+        if (config('hashing.rehash_on_login', true)) {
+            $guard->getProvider()->rehashPasswordIfRequired($user, $credentials);
+        }
+
+        if ($user->hasTwoFactorEnabled()) {
+            $request->session()->put(self::PENDING, [
+                'user_id' => $user->id,
+                'remember' => $request->boolean('remember'),
+                'expires_at' => now()->addMinutes(self::PENDING_MINUTES)->getTimestamp(),
+            ]);
+
+            return redirect()->route(auth_area().'.two-factor.challenge');
+        }
+
+        return $this->signIn($request, $user, $request->boolean('remember'), $audit);
+    }
+
+    /** Second step: the code form. */
+    public function challenge(Request $request): View|RedirectResponse
+    {
+        if ($this->pendingUser($request) === null) {
+            return redirect()->route(auth_area().'.login');
+        }
+
+        return view('auth.two-factor-challenge', ['area' => auth_area()]);
+    }
+
+    public function verifyChallenge(Request $request, TwoFactorService $twoFactor, AuditLogger $audit): RedirectResponse
+    {
+        $request->validate(['code' => ['required', 'string', 'max:30']]);
+
+        $user = $this->pendingUser($request);
+        if ($user === null) {
+            return redirect()->route(auth_area().'.login')->withErrors(['email' => 'That took too long. Sign in again.']);
+        }
+
+        $key = 'two-factor:'.$user->id;
+        if (RateLimiter::tooManyAttempts($key, self::MAX_CODE_ATTEMPTS)) {
+            throw ValidationException::withMessages([
+                'code' => __('auth.throttle', [
+                    'seconds' => $seconds = RateLimiter::availableIn($key),
+                    'minutes' => ceil($seconds / 60),
+                ]),
+            ]);
+        }
+
+        if (! $twoFactor->verify($user, $request->string('code')->toString())) {
+            RateLimiter::hit($key, self::CODE_DECAY_SECONDS);
+
+            throw ValidationException::withMessages(['code' => 'That code did not work. Use the current code from your authenticator app, or a recovery code.']);
+        }
+
+        RateLimiter::clear($key);
+        $remember = (bool) $request->session()->pull(self::PENDING)['remember'];
+
+        return $this->signIn($request, $user, $remember, $audit);
+    }
+
+    public function destroy(Request $request, SupportSession $support, AuditLogger $audit): RedirectResponse
+    {
+        // Signing out of a support session ends it, with the end entry in the school's audit log.
+        $support->end($request, $audit, 'signed_out');
+
+        return redirect()->route(auth_area().'.login');
+    }
+
+    private function signIn(Request $request, User $user, bool $remember, AuditLogger $audit): RedirectResponse
+    {
+        Auth::guard('web')->login($user, $remember);
         $request->session()->regenerate();
 
-        $user = $request->user();
         $user->forceFill(['last_login_at' => now()])->save();
         $audit->log('login', $user);
 
         return redirect()->intended(route(auth_area().'.dashboard'));
     }
 
-    public function destroy(Request $request): RedirectResponse
+    /** The account whose password was right a moment ago, if the code step has not expired. */
+    private function pendingUser(Request $request): ?User
     {
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        $pending = $request->session()->get(self::PENDING);
+        if (! is_array($pending) || $pending['expires_at'] < now()->getTimestamp()) {
+            $request->session()->forget(self::PENDING);
 
-        return redirect()->route(auth_area().'.login');
+            return null;
+        }
+
+        // The user scope keeps this on the host the password was typed on (a school's user, or platform staff).
+        return User::where('is_active', true)->find($pending['user_id']);
     }
 }

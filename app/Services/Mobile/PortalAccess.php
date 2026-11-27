@@ -2,6 +2,7 @@
 
 namespace App\Services\Mobile;
 
+use App\Enums\StudentStatus;
 use App\Models\Guardian;
 use App\Models\Student;
 use App\Models\User;
@@ -32,6 +33,10 @@ class PortalAccess
         abort_if($role === null || ! $account->tokenCan('portal'), 403, 'This account cannot use the app.');
         if ($account instanceof User) {
             abort_unless($account->is_active, 403, 'This account is disabled.');
+        }
+        // A student who has left, graduated or transferred keeps no app access (sign-in checks this too).
+        if ($account instanceof Student) {
+            abort_unless($account->status === StudentStatus::Active, 403, 'This account is disabled.');
         }
 
         return $role;

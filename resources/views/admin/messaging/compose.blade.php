@@ -24,18 +24,29 @@
         </div>
     @endif
 
+    @if (! $gatewayReady)
+        <div class="mb-6 max-w-2xl rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
+            <p class="font-semibold">No SMS gateway is configured, so no SMS can be sent.</p>
+            <p class="mt-1 text-xs">Add your Sparrow SMS or Aakash SMS details in <a href="{{ route('admin.messaging.settings') }}" class="font-semibold underline">Gateway settings</a> first.</p>
+        </div>
+    @elseif ($testMode)
+        <div class="mb-6 max-w-2xl rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+            Test mode: messages are recorded in the log but not sent to any phone.
+        </div>
+    @endif
+
     <div class="max-w-2xl" x-data="{
-        target: '{{ old('target', 'all_guardians') }}',
-        message: '{{ old('message', $defaultMessage) }}',
+        target: @js(old('target', 'all_guardians')),
+        message: @js(old('message', $defaultMessage)),
         get charCount() { return this.message.length; },
         get smsCredits() { return Math.ceil(this.message.length / 160) || 1; },
         setTemplate(t) {
             if (t === 'closure') {
-                this.message = 'Urgent Notice: Due to unexpected weather conditions/bandh, the school will remain closed today. Regular classes resume tomorrow. - {{ current_school()?->name }}';
+                this.message = @js('Urgent Notice: Due to unexpected weather conditions/bandh, the school will remain closed today. Regular classes resume tomorrow. - '.current_school()?->name);
             } else if (t === 'meeting') {
-                this.message = 'Dear Guardian, you are cordially invited to the Parent-Teacher Meeting on Saturday at 10:00 AM at the school hall. - {{ current_school()?->name }}';
+                this.message = @js('Dear Guardian, you are cordially invited to the Parent-Teacher Meeting on Saturday at 10:00 AM at the school hall. - '.current_school()?->name);
             } else if (t === 'holiday') {
-                this.message = 'Notice: The school will remain closed from tomorrow on the occasion of the upcoming festival holidays. Happy Holidays! - {{ current_school()?->name }}';
+                this.message = @js('Notice: The school will remain closed from tomorrow on the occasion of the upcoming festival holidays. Happy Holidays! - '.current_school()?->name);
             }
         }
     }">
@@ -129,9 +140,15 @@
                 </div>
             </div>
 
+            <p class="text-2xs text-muted">
+                Each number gets one copy, even if it belongs to the guardian of several students.
+                Broadcast SMS left today: <span class="font-semibold text-ink">{{ number_format($broadcastsLeft) }}</span> of {{ number_format($dailyLimit) }}.
+                Messages are sent in the background; follow each one in the delivery log.
+            </p>
+
             <div class="pt-4 border-t border-border flex justify-end gap-3">
                 <a href="{{ route('admin.messaging.index') }}" class="btn btn-secondary">Cancel</a>
-                <button type="submit" class="btn btn-primary" onclick="return confirm('Are you sure you want to broadcast this SMS message?')">
+                <button type="submit" class="btn btn-primary" @disabled(! $gatewayReady) onclick="return confirm('Are you sure you want to broadcast this SMS message?')">
                     <x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" />
                     <span>Send Broadcast</span>
                 </button>

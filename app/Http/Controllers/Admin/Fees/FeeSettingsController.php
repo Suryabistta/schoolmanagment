@@ -13,6 +13,9 @@ use Illuminate\View\View;
 
 class FeeSettingsController extends Controller
 {
+    /** Changing any of these can redirect parents' money, so it needs the admin's current password. */
+    public const CREDENTIAL_FIELDS = ['fees_esewa_mode', 'fees_esewa_merchant_code', 'fees_esewa_secret_key', 'fees_khalti_mode', 'fees_khalti_secret_key'];
+
     public function __construct(private FeeSettings $settings, private AuditLogger $audit) {}
 
     public function edit(): View
@@ -29,6 +32,8 @@ class FeeSettingsController extends Controller
             'khaltiEnabled' => $this->settings->enabled('khalti'),
             'khaltiMode' => $this->settings->mode('khalti'),
             'hasKhaltiSecret' => $this->settings->hasSecret('fees_khalti_secret_key'),
+            'testModeGateways' => array_map(fn (string $gateway) => $gateway === 'esewa' ? 'eSewa' : 'Khalti', $this->settings->testModeGateways()),
+            'testPaymentsAllowed' => FeeSettings::allowsTestPayments(),
         ]);
     }
 
@@ -47,6 +52,14 @@ class FeeSettingsController extends Controller
             'fees_khalti_mode' => ['required', 'in:sandbox,production'],
             'fees_khalti_secret_key' => ['nullable', 'string', 'max:255'],
         ]);
+
+        $gatewayChanges = $this->changedGatewayFields($data, $request);
+        if (array_intersect($gatewayChanges, self::CREDENTIAL_FIELDS)) {
+            $request->validate(['current_password' => ['required', 'current_password']], [
+                'current_password.required' => 'Enter your current password to change a payment gateway\'s mode, merchant code or secret key.',
+                'current_password.current_password' => 'The password is incorrect.',
+            ]);
+        }
 
         $lateFine = 0;
         if (filled($data['fees_late_fine'] ?? null)) {
@@ -76,7 +89,39 @@ class FeeSettingsController extends Controller
             'esewa_enabled' => $request->boolean('fees_esewa_enabled'),
             'khalti_enabled' => $request->boolean('fees_khalti_enabled'),
         ]);
+        if ($gatewayChanges) {
+            // Field names only: merchant codes and secrets never go into the audit log.
+            $this->audit->log('fee.settings.gateway_changed', current_school(), ['fields' => $gatewayChanges]);
+        }
 
         return redirect()->route('admin.fees.settings.edit')->with('success', 'Fee and payment gateway settings updated.');
+    }
+
+    /**
+     * Gateway settings this submission changes (a blank secret keeps the stored one).
+     *
+     * @param  array<string, mixed>  $data  validated input
+     * @return list<string>
+     */
+    private function changedGatewayFields(array $data, Request $request): array
+    {
+        $changed = [];
+        foreach (['esewa', 'khalti'] as $gateway) {
+            if ($request->boolean("fees_{$gateway}_enabled") !== $this->settings->enabled($gateway)) {
+                $changed[] = "fees_{$gateway}_enabled";
+            }
+            if ($data["fees_{$gateway}_mode"] !== $this->settings->mode($gateway)) {
+                $changed[] = "fees_{$gateway}_mode";
+            }
+            if ($gateway === 'esewa' && (($data['fees_esewa_merchant_code'] ?? null) ?: null) !== ($this->settings->get('fees_esewa_merchant_code') ?: null)) {
+                $changed[] = 'fees_esewa_merchant_code';
+            }
+            $secret = $data["fees_{$gateway}_secret_key"] ?? null;
+            if (filled($secret) && $secret !== $this->settings->secret("fees_{$gateway}_secret_key")) {
+                $changed[] = "fees_{$gateway}_secret_key";
+            }
+        }
+
+        return $changed;
     }
 }

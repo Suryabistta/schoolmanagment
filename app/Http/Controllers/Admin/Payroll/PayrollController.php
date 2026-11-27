@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Payroll;
 use App\Models\SalaryStructure;
 use App\Models\StaffMember;
+use App\Services\AuditLogger;
 use App\Services\Fees\BsCalendar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -28,6 +30,13 @@ class PayrollController extends Controller
         11 => 'Falgun',
         12 => 'Chaitra',
     ];
+
+    public const PAYMENT_MODES = ['bank_transfer', 'cash', 'cheque'];
+
+    /** Salary structure fields recorded old -> new in the audit log. */
+    private const STRUCTURE_FIELDS = ['basic_salary', 'dearness_allowance', 'hra_allowance', 'other_allowance', 'pf_deduction', 'cit_deduction', 'tax_deduction', 'status'];
+
+    public function __construct(private AuditLogger $audit) {}
 
     public function index(Request $request): View
     {
@@ -74,6 +83,7 @@ class PayrollController extends Controller
         $structures = SalaryStructure::with('staff')->where('status', 'active')->get();
 
         $generated = 0;
+        $totalNet = 0.0;
         foreach ($structures as $st) {
             $existing = Payroll::where('staff_id', $st->staff_id)
                 ->where('year_bs', $yearBs)
@@ -98,8 +108,16 @@ class PayrollController extends Controller
                 ]);
 
                 $generated++;
+                $totalNet += $netSalary;
             }
         }
+
+        $this->audit->log('payroll.generated', null, [
+            'year_bs' => $yearBs,
+            'month_bs' => $monthBs,
+            'payslips' => $generated,
+            'total_net_salary' => number_format($totalNet, 2, '.', ''),
+        ]);
 
         return redirect()->route('admin.payroll.index', [
             'year_bs' => $yearBs,
@@ -109,10 +127,26 @@ class PayrollController extends Controller
 
     public function markPaid(Request $request, Payroll $payroll): RedirectResponse
     {
+        $validated = $request->validate([
+            'payment_mode' => ['nullable', Rule::in(self::PAYMENT_MODES)],
+        ]);
+
+        if ($payroll->payment_status === 'paid') {
+            return back()->with('status', 'This payslip is already marked as paid.');
+        }
+
         $payroll->update([
             'payment_status' => 'paid',
             'paid_at' => today(),
-            'payment_mode' => $request->input('payment_mode', 'bank_transfer'),
+            'payment_mode' => $validated['payment_mode'] ?? 'bank_transfer',
+        ]);
+
+        $this->audit->log('payroll.marked_paid', $payroll, [
+            'staff_id' => $payroll->staff_id,
+            'year_bs' => $payroll->year_bs,
+            'month_bs' => $payroll->month_bs,
+            'net_salary' => $payroll->net_salary,
+            'payment_mode' => $payroll->payment_mode,
         ]);
 
         return back()->with('status', 'Payroll marked as paid.');
@@ -173,10 +207,21 @@ class PayrollController extends Controller
             'status' => ['required', 'in:active,inactive'],
         ]);
 
-        SalaryStructure::updateOrCreate(
-            ['staff_id' => $staff->id],
-            $validated
-        );
+        $structure = SalaryStructure::firstOrNew(['staff_id' => $staff->id]);
+        $before = $structure->exists ? $structure->only(self::STRUCTURE_FIELDS) : [];
+        $structure->fill($validated)->save();
+
+        $changes = collect($structure->only(self::STRUCTURE_FIELDS))
+            ->map(fn ($value, string $field) => ['from' => $before[$field] ?? null, 'to' => $value])
+            ->reject(fn (array $change) => $change['from'] === $change['to']);
+
+        if ($changes->isNotEmpty()) {
+            $this->audit->log(
+                $structure->wasRecentlyCreated ? 'payroll.salary_structure.created' : 'payroll.salary_structure.updated',
+                $structure,
+                ['staff_id' => $staff->id, ...$changes->all()],
+            );
+        }
 
         return redirect()->route('admin.payroll.structures')->with('status', "Salary structure updated for {$staff->name}.");
     }

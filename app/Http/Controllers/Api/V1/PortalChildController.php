@@ -357,7 +357,7 @@ class PortalChildController extends ApiController
         return response()->json(['data' => [
             'name' => $student->fullName(),
             'name_np' => $student->name_np,
-            'photo_url' => $student->photoUrl(),
+            'photo_url' => $student->signedPhotoUrl(),
             'admission_no' => $student->admission_no,
             'class' => $enrollment->section?->schoolClass?->name,
             'section' => $enrollment->section?->name,

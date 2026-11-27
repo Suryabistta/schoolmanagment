@@ -55,15 +55,18 @@ Phone numbers must be Nepali (mobile 96/97/98 plus 8 digits, or a landline with 
 A section whose module is switched off returns `404`. For example, `/gallery` returns 404 if the school has no Gallery module; read `school.modules` to build the menu.
 
 ## Signing in (mobile portal)
-The app never asks which school: the account decides it.
+Parents and staff never have to say which school: the account decides it. Students pick their school first, because admission numbers repeat across schools (every school has a `2083-0001`).
 
 **`POST {platform}/api/v1/auth/login`** on the platform host (`admin.{central_domain}`; the app's `PLATFORM_API_URL`):
-- body `{"login": "...", "secret": "...", "device": "optional label"}`
+- body `{"login": "...", "secret": "...", "device": "optional label", "school": "optional school code"}`
+- `school` is the `code` from `GET /schools` (the school's subdomain, any case). **Required** when `login` is an admission number; optional otherwise. When it is sent, only that school's accounts are checked, whatever the login type.
 - parents: phone number + 6-digit app PIN (issued by the school on the student page, or in bulk with Import guardians)
-- students: admission number + PIN (issued on the student page, usually grades 9–12)
+- students: admission number + PIN + `school` (PIN issued on the student page, usually grades 9–12)
 - staff: email + their web password (school admins, teachers, accountants; editors have no app access)
-- `200 {"data": {"accounts": [{"token", "role", "name", "subtitle", "school": {"code", "name", "api_url"}}]}}` — one account per school; several means "choose a school"
-- `422` wrong details (one generic message), `429` locked: 5 failures per login+IP (15 min), 15 per login from any IP (1 hour)
+- How `login` is read: contains `@` → email. A Nepali mobile number (`98…`, `97…`, `96…`), or a landline written with its leading `0` or `+977`, → phone. Anything else is an admission number, including `2083-0001` and other 8–9 digit numbers without a leading `0` (they would otherwise read as a landline).
+- `200 {"data": {"accounts": [{"token", "role", "name", "subtitle", "school": {"code", "name", "api_url"}}]}}` — one account per school; several means "choose a school". At most 5 accounts are checked per sign-in; a parent in more schools sends `school`.
+- `422` with `errors.school` ("Choose your school to sign in with an admission number.", translated with `Accept-Language: ne`) when an admission number comes without `school`
+- `422` wrong details (one generic message on `errors.login`; also for an unknown `school` code), `429` locked: 5 failures per account+IP (15 min), 15 per account from any IP (1 hour). The account is the normalised phone (`980 1234567` and `+977-9801234567` count as one), the lower-cased email, or school + admission number.
 
 Send `Authorization: Bearer {token}` to that account's own `api_url`; a token is refused (401) on any other school. Tokens last 90 days. Roles: `guardian`, `student`, `teacher`, `admin`, `accountant`. The school's **portal** module must be on (otherwise sign-in fails and portal endpoints return 404). `POST /auth/logout` revokes the token.
 

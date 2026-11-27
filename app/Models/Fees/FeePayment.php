@@ -22,14 +22,15 @@ class FeePayment extends Model
 
     protected $fillable = [
         'student_id', 'fee_online_payment_id', 'fiscal_year', 'sequence', 'receipt_no',
-        'amount', 'fine', 'tendered', 'method', 'reference', 'paid_on', 'received_by', 'approval',
+        'amount', 'fine', 'unallocated', 'tendered', 'method', 'reference', 'paid_on', 'received_by', 'approval', 'is_test',
     ];
 
     protected function casts(): array
     {
         return [
             'method' => PaymentMethod::class, 'paid_on' => 'date', 'cancelled_at' => 'datetime',
-            'amount' => 'integer', 'fine' => 'integer', 'tendered' => 'integer', 'sequence' => 'integer', 'approved_at' => 'datetime',
+            'amount' => 'integer', 'fine' => 'integer', 'unallocated' => 'integer', 'tendered' => 'integer', 'sequence' => 'integer',
+            'approved_at' => 'datetime', 'is_test' => 'boolean',
         ];
     }
 
@@ -58,10 +59,16 @@ class FeePayment extends Model
         return $query->where('status', 'valid');
     }
 
-    /** Valid and approved: the money counts towards invoices and reports. */
-    public function scopeCounted(Builder $query): Builder
+    /** Valid and approved: applied to invoices. Includes TEST (sandbox gateway) receipts, so lists can show them marked. */
+    public function scopeSettled(Builder $query): Builder
     {
         return $query->where('status', 'valid')->where('approval', 'approved');
+    }
+
+    /** Real money: valid, approved and not a TEST (sandbox gateway) receipt. Every collection total uses this. */
+    public function scopeCounted(Builder $query): Builder
+    {
+        return $query->settled()->where('is_test', false);
     }
 
     /** Payment date in Bikram Sambat (Y-m-d), or null outside the supported calendar. */
@@ -83,5 +90,17 @@ class FeePayment extends Model
     public function isCancelled(): bool
     {
         return $this->status === 'cancelled';
+    }
+
+    /** Paid through a gateway's sandbox: no real money was received. */
+    public function isTest(): bool
+    {
+        return (bool) $this->is_test;
+    }
+
+    /** Money received above the dues it could be applied to: refund it or hold it as an advance. */
+    public function hasExcess(): bool
+    {
+        return $this->unallocated > 0;
     }
 }

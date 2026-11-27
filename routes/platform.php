@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Console\AnnouncementController;
 use App\Http\Controllers\Console\DashboardController;
 use App\Http\Controllers\Console\SchoolController;
@@ -22,6 +23,8 @@ Route::get('robots.txt', [SeoController::class, 'consoleRobots'])->name('robots'
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'create'])->name('login');
     Route::post('login', [LoginController::class, 'store'])->middleware('throttle:login');
+    Route::get('two-factor-challenge', [LoginController::class, 'challenge'])->name('two-factor.challenge');
+    Route::post('two-factor-challenge', [LoginController::class, 'verifyChallenge'])->middleware('throttle:login');
     Route::get('forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
     Route::post('forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:5,1')->name('password.email');
     Route::get('reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
@@ -30,6 +33,14 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware(['auth', 'active', 'platform'])->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // Two-factor sign-in is required here: until it is set up, these are the only console pages.
+    Route::get('two-factor', [TwoFactorController::class, 'show'])->name('two-factor.show');
+    Route::post('two-factor', [TwoFactorController::class, 'store'])->middleware('throttle:10,1')->name('two-factor.store');
+    Route::delete('two-factor', [TwoFactorController::class, 'destroy'])->middleware('throttle:10,1')->name('two-factor.destroy');
+});
+
+Route::middleware(['auth', 'active', 'platform', 'two-factor'])->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
 
     Route::resource('schools', SchoolController::class)->except(['destroy']);

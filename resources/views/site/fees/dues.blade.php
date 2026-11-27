@@ -22,9 +22,17 @@
                 </form>
             </div>
 
+            @include('site.fees._test-mode')
+
             @if (session('info'))
                 <div class="mb-6 rounded-(--radius-control) border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
                     {{ session('info') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="mb-6 rounded-(--radius-control) border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800" role="alert">
+                    {{ session('error') }}
                 </div>
             @endif
 
@@ -90,7 +98,12 @@
                                         @csrf
                                         <button type="submit" class="flex w-full items-center justify-between rounded-(--radius-control) border-2 border-line p-4 transition-all hover:border-brand hover:bg-brand-50/30 group text-left">
                                             <div>
-                                                <span class="block text-base font-bold text-ink group-hover:text-brand">{{ $driver->label() }}</span>
+                                                <span class="block text-base font-bold text-ink group-hover:text-brand">
+                                                    {{ $driver->label() }}
+                                                    @if (in_array($driver->label(), $testGateways, true))
+                                                        <span class="ml-1 rounded bg-amber-50 border border-amber-300 px-1.5 py-0.5 text-xs font-bold uppercase text-amber-800">{{ __('TEST') }}</span>
+                                                    @endif
+                                                </span>
                                                 <span class="block text-xs text-muted mt-0.5">{{ __('Pay Rs :amount via :gateway', ['amount' => \App\Services\Fees\Money::format($total), 'gateway' => $driver->label()]) }}</span>
                                             </div>
                                             <x-heroicon-o-chevron-right class="size-5 text-muted group-hover:text-brand" aria-hidden="true" />

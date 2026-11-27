@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\Library;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\Concerns\SchoolRules;
 use App\Models\Book;
 use App\Models\BookIssue;
 use App\Models\StaffMember;
@@ -13,6 +14,8 @@ use Illuminate\View\View;
 
 class LibraryController extends Controller
 {
+    use SchoolRules;
+
     public function index(Request $request): View
     {
         $query = Book::query()->latest('id');
@@ -135,10 +138,10 @@ class LibraryController extends Controller
     public function storeIssue(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'book_id' => ['required', 'exists:books,id'],
+            'book_id' => ['required', $this->existsInSchool('books')],
             'borrower_type' => ['required', 'in:student,staff'],
-            'student_id' => ['required_if:borrower_type,student', 'nullable', 'exists:students,id'],
-            'staff_id' => ['required_if:borrower_type,staff', 'nullable', 'exists:staff_members,id'],
+            'student_id' => ['required_if:borrower_type,student', 'nullable', $this->existsInSchool('students')],
+            'staff_id' => ['required_if:borrower_type,staff', 'nullable', $this->existsInSchool('staff')],
             'issued_at' => ['required', 'date'],
             'due_at' => ['required', 'date', 'after_or_equal:issued_at'],
             'notes' => ['nullable', 'string', 'max:500'],

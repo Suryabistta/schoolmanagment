@@ -61,6 +61,30 @@ class FeeSettings
         return $this->get("fees_{$gateway}_mode") === 'production' ? 'production' : 'sandbox';
     }
 
+    /** Sandbox: the gateway's test system, where no real money moves. */
+    public function isTestMode(string $gateway): bool
+    {
+        return $this->mode($gateway) === 'sandbox';
+    }
+
+    /** Sandbox payments may run on staging/local (receipts marked TEST) but are never started or settled in production. */
+    public static function allowsTestPayments(): bool
+    {
+        return ! app()->isProduction();
+    }
+
+    /** The gateway's mode may take payments here: live mode anywhere, sandbox only outside production. */
+    public function modeAllowed(string $gateway): bool
+    {
+        return ! $this->isTestMode($gateway) || self::allowsTestPayments();
+    }
+
+    /** @return list<string> keys of switched-on gateways currently in sandbox (test) mode */
+    public function testModeGateways(): array
+    {
+        return array_values(array_filter(['esewa', 'khalti'], fn (string $gateway) => $this->enabled($gateway) && $this->isTestMode($gateway)));
+    }
+
     public function secret(string $key): ?string
     {
         $stored = $this->get($key);

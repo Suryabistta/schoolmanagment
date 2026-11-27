@@ -9,6 +9,50 @@
     <x-admin.page-header title="Fee Receipts" description="All receipts issued at the counter or through online payments." />
     @include('admin.fees._nav')
 
+    @if ($onlineToCheck->isNotEmpty())
+        <section class="panel mb-6 overflow-hidden border-amber-300" aria-labelledby="h-online-check">
+            <div class="border-b border-line bg-amber-50 p-4">
+                <h2 id="h-online-check" class="font-semibold text-amber-900 text-sm">Online payments to check ({{ $onlineToCheck->count() }})</h2>
+                <p class="text-xs text-amber-800">No receipt was issued for these. "Review": the gateway confirmed a different amount than expected, so nothing was settled; check the transaction with the gateway before refunding or recording it. "Unconfirmed": still not confirmed after a day.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-line text-xs font-medium uppercase text-muted">
+                        <tr>
+                            <th scope="col" class="px-4 py-2.5">Started</th>
+                            <th scope="col" class="px-4 py-2.5">Student</th>
+                            <th scope="col" class="px-4 py-2.5">Gateway / Reference</th>
+                            <th scope="col" class="px-4 py-2.5 text-right">Expected</th>
+                            <th scope="col" class="px-4 py-2.5">State</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @foreach ($onlineToCheck as $online)
+                            <tr>
+                                <td class="px-4 py-2 text-xs text-muted">{{ $online->created_at->format('Y-m-d H:i') }}</td>
+                                <td class="px-4 py-2">
+                                    <span class="font-medium text-ink">{{ $online->student?->fullName() ?? 'Deleted student' }}</span>
+                                    <span class="block text-xs font-mono text-muted">{{ $online->student?->admission_no }}</span>
+                                </td>
+                                <td class="px-4 py-2 text-xs">
+                                    <span class="uppercase font-medium text-ink">{{ $online->gateway }}</span>
+                                    @if ($online->isTest()) <span class="font-bold text-amber-800">TEST</span> @endif
+                                    <span class="block font-mono text-muted">{{ $online->transaction_uuid }}</span>
+                                    @if ($online->gateway_txn) <span class="block font-mono text-muted">Gateway: {{ $online->gateway_txn }}</span> @endif
+                                </td>
+                                <td class="px-4 py-2 text-right font-bold text-ink">{{ \App\Services\Fees\Money::format($online->amount) }}</td>
+                                <td class="px-4 py-2 text-xs">
+                                    <span class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800">{{ $online->status === 'review' ? 'Review' : 'Unconfirmed' }}</span>
+                                    @if ($online->status_note) <span class="block mt-1 text-muted">{{ $online->status_note }}</span> @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
+
     {{-- Filters --}}
     <div class="panel mb-6 p-4">
         <form method="GET" action="{{ route('admin.fees.receipts.index') }}" class="flex flex-wrap items-center gap-3">
@@ -85,6 +129,7 @@
                                     @else
                                         <span class="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">Valid</span>
                                     @endif
+                                    @include('admin.fees.receipts._flags', ['receipt' => $receipt])
                                 </td>
                                 <td class="px-4 py-3 text-right">
                                     <a href="{{ route('admin.fees.receipts.show', $receipt) }}" class="text-link hover:underline text-xs">View / Print</a>

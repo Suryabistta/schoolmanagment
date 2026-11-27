@@ -14,7 +14,12 @@ class AakashSmsDriver implements SmsDriverInterface
     public function __construct(
         protected ?string $authToken = null,
     ) {
-        $this->authToken ??= setting('aakash_auth_token') ?: config('services.aakash_sms.token');
+        $this->authToken ??= app(SmsSettings::class)->secret('aakash_auth_token') ?: config('services.aakash_sms.token');
+    }
+
+    public function isConfigured(): bool
+    {
+        return filled($this->authToken);
     }
 
     public function send(string $phone, string $message): array
@@ -24,7 +29,7 @@ class AakashSmsDriver implements SmsDriverInterface
         }
 
         try {
-            $response = Http::asJson()->timeout(10)->post('https://aakashsms.com/admin/public/sms/v3/send', [
+            $response = Http::asJson()->connectTimeout(5)->timeout(10)->post('https://aakashsms.com/admin/public/sms/v3/send', [
                 'auth_token' => $this->authToken,
                 'to' => $phone,
                 'text' => $message,

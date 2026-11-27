@@ -19,7 +19,7 @@
         <a href="{{ route('admin.students.certificates.index', $student) }}" class="btn btn-secondary">Cancel</a>
     </div>
 
-    <div class="max-w-2xl panel p-5 sm:p-6" x-data="{ certType: '{{ old('type', $type) }}' }">
+    <div class="max-w-2xl panel p-5 sm:p-6" x-data="{ certType: @js(old('type', $type)) }">
         <form method="POST" action="{{ route('admin.students.certificates.store', $student) }}" class="space-y-4">
             @csrf
 

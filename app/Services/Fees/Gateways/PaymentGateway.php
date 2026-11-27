@@ -6,7 +6,7 @@ use App\Models\Fees\FeeOnlinePayment;
 use Illuminate\Http\Request;
 
 /**
- * An online payment provider. Drivers never mark anything paid themselves: the controller asks
+ * An online payment provider. Drivers never mark anything paid themselves: OnlinePaymentVerifier asks
  * verify() (a server-to-server call to the gateway) and only a "completed" result with the
  * expected amount is settled, through PaymentService::settleOnline().
  */

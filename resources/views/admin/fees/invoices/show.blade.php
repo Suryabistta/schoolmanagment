@@ -119,6 +119,14 @@
                                         <td class="py-2 font-mono font-medium text-ink">
                                             @if ($alloc->payment)
                                                 <a href="{{ route('admin.fees.receipts.show', $alloc->payment) }}" class="text-link hover:underline">{{ $alloc->payment->receipt_no }}</a>
+                                                @if ($alloc->payment->isCancelled())
+                                                    <span class="font-sans text-xs text-rose-700">(cancelled, not applied)</span>
+                                                @elseif ($alloc->payment->isPending())
+                                                    <span class="font-sans text-xs text-amber-800">(awaiting approval, not applied yet)</span>
+                                                @elseif ($alloc->payment->approval === 'rejected')
+                                                    <span class="font-sans text-xs text-rose-700">(rejected, not applied)</span>
+                                                @endif
+                                                @include('admin.fees.receipts._flags', ['receipt' => $alloc->payment])
                                             @else
                                                 Receipt #{{ $alloc->fee_payment_id }}
                                             @endif

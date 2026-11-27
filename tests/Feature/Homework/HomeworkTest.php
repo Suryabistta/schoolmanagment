@@ -63,6 +63,7 @@ it('renders homework list for school admin and teachers', function () {
 });
 
 it('allows school admin or teacher to assign homework with attachment', function () {
+    Storage::fake('local');
     Storage::fake('public');
     $this->s['g5a']->update(['class_teacher_id' => $this->teacherStaff->id]); // an admin assigns as the class teacher
     $this->actingAs(schoolAdmin());
@@ -84,7 +85,8 @@ it('allows school admin or teacher to assign homework with attachment', function
     expect($homework->due_on_bs)->toBe('2083-08-20')
         ->and($homework->attachment)->not->toBeNull();
 
-    Storage::disk('public')->assertExists($homework->attachment);
+    Storage::disk('local')->assertExists($homework->attachment);
+    Storage::disk('public')->assertMissing($homework->attachment);
 });
 
 it('displays homework details and allows marking as reviewed', function () {

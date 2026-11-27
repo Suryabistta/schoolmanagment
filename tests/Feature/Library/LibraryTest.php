@@ -1,7 +1,10 @@
 <?php
 
+use App\Enums\Gender;
+use App\Enums\StudentStatus;
 use App\Models\Book;
 use App\Models\BookIssue;
+use App\Models\StaffMember;
 use App\Models\Student;
 use App\Services\ModuleManager;
 
@@ -33,7 +36,7 @@ it('allows admin to view catalog and create a new book', function () {
         'total_copies' => 5,
         'price' => 350.00,
     ])->assertRedirect(route('admin.library.index'))
-      ->assertSessionHas('status');
+        ->assertSessionHas('status');
 
     $this->assertDatabaseHas('books', [
         'accession_no' => 'LIB-1001',
@@ -59,8 +62,8 @@ it('issues a book to a student and decrements available copies', function () {
         'admission_no' => 'ADM-500',
         'first_name' => 'Dipesh',
         'last_name' => 'Tamang',
-        'gender' => \App\Enums\Gender::Male,
-        'status' => \App\Enums\StudentStatus::Active,
+        'gender' => Gender::Male,
+        'status' => StudentStatus::Active,
         'admitted_on' => '2026-04-14',
     ]);
 
@@ -71,7 +74,7 @@ it('issues a book to a student and decrements available copies', function () {
         'issued_at' => today()->toDateString(),
         'due_at' => today()->addDays(14)->toDateString(),
     ])->assertRedirect(route('admin.library.issues'))
-      ->assertSessionHas('status');
+        ->assertSessionHas('status');
 
     expect($book->fresh()->available_copies)->toBe(2);
 
@@ -98,8 +101,8 @@ it('marks a book returned and calculates overdue fine if late', function () {
         'admission_no' => 'ADM-501',
         'first_name' => 'Suman',
         'last_name' => 'Karki',
-        'gender' => \App\Enums\Gender::Male,
-        'status' => \App\Enums\StudentStatus::Active,
+        'gender' => Gender::Male,
+        'status' => StudentStatus::Active,
         'admitted_on' => '2026-04-14',
     ]);
 
@@ -121,3 +124,53 @@ it('marks a book returned and calculates overdue fine if late', function () {
     expect((float) $freshIssue->fine_amount)->toBe(30.0); // 6 days * 5 Rs = 30 Rs
     expect($book->fresh()->available_copies)->toBe(2);
 });
+
+it('issues a book to a staff member', function () {
+    $this->actingAs(schoolAdmin());
+    $book = Book::create(['accession_no' => 'LIB-2001', 'title' => 'Teaching Methods', 'author' => 'CDC Nepal', 'category' => 'Reference', 'total_copies' => 1, 'available_copies' => 1]);
+    $staff = StaffMember::create(['name' => 'Gita Karki', 'designation' => 'Teacher', 'status' => 'active']);
+
+    $this->post(route('admin.library.issues.store'), [
+        'book_id' => $book->id,
+        'borrower_type' => 'staff',
+        'staff_id' => $staff->id,
+        'issued_at' => today()->toDateString(),
+        'due_at' => today()->addDays(30)->toDateString(),
+    ])->assertRedirect(route('admin.library.issues'))
+        ->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas('book_issues', ['book_id' => $book->id, 'staff_id' => $staff->id, 'student_id' => null, 'status' => 'issued']);
+    expect($book->fresh()->available_copies)->toBe(0);
+});
+
+it('rejects issuing a book to another school\'s borrower or from its catalogue', function (string $borrowerType, string $field, string $message) {
+    $other = $this->makeSchool('everest');
+    $this->actAsSchool($other);
+    $os = schoolStructure();
+    $foreign = [
+        'student_id' => makeStudent('Foreign', $os['g5a'], $os['year'])->id,
+        'staff_id' => StaffMember::create(['name' => 'Foreign Staff', 'status' => 'active'])->id,
+        'book_id' => Book::create(['accession_no' => 'EV-1', 'title' => 'Foreign Book', 'author' => 'X', 'category' => 'Y', 'total_copies' => 1, 'available_copies' => 1])->id,
+    ];
+    $this->actAsSchool($this->school);
+    $book = Book::create(['accession_no' => 'LIB-2002', 'title' => 'Our Book', 'author' => 'X', 'category' => 'Y', 'total_copies' => 1, 'available_copies' => 1]);
+    $borrower = [
+        'student_id' => makeStudent('Asha', $this->s['g5a'], $this->s['year'])->id,
+        'staff_id' => StaffMember::create(['name' => 'Our Staff', 'status' => 'active'])->id,
+    ];
+
+    $this->actingAs(schoolAdmin())->post(route('admin.library.issues.store'), [
+        'book_id' => $book->id,
+        'borrower_type' => $borrowerType,
+        $borrowerType.'_id' => $borrower[$borrowerType.'_id'],
+        'issued_at' => today()->toDateString(),
+        'due_at' => today()->addDays(14)->toDateString(),
+        ...[$field => $foreign[$field]],
+    ])->assertSessionHasErrors([$field => $message]);
+
+    expect(BookIssue::withoutGlobalScopes()->count())->toBe(0);
+})->with([
+    'student' => ['student', 'student_id', 'The selected student is invalid.'],
+    'staff' => ['staff', 'staff_id', 'The selected staff member is invalid.'],
+    'book' => ['student', 'book_id', 'The selected book id is invalid.'],
+]);

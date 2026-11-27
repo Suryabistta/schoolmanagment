@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin\Fees;
 
 use App\Enums\Fees\PaymentMethod;
 use App\Http\Controllers\Controller;
+use App\Models\Fees\FeeOnlinePayment;
 use App\Models\Fees\FeePayment;
+use App\Services\Fees\Money;
 use App\Services\Fees\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +32,13 @@ class ReceiptController extends Controller
             ->when(in_array($filters['state'] ?? null, ['valid', 'cancelled'], true), fn ($q) => $q->where('status', $filters['state']))
             ->latest('id')->paginate(30)->withQueryString();
 
-        return view('admin.fees.receipts.index', ['receipts' => $receipts, 'filters' => $filters]);
+        // Online payments with no receipt that need a person: amount mismatches, and ones unconfirmed after a day.
+        $onlineToCheck = FeeOnlinePayment::with('student')
+            ->where(fn ($q) => $q->where(fn ($review) => $review->where('status', 'review')->where('created_at', '>=', now()->subDays(90)))
+                ->orWhere(fn ($stuck) => $stuck->where('status', 'pending')->where('created_at', '<', now()->subDay())))
+            ->latest('id')->limit(50)->get();
+
+        return view('admin.fees.receipts.index', ['receipts' => $receipts, 'filters' => $filters, 'onlineToCheck' => $onlineToCheck]);
     }
 
     public function show(Request $request, FeePayment $payment): View
@@ -51,6 +59,11 @@ class ReceiptController extends Controller
     public function approve(Request $request, FeePayment $payment): RedirectResponse
     {
         $this->payments->decide($payment, true, $request->user());
+        $payment->refresh();
+
+        if ($payment->hasExcess()) {
+            return back()->with('info', "Bank deposit {$payment->receipt_no} approved. ".Money::format($payment->unallocated).' is more than the current dues and was not applied to any invoice: refund it or hold it as an advance.');
+        }
 
         return back()->with('success', "Bank deposit {$payment->receipt_no} approved.");
     }

@@ -59,7 +59,7 @@
                         @error('fee_head_id') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3" x-data="{ type: '{{ old('type', 'percent') }}' }">
+                    <div class="grid grid-cols-2 gap-3" x-data="{ type: @js(old('type', 'percent')) }">
                         <div>
                             <label for="type" class="form-label">Calculation <span class="text-red-500">*</span></label>
                             <select id="type" name="type" x-model="type" class="form-input" required>

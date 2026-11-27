@@ -32,7 +32,8 @@ class CertificateController extends Controller
     public function create(Student $student, Request $request): View
     {
         $student->load(['currentEnrollment.section.schoolClass', 'currentEnrollment.academicYear', 'guardians']);
-        $type = $request->query('type', 'character');
+        $type = $request->query('type');
+        $type = is_string($type) && array_key_exists($type, Certificate::TYPES) ? $type : 'character';
         $year = $student->currentEnrollment?->academicYear ?? AcademicYear::current()->first();
 
         // Default BS date
