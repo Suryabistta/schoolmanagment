@@ -10,6 +10,9 @@ abstract class ResponseCache {
   Future<String?> read(String key);
   Future<void> write(String key, String body);
 
+  /// When [key] was last written (null: not saved, or saved by an older version).
+  Future<DateTime?> savedAt(String key);
+
   /// Drops every saved page.
   Future<void> clear();
 
@@ -18,7 +21,12 @@ abstract class ResponseCache {
 }
 
 class MemoryResponseCache implements ResponseCache {
+  MemoryResponseCache({DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  final DateTime Function() _clock;
   final Map<String, String> _store = {};
+  final Map<String, DateTime> _savedAt = {};
 
   /// Keys currently saved (tests).
   Iterable<String> get keys => _store.keys;
@@ -27,14 +35,28 @@ class MemoryResponseCache implements ResponseCache {
   Future<String?> read(String key) async => _store[key];
 
   @override
-  Future<void> write(String key, String body) async => _store[key] = body;
+  Future<void> write(String key, String body) async {
+    _store[key] = body;
+    _savedAt[key] = _clock();
+  }
 
   @override
-  Future<void> clear() async => _store.clear();
+  Future<DateTime?> savedAt(String key) async => _savedAt[key];
+
+  /// Pretends [key] was saved at [at] (tests of expiry).
+  void backdate(String key, DateTime at) => _savedAt[key] = at;
 
   @override
-  Future<void> clearPrefix(String prefix) async =>
-      _store.removeWhere((k, _) => k.startsWith(prefix));
+  Future<void> clear() async {
+    _store.clear();
+    _savedAt.clear();
+  }
+
+  @override
+  Future<void> clearPrefix(String prefix) async {
+    _store.removeWhere((k, _) => k.startsWith(prefix));
+    _savedAt.removeWhere((k, _) => k.startsWith(prefix));
+  }
 }
 
 /// shared_preferences-backed cache. Bodies are small JSON pages, and only the last
@@ -59,6 +81,7 @@ class PrefsResponseCache implements ResponseCache {
   final SharedPreferences _prefs;
   final int maxEntries;
   static const _prefix = 'cache2:';
+  static const _timePrefix = 'cache2_at:';
   static const _indexKey = 'cache2_index';
   static const _legacyPrefix = 'cache:';
   static const _legacyIndexKey = 'cache_index';
@@ -73,16 +96,31 @@ class PrefsResponseCache implements ResponseCache {
       ..remove(key)
       ..add(key);
     while (index.length > maxEntries) {
-      await _prefs.remove(_prefix + index.removeAt(0));
+      await _remove(index.removeAt(0));
     }
     await _prefs.setString(_prefix + key, body);
+    await _prefs.setInt(
+      _timePrefix + key,
+      DateTime.now().millisecondsSinceEpoch,
+    );
     await _prefs.setStringList(_indexKey, index);
+  }
+
+  @override
+  Future<DateTime?> savedAt(String key) async {
+    final ms = _prefs.getInt(_timePrefix + key);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> _remove(String key) async {
+    await _prefs.remove(_prefix + key);
+    await _prefs.remove(_timePrefix + key);
   }
 
   @override
   Future<void> clear() async {
     for (final key in _prefs.getStringList(_indexKey) ?? const <String>[]) {
-      await _prefs.remove(_prefix + key);
+      await _remove(key);
     }
     await _prefs.remove(_indexKey);
   }
@@ -93,7 +131,7 @@ class PrefsResponseCache implements ResponseCache {
     final gone = index.where((k) => k.startsWith(prefix)).toList();
     if (gone.isEmpty) return;
     for (final key in gone) {
-      await _prefs.remove(_prefix + key);
+      await _remove(key);
     }
     index.removeWhere(gone.contains);
     await _prefs.setStringList(_indexKey, index);

@@ -81,15 +81,60 @@ void main() {
       expect(find.text('Leaving today'), findsOneWidget);
       expect(find.text('Late back'), findsOneWidget); // Hari, out past his time
 
+      // The row goes at once, but nothing is sent until the Undo time is up.
       await _swipe(tester, const Key('swipe-gate-21'), right: true);
-      expect(api.gate[21], 'departed');
       expect(find.text('Sita Sharma marked as left.'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
       expect(find.text('Leaving today'), findsNothing);
+      expect(api.gate[21], 'approved');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(api.gate[21], 'departed');
+      expect(find.text('Undo'), findsNothing);
 
       // The button does the same: Hari comes back.
       await _tap(tester, find.byKey(const Key('gate-step-22')));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       expect(api.gate[22], 'returned');
       expect(find.text('Hari Thapa'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'at the gate, Undo within five seconds sends nothing and puts the pass back',
+    (tester) async {
+      final api = await _signIn(tester, 'teacher@everest.np');
+      await _open(tester, 'Gate passes');
+
+      await _swipe(tester, const Key('swipe-gate-21'), right: true);
+      expect(find.byKey(const Key('swipe-gate-21')), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('swipe-gate-21')), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(api.gate[21], 'approved');
+      expect(
+        api.requests.where(
+          (r) => r.method == 'POST' && r.url.path.contains('/portal/gate/'),
+        ),
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    'at the gate, a step still waiting is sent when the screen is left',
+    (tester) async {
+      final api = await _signIn(tester, 'teacher@everest.np');
+      await _open(tester, 'Gate passes');
+
+      await _swipe(tester, const Key('swipe-gate-21'), right: true);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(api.gate[21], 'departed');
     },
   );
 

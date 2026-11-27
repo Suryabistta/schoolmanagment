@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,44 +13,108 @@ import '../../widgets/ui.dart';
 import 'feature_screens.dart' show passTypeLabel, portalLoad;
 
 /// Teachers and admins at the gate: today's passes. Swipe right when a student leaves,
-/// and again when they come back (the buttons do the same).
+/// and again when they come back (the buttons do the same). Each step waits
+/// [GateScreen.undoTime] with an Undo before it is sent, since a swipe is easy to make
+/// by mistake in a crowd at the gate.
 class GateScreen extends StatefulWidget {
   const GateScreen({super.key});
+
+  static const undoTime = Duration(seconds: 5);
 
   @override
   State<GateScreen> createState() => _GateScreenState();
 }
 
+/// A step not sent yet: the pass, its new status, and what to send it with.
+class _Waiting {
+  _Waiting(this.pass, this.to, this.client, this.messenger, this.l);
+  final GateItem pass;
+  final String to;
+  final ApiClient client;
+  final ScaffoldMessengerState messenger;
+  final AppLocalizations l;
+  late final Timer timer;
+
+  /// The Undo bar while it shows (it is then the current snack bar).
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? bar;
+}
+
 class _GateScreenState extends State<GateScreen> {
   int _reload = 0;
 
+  /// Passes swiped in the last few seconds: hidden here, sent when the Undo time is up.
+  final _waiting = <int, _Waiting>{};
+
+  @override
+  void dispose() {
+    // Leaving the screen doesn't drop a step: what is waiting goes now.
+    for (final w in _waiting.values.toList()) {
+      _send(w);
+    }
+    super.dispose();
+  }
+
+  /// Hides the pass and offers Undo; sends it after [GateScreen.undoTime]. An earlier
+  /// step still waiting is sent first, so Undo always means the latest one.
   Future<bool> _step(GateItem p) async {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    for (final w in _waiting.values.toList()) {
+      _send(w);
+    }
+    final w = _Waiting(
+      p,
+      p.isOut ? 'returned' : 'departed',
+      context.read<AppState>().client!,
+      messenger,
+      l,
+    );
+    w.timer = Timer(GateScreen.undoTime, () => _send(w));
+    setState(() => _waiting[p.id] = w);
+    // At once, so this Undo bar is the current one (and can be closed when sent).
+    messenger.removeCurrentSnackBar();
+    final bar = w.bar = messenger.showSnackBar(
+      SnackBar(
+        key: Key('gate-undo-${p.id}'),
+        duration: GateScreen.undoTime,
+        persist: false,
+        content: Text(
+          p.isOut
+              ? l.gateMarkedReturned(p.student)
+              : l.gateMarkedLeft(p.student),
+        ),
+        action: SnackBarAction(label: l.undo, onPressed: () => _undo(w)),
+      ),
+    );
+    bar.closed.then((_) {
+      if (w.bar == bar) w.bar = null;
+    });
+    return true;
+  }
+
+  void _undo(_Waiting w) {
+    if (_waiting[w.pass.id] != w) return;
+    w.timer.cancel();
+    if (mounted) setState(() => _waiting.remove(w.pass.id));
+  }
+
+  Future<void> _send(_Waiting w) async {
+    if (_waiting[w.pass.id] != w) return;
+    w.timer.cancel();
+    _waiting.remove(w.pass.id);
+    final bar = w.bar;
+    w.bar = null;
+    bar?.close();
     try {
-      await context.read<AppState>().client!.gateStep(
-        p.id,
-        p.isOut ? 'returned' : 'departed',
-      );
-      messenger.showSnackBar(
+      await w.client.gateStep(w.pass.id, w.to);
+      if (mounted) setState(() => _reload++);
+    } on ApiException catch (e) {
+      w.messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            p.isOut
-                ? l.gateMarkedReturned(p.student)
-                : l.gateMarkedLeft(p.student),
-          ),
+          content: Text(mounted ? apiErrorText(context, e) : w.l.errorGeneric),
         ),
       );
       if (mounted) setState(() => _reload++);
-      return true;
-    } on ApiException catch (e) {
-      if (mounted) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(apiErrorText(context, e))),
-        );
-        setState(() => _reload++);
-      }
-      return false;
     }
   }
 
@@ -67,8 +133,9 @@ class _GateScreenState extends State<GateScreen> {
               title: l.gateNone,
             );
           }
-          final out = items.where((p) => p.isOut).toList();
-          final leaving = items.where((p) => !p.isOut).toList();
+          final shown = items.where((p) => !_waiting.containsKey(p.id));
+          final out = shown.where((p) => p.isOut).toList();
+          final leaving = shown.where((p) => !p.isOut).toList();
           Widget row(GateItem p) => SwipeRow(
             key: Key('swipe-gate-${p.id}'),
             id: 'gate-${p.id}-${p.status}',

@@ -5,12 +5,41 @@ import 'package:home_widget/home_widget.dart';
 class TodayWidgetData {
   const TodayWidgetData({
     required this.title,
+    this.hiddenTitle = '',
     this.attendance,
     this.fees,
     this.exam,
   });
+
+  /// Names the child ("Aarav Sharma · Everest Academy").
   final String title;
+
+  /// Shown instead of [title] while details are hidden: the school only, no child.
+  final String hiddenTitle;
   final String? attendance, fees, exam;
+}
+
+/// The widget's four text slots. While [hidden] (app lock on, or [data] null after a
+/// sign-out) nothing about the child shows: only the school and [prompt].
+Map<String, String> todayWidgetLines(
+  TodayWidgetData? data, {
+  required bool hidden,
+  required String prompt,
+}) {
+  if (data == null || hidden) {
+    return {
+      'title': data?.hiddenTitle ?? '',
+      'line1': data == null ? '' : prompt,
+      'line2': '',
+      'line3': '',
+    };
+  }
+  return {
+    'title': data.title,
+    'line1': data.attendance ?? '',
+    'line2': data.fees ?? '',
+    'line3': data.exam ?? '',
+  };
 }
 
 /// The home-screen widget (Android now; iOS needs its WidgetKit extension added in Xcode).
@@ -36,20 +65,10 @@ class DeviceHomeScreenWidget implements HomeScreenWidget {
     required String prompt,
   }) async {
     try {
-      final private = data == null || hidden;
-      await HomeWidget.saveWidgetData<String>('title', data?.title ?? '');
-      await HomeWidget.saveWidgetData<String>(
-        'line1',
-        private ? prompt : (data.attendance ?? ''),
-      );
-      await HomeWidget.saveWidgetData<String>(
-        'line2',
-        private ? '' : (data.fees ?? ''),
-      );
-      await HomeWidget.saveWidgetData<String>(
-        'line3',
-        private ? '' : (data.exam ?? ''),
-      );
+      final lines = todayWidgetLines(data, hidden: hidden, prompt: prompt);
+      for (final e in lines.entries) {
+        await HomeWidget.saveWidgetData<String>(e.key, e.value);
+      }
       await HomeWidget.updateWidget(
         qualifiedAndroidName: androidProvider,
         iOSName: iOSKind,
@@ -67,6 +86,9 @@ class FakeHomeScreenWidget implements HomeScreenWidget {
   bool hidden = false;
   int updates = 0;
 
+  /// The text slots as the real widget would show them.
+  Map<String, String> lines = const {};
+
   @override
   Future<void> show(
     TodayWidgetData? data, {
@@ -75,6 +97,7 @@ class FakeHomeScreenWidget implements HomeScreenWidget {
   }) async {
     last = data;
     this.hidden = hidden;
+    lines = todayWidgetLines(data, hidden: hidden, prompt: prompt);
     updates++;
   }
 }

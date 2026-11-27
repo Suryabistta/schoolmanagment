@@ -20,6 +20,94 @@ void main() {
     expect(ApiDate.fromJson(null), isNull);
   });
 
+  test('a BS date carries the era in the UI language', () {
+    final d = ApiDate.fromJson(date)!;
+    expect(
+      d.format(DateMode.bs, bsLabel: (v) => '$v वि.सं.'),
+      '1 Mangsir 2083 वि.सं.',
+    );
+    expect(d.format(DateMode.ad, bsLabel: (v) => '$v वि.सं.'), '17 Nov 2026');
+  });
+
+  test(
+    'defaulters: a paging server sends page and last page; an older one does not',
+    () {
+      final paged = DefaultersList.fromJson({
+        'total': 'रु 8,000.00',
+        'count': 120,
+        'students': [
+          {'student_id': 1, 'name': 'Aarav Sharma', 'class': 'Grade 10 – A'},
+        ],
+        'page': 1,
+        'last_page': 3,
+      });
+      expect(paged.paged, isTrue);
+      expect(paged.hasMore, isTrue);
+      expect(paged.count, 120);
+
+      final old = DefaultersList.fromJson({
+        'total': 'रु 8,000.00',
+        'count': 2,
+        'students': [
+          {'student_id': 1, 'name': 'Aarav Sharma', 'class': 'Grade 10 – A'},
+          {'student_id': 2, 'name': 'Sita Sharma', 'class': 'Grade 6 – B'},
+        ],
+      });
+      expect(old.paged, isFalse);
+      expect(old.hasMore, isFalse);
+      expect(old.matching('sita').map((d) => d.name), ['Sita Sharma']);
+      expect(old.matching('grade 10').map((d) => d.name), ['Aarav Sharma']);
+    },
+  );
+
+  test('fees: advance, test receipts and extra paid; all optional', () {
+    final f = ChildFees.fromJson({
+      'total_due': 0,
+      'advance': 150000,
+      'payments': [
+        {
+          'receipt_no': 'RC-1',
+          'amount_formatted': 'रु 3,000.00',
+          'method': 'qr',
+          'is_test': true,
+          'excess': 50000,
+        },
+        {'receipt_no': 'RC-2', 'amount_formatted': 'रु 500.00'},
+      ],
+    });
+    // No advance_formatted: written like the server writes money.
+    expect(f.advanceText, 'रु 1,500.00');
+    expect(f.payments[0].isTest, isTrue);
+    expect(f.payments[0].excess, 50000);
+    expect(f.payments[0].method, 'qr');
+    expect(f.payments[1].isTest, isFalse);
+    expect(f.payments[1].excess, 0);
+
+    final older = ChildFees.fromJson({'total_due': 0});
+    expect(older.advance, 0);
+  });
+
+  test('formatPaisa groups like the school (lakh) and keeps paisa', () {
+    expect(formatPaisa(0), 'रु 0.00');
+    expect(formatPaisa(50005), 'रु 500.05');
+    expect(formatPaisa(12345600), 'रु 1,23,456.00');
+    expect(formatPaisa(1234567800), 'रु 1,23,45,678.00');
+    expect(formatPaisa(-150000), 'रु -1,500.00');
+  });
+
+  test('a withheld result names the elective groups still to choose', () {
+    final r = TermResult.fromJson({
+      'term': 'First Terminal',
+      'grade': '–',
+      'gpa': null,
+      'withheld': true,
+      'missing_electives': ['Optional I', ''],
+    });
+    expect(r.withheld, isTrue);
+    expect(r.missingElectives, ['Optional I']);
+    expect(TermResult.fromJson({'term': 'x'}).withheld, isFalse);
+  });
+
   test('Paginated parses meta and categories', () {
     final p = Paginated.fromJson({
       'data': [

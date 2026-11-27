@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +9,7 @@ import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/swipe.dart';
 import '../../widgets/ui.dart';
 import 'feature_screens.dart' show portalLoad;
@@ -25,6 +28,8 @@ String paymentDetails(AppLocalizations l, CollectedPayment p) => [
 ].join('\n');
 
 /// Students with overdue fees, biggest first: call or text the guardian in one tap.
+/// The server searches (name or admission number) and sends 50 at a time; the next 50
+/// load as the list nears its end.
 class DefaultersScreen extends StatefulWidget {
   const DefaultersScreen({super.key, this.classId, this.className});
   final int? classId;
@@ -35,84 +40,212 @@ class DefaultersScreen extends StatefulWidget {
 }
 
 class _DefaultersScreenState extends State<DefaultersScreen> {
+  final _search = TextEditingController();
+  Timer? _debounce;
+
+  /// The search the list belongs to.
   String _q = '';
+
+  /// Last page received: its total and count cover every match.
+  DefaultersList? _summary;
+  final _students = <Defaulter>[];
+  int _page = 0;
+  bool _hasMore = true;
+  bool _loading = false;
+  Object? _error;
+
+  /// Bumped for each new search, so a late answer to an older one is dropped.
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _searchChanged(String v, {bool now = false}) {
+    _debounce?.cancel();
+    void go() {
+      final q = v.trim();
+      if (q != _q) _restart(q);
+    }
+
+    now ? go() : _debounce = Timer(const Duration(milliseconds: 400), go);
+  }
+
+  Future<void> _restart([String? q]) {
+    _generation++;
+    setState(() {
+      _q = q ?? _q;
+      _students.clear();
+      _page = 0;
+      _hasMore = true;
+      _loading = false;
+      _error = null;
+    });
+    return _next();
+  }
+
+  Future<void> _next() async {
+    if (_loading || !_hasMore) return;
+    final generation = _generation;
+    final q = _q;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final r = await portalLoad(
+        context,
+        (c) => c.defaulters(classId: widget.classId, q: q, page: _page + 1),
+      );
+      if (!mounted || generation != _generation) return;
+      final list = r.data;
+      setState(() {
+        _summary = list;
+        _page = list.page;
+        // An older server ignores the search and sends everyone at once: filter here.
+        _students.addAll(list.paged ? list.students : list.matching(q));
+        _hasMore = list.hasMore;
+      });
+    } catch (e) {
+      if (mounted && generation == _generation) setState(() => _error = e);
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  /// Matches of the current search: the server's count, or what was filtered here.
+  int get _count => _summary == null
+      ? 0
+      : (_summary!.paged || _q.isEmpty ? _summary!.count : _students.length);
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final summary = _summary;
+    final Widget body;
+    if (summary == null && _loading) {
+      body = const SkeletonList(cards: 4);
+    } else if (summary == null) {
+      body = ErrorView(error: _error ?? 'error', onRetry: _restart);
+    } else if (summary.count == 0 && _q.isEmpty) {
+      body = ListView(
+        children: [
+          EmptyState(
+            icon: Icons.verified_outlined,
+            title: l.noDefaulters,
+            message: l.noDefaultersHint,
+          ),
+        ],
+      );
+    } else {
+      body = RefreshIndicator(
+        onRefresh: _restart,
+        child: ListView.builder(
+          key: const Key('defaulters-list'),
+          padding: listPadding(context, top: 4),
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: _students.length + 2,
+          itemBuilder: (context, i) {
+            if (i == 0) return _DefaultersSummary(summary.total, _count);
+            final k = i - 1;
+            if (k < _students.length) {
+              if (k >= _students.length - 5 && _hasMore && !_loading) {
+                WidgetsBinding.instance.addPostFrameCallback((_) => _next());
+              }
+              return _DefaulterCard(_students[k]);
+            }
+            if (_error != null) {
+              return TextButton(
+                onPressed: _next,
+                child: Text(l.loadMoreFailed),
+              );
+            }
+            if (_loading || _hasMore) {
+              return const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return _students.isEmpty
+                ? EmptyView(l.defaultersNoMatch(_q))
+                : const SizedBox(height: 24);
+          },
+        ),
+      );
+    }
     return AppScaffold(
       title: Text(
         widget.className == null
             ? l.defaultersTitle
             : '${l.defaultersTitle} · ${widget.className}',
       ),
-      body: LoadView<DefaultersList>(
-        load: () =>
-            portalLoad(context, (c) => c.defaulters(classId: widget.classId)),
-        builder: (context, list) {
-          if (list.students.isEmpty) {
-            return EmptyState(
-              icon: Icons.verified_outlined,
-              title: l.noDefaulters,
-              message: l.noDefaultersHint,
-            );
-          }
-          final q = _q.toLowerCase();
-          final shown = q.isEmpty
-              ? list.students
-              : list.students
-                    .where(
-                      (d) =>
-                          d.name.toLowerCase().contains(q) ||
-                          (d.className ?? '').toLowerCase().contains(q),
-                    )
-                    .toList();
-          return ListView(
-            padding: listPadding(context, top: 4),
-            children: [
-              AppCard(
-                child: Row(
-                  children: [
-                    const IconBadge(
-                      Icons.warning_amber_outlined,
-                      color: StatusColors.danger,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            list.total,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                          Text(
-                            l.studentsCount(list.count),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TextField(
+              key: const Key('defaulter-search'),
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: l.searchNameOrAdmission,
+                prefixIcon: const Icon(Icons.search),
+                isDense: true,
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: TextField(
-                  key: const Key('defaulter-search'),
-                  decoration: InputDecoration(
-                    hintText: l.searchStudent,
-                    prefixIcon: const Icon(Icons.search),
-                    isDense: true,
-                  ),
-                  onChanged: (v) => setState(() => _q = v.trim()),
+              onChanged: _searchChanged,
+              onSubmitted: (v) => _searchChanged(v, now: true),
+            ),
+          ),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Rs. 8,000.00 · 2 students" on top of the list.
+class _DefaultersSummary extends StatelessWidget {
+  const _DefaultersSummary(this.total, this.count);
+  final String total;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    return AppCard(
+      key: const Key('defaulters-summary'),
+      child: Row(
+        children: [
+          const IconBadge(
+            Icons.warning_amber_outlined,
+            color: StatusColors.danger,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  total,
+                  style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
-              ),
-              for (final d in shown) _DefaulterCard(d),
-            ],
-          );
-        },
+                Text(l.studentsCount(count), style: t.bodySmall),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -300,10 +433,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
           context,
           (c) => c.collections(date: _isToday ? null : _day),
         ),
-        builder: (context, d) => ListView(
+        builder: (context, d) => LazyList(
           padding: listPadding(context, top: 4),
-          children: [
-            Padding(
+          rows: [
+            (_) => Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Row(
                 children: [
@@ -329,7 +462,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 ],
               ),
             ),
-            AppCard(
+            (_) => AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -350,9 +483,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
               ),
             ),
             if (d.pending.isNotEmpty) ...[
-              SectionHeader(l.pendingApprovals),
+              (_) => SectionHeader(l.pendingApprovals),
               for (final p in d.pending)
-                SwipeRow(
+                (_) => SwipeRow(
                   key: Key('swipe-payment-${p.id}'),
                   id: 'payment-${p.id}',
                   start: d.canApprove
@@ -403,15 +536,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   ),
                 ),
             ],
-            SectionHeader(l.recentPayments),
+            (_) => SectionHeader(l.recentPayments),
             if (d.payments.isEmpty)
-              EmptyState(
+              (_) => EmptyState(
                 icon: Icons.receipt_long_outlined,
                 title: l.noCollection,
                 compact: true,
               )
             else
-              for (final p in d.payments) AppCard(child: _PaymentRow(p)),
+              for (final p in d.payments) (_) => AppCard(child: _PaymentRow(p)),
           ],
         ),
       ),

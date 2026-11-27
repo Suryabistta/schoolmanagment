@@ -18,6 +18,8 @@ class ApiException implements Exception {
     this.serverMessage,
     this.isFormSend = false,
     this.isInsecure = false,
+    this.reason,
+    this.websiteUrl,
   });
 
   /// The address is plain http in a release build: nothing was sent.
@@ -35,6 +37,15 @@ class ApiException implements Exception {
 
   /// True when the request was refused before sending because the address is not https.
   final bool isInsecure;
+
+  /// Machine-readable cause the server may add (e.g. `password_change_required` at sign-in).
+  final String? reason;
+
+  /// A web page the server suggests for fixing it (e.g. the school's set-password page).
+  final String? websiteUrl;
+
+  /// Staff sign-in needs the authenticator code (sent again with `code`).
+  bool get needsCode => isValidation && fieldError('code') != null;
   final int? status;
 
   /// 422 validation errors: field => messages.
@@ -58,9 +69,13 @@ class ApiException implements Exception {
 
 /// A parsed response, flagged when it came from the offline cache.
 class Loaded<T> {
-  const Loaded(this.data, {this.fromCache = false});
+  const Loaded(this.data, {this.fromCache = false, this.savedAt});
   final T data;
   final bool fromCache;
+
+  /// When the saved copy was fetched (only for [fromCache], and null for copies saved by
+  /// older versions of the app).
+  final DateTime? savedAt;
 }
 
 class ApiClient {
@@ -121,11 +136,14 @@ class ApiClient {
   }
 
   /// GET with offline fallback: on a network failure the last good body for the same URL is used.
-  /// [cacheable] false keeps personal (signed-in) data out of the offline cache.
+  /// [cacheable] false keeps personal (signed-in) data out of the offline cache. [maxAge]
+  /// makes the saved copy short-lived: an older one (or one without a time) is dropped
+  /// instead of shown.
   Future<Loaded<Map<String, dynamic>>> getJson(
     String path, {
     Map<String, String?>? query,
     bool cacheable = true,
+    Duration? maxAge,
   }) async {
     _requireSecure();
     final url = uri(path, query);
@@ -140,8 +158,12 @@ class ApiClient {
     } on Object catch (e) {
       if (!_isNetworkError(e)) rethrow;
       final cached = await cache?.read(key);
-      if (cached != null) {
-        return Loaded(_decode(cached), fromCache: true);
+      final savedAt = cached == null ? null : await cache?.savedAt(key);
+      final fresh =
+          maxAge == null ||
+          (savedAt != null && DateTime.now().difference(savedAt) <= maxAge);
+      if (cached != null && fresh) {
+        return Loaded(_decode(cached), fromCache: true, savedAt: savedAt);
       }
       throw ApiException(
         'No internet connection. Check your data or Wi-Fi and try again.',
@@ -269,12 +291,17 @@ class ApiClient {
         serverMessage ??
             'Something went wrong (${res.statusCode}). Please try again.',
     };
+    final website = json['website_url'];
     return ApiException(
       message,
       status: res.statusCode,
       errors: errors,
       retryAfter: retry != null ? Duration(seconds: retry) : null,
       serverMessage: serverMessage,
+      reason: json['reason'] is String ? json['reason'] as String : null,
+      websiteUrl: website is String && Uri.tryParse(website)?.scheme == 'https'
+          ? website
+          : null,
     );
   }
 
@@ -285,10 +312,19 @@ class ApiClient {
     T Function(Map<String, dynamic>) parse, {
     Map<String, String?>? query,
     bool cacheable = true,
+    Duration? maxAge,
   }) async {
-    final r = await getJson(path, query: query, cacheable: cacheable);
-    return Loaded(parse(r.data), fromCache: r.fromCache);
+    final r = await getJson(
+      path,
+      query: query,
+      cacheable: cacheable,
+      maxAge: maxAge,
+    );
+    return Loaded(parse(r.data), fromCache: r.fromCache, savedAt: r.savedAt);
   }
+
+  /// How long the portal home stays available offline.
+  static const overviewMaxAge = Duration(hours: 12);
 
   static Map<String, dynamic> _data(Map<String, dynamic> j) =>
       j['data'] is Map<String, dynamic>
@@ -384,10 +420,13 @@ class ApiClient {
   /// Central sign-in (platform API). Returns every account that matched, one per school.
   /// [school] is the directory `code` of the school; the server requires it when [login] is an
   /// admission number (only unique within one school), see [loginNeedsSchool].
+  /// [code]: staff with two-factor sign-in send their authenticator (or recovery) code,
+  /// after a first try without it was refused with a 422 on `code`.
   Future<List<PortalAccount>> signIn({
     required String login,
     required String secret,
     String? school,
+    String? code,
     String device = 'Mobile app',
   }) async {
     final res = await postJson('/auth/login', {
@@ -395,6 +434,7 @@ class ApiClient {
       'secret': secret,
       'device': device,
       if (school != null && school.isNotEmpty) 'school': school,
+      if (code != null && code.trim().isNotEmpty) 'code': code.trim(),
     }, isForm: false);
     return _list(_data(res)['accounts'])
         .whereType<Map<String, dynamic>>()
@@ -404,11 +444,13 @@ class ApiClient {
   }
 
   /// Signed-in portal data. Guardians may pass a child's [student] id.
+  /// Kept for [overviewMaxAge] in the account's own offline cache, so the home tab is not
+  /// blank without internet.
   Future<Loaded<PortalData>> portalOverview({int? student}) => _get(
     '/portal/overview',
     (j) => PortalData.fromJson(_data(j)),
     query: {'student': student?.toString()},
-    cacheable: false,
+    maxAge: overviewMaxAge,
   );
 
   Future<Loaded<ChildAttendance>> childAttendance({
@@ -515,10 +557,19 @@ class ApiClient {
   Future<void> cancelLeave(int id) =>
       postJson('/portal/leave/$id/cancel', const {}, isForm: false);
 
-  Future<Loaded<DefaultersList>> defaulters({int? classId}) => _get(
+  /// One page (50) of the students with overdue fees; [q] searches name or admission no.
+  Future<Loaded<DefaultersList>> defaulters({
+    int? classId,
+    String? q,
+    int page = 1,
+  }) => _get(
     '/portal/accounts/defaulters',
     (j) => DefaultersList.fromJson(_data(j)),
-    query: {'class': classId?.toString()},
+    query: {
+      'class': classId?.toString(),
+      'q': q?.trim(),
+      'page': page > 1 ? '$page' : null,
+    },
     cacheable: false,
   );
 

@@ -109,12 +109,12 @@ class _LeaveScreenState extends State<LeaveScreen> {
         key: ValueKey(_reload),
         load: () =>
             portalLoad(context, (c) => c.leave(student: widget.studentId)),
-        builder: (context, data) => ListView(
+        builder: (context, data) => LazyList(
           padding: const EdgeInsets.only(bottom: 96),
-          children: [
+          rows: [
             if (data.toReview.isNotEmpty) ...[
-              SectionHeader(l.leaveToReview),
-              Padding(
+              (_) => SectionHeader(l.leaveToReview),
+              (_) => Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
                 child: Text(
                   l.swipeHint,
@@ -122,7 +122,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
                 ),
               ),
               for (final item in data.toReview)
-                SwipeRow(
+                (_) => SwipeRow(
                   key: Key('swipe-leave-${item.id}'),
                   id: 'leave-${item.id}',
                   start: SwipeSide(
@@ -154,16 +154,16 @@ class _LeaveScreenState extends State<LeaveScreen> {
                   ),
                 ),
             ],
-            SectionHeader(widget.isStaff ? l.myLeave : l.leaveRequests),
+            (_) => SectionHeader(widget.isStaff ? l.myLeave : l.leaveRequests),
             if (data.mine.isEmpty)
-              EmptyState(
+              (_) => EmptyState(
                 icon: Icons.event_busy_outlined,
                 title: l.leaveNone,
                 compact: true,
               )
             else
               for (final item in data.mine)
-                _LeaveCard(
+                (_) => _LeaveCard(
                   item: item,
                   actions: [
                     if (item.isPending)
@@ -384,13 +384,39 @@ class _ExpandableText extends StatefulWidget {
 class _ExpandableTextState extends State<_ExpandableText> {
   bool _open = false;
 
+  void _toggle() => setState(() => _open = !_open);
+
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: () => setState(() => _open = !_open),
-    child: Text(
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final text = Text(
       widget.text,
       maxLines: _open ? null : 3,
       overflow: _open ? null : TextOverflow.ellipsis,
-    ),
-  );
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Only text that is actually cut off is a button ("Show more" / "Show less").
+        final painter = TextPainter(
+          text: TextSpan(
+            text: widget.text,
+            style: DefaultTextStyle.of(context).style,
+          ),
+          maxLines: 3,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: box.maxWidth);
+        final long = painter.didExceedMaxLines;
+        painter.dispose();
+        if (!long) return text;
+        return Semantics(
+          container: true,
+          button: true,
+          expanded: _open,
+          onTapHint: _open ? l.showLess : l.showMore,
+          child: GestureDetector(onTap: _toggle, child: text),
+        );
+      },
+    );
+  }
 }

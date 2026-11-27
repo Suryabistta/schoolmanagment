@@ -30,6 +30,41 @@ class GuardianPortal extends StatefulWidget {
 class _GuardianPortalState extends State<GuardianPortal> {
   int? _childId;
 
+  /// Quick actions, most used first, so the everyday ones are never behind "More"
+  /// (the first five show). A parent checks attendance and fees, writes to the teacher,
+  /// sees results and asks for leave.
+  static const _parentOrder = [
+    'attendance',
+    'fees',
+    'messages',
+    'results',
+    'leave',
+    'notices',
+    'exams',
+    'calendar',
+    'transport',
+    'idCard',
+    'library',
+    'hostel',
+    'outpass',
+  ];
+
+  /// A student looks up the exam routine and results, the notices, their attendance and
+  /// the ID card.
+  static const _studentOrder = [
+    'exams',
+    'results',
+    'notices',
+    'attendance',
+    'idCard',
+    'library',
+    'calendar',
+    'fees',
+    'transport',
+    'hostel',
+    'outpass',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -38,84 +73,88 @@ class _GuardianPortalState extends State<GuardianPortal> {
 
     List<QuickAction> actions(PortalData data) {
       final id = data.student?.id;
-      return [
+      final byKey = <String, QuickAction>{
         if (data.has('attendance'))
-          QuickAction(
+          'attendance': QuickAction(
             Icons.fact_check_outlined,
             l.attendanceTitle,
             () => AttendanceScreen(studentId: id),
           ),
         if (data.has('fees'))
-          QuickAction(
+          'fees': QuickAction(
             Icons.receipt_long_outlined,
             l.feesTitle,
             () => FeesScreen(studentId: id),
           ),
         if (data.has('exams'))
-          QuickAction(
+          'results': QuickAction(
             Icons.grading_outlined,
             l.resultsTitle,
             () => ResultsScreen(studentId: id),
           ),
         if (data.has('notices'))
-          QuickAction(
+          'notices': QuickAction(
             Icons.campaign_outlined,
             l.tabNotices,
             () => PortalNoticesScreen(studentId: id),
           ),
         if (!widget.isStudent)
-          QuickAction(
+          'messages': QuickAction(
             Icons.chat_bubble_outline,
             l.messagesTitle,
             () => const MessagesScreen(),
             badge: data.unreadMessages,
           ),
         if (data.has('attendance') && !widget.isStudent)
-          QuickAction(
+          'leave': QuickAction(
             Icons.event_busy_outlined,
             l.leaveTitle,
             () => LeaveScreen(studentId: id),
           ),
-        QuickAction(
+        'calendar': QuickAction(
           Icons.calendar_month_outlined,
           l.calendarTitle,
           () => const CalendarScreen(),
         ),
         if (data.has('transport'))
-          QuickAction(
+          'transport': QuickAction(
             Icons.directions_bus_outlined,
             l.transportTitle,
             () => TransportScreen(studentId: id),
           ),
         if (data.has('exams'))
-          QuickAction(
+          'exams': QuickAction(
             Icons.event_note_outlined,
             l.examsTitle,
             () => ExamsScreen(studentId: id),
           ),
-        QuickAction(
+        'idCard': QuickAction(
           Icons.badge_outlined,
           l.idCardTitle,
           () => IdCardScreen(studentId: id),
         ),
         if (data.has('library'))
-          QuickAction(
+          'library': QuickAction(
             Icons.local_library_outlined,
             l.libraryTitle,
             () => LibraryScreen(studentId: id),
           ),
         if (data.has('hostel'))
-          QuickAction(
+          'hostel': QuickAction(
             Icons.bed_outlined,
             l.hostelTitle,
             () => HostelScreen(studentId: id),
           ),
         if (data.has('outpass'))
-          QuickAction(
+          'outpass': QuickAction(
             Icons.door_front_door_outlined,
             l.gatePassesTitle,
             () => GatePassesScreen(studentId: id),
           ),
+      };
+      return [
+        for (final key in widget.isStudent ? _studentOrder : _parentOrder)
+          ?byKey[key],
       ];
     }
 

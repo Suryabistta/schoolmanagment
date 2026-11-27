@@ -1054,5 +1054,93 @@
   "passTypeHome": "Home visit",
   "passTypeMedical": "Medical",
   "passTypeEmergency": "Emergency",
-  "idCardTapQr": "Tap the code to show it large for scanning."
+  "idCardTapQr": "Tap the code to show it large for scanning.",
+  "reduceEffectsLowRam": "On by default on this phone to keep it smooth.",
+  "updatedAt": "Updated {time}",
+  "@updatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:05"
+      }
+    }
+  },
+  "openLinkTitle": "Open this link?",
+  "notificationsAskTitle": "Turn on notifications?",
+  "notificationsAskBody": "Get absence alerts, fee reminders and school notices on this phone.",
+  "allow": "Allow",
+  "notificationsOffTitle": "Notifications are off for this app",
+  "notificationsOffHint": "Tap to allow them.",
+  "notificationsBlocked": "Turn on notifications for this app in your phone's settings.",
+  "feesAdvanceHeld": "Advance held: {amount}",
+  "@feesAdvanceHeld": {
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "रु 1,500.00"
+      }
+    }
+  },
+  "receiptTest": "TEST",
+  "receiptExcess": "Extra {amount} kept as advance",
+  "@receiptExcess": {
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "रु 500.00"
+      }
+    }
+  },
+  "methodCash": "Cash",
+  "methodBank": "Bank deposit",
+  "methodCheque": "Cheque",
+  "methodQr": "QR / wallet",
+  "resultWithheld": "Result withheld: elective subject not chosen yet",
+  "resultMissingElectives": "Still to choose: {groups}",
+  "@resultMissingElectives": {
+    "placeholders": {
+      "groups": {
+        "type": "String",
+        "example": "Optional I, Optional II"
+      }
+    }
+  },
+  "searchNameOrAdmission": "Search by name or admission no.",
+  "defaultersNoMatch": "No student matches “{query}”.",
+  "@defaultersNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Undo",
+  "galleryPhotoLabel": "Photo {n} of {total}",
+  "@galleryPhotoLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "galleryVideoLabel": "Video {n} of {total}",
+  "@galleryVideoLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "showMore": "Show more",
+  "showLess": "Show less",
+  "signInCodeLabel": "Authenticator code",
+  "signInCodeHint": "The 6-digit code from your authenticator app, or a recovery code.",
+  "signInCodeRequired": "Enter the 6-digit code from your authenticator app.",
+  "openSchoolWebsite": "Open the school website"
 }

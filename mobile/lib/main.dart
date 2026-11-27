@@ -16,6 +16,7 @@ import 'screens/sign_in_screen.dart';
 import 'screens/school_picker_screen.dart';
 import 'screens/shell_screen.dart';
 import 'services/deep_links.dart';
+import 'services/error_reporting.dart';
 import 'services/push_service.dart';
 import 'services/response_cache.dart';
 import 'services/session_store.dart';
@@ -31,6 +32,7 @@ final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  installErrorHandlers();
   final prefs = await SharedPreferences.getInstance();
   final push = PushService();
   final app = AppState(
@@ -96,8 +98,12 @@ Future<void> openFromPush(AppState app, Map<String, String> data) async {
   if (!ctx.mounted) return;
   void push(Widget w) => nav.push(MaterialPageRoute<void>(builder: (_) => w));
   switch (plan.target) {
+    // Only a safe link (a saved school's https site, tel:, mailto:) opens, after naming
+    // where it goes; anything else shows the inbox, where the message can be read.
     case DeepTarget.url:
-      await openExternal(ctx, plan.url);
+      if (!await openNotificationLink(ctx, plan.url) && ctx.mounted) {
+        push(const NotificationsScreen());
+      }
     case DeepTarget.notice:
       openNotice(ctx, plan.slug!);
     case DeepTarget.news:

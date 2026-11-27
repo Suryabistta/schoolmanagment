@@ -241,6 +241,9 @@ class _Photo extends StatelessWidget {
             : Image.network(
                 c.photoUrl!,
                 fit: BoxFit.cover,
+                // The box's long side in pixels: a portrait photo still covers it.
+                cacheWidth: (104 * MediaQuery.devicePixelRatioOf(context))
+                    .round(),
                 errorBuilder: (_, _, _) => initial,
               ),
       ),

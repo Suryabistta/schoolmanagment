@@ -3259,6 +3259,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap the code to show it large for scanning.'**
   String get idCardTapQr;
+
+  /// No description provided for @reduceEffectsLowRam.
+  ///
+  /// In en, this message translates to:
+  /// **'On by default on this phone to keep it smooth.'**
+  String get reduceEffectsLowRam;
+
+  /// No description provided for @updatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String updatedAt(String time);
+
+  /// No description provided for @openLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this link?'**
+  String get openLinkTitle;
+
+  /// No description provided for @notificationsAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications?'**
+  String get notificationsAskTitle;
+
+  /// No description provided for @notificationsAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get absence alerts, fee reminders and school notices on this phone.'**
+  String get notificationsAskBody;
+
+  /// No description provided for @allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get allow;
+
+  /// No description provided for @notificationsOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for this app'**
+  String get notificationsOffTitle;
+
+  /// No description provided for @notificationsOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to allow them.'**
+  String get notificationsOffHint;
+
+  /// No description provided for @notificationsBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications for this app in your phone\'s settings.'**
+  String get notificationsBlocked;
+
+  /// No description provided for @feesAdvanceHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance held: {amount}'**
+  String feesAdvanceHeld(String amount);
+
+  /// No description provided for @receiptTest.
+  ///
+  /// In en, this message translates to:
+  /// **'TEST'**
+  String get receiptTest;
+
+  /// No description provided for @receiptExcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra {amount} kept as advance'**
+  String receiptExcess(String amount);
+
+  /// No description provided for @methodCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get methodCash;
+
+  /// No description provided for @methodBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank deposit'**
+  String get methodBank;
+
+  /// No description provided for @methodCheque.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheque'**
+  String get methodCheque;
+
+  /// No description provided for @methodQr.
+  ///
+  /// In en, this message translates to:
+  /// **'QR / wallet'**
+  String get methodQr;
+
+  /// No description provided for @resultWithheld.
+  ///
+  /// In en, this message translates to:
+  /// **'Result withheld: elective subject not chosen yet'**
+  String get resultWithheld;
+
+  /// No description provided for @resultMissingElectives.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to choose: {groups}'**
+  String resultMissingElectives(String groups);
+
+  /// No description provided for @searchNameOrAdmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or admission no.'**
+  String get searchNameOrAdmission;
+
+  /// No description provided for @defaultersNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No student matches “{query}”.'**
+  String defaultersNoMatch(String query);
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @galleryPhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {n} of {total}'**
+  String galleryPhotoLabel(int n, int total);
+
+  /// No description provided for @galleryVideoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Video {n} of {total}'**
+  String galleryVideoLabel(int n, int total);
+
+  /// No description provided for @showMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get showMore;
+
+  /// No description provided for @showLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
+  /// No description provided for @signInCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticator code'**
+  String get signInCodeLabel;
+
+  /// No description provided for @signInCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The 6-digit code from your authenticator app, or a recovery code.'**
+  String get signInCodeHint;
+
+  /// No description provided for @signInCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code from your authenticator app.'**
+  String get signInCodeRequired;
+
+  /// No description provided for @openSchoolWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the school website'**
+  String get openSchoolWebsite;
 }
 
 class _AppLocalizationsDelegate

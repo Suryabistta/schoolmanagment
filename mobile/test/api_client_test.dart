@@ -92,6 +92,62 @@ void main() {
     );
   });
 
+  test(
+    'the portal home is saved for its account and shown offline for 12 hours only',
+    () async {
+      final cache = MemoryResponseCache();
+      var online = true;
+      final c =
+          ApiClient(
+              'https://s.np/api/v1',
+              cache: cache,
+              httpClient: MockClient((r) async {
+                if (!online) throw http.ClientException('offline');
+                return json({
+                  'data': {'role': 'guardian', 'academic_year': '2083'},
+                });
+              }),
+            )
+            ..token = 'tok'
+            ..accountScope = 'account:parent';
+      expect((await c.portalOverview()).fromCache, isFalse);
+      final key = cache.keys.single;
+      expect(key, startsWith('account:parent '));
+
+      online = false;
+      final saved = await c.portalOverview();
+      expect(saved.fromCache, isTrue);
+      expect(saved.data.academicYear, '2083');
+      expect(saved.savedAt, isNotNull);
+
+      cache.backdate(
+        key,
+        DateTime.now().subtract(const Duration(hours: 12, minutes: 1)),
+      );
+      await expectLater(
+        c.portalOverview(),
+        throwsA(
+          isA<ApiException>().having((e) => e.isOffline, 'offline', isTrue),
+        ),
+      );
+    },
+  );
+
+  test('defaulters send the search and the page to the server', () async {
+    final urls = <Uri>[];
+    final c = ApiClient(
+      'https://s.np/api/v1',
+      httpClient: MockClient((r) async {
+        urls.add(r.url);
+        return json({'data': {}});
+      }),
+    )..token = 'tok';
+    await c.defaulters(q: ' 2081-0002 ', page: 3);
+    await c.defaulters(classId: 10);
+    expect(urls[0].queryParameters, {'q': '2081-0002', 'page': '3'});
+    expect(urls[1].queryParameters, {'class': '10'});
+  });
+
   test('maps 422, 429 and 404 errors', () async {
     final c = ApiClient(
       'https://s.np/api/v1',

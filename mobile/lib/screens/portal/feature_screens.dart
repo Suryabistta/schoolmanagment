@@ -255,16 +255,67 @@ class _DayRow extends StatelessWidget {
 
 // ---- Fees (parent) ------------------------------------------------------------
 
-class FeesScreen extends StatelessWidget {
+/// How a fee was paid, in the user's language, with its icon (the API sends the key).
+(String, IconData)? paymentMethodLabel(AppLocalizations l, String? method) =>
+    switch (method) {
+      null || '' => null,
+      'cash' => (l.methodCash, Icons.payments_outlined),
+      'bank' => (l.methodBank, Icons.account_balance_outlined),
+      'cheque' => (l.methodCheque, Icons.receipt_outlined),
+      'qr' => (l.methodQr, Icons.qr_code_2),
+      'esewa' => ('eSewa', Icons.account_balance_wallet_outlined),
+      'khalti' => ('Khalti', Icons.account_balance_wallet_outlined),
+      _ => (method, Icons.payments_outlined),
+    };
+
+/// A child's fees: what is due, the year so far, and recent receipts. Reloads in place
+/// when the app comes back to the front, which is also how the parent returns from the
+/// school's eSewa / Khalti page, so a payment shows without pulling to refresh.
+class FeesScreen extends StatefulWidget {
   const FeesScreen({super.key, this.studentId});
   final int? studentId;
 
   @override
+  State<FeesScreen> createState() => _FeesScreenState();
+}
+
+class _FeesScreenState extends State<FeesScreen> with WidgetsBindingObserver {
+  final _reload = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _reload.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _reload.value++;
+  }
+
+  Future<void> _pay(String payUrl) async {
+    final l = AppLocalizations.of(context);
+    final app = context.read<AppState>();
+    if (!await app.confirmIdentity(l.confirmPaymentReason) || !mounted) return;
+    // The payment page sends the app to the background; coming back reloads the fees.
+    await openExternal(context, payUrl, inApp: true);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final studentId = widget.studentId;
     return AppScaffold(
       title: Text(l.feesTitle),
       body: LoadView<ChildFees>(
+        reload: _reload,
         load: () => portalLoad(context, (c) => c.childFees(student: studentId)),
         builder: (context, f) {
           final t = Theme.of(context).textTheme;
@@ -297,21 +348,37 @@ class FeesScreen extends StatelessWidget {
                         ),
                       ),
                     ],
+                    if (f.advance > 0) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        key: const Key('fees-advance'),
+                        children: [
+                          Icon(
+                            Icons.savings_outlined,
+                            size: 18,
+                            color: readableStatus(
+                              context,
+                              StatusColors.success,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              l.feesAdvanceHeld(f.advanceText),
+                              style: t.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (f.payUrl != null) ...[
                       const SizedBox(height: 16),
                       AppButton(
+                        key: const Key('pay-online'),
                         primary: true,
                         icon: Icons.account_balance_wallet_outlined,
                         label: l.payOnline,
-                        onPressed: () async {
-                          final app = context.read<AppState>();
-                          final ok = await app.confirmIdentity(
-                            l.confirmPaymentReason,
-                          );
-                          if (ok && context.mounted) {
-                            await openExternal(context, f.payUrl, inApp: true);
-                          }
-                        },
+                        onPressed: () => _pay(f.payUrl!),
                       ),
                       const SizedBox(height: 6),
                       Text(l.payOnlineHint, style: t.bodySmall),
@@ -387,18 +454,28 @@ class FeesScreen extends StatelessWidget {
                       for (var i = 0; i < f.payments.length; i++) ...[
                         if (i > 0) const Divider(indent: 16),
                         ListTile(
+                          key: Key('receipt-$i'),
                           dense: true,
-                          title: Text(
-                            f.payments[i].amountFormatted,
-                            style: t.titleSmall,
+                          title: Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                f.payments[i].amountFormatted,
+                                style: t.titleSmall,
+                              ),
+                              // Sandbox payment: never mistaken for real money.
+                              if (f.payments[i].isTest)
+                                StatusPill(
+                                  l.receiptTest,
+                                  key: Key('receipt-test-$i'),
+                                  icon: Icons.science_outlined,
+                                  color: StatusColors.warning,
+                                ),
+                            ],
                           ),
-                          subtitle: Text(
-                            [
-                              f.payments[i].receiptNo,
-                              if (f.payments[i].paidOnBs != null)
-                                bsText(context, f.payments[i].paidOnBs),
-                            ].join(' · '),
-                          ),
+                          subtitle: _ReceiptDetails(f.payments[i]),
                           trailing: f.payments[i].isPending
                               ? StatusPill(
                                   l.awaitingApproval,
@@ -433,6 +510,45 @@ class FeesScreen extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// "RC-0099 · 10 Kartik 2083", how it was paid, and any extra kept as advance.
+class _ReceiptDetails extends StatelessWidget {
+  const _ReceiptDetails(this.r);
+  final FeeReceipt r;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final method = paymentMethodLabel(l, r.method);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          [
+            r.receiptNo,
+            if (r.paidOnBs != null) bsText(context, r.paidOnBs),
+          ].where((s) => s.isNotEmpty).join(' · '),
+        ),
+        if (method != null)
+          Row(
+            children: [
+              Icon(method.$2, size: 14, color: t.bodySmall?.color),
+              const SizedBox(width: 4),
+              Flexible(child: Text(method.$1, style: t.bodySmall)),
+            ],
+          ),
+        if (r.excess > 0)
+          Text(
+            l.receiptExcess(formatPaisa(r.excess)),
+            style: t.bodySmall?.copyWith(
+              color: readableStatus(context, StatusColors.success),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -491,19 +607,26 @@ class _TermCard extends StatelessWidget {
           title: Text(r.term, style: t.titleSmall),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                StatusPill('${l.gpa} ${r.gpa?.toStringAsFixed(2) ?? '–'}'),
-                StatusPill(
-                  '${l.grade} ${r.grade}',
-                  color: r.passed ? StatusColors.success : StatusColors.danger,
-                ),
-                if (r.rank != null)
-                  StatusPill(l.rankN(r.rank!), color: StatusColors.info),
-              ],
-            ),
+            // No grade yet (an elective still to choose): say why, not a red "Grade –".
+            child: r.withheld
+                ? _WithheldNote(result: r)
+                : Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      StatusPill(
+                        '${l.gpa} ${r.gpa?.toStringAsFixed(2) ?? '–'}',
+                      ),
+                      StatusPill(
+                        '${l.grade} ${r.grade}',
+                        color: r.passed
+                            ? StatusColors.success
+                            : StatusColors.danger,
+                      ),
+                      if (r.rank != null)
+                        StatusPill(l.rankN(r.rank!), color: StatusColors.info),
+                    ],
+                  ),
           ),
           children: [
             if (r.subjects.any((s) => s.percent != null))
@@ -580,6 +703,48 @@ class _TermCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Result withheld: elective subject not chosen yet", and which groups are missing.
+class _WithheldNote extends StatelessWidget {
+  const _WithheldNote({required this.result});
+  final TermResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final color = readableStatus(context, StatusColors.warning);
+    return Column(
+      key: const Key('result-withheld'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.hourglass_top_outlined, size: 16, color: color),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                l.resultWithheld,
+                style: t.bodyMedium?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (result.missingElectives.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            l.resultMissingElectives(result.missingElectives.join(', ')),
+            style: t.bodySmall,
+          ),
+        ],
+      ],
     );
   }
 }
@@ -677,11 +842,11 @@ class PortalNoticesScreen extends StatelessWidget {
                   ),
                 ],
               )
-            : ListView(
+            : LazyList(
                 padding: listPadding(context, top: 4),
-                children: [
+                rows: [
                   for (final n in notices)
-                    AppCard(
+                    (_) => AppCard(
                       onTap: () => _open(context, n),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1058,10 +1223,10 @@ class _RollCallScreenState extends State<RollCallScreen> {
           },
           builder: (context, _) {
             final r = _roll!;
-            return ListView(
+            return LazyList(
               padding: listPadding(context, top: 4),
-              children: [
-                Padding(
+              rows: [
+                (_) => Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
                   child: Text(
                     bsText(context, r.dateBs),
@@ -1069,38 +1234,38 @@ class _RollCallScreenState extends State<RollCallScreen> {
                   ),
                 ),
                 if (_waitingForNetwork)
-                  _RollCallNote(
+                  (_) => _RollCallNote(
                     key: const Key('roll-call-waiting'),
                     icon: Icons.cloud_off,
                     color: StatusColors.warning,
                     text: l.rollCallKeptOffline,
                   )
                 else if (_draftRestored && _dirty)
-                  _RollCallNote(
+                  (_) => _RollCallNote(
                     key: const Key('roll-call-draft-restored'),
                     icon: Icons.restore,
                     color: StatusColors.info,
                     text: l.draftRestored,
                   ),
                 if (r.locked)
-                  EmptyState(
+                  (_) => EmptyState(
                     icon: Icons.lock_outline,
                     title: l.attendanceLocked,
                     compact: true,
                   ),
                 if (r.holiday != null)
-                  EmptyState(
+                  (_) => EmptyState(
                     icon: Icons.beach_access_outlined,
                     title: l.holidayNoAttendance(r.holiday!),
                     compact: true,
                   ),
                 if (r.students.isEmpty)
-                  EmptyState(
+                  (_) => EmptyState(
                     icon: Icons.groups_outlined,
                     title: l.rollCallNoStudents,
                   ),
                 for (final s in r.students)
-                  AppCard(
+                  (_) => AppCard(
                     padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

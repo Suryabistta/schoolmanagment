@@ -1789,4 +1789,107 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get idCardTapQr => 'स्क्यान गर्न ठूलो देखाउन कोडमा थिच्नुहोस्।';
+
+  @override
+  String get reduceEffectsLowRam => 'यो फोन सहज चलोस् भनेर सुरुदेखि नै खुला छ।';
+
+  @override
+  String updatedAt(String time) {
+    return '$time मा अद्यावधिक';
+  }
+
+  @override
+  String get openLinkTitle => 'यो लिङ्क खोल्ने?';
+
+  @override
+  String get notificationsAskTitle => 'नोटिफिकेसन खोल्ने?';
+
+  @override
+  String get notificationsAskBody =>
+      'अनुपस्थितिको जानकारी, शुल्कको सम्झना र विद्यालयका सूचना यही फोनमा पाउनुहोस्।';
+
+  @override
+  String get allow => 'अनुमति दिनुहोस्';
+
+  @override
+  String get notificationsOffTitle => 'यो एपका नोटिफिकेसन बन्द छन्';
+
+  @override
+  String get notificationsOffHint => 'अनुमति दिन थिच्नुहोस्।';
+
+  @override
+  String get notificationsBlocked =>
+      'फोनको सेटिङमा गएर यो एपका नोटिफिकेसन खोल्नुहोस्।';
+
+  @override
+  String feesAdvanceHeld(String amount) {
+    return 'अग्रिम जम्मा: $amount';
+  }
+
+  @override
+  String get receiptTest => 'परीक्षण';
+
+  @override
+  String receiptExcess(String amount) {
+    return 'बढी तिरेको $amount अग्रिममा राखियो';
+  }
+
+  @override
+  String get methodCash => 'नगद';
+
+  @override
+  String get methodBank => 'बैंक जम्मा';
+
+  @override
+  String get methodCheque => 'चेक';
+
+  @override
+  String get methodQr => 'QR / वालेट';
+
+  @override
+  String get resultWithheld => 'नतिजा रोकिएको: ऐच्छिक विषय छनोट भइसकेको छैन';
+
+  @override
+  String resultMissingElectives(String groups) {
+    return 'छनोट गर्न बाँकी: $groups';
+  }
+
+  @override
+  String get searchNameOrAdmission => 'नाम वा भर्ना नम्बरले खोज्नुहोस्';
+
+  @override
+  String defaultersNoMatch(String query) {
+    return '“$query” सँग मिल्ने विद्यार्थी छैन।';
+  }
+
+  @override
+  String get undo => 'पूर्ववत् गर्नुहोस्';
+
+  @override
+  String galleryPhotoLabel(int n, int total) {
+    return 'तस्बिर $n, जम्मा $total मध्ये';
+  }
+
+  @override
+  String galleryVideoLabel(int n, int total) {
+    return 'भिडियो $n, जम्मा $total मध्ये';
+  }
+
+  @override
+  String get showMore => 'थप हेर्नुहोस्';
+
+  @override
+  String get showLess => 'कम देखाउनुहोस्';
+
+  @override
+  String get signInCodeLabel => 'अथेन्टिकेटर कोड';
+
+  @override
+  String get signInCodeHint => 'अथेन्टिकेटर एपको ६ अङ्कको कोड, वा रिकभरी कोड।';
+
+  @override
+  String get signInCodeRequired => 'अथेन्टिकेटर एपको ६ अङ्कको कोड लेख्नुहोस्।';
+
+  @override
+  String get openSchoolWebsite => 'विद्यालयको वेबसाइट खोल्नुहोस्';
 }

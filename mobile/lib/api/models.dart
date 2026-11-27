@@ -40,12 +40,14 @@ class ApiDate {
 
   DateTime? get dateTime => DateTime.tryParse(iso);
 
-  String format(DateMode mode) => switch (mode) {
-    DateMode.school => display,
-    DateMode.ad => ad,
-    DateMode.bs => '$bs BS',
-    DateMode.bsNe => bsNe,
-  };
+  /// [bsLabel] adds the era to a BS date in the UI language ("… BS" / "… वि.सं.").
+  String format(DateMode mode, {String Function(String date)? bsLabel}) =>
+      switch (mode) {
+        DateMode.school => display,
+        DateMode.ad => ad,
+        DateMode.bs => bsLabel?.call(bs) ?? '$bs BS',
+        DateMode.bsNe => bsNe,
+      };
 }
 
 class Category {
@@ -839,6 +841,9 @@ class FeeReceipt {
     required this.amountFormatted,
     required this.isPending,
     this.pdfUrl,
+    this.method,
+    this.isTest = false,
+    this.excess = 0,
   });
 
   /// Short-lived signed link to the PDF receipt.
@@ -848,13 +853,42 @@ class FeeReceipt {
   final String amountFormatted;
   final bool isPending;
 
+  /// How it was paid: `cash`, `bank`, `cheque`, `qr`, `esewa`, `khalti` (null if unknown).
+  final String? method;
+
+  /// A sandbox (test-mode) online payment: not real money.
+  final bool isTest;
+
+  /// Paisa paid above the dues, kept as the student's advance (0 if none).
+  final int excess;
+
   factory FeeReceipt.fromJson(Map<String, dynamic> j) => FeeReceipt(
     receiptNo: _str(j['receipt_no']) ?? '',
     paidOnBs: _str(j['paid_on_bs']),
     amountFormatted: _str(j['amount_formatted']) ?? '',
     isPending: _bool(j['is_pending']),
     pdfUrl: _str(j['pdf_url']),
+    method: _str(j['method']),
+    isTest: _bool(j['is_test']),
+    excess: _int(j['excess']),
   );
+}
+
+/// Paisa as the school writes money ("रु 1,23,456.00", lakh grouping), like
+/// `App\Services\Fees\Money::format`. Only for amounts the API sends without a
+/// `…_formatted` text.
+String formatPaisa(int paisa) {
+  final sign = paisa < 0 ? '-' : '';
+  final abs = paisa.abs();
+  var rupees = '${abs ~/ 100}';
+  final fraction = '${abs % 100}'.padLeft(2, '0');
+  if (rupees.length > 3) {
+    final rest = rupees
+        .substring(0, rupees.length - 3)
+        .replaceAllMapped(RegExp(r'\B(?=(\d{2})+(?!\d))'), (_) => ',');
+    rupees = '$rest,${rupees.substring(rupees.length - 3)}';
+  }
+  return 'रु $sign$rupees.$fraction';
 }
 
 class ChildFees {
@@ -868,7 +902,16 @@ class ChildFees {
     this.yearPaid = 0,
     this.yearBilledFormatted = '',
     this.yearPaidFormatted = '',
+    this.advance = 0,
+    this.advanceFormatted,
   });
+
+  /// Paisa held for the student from earlier over-payments (0 if none).
+  final int advance;
+  final String? advanceFormatted;
+
+  /// [advanceFormatted], or [advance] written like the server would.
+  String get advanceText => advanceFormatted ?? formatPaisa(advance);
 
   /// This academic year's bills and payments (paisa), for the progress meter.
   final int yearBilled, yearPaid;
@@ -897,6 +940,8 @@ class ChildFees {
     yearPaid: _int(j['year_paid']),
     yearBilledFormatted: _str(j['year_billed_formatted']) ?? '',
     yearPaidFormatted: _str(j['year_paid_formatted']) ?? '',
+    advance: _int(j['advance']),
+    advanceFormatted: _str(j['advance_formatted']),
   );
 }
 
@@ -942,8 +987,16 @@ class TermResult {
     this.rank,
     required this.passed,
     required this.subjects,
+    this.withheld = false,
+    this.missingElectives = const [],
   });
   final String term;
+
+  /// No GPA, grade or rank yet: the student has not been given a required elective.
+  final bool withheld;
+
+  /// The elective groups still to choose (when [withheld]).
+  final List<String> missingElectives;
 
   /// Short-lived signed link to the PDF report card.
   final String? pdfUrl;
@@ -967,6 +1020,11 @@ class TermResult {
     subjects: _list(
       j['subjects'],
     ).whereType<Map<String, dynamic>>().map(SubjectResult.fromJson).toList(),
+    withheld: _bool(j['withheld']),
+    missingElectives: [
+      for (final g in _list(j['missing_electives']))
+        if ('$g'.trim().isNotEmpty) '$g',
+    ],
   );
 }
 
@@ -1975,15 +2033,40 @@ class Defaulter {
   );
 }
 
+/// One page of the defaulters list. [total] and [count] cover every match of the search,
+/// [students] only this page.
 class DefaultersList {
   const DefaultersList({
     required this.total,
     required this.count,
     required this.students,
+    this.page = 1,
+    this.lastPage = 1,
+    this.paged = false,
   });
   final String total;
   final int count;
   final List<Defaulter> students;
+  final int page, lastPage;
+
+  /// The server searched and paged (it sent `page`). Older servers send every student at
+  /// once and ignore the search, so the app filters those itself ([matching]).
+  final bool paged;
+
+  bool get hasMore => paged && page < lastPage;
+
+  /// Students whose name or class contains [q] (older servers only).
+  List<Defaulter> matching(String q) {
+    final needle = q.trim().toLowerCase();
+    if (needle.isEmpty) return students;
+    return students
+        .where(
+          (d) =>
+              d.name.toLowerCase().contains(needle) ||
+              (d.className ?? '').toLowerCase().contains(needle),
+        )
+        .toList();
+  }
 
   factory DefaultersList.fromJson(Map<String, dynamic> j) => DefaultersList(
     total: _str(j['total']) ?? '',
@@ -1991,6 +2074,9 @@ class DefaultersList {
     students: _list(
       j['students'],
     ).whereType<Map<String, dynamic>>().map(Defaulter.fromJson).toList(),
+    page: j['page'] == null ? 1 : _int(j['page']),
+    lastPage: j['last_page'] == null ? 1 : _int(j['last_page']),
+    paged: j['page'] != null,
   );
 }
 

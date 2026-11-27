@@ -793,6 +793,7 @@ Future<void> _updateWidget(
   await app.updateTodayWidget(
     TodayWidgetData(
       title: '${child.name} · ${app.school?.name ?? ''}',
+      hiddenTitle: app.school?.name ?? '',
       attendance: switch (d.todayAttendance) {
         'present' => l.widgetPresent(first),
         'absent' => l.widgetAbsent(first),

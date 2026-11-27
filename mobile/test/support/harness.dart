@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:school_app/services/home_screen_widget.dart';
 import 'package:school_app/services/network_status.dart';
 import 'package:school_app/services/device_auth.dart';
+import 'package:school_app/services/device_profile.dart';
 import 'package:school_app/app_state.dart';
 import 'package:school_app/l10n/app_localizations.dart';
 import 'package:school_app/services/push_service.dart';
@@ -103,6 +104,7 @@ class FakeApi {
     '9812345678': 'guardian',
     'teacher@everest.np': 'teacher',
     'admin@everest.np': 'admin',
+    'twofa@everest.np': 'teacher',
   };
   static const secrets = {
     'acc@everest.np': 'secret',
@@ -111,10 +113,18 @@ class FakeApi {
     '9812345678': '135790',
     'teacher@everest.np': 'secret',
     'admin@everest.np': 'secret',
+    'twofa@everest.np': 'secret',
   };
 
   /// This parent also has a child at a second school.
   static const multiSchoolLogin = '9812345678';
+
+  /// A teacher with two-factor sign-in (password `secret`); [validCodes] let them in.
+  static const twoFactorLogin = 'twofa@everest.np';
+  static const validCodes = {'123456', 'ab3d9-x7k2p'};
+
+  /// A teacher still on the temporary password an admin set (password `secret`).
+  static const temporaryPasswordLogin = 'temp@everest.np';
 
   int signedOut = 0;
 
@@ -238,6 +248,36 @@ class FakeApi {
             'message': 'We could not find that school.',
             'errors': {
               'school': ['We could not find that school.'],
+            },
+          }, 422);
+        }
+        // Two-factor sign-in on: the authenticator code (or a recovery code) too.
+        if (login == twoFactorLogin && body['secret'] == 'secret') {
+          final code = (body['code'] as String?)?.trim();
+          if (code == null || code.isEmpty || !validCodes.contains(code)) {
+            final message = code == null
+                ? 'Enter the 6-digit code from your authenticator app.'
+                : 'That code did not work. Check your authenticator app and try again.';
+            return _json({
+              'message': message,
+              'reason': code == null
+                  ? 'two_factor_required'
+                  : 'two_factor_invalid',
+              'errors': {
+                'code': [message],
+              },
+            }, 422);
+          }
+        }
+        if (login == temporaryPasswordLogin && body['secret'] == 'secret') {
+          const message =
+              'Set a new password on the school website first, then sign in to the app.';
+          return _json({
+            'message': message,
+            'reason': 'password_change_required',
+            'website_url': 'https://everest.edu.np/admin/login',
+            'errors': {
+              'login': [message],
             },
           }, 422);
         }
@@ -513,41 +553,7 @@ class FakeApi {
           },
         ],
       }),
-      '/portal/accounts/defaulters' => _authed(r, {
-        'total': 'Rs. 8,000.00',
-        'count': 2,
-        'students': [
-          if (r.url.queryParameters['class'] == null ||
-              r.url.queryParameters['class'] == '10')
-            {
-              'student_id': 1,
-              'name': 'Aarav Sharma',
-              'class': 'Grade 10 – A',
-              'roll_no': 12,
-              'due': 'Rs. 5,000.00',
-              'due_paisa': 500000,
-              'invoices': 2,
-              'oldest_due_bs': '2083-07-15',
-              'days_overdue': 45,
-              'guardian': 'Ram Sharma',
-              'guardian_phone': '9801234567',
-            },
-          if (r.url.queryParameters['class'] == null)
-            {
-              'student_id': 2,
-              'name': 'Sita Sharma',
-              'class': 'Grade 6 – B',
-              'roll_no': 3,
-              'due': 'Rs. 3,000.00',
-              'due_paisa': 300000,
-              'invoices': 1,
-              'oldest_due_bs': '2083-08-01',
-              'days_overdue': 6,
-              'guardian': null,
-              'guardian_phone': null,
-            },
-        ],
-      }),
+      '/portal/accounts/defaulters' => _defaulters(r),
       '/portal/accounts/collections' => _authed(r, {
         'date':
             r.url.queryParameters['date'] ??
@@ -1130,6 +1136,90 @@ class FakeApi {
       ? _json({'data': data})
       : _json({'message': 'Unauthenticated.'}, 401);
 
+  /// More students with overdue fees after the two named ones (to test paging).
+  int moreDefaulters = 0;
+
+  /// Like the server: `q` searches name or admission no., 50 per `page`; `total` and
+  /// `count` cover every match.
+  http.Response _defaulters(http.Request r) {
+    final cls = r.url.queryParameters['class'];
+    final q = (r.url.queryParameters['q'] ?? '').toLowerCase();
+    final page = int.tryParse(r.url.queryParameters['page'] ?? '') ?? 1;
+    final all = [
+      if (cls == null || cls == '10')
+        {
+          'student_id': 1,
+          'name': 'Aarav Sharma',
+          'admission_no': '2080-0001',
+          'class': 'Grade 10 – A',
+          'roll_no': 12,
+          'due': 'Rs. 5,000.00',
+          'due_paisa': 500000,
+          'invoices': 2,
+          'oldest_due_bs': '2083-07-15',
+          'days_overdue': 45,
+          'guardian': 'Ram Sharma',
+          'guardian_phone': '9801234567',
+        },
+      if (cls == null)
+        {
+          'student_id': 2,
+          'name': 'Sita Sharma',
+          'admission_no': '2081-0002',
+          'class': 'Grade 6 – B',
+          'roll_no': 3,
+          'due': 'Rs. 3,000.00',
+          'due_paisa': 300000,
+          'invoices': 1,
+          'oldest_due_bs': '2083-08-01',
+          'days_overdue': 6,
+          'guardian': null,
+          'guardian_phone': null,
+        },
+      if (cls == null)
+        for (var i = 0; i < moreDefaulters; i++)
+          {
+            'student_id': 100 + i,
+            'name': 'Student ${i + 1}',
+            'admission_no': '2082-${(i + 1).toString().padLeft(4, '0')}',
+            'class': 'Grade 8 – A',
+            'roll_no': i + 1,
+            'due': 'Rs. 100.00',
+            'due_paisa': 10000,
+            'invoices': 1,
+            'oldest_due_bs': '2083-08-01',
+            'days_overdue': 3,
+            'guardian': null,
+            'guardian_phone': null,
+          },
+    ];
+    final matches = [
+      for (final d in all)
+        if (q.isEmpty ||
+            (d['name'] as String).toLowerCase().contains(q) ||
+            (d['admission_no'] as String).contains(q))
+          d,
+    ];
+    final paisa = matches.fold<int>(0, (n, d) => n + (d['due_paisa'] as int));
+    final lastPage = matches.isEmpty ? 1 : (matches.length + 49) ~/ 50;
+    return _authed(r, {
+      'total': 'Rs. ${_rupees(paisa)}',
+      'count': matches.length,
+      'students': matches.skip((page - 1) * 50).take(50).toList(),
+      'page': page,
+      'last_page': lastPage,
+      'per_page': 50,
+    });
+  }
+
+  static String _rupees(int paisa) {
+    final r = '${paisa ~/ 100}'.replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (_) => ',',
+    );
+    return '$r.${(paisa % 100).toString().padLeft(2, '0')}';
+  }
+
   http.Response _overview(http.Request r) {
     final auth = r.headers['Authorization'] ?? '';
     if (!auth.startsWith('Bearer tok-')) {
@@ -1268,6 +1358,23 @@ class FakePush extends PushService {
     available = true;
   }
 
+  /// What the phone says about notifications. Default: already allowed, so the app never
+  /// asks (tests of the question set [PushPermission.notAsked]).
+  PushPermission state = PushPermission.allowed;
+
+  /// What the system prompt answers.
+  PushPermission answer = PushPermission.allowed;
+  int prompts = 0;
+
+  @override
+  Future<PushPermission> permission() async => state;
+
+  @override
+  Future<PushPermission> requestPermission() async {
+    prompts++;
+    return state = answer;
+  }
+
   @override
   Future<List<String>> sync({
     required List<String> current,
@@ -1285,6 +1392,7 @@ Future<AppState> schoolState(
   ResponseCache? cache,
   FakeScreenPrivacy? screenPrivacy,
   FakeSharedFiles? sharedFiles,
+  FakeDeviceProfile? deviceProfile,
   String? whiteLabelUrl,
   String? whiteLabelCode,
   String? platformApiUrl,
@@ -1303,6 +1411,7 @@ Future<AppState> schoolState(
     homeWidget: homeWidget ?? FakeHomeScreenWidget(),
     screenPrivacy: screenPrivacy ?? FakeScreenPrivacy(),
     sharedFiles: sharedFiles ?? FakeSharedFiles(),
+    deviceProfile: deviceProfile ?? FakeDeviceProfile(),
     schoolApiUrl: whiteLabelUrl,
     schoolCode: whiteLabelCode,
     platformApiUrl: platformApiUrl,

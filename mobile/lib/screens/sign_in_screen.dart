@@ -28,10 +28,22 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   final _login = TextEditingController();
   final _secret = TextEditingController();
+  final _code = TextEditingController();
+  final _codeFocus = FocusNode();
   bool _obscure = true;
   bool _sending = false;
   String? _error;
-  String? _loginError, _secretError, _schoolError;
+  String? _loginError, _secretError, _schoolError, _codeError;
+
+  /// Staff with two-factor sign-in: the login the server asked a code for (null: no code
+  /// asked). Changing the login hides the code field again.
+  String? _codeFor;
+
+  /// Typing a recovery code (letters) instead of the 6-digit code.
+  bool _codeLetters = false;
+
+  /// The school's page where a staff member on a temporary password sets a new one.
+  String? _websiteUrl;
 
   /// The school picked for an admission number (shared app only).
   DirectorySchool? _school;
@@ -43,6 +55,13 @@ class _SignInScreenState extends State<SignInScreen> {
   void initState() {
     super.initState();
     _login.addListener(() {
+      if (_codeFor != null && _login.text.trim() != _codeFor) {
+        setState(() {
+          _codeFor = null;
+          _codeError = null;
+          _code.clear();
+        });
+      }
       final phone = _looksLikePhone;
       final admission = loginLooksLikeAdmissionNo(_login.text);
       if (phone != _wasPhone || admission != _wasAdmission) {
@@ -95,6 +114,8 @@ class _SignInScreenState extends State<SignInScreen> {
   void dispose() {
     _login.dispose();
     _secret.dispose();
+    _code.dispose();
+    _codeFocus.dispose();
     super.dispose();
   }
 
@@ -104,15 +125,21 @@ class _SignInScreenState extends State<SignInScreen> {
     final secret = _secret.text;
     final app = context.read<AppState>();
     final needsSchool = !app.isWhiteLabel && loginNeedsSchool(login);
+    final code = _codeFor == null ? null : _code.text.trim();
     setState(() {
       _loginError = login.isEmpty ? l.signInLoginRequired : null;
       _secretError = secret.isEmpty ? l.signInSecretRequired : null;
       _schoolError = needsSchool && _school == null
           ? l.signInSchoolRequired
           : null;
+      _codeError = code != null && code.isEmpty ? l.signInCodeRequired : null;
       _error = null;
+      _websiteUrl = null;
     });
-    if (_loginError != null || _secretError != null || _schoolError != null) {
+    if (_loginError != null ||
+        _secretError != null ||
+        _schoolError != null ||
+        _codeError != null) {
       return;
     }
 
@@ -120,14 +147,27 @@ class _SignInScreenState extends State<SignInScreen> {
     final nav = Navigator.of(context);
     try {
       if (widget.addAccount) {
-        await app.addAccount(login, secret, school: _school?.code);
+        await app.addAccount(login, secret, school: _school?.code, code: code);
       } else {
-        await app.signIn(login, secret, school: _school?.code);
+        await app.signIn(login, secret, school: _school?.code, code: code);
       }
       // Opened from the public pages: the app root now shows the portal.
       if (nav.canPop()) nav.popUntil((r) => r.isFirst);
     } on ApiException catch (e) {
       if (!mounted) return;
+      // 422 on `code`: two-factor sign-in. The first time, ask for the code; after
+      // that the code itself was wrong or already used.
+      if (e.needsCode) {
+        final first = _codeFor == null;
+        setState(() {
+          _codeFor = login;
+          _codeError = first ? null : e.fieldError('code');
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _codeFocus.requestFocus();
+        });
+        return;
+      }
       // 422 on `school`: missing or unknown school for an admission number.
       final schoolProblem = e.isValidation ? e.fieldError('school') : null;
       setState(() {
@@ -135,8 +175,15 @@ class _SignInScreenState extends State<SignInScreen> {
           _schoolError = schoolProblem;
           return;
         }
+        // A temporary password: the server's own words, and the school's sign-in page
+        // to set a new one. Wrong details stay one generic message.
+        final explained = e.reason == 'password_change_required'
+            ? e.fieldError('login')
+            : null;
+        _websiteUrl = explained == null ? null : e.websiteUrl;
         _error =
             schoolProblem ??
+            explained ??
             switch (e.status) {
               422 => l.signInFailed,
               429 =>
@@ -257,6 +304,16 @@ class _SignInScreenState extends State<SignInScreen> {
                           ],
                         ),
                       ),
+                    if (_error != null && _websiteUrl != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: AppButton(
+                          key: const Key('sign-in-open-website'),
+                          icon: Icons.open_in_new,
+                          label: l.openSchoolWebsite,
+                          onPressed: () => openExternal(context, _websiteUrl),
+                        ),
+                      ),
                     TextField(
                       key: const Key('sign-in-login'),
                       controller: _login,
@@ -300,9 +357,13 @@ class _SignInScreenState extends State<SignInScreen> {
                       keyboardType: _wasPhone && _login.text.isNotEmpty
                           ? TextInputType.number
                           : TextInputType.visiblePassword,
-                      textInputAction: TextInputAction.done,
+                      textInputAction: _codeFor == null
+                          ? TextInputAction.done
+                          : TextInputAction.next,
                       autofillHints: const [AutofillHints.password],
-                      onSubmitted: (_) => _submit(),
+                      onSubmitted: (_) => _codeFor == null
+                          ? _submit()
+                          : _codeFocus.requestFocus(),
                       decoration: InputDecoration(
                         labelText: l.signInSecretLabel,
                         errorText: _secretError,
@@ -318,6 +379,36 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                       ),
                     ),
+                    if (_codeFor != null) ...[
+                      const SizedBox(height: 14),
+                      TextField(
+                        key: const Key('sign-in-code'),
+                        controller: _code,
+                        focusNode: _codeFocus,
+                        autocorrect: false,
+                        // The 6-digit code on the number pad; "ABC" for a recovery code.
+                        keyboardType: _codeLetters
+                            ? TextInputType.visiblePassword
+                            : TextInputType.number,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.oneTimeCode],
+                        maxLength: 32,
+                        onSubmitted: (_) => _submit(),
+                        decoration: InputDecoration(
+                          labelText: l.signInCodeLabel,
+                          helperText: l.signInCodeHint,
+                          errorText: _codeError,
+                          counterText: '',
+                          prefixIcon: const Icon(Icons.password),
+                          suffixIcon: TextButton(
+                            key: const Key('sign-in-code-keyboard'),
+                            onPressed: () =>
+                                setState(() => _codeLetters = !_codeLetters),
+                            child: Text(_codeLetters ? '123' : 'ABC'),
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     AppButton(
                       key: const Key('sign-in-submit'),

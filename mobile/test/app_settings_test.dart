@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:school_app/api/models.dart';
 import 'package:school_app/main.dart';
+import 'package:school_app/screens/settings_screen.dart';
+import 'package:school_app/services/device_profile.dart';
 import 'package:school_app/theme/app_theme.dart';
 
 import 'package:school_app/widgets/ui.dart';
@@ -32,6 +34,18 @@ Future<void> browseAsGuest(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('browse-as-guest')));
   await tester.pumpAndSettle();
 }
+
+/// Scrolls the Settings list to the Reduce visual effects switch.
+Future<void> _toEffects(WidgetTester tester) => tester.scrollUntilVisible(
+  find.byKey(const Key('reduce-effects')),
+  200,
+  scrollable: find
+      .descendant(
+        of: find.byType(SettingsScreen),
+        matching: find.byType(Scrollable),
+      )
+      .first,
+);
 
 void main() {
   testWidgets('app opens on portal sign-in; guests reach the school home', (
@@ -119,5 +133,66 @@ void main() {
     await browseAsGuest(tester);
     expect(find.byType(AppBottomNav), findsOneWidget);
     expect(find.byType(BackdropFilter), findsNothing);
+  });
+
+  testWidgets(
+    'Settings > Appearance turns the blur off, and the choice is kept',
+    (tester) async {
+      final app = await schoolState(FakeApi());
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(value: app, child: const SchoolApp()),
+      );
+      await tester.pumpAndSettle();
+      await browseAsGuest(tester);
+      await openSettings(tester);
+
+      await _toEffects(tester);
+      await tester.tap(find.byKey(const Key('reduce-effects')));
+      await tester.pumpAndSettle();
+      expect(app.reduceEffects, isTrue);
+      expect(app.settings.reduceEffects, isTrue);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(BackdropFilter), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'a low-RAM phone starts with effects reduced, until the user turns them back on',
+    (tester) async {
+      final app = await schoolState(
+        FakeApi(),
+        deviceProfile: FakeDeviceProfile(lowRam: true),
+      );
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(value: app, child: const SchoolApp()),
+      );
+      await tester.pumpAndSettle();
+      await browseAsGuest(tester);
+      expect(app.reduceEffects, isTrue);
+      expect(find.byType(BackdropFilter), findsNothing);
+
+      await openSettings(tester);
+      await _toEffects(tester);
+      expect(
+        find.textContaining('On by default on this phone'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('reduce-effects')));
+      await tester.pumpAndSettle();
+      expect(app.reduceEffects, isFalse);
+      expect(find.textContaining('On by default on this phone'), findsNothing);
+    },
+  );
+
+  test('BS dates name the era in the UI language', () async {
+    final app = await schoolState(FakeApi());
+    final d = ApiDate.fromJson(d1)!;
+    await app.setDateMode(DateMode.bs);
+    await app.setLanguage('en');
+    expect(app.date(d), '1 Mangsir 2083 BS');
+    await app.setLanguage('ne');
+    expect(app.date(d), '1 Mangsir 2083 वि.सं.');
   });
 }

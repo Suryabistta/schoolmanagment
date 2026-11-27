@@ -45,10 +45,13 @@ void main() {
         findsNothing,
       ); // no guardian phone on file
 
+      // The server searches, once typing pauses.
       await tester.enterText(find.byKey(const Key('defaulter-search')), 'sita');
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(find.text('Aarav Sharma'), findsNothing);
       expect(find.text('Sita Sharma'), findsOneWidget);
+      expect(find.text('1 student'), findsOneWidget);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -112,4 +115,63 @@ void main() {
     expect(find.text('Payment approved.'), findsOneWidget);
     expect(find.byKey(const Key('approve-9')), findsNothing); // list reloaded
   });
+
+  testWidgets(
+    'defaulters load 50 at a time as the list scrolls, and the server does the search',
+    (tester) async {
+      final api = FakeApi()..moreDefaulters = 118;
+      final app = await schoolState(api);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(value: app, child: const SchoolApp()),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('sign-in-login')),
+        'acc@everest.np',
+      );
+      await tester.enterText(find.byKey(const Key('sign-in-secret')), 'secret');
+      await tester.ensureVisible(find.byKey(const Key('sign-in-submit')));
+      await tester.tap(find.byKey(const Key('sign-in-submit')));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const Key('open-defaulters')));
+
+      List<String?> pages() => [
+        for (final r in api.requests)
+          if (r.url.path.endsWith('/portal/accounts/defaulters'))
+            r.url.queryParameters['page'],
+      ];
+      expect(find.text('120 students'), findsOneWidget);
+      expect(pages(), [null]);
+
+      await tester.scrollUntilVisible(
+        find.text('Student 118'),
+        600,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('defaulters-list')),
+          matching: find.byType(Scrollable),
+        ),
+        maxScrolls: 200,
+      );
+      await tester.pumpAndSettle();
+      expect(pages(), [null, '2', '3']);
+
+      await tester.enterText(
+        find.byKey(const Key('defaulter-search')),
+        '2082-0007',
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(
+        api.requests.last.url.queryParameters,
+        containsPair('q', '2082-0007'),
+      );
+      expect(find.text('Student 7'), findsOneWidget);
+      expect(find.text('1 student'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('defaulter-search')), 'zzz');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('No student matches “zzz”.'), findsOneWidget);
+    },
+  );
 }

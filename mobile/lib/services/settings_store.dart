@@ -87,9 +87,15 @@ class SettingsStore {
   bool get appLockOffered => _prefs.getBool('app_lock_offered') ?? false;
   Future<void> setAppLockOffered() => _prefs.setBool('app_lock_offered', true);
 
-  /// Solid surfaces instead of blur (low-end phones).
-  bool get reduceEffects => _prefs.getBool('reduce_effects') ?? false;
+  /// Solid surfaces instead of blur, as the user chose it (null: never chosen, so the
+  /// phone's default applies, see `AppState.reduceEffects`).
+  bool? get reduceEffects => _prefs.getBool('reduce_effects');
   Future<void> setReduceEffects(bool v) => _prefs.setBool('reduce_effects', v);
+
+  /// The "turn on notifications?" question is asked once, after a sign-in.
+  bool get notificationsAsked => _prefs.getBool('notifications_asked') ?? false;
+  Future<void> setNotificationsAsked() =>
+      _prefs.setBool('notifications_asked', true);
 
   DateMode get dateMode => DateMode.values.firstWhere(
     (m) => m.name == _prefs.getString('date_mode'),

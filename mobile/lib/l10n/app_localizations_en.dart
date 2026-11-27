@@ -1846,4 +1846,111 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get idCardTapQr => 'Tap the code to show it large for scanning.';
+
+  @override
+  String get reduceEffectsLowRam =>
+      'On by default on this phone to keep it smooth.';
+
+  @override
+  String updatedAt(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get openLinkTitle => 'Open this link?';
+
+  @override
+  String get notificationsAskTitle => 'Turn on notifications?';
+
+  @override
+  String get notificationsAskBody =>
+      'Get absence alerts, fee reminders and school notices on this phone.';
+
+  @override
+  String get allow => 'Allow';
+
+  @override
+  String get notificationsOffTitle => 'Notifications are off for this app';
+
+  @override
+  String get notificationsOffHint => 'Tap to allow them.';
+
+  @override
+  String get notificationsBlocked =>
+      'Turn on notifications for this app in your phone\'s settings.';
+
+  @override
+  String feesAdvanceHeld(String amount) {
+    return 'Advance held: $amount';
+  }
+
+  @override
+  String get receiptTest => 'TEST';
+
+  @override
+  String receiptExcess(String amount) {
+    return 'Extra $amount kept as advance';
+  }
+
+  @override
+  String get methodCash => 'Cash';
+
+  @override
+  String get methodBank => 'Bank deposit';
+
+  @override
+  String get methodCheque => 'Cheque';
+
+  @override
+  String get methodQr => 'QR / wallet';
+
+  @override
+  String get resultWithheld =>
+      'Result withheld: elective subject not chosen yet';
+
+  @override
+  String resultMissingElectives(String groups) {
+    return 'Still to choose: $groups';
+  }
+
+  @override
+  String get searchNameOrAdmission => 'Search by name or admission no.';
+
+  @override
+  String defaultersNoMatch(String query) {
+    return 'No student matches “$query”.';
+  }
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String galleryPhotoLabel(int n, int total) {
+    return 'Photo $n of $total';
+  }
+
+  @override
+  String galleryVideoLabel(int n, int total) {
+    return 'Video $n of $total';
+  }
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get signInCodeLabel => 'Authenticator code';
+
+  @override
+  String get signInCodeHint =>
+      'The 6-digit code from your authenticator app, or a recovery code.';
+
+  @override
+  String get signInCodeRequired =>
+      'Enter the 6-digit code from your authenticator app.';
+
+  @override
+  String get openSchoolWebsite => 'Open the school website';
 }

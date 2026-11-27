@@ -41,6 +41,8 @@ void main() {
       // Home screens are visible without unlocking: with the app lock on, details are hidden.
       await app.setAppLock(true, reason: 'x');
       expect(widget.hidden, isTrue);
+      expect(widget.lines.values.join(' '), isNot(contains('Aarav')));
+      expect(widget.lines['title'], isNotEmpty); // the school
       await app.setAppLock(false, reason: 'x');
       expect(widget.hidden, isFalse);
 

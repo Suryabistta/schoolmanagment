@@ -9,6 +9,7 @@ import '../api/api_client.dart';
 import '../api/models.dart';
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
+import '../services/link_safety.dart';
 import 'skeleton.dart';
 
 /// Opens a link outside the app (browser, PDF viewer, dialer, mail, maps, YouTube).
@@ -37,6 +38,46 @@ Future<void> openExternal(
     }
   }
   if (!ok) messenger.showSnackBar(SnackBar(content: Text(failed)));
+}
+
+/// Opens a link that came with a notification, if it is safe ([safeNotificationLink]):
+/// https on a school saved on this phone, or tel: / mailto:. Asks first, naming where it
+/// goes. Returns false when the link may not be opened (nothing is shown then).
+Future<bool> openNotificationLink(BuildContext context, String? url) async {
+  final app = context.read<AppState>();
+  final uri = safeNotificationLink(url, app.schoolHosts);
+  if (uri == null) return false;
+  final l = AppLocalizations.of(context);
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      key: const Key('open-link-dialog'),
+      icon: const Icon(Icons.open_in_new),
+      title: Text(l.openLinkTitle),
+      content: Text(
+        linkDestination(uri),
+        key: const Key('open-link-destination'),
+        style: Theme.of(
+          d,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(d, false),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          key: const Key('open-link-confirm'),
+          onPressed: () => Navigator.pop(d, true),
+          child: Text(l.open),
+        ),
+      ],
+    ),
+  );
+  if (go == true && context.mounted) {
+    await openExternal(context, uri.toString());
+  }
+  return true;
 }
 
 /// User-facing, localized text for any error.
@@ -71,28 +112,52 @@ String apiErrorText(BuildContext context, ApiException e) {
   return errorText(context, e);
 }
 
+/// "Offline: showing saved content · Updated 14:05" over a page shown from the saved copy.
 class OfflineBanner extends StatelessWidget {
-  const OfflineBanner({super.key});
+  const OfflineBanner({super.key, this.savedAt});
+
+  /// When the saved copy was fetched (null: unknown, the time is left out).
+  final DateTime? savedAt;
+
+  /// "14:05" today, else "Nov 26, 18:40" (in the UI language and clock style).
+  static String savedTime(BuildContext context, DateTime at) {
+    final m = MaterialLocalizations.of(context);
+    final time = m.formatTimeOfDay(
+      TimeOfDay.fromDateTime(at),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return DateUtils.isSameDay(at, DateTime.now())
+        ? time
+        : '${m.formatShortMonthDay(at)}, $time';
+  }
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: const Color(0xFFFFE08A),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Row(
-        children: [
-          const Icon(Icons.cloud_off, size: 18, color: Color(0xFF1A1300)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              AppLocalizations.of(context).offlineBanner,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF1A1300)),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final at = savedAt;
+    final text = at == null
+        ? l.offlineBanner
+        : '${l.offlineBanner} · ${l.updatedAt(savedTime(context, at))}';
+    return Material(
+      key: const Key('offline-banner'),
+      color: const Color(0xFFFFE08A),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Row(
+          children: [
+            const Icon(Icons.cloud_off, size: 18, color: Color(0xFF1A1300)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(fontSize: 13, color: Color(0xFF1A1300)),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class ErrorView extends StatelessWidget {
@@ -148,6 +213,8 @@ class EmptyView extends StatelessWidget {
 }
 
 /// Network image with a light placeholder; decoded at display size to save memory.
+/// [cacheWidth] / [cacheHeight] are the most pixels to decode (a smaller image is never
+/// scaled up).
 class NetImage extends StatelessWidget {
   const NetImage(
     this.url, {
@@ -156,6 +223,7 @@ class NetImage extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.cacheWidth,
+    this.cacheHeight,
   });
 
   final String? url;
@@ -163,6 +231,7 @@ class NetImage extends StatelessWidget {
   final double? height;
   final BoxFit fit;
   final int? cacheWidth;
+  final int? cacheHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -176,12 +245,20 @@ class NetImage extends StatelessWidget {
       ),
     );
     if (url == null) return placeholder;
-    return Image.network(
-      url!,
+    ImageProvider provider = NetworkImage(url!);
+    if (cacheWidth != null || cacheHeight != null) {
+      provider = ResizeImage(
+        provider,
+        width: cacheWidth,
+        height: cacheHeight,
+        policy: ResizeImagePolicy.fit,
+      );
+    }
+    return Image(
+      image: provider,
       width: width,
       height: height,
       fit: fit,
-      cacheWidth: cacheWidth,
       errorBuilder: (_, _, _) => placeholder,
       loadingBuilder: (_, child, progress) =>
           progress == null ? child : placeholder,
@@ -220,10 +297,15 @@ class LoadView<T> extends StatefulWidget {
     required this.load,
     required this.builder,
     this.skeletonCards = 5,
+    this.reload,
   });
 
   final Future<Loaded<T>> Function() load;
   final Widget Function(BuildContext context, T data) builder;
+
+  /// Each notification reloads in place: what is shown stays until the new data arrives
+  /// (e.g. fees after the payment page, or when the app comes back to the front).
+  final Listenable? reload;
 
   /// Placeholder cards shown while loading.
   final int skeletonCards;
@@ -244,7 +326,21 @@ class _LoadViewState<T> extends State<LoadView<T>> {
   void initState() {
     super.initState();
     _seenReconnects = context.read<AppState>().reconnects;
+    widget.reload?.addListener(_reloadNow);
     _fetch();
+  }
+
+  @override
+  void didUpdateWidget(LoadView<T> old) {
+    super.didUpdateWidget(old);
+    if (old.reload != widget.reload) {
+      old.reload?.removeListener(_reloadNow);
+      widget.reload?.addListener(_reloadNow);
+    }
+  }
+
+  void _reloadNow() {
+    if (mounted && !_loading) _fetch();
   }
 
   @override
@@ -264,6 +360,7 @@ class _LoadViewState<T> extends State<LoadView<T>> {
 
   @override
   void dispose() {
+    widget.reload?.removeListener(_reloadNow);
     _slowTimer?.cancel();
     super.dispose();
   }
@@ -302,7 +399,7 @@ class _LoadViewState<T> extends State<LoadView<T>> {
     }
     return Column(
       children: [
-        if (r.fromCache) const OfflineBanner(),
+        if (r.fromCache) OfflineBanner(savedAt: r.savedAt),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _fetch,
@@ -312,6 +409,33 @@ class _LoadViewState<T> extends State<LoadView<T>> {
       ],
     );
   }
+}
+
+/// A scrolling list whose rows are built only as they scroll into view, for long lists
+/// that mix headers and items (a year of homework, a register, a day's receipts). Write
+/// it like a `ListView`'s children, each row as a builder: `(_) => SectionHeader(…)`.
+class LazyList extends StatelessWidget {
+  const LazyList({
+    super.key,
+    required this.rows,
+    this.padding,
+    this.physics,
+    this.reverse = false,
+  });
+
+  final List<WidgetBuilder> rows;
+  final EdgeInsetsGeometry? padding;
+  final ScrollPhysics? physics;
+  final bool reverse;
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    padding: padding,
+    physics: physics,
+    reverse: reverse,
+    itemCount: rows.length,
+    itemBuilder: (context, i) => rows[i](context),
+  );
 }
 
 typedef PageLoader<T> = Future<Loaded<Paginated<T>>> Function(int page);
@@ -343,6 +467,7 @@ class _PagedListState<T> extends State<PagedList<T>> {
   bool _hasMore = true;
   bool _loading = false;
   bool _fromCache = false;
+  DateTime? _savedAt;
   Object? _error;
   int _seenReconnects = 0;
 
@@ -387,7 +512,10 @@ class _PagedListState<T> extends State<PagedList<T>> {
         _page++;
         _items.addAll(r.data.items);
         _hasMore = r.data.hasMore;
-        if (_page == 1) _fromCache = r.fromCache;
+        if (_page == 1) {
+          _fromCache = r.fromCache;
+          _savedAt = r.savedAt;
+        }
       });
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -402,7 +530,7 @@ class _PagedListState<T> extends State<PagedList<T>> {
     final count = _items.length + (header != null ? 1 : 0) + 1;
     return Column(
       children: [
-        if (_fromCache) const OfflineBanner(),
+        if (_fromCache) OfflineBanner(savedAt: _savedAt),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _refresh,

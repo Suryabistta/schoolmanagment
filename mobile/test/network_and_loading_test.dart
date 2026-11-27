@@ -152,4 +152,41 @@ void main() {
     expect(find.text('Deep screen'), findsOneWidget);
     expect(navigatorKey.currentState!.canPop(), isTrue);
   });
+
+  testWidgets(
+    'offline, a parent\'s home shows the saved copy and when it was fetched',
+    (tester) async {
+      final api = FakeApi();
+      final app = await schoolState(api);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(value: app, child: const SchoolApp()),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('sign-in-login')),
+        '9801234567',
+      );
+      await tester.enterText(find.byKey(const Key('sign-in-secret')), '246810');
+      await tester.ensureVisible(find.byKey(const Key('sign-in-submit')));
+      await tester.tap(find.byKey(const Key('sign-in-submit')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('offline-banner')), findsNothing);
+
+      // Opened again without internet: not a blank home.
+      api.offline = true;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(value: app, child: const SchoolApp()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('offline-banner')), findsOneWidget);
+      expect(
+        find.textContaining(
+          RegExp(r'Offline: showing saved content · Updated \d{1,2}:\d{2}'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('today-attendance')), findsOneWidget);
+    },
+  );
 }

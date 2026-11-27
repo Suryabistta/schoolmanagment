@@ -49,17 +49,17 @@ class HomeworkList extends StatelessWidget {
         final due = items.where(isDue).toList()
           ..sort((a, b) => (a.dueOn ?? today).compareTo(b.dueOn ?? today));
         final past = items.where((h) => !isDue(h)).toList();
-        return ListView(
+        return LazyList(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: listPadding(context, top: 4),
-          children: [
+          rows: [
             if (due.isNotEmpty) ...[
-              SectionHeader(l.upcoming),
-              for (final h in due) _HomeworkCard(h, today: today),
+              (_) => SectionHeader(l.upcoming),
+              for (final h in due) (_) => _HomeworkCard(h, today: today),
             ],
             if (past.isNotEmpty) ...[
-              SectionHeader(l.past),
-              for (final h in past) _HomeworkCard(h, today: today),
+              (_) => SectionHeader(l.past),
+              for (final h in past) (_) => _HomeworkCard(h, today: today),
             ],
           ],
         );

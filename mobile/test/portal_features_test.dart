@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:school_app/app_state.dart';
 import 'package:school_app/main.dart';
+import 'package:school_app/screens/portal/portal_widgets.dart';
 
 import 'support/harness.dart';
 
@@ -47,6 +51,12 @@ Future<void> _open(WidgetTester tester, String action) async {
   await tester.tap(find.text(action).last);
   await tester.pumpAndSettle();
 }
+
+http.Response _ok(Map<String, dynamic> data) => http.Response.bytes(
+  utf8.encode(jsonEncode({'data': data})),
+  200,
+  headers: {'content-type': 'application/json'},
+);
 
 void main() {
   testWidgets(
@@ -171,7 +181,8 @@ void main() {
       expect(find.text('Notifications'), findsOneWidget);
       expect(find.text('Grade 10 A: science fair forms'), findsOneWidget);
       expect(find.text('For Grade 10 – A'), findsOneWidget);
-      expect(find.text('Open link'), findsOneWidget);
+      // Its link goes to another site, so the app doesn't offer to open it.
+      expect(find.textContaining('Open link'), findsNothing);
       expect(find.text('School closed tomorrow'), findsOneWidget);
       expect(find.byType(Image), findsWidgets); // the announcement's image
     },
@@ -429,4 +440,210 @@ void main() {
       'body': 'Bring lunch on Friday.',
     });
   });
+
+  testWidgets(
+    'parent fees show the advance held, TEST receipts, how it was paid and the extra kept',
+    (tester) async {
+      final (_, api) = await _signedIn(tester, '9801234567', '246810');
+      // An older server without these fields: nothing extra shows.
+      await _open(tester, 'Fees');
+      expect(find.byKey(const Key('fees-advance')), findsNothing);
+      expect(find.byKey(const Key('receipt-test-0')), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      api.gets['/portal/fees'] = (_) => _ok({
+        'total_due': 0,
+        'total_due_formatted': 'रु 0.00',
+        'advance': 150000,
+        'advance_formatted': 'रु 1,500.00',
+        'dues': [],
+        'payments': [
+          {
+            'receipt_no': 'RC-0100',
+            'paid_on_bs': '2083-08-05',
+            'amount_formatted': 'रु 4,000.00',
+            'method': 'qr',
+            'is_pending': false,
+            'is_test': true,
+            'excess': 150000,
+          },
+        ],
+      });
+      await _open(tester, 'Fees');
+      expect(find.text('Advance held: रु 1,500.00'), findsOneWidget);
+      expect(find.byKey(const Key('receipt-test-0')), findsOneWidget);
+      expect(find.text('TEST'), findsOneWidget);
+      expect(find.text('QR / wallet'), findsOneWidget);
+      expect(find.text('Extra रु 1,500.00 kept as advance'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'the fees screen reloads in place when the app comes back (from the payment page)',
+    (tester) async {
+      final (_, api) = await _signedIn(tester, '9801234567', '246810');
+      await _open(tester, 'Fees');
+      expect(find.text('Rs. 2,500.00'), findsWidgets);
+
+      // Paid on the eSewa page; the parent switches back to the app.
+      api.gets['/portal/fees'] = (_) => _ok({
+        'total_due': 0,
+        'total_due_formatted': 'Rs. 0.00',
+        'dues': [],
+        'payments': [],
+      });
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Rs. 0.00'), findsOneWidget);
+      expect(find.text('All fees are paid. Thank you!'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a withheld result says the elective is not chosen yet, not a failing grade',
+    (tester) async {
+      final (_, api) = await _signedIn(tester, '9801234567', '246810');
+      api.gets['/portal/results'] = (_) => _ok({
+        'terms': [
+          {
+            'term': 'First Terminal',
+            'gpa': null,
+            'grade': '–',
+            'percent': 0,
+            'rank': null,
+            'passed': false,
+            'withheld': true,
+            'missing_electives': ['Optional I'],
+            'subjects': [],
+          },
+        ],
+      });
+      await _open(tester, 'Results');
+      expect(
+        find.text('Result withheld: elective subject not chosen yet'),
+        findsOneWidget,
+      );
+      expect(find.text('Still to choose: Optional I'), findsOneWidget);
+      expect(find.text('Grade –'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'an inbox link to the school\'s own site names the site and asks before opening',
+    (tester) async {
+      final (_, api) = await _signedIn(tester, '9801234567', '246810');
+      api.gets['/portal/notifications'] = (_) => http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'data': [
+              {
+                'id': 9,
+                'title': 'Science fair forms',
+                'body': 'Fill the form by Friday.',
+                'type': 'announcement',
+                'link_url': 'https://everest.edu.np/forms/fair',
+              },
+            ],
+          }),
+        ),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+      await tester.tap(find.byKey(const Key('notifications-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Open link · everest.edu.np'), findsOneWidget);
+
+      await tester.tap(find.text('Science fair forms'));
+      await tester.pumpAndSettle();
+      expect(find.text('Open this link?'), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('open-link-destination')))
+            .data,
+        'everest.edu.np',
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Open this link?'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'a parent\'s everyday shortcuts are on the home grid, not behind More',
+    (tester) async {
+      await _signedIn(tester, '9801234567', '246810');
+      final grid = find.byType(QuickActions);
+      for (final label in [
+        'Attendance',
+        'Fees',
+        'Messages',
+        'Results',
+        'Leave',
+      ]) {
+        expect(
+          find.descendant(of: grid, matching: find.text(label)),
+          findsOneWidget,
+          reason: label,
+        );
+      }
+      expect(
+        find.descendant(of: grid, matching: find.text('More')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'a long leave reason is one button for screen readers: show more, then less',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final (_, api) = await _signedIn(tester, '9801234567', '246810');
+      final reason = List.filled(12, 'Family wedding in Pokhara.').join(' ');
+      api.gets['/portal/leave'] = (_) => _ok({
+        'mine': [
+          {
+            'id': 1,
+            'type': 'student',
+            'name': 'Aarav Sharma',
+            'from_bs': '2083-08-10',
+            'to_bs': '2083-08-12',
+            'days': 3,
+            'reason': reason,
+            'status': 'pending',
+          },
+        ],
+        'to_review': [],
+      });
+      await _open(tester, 'Leave');
+      final text = find.text(reason);
+      expect(
+        tester.getSemantics(text),
+        matchesSemantics(
+          isButton: true,
+          hasExpandedState: true,
+          isExpanded: false,
+          hasTapAction: true,
+          onTapHint: 'Show more',
+          label: reason,
+        ),
+      );
+      await tester.tap(text);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(text),
+        matchesSemantics(
+          isButton: true,
+          hasExpandedState: true,
+          isExpanded: true,
+          hasTapAction: true,
+          onTapHint: 'Show less',
+          label: reason,
+        ),
+      );
+      semantics.dispose();
+    },
+  );
 }

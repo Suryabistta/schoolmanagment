@@ -7,7 +7,9 @@ import 'package:http/http.dart' as http;
 import 'api/api_client.dart';
 import 'api/models.dart';
 import 'config.dart';
+import 'l10n/app_localizations.dart';
 import 'services/device_auth.dart';
+import 'services/device_profile.dart';
 import 'services/draft_store.dart';
 import 'services/home_screen_widget.dart';
 import 'services/network_status.dart';
@@ -40,6 +42,7 @@ class AppState extends ChangeNotifier {
     HomeScreenWidget? homeWidget,
     ScreenPrivacy? screenPrivacy,
     SharedFiles? sharedFiles,
+    DeviceProfile? deviceProfile,
     String? schoolApiUrl,
     String? schoolCode,
     String? platformApiUrl,
@@ -49,10 +52,12 @@ class AppState extends ChangeNotifier {
        network = network ?? DeviceNetworkStatus(),
        screenPrivacy = screenPrivacy ?? PlatformScreenPrivacy(),
        sharedFiles = sharedFiles ?? sharedDocuments,
+       deviceProfile = deviceProfile ?? PlatformDeviceProfile(),
        whiteLabelApiUrl = schoolApiUrl ?? AppConfig.schoolApiUrl,
        _schoolCode = schoolCode ?? AppConfig.schoolCode,
        platformUrl = platformApiUrl ?? AppConfig.platformApiUrl {
     _watchNetwork();
+    _checkDevice();
   }
 
   final SettingsStore settings;
@@ -65,6 +70,7 @@ class AppState extends ChangeNotifier {
   final HomeScreenWidget homeWidget;
   final ScreenPrivacy screenPrivacy;
   final SharedFiles sharedFiles;
+  final DeviceProfile deviceProfile;
 
   /// White-label build: the one school's API base (empty in the shared app).
   final String whiteLabelApiUrl;
@@ -254,11 +260,13 @@ class AppState extends ChangeNotifier {
     String login,
     String secret,
     String? school,
+    String? code,
   ) async {
     final all = await directory.signIn(
       login: login,
       secret: secret,
       school: await _schoolFor(login, school),
+      code: code,
     );
     final mine = all.where(_ownSchool).toList();
     final found = mine.where(_allowed).toList();
@@ -272,14 +280,16 @@ class AppState extends ChangeNotifier {
   }
 
   /// Central sign-in. The account (not the user) decides the school, except for students:
-  /// an admission number needs the [school] code (see [loginNeedsSchool]).
+  /// an admission number needs the [school] code (see [loginNeedsSchool]). Staff with
+  /// two-factor sign-in also send [code] (see [ApiException.needsCode]).
   /// Throws [ApiException] on failure.
   Future<List<PortalAccount>> signIn(
     String login,
     String secret, {
     String? school,
+    String? code,
   }) async {
-    final found = await _centralSignIn(login, secret, school);
+    final found = await _centralSignIn(login, secret, school, code);
     accounts = found;
     account = null;
     await settings.setBrowseAsGuest(false);
@@ -307,8 +317,9 @@ class AppState extends ChangeNotifier {
     String login,
     String secret, {
     String? school,
+    String? code,
   }) async {
-    final found = await _centralSignIn(login, secret, school);
+    final found = await _centralSignIn(login, secret, school, code);
     final merged = [...accounts];
     for (final f in found) {
       final i = merged.indexWhere((a) => accountKey(a) == accountKey(f));
@@ -552,6 +563,40 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the phone lets this app show notifications (checked again on demand).
+  PushPermission pushPermission = PushPermission.allowed;
+
+  Future<PushPermission> checkPushPermission() async {
+    final now = await push.permission();
+    if (now != pushPermission) {
+      pushPermission = now;
+      notifyListeners();
+    }
+    return now;
+  }
+
+  /// Shows the system notification prompt. Returns true when notifications are allowed.
+  Future<bool> requestPushPermission() async {
+    await settings.setNotificationsAsked();
+    pushPermission = await push.requestPermission();
+    notifyListeners();
+    return pushPermission == PushPermission.allowed;
+  }
+
+  /// Whether to ask (once, after a sign-in) for notifications: only while the phone has
+  /// never been asked, and only when the school can send any.
+  Future<bool> shouldAskForNotifications() async {
+    if (!push.available || settings.notificationsAsked || !signedIn) {
+      return false;
+    }
+    final now = await checkPushPermission();
+    if (now != PushPermission.notAsked) {
+      await settings.setNotificationsAsked();
+      return false;
+    }
+    return true;
+  }
+
   Future<void> syncPush() async {
     final topics = school?.pushTopics ?? const {};
     final wanted = [
@@ -566,6 +611,22 @@ class AppState extends ChangeNotifier {
     );
     await settings.setSubscribedTopics(now);
   }
+
+  // ---- Links -------------------------------------------------------------
+
+  /// Web hosts of the schools on this phone (signed-in accounts, the school being browsed,
+  /// a white-label build's own school), for deciding which links may open.
+  Set<String> get schoolHosts => {
+    for (final url in [
+      ...accounts.map((a) => a.apiUrl),
+      apiUrl,
+      settings.apiUrl,
+      whiteLabelApiUrl,
+      school?.websiteUrl,
+    ])
+      if (Uri.tryParse(url ?? '')?.host case final host? when host.isNotEmpty)
+        host.toLowerCase(),
+  };
 
   // ---- Language ----------------------------------------------------------
 
@@ -634,7 +695,20 @@ class AppState extends ChangeNotifier {
     super.notifyListeners();
   }
 
-  bool get reduceEffects => settings.reduceEffects;
+  /// A phone with little memory (see [DeviceProfile]): visual effects start reduced.
+  bool lowRamDevice = false;
+
+  Future<void> _checkDevice() async {
+    lowRamDevice = await deviceProfile.isLowRam();
+    if (lowRamDevice && settings.reduceEffects == null) notifyListeners();
+  }
+
+  /// The user's choice, else on for low-RAM phones.
+  bool get reduceEffects => settings.reduceEffects ?? lowRamDevice;
+
+  /// On only because this is a low-RAM phone (the user never chose).
+  bool get reduceEffectsByDefault =>
+      settings.reduceEffects == null && lowRamDevice;
 
   Future<void> setReduceEffects(bool v) async {
     await settings.setReduceEffects(v);
@@ -650,5 +724,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  String date(ApiDate? d) => d == null ? '' : d.format(dateMode);
+  String date(ApiDate? d) => d == null
+      ? ''
+      : d.format(
+          dateMode,
+          bsLabel: lookupAppLocalizations(Locale(languageCode)).dateBsSuffix,
+        );
 }

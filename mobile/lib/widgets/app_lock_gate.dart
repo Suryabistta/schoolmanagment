@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
+import 'notification_prompt.dart';
 import 'ui.dart';
 
 /// Guards a signed-in app with fingerprint / face / phone PIN:
@@ -11,7 +12,8 @@ import 'ui.dart';
 ///   plus Android's FLAG_SECURE set by [AppState] while the lock is on;
 /// - while locked or covered, the app underneath can't be reached by touch, keyboard or a
 ///   screen reader (TalkBack would otherwise read the hidden screen);
-/// - offers to turn the lock on once, after the first sign-in.
+/// - offers to turn the lock on once, after the first sign-in, and then asks once for
+///   notifications ([askForNotifications]), so the two questions never overlap.
 class AppLockGate extends StatefulWidget {
   const AppLockGate({
     super.key,
@@ -63,9 +65,16 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
       _wasSignedIn = true;
       if (app.appLock) {
         _locked = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
-      } else if (!app.settings.appLockOffered) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _offer());
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          await _unlock();
+          await _askForNotifications();
+        });
+      } else {
+        final offer = !app.settings.appLockOffered;
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (offer) await _offer();
+          await _askForNotifications();
+        });
       }
     } else if (!app.signedIn && _wasSignedIn) {
       _wasSignedIn = false;
@@ -106,6 +115,13 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     final ok = await _app.deviceAuth.authenticate(l.unlockReason);
     _authenticating = false;
     if (ok && mounted) setState(() => _locked = false);
+  }
+
+  /// Not behind the lock screen: then it waits for the next sign-in or start.
+  Future<void> _askForNotifications() async {
+    final ctx = widget.navigatorKey.currentContext;
+    if (ctx == null || !mounted || (_guarded && _locked)) return;
+    await askForNotifications(ctx, _app);
   }
 
   Future<void> _offer() async {
