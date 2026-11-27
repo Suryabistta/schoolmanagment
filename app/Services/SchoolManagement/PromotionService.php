@@ -10,6 +10,7 @@ use App\Models\Section;
 use App\Models\Student;
 use App\Services\AuditLogger;
 use App\Services\Exams\Electives;
+use App\Services\Push\PushService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -58,6 +59,7 @@ class PromotionService
         DB::transaction(function () use ($sources, $toYear, $toClass, $toSection, $keepRollNumbers, &$result) {
             if (! $toClass) {
                 Student::whereIn('id', $sources->pluck('student_id'))->update(['status' => StudentStatus::Graduated->value]);
+                PushService::rotateStudentTopics($sources->pluck('student_id'));
                 $result['graduated'] = $sources->count();
 
                 return;

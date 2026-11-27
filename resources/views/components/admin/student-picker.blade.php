@@ -34,7 +34,7 @@
             <span class="block truncate font-medium text-ink" x-text="selected?.name"></span>
             <span class="block truncate text-xs text-muted" x-text="selected ? [selected.admission_no, selected.class].filter(Boolean).join(' · ') : ''"></span>
         </span>
-        <button type="button" class="shrink-0 text-sm font-medium text-link hover:underline" @click="clear()">{{ __('Change') }}</button>
+        <button type="button" class="link-action shrink-0" @click="clear()">{{ __('Change') }}</button>
     </div>
 
     <div x-show="!selected">
@@ -48,8 +48,14 @@
                @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)"
                @keydown.enter="if (open && active >= 0) { $event.preventDefault(); choose(active) }" @keydown.escape="close()"
                class="form-input">
+        <div x-show="loading && !open" x-cloak x-transition.opacity.duration.150ms class="menu-panel absolute inset-x-0 z-30 mt-1 space-y-3 px-3 py-3" aria-hidden="true">
+            @foreach ([60, 45, 70] as $width)
+                <div><div class="skeleton h-3.5" style="width: {{ $width }}%"></div><div class="skeleton mt-1.5 h-2.5 w-1/3"></div></div>
+            @endforeach
+        </div>
         <ul id="{{ $id }}-list" role="listbox" aria-label="{{ $label ?? __('Student') }}" x-show="open" x-cloak
-            class="absolute inset-x-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-(--radius-control) border border-line bg-white py-1 shadow-(--shadow-card)">
+            x-transition:enter="motion-pop-enter" x-transition:enter-start="motion-pop-from" x-transition:leave="motion-pop-leave" x-transition:leave-end="motion-pop-from"
+            class="menu-panel absolute inset-x-0 z-30 mt-1 max-h-72 origin-top overflow-y-auto py-1">
             <template x-for="(student, index) in results" :key="student.id">
                 <li :id="`{{ $id }}-opt-${index}`" role="option" :aria-selected="(index === active).toString()"
                     @mousedown.prevent="choose(index)" @mouseenter="active = index"

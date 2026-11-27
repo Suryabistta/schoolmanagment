@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', __('Copy subjects'))
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Exams & results', 'url' => route('admin.exams.index')], ['label' => 'Subjects', 'url' => route('admin.exams.subjects.index')], ['label' => __('Copy')]]" />@endsection
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Exams & results'), 'url' => route('admin.exams.index')], ['label' => __('Subjects'), 'url' => route('admin.exams.subjects.index')], ['label' => __('Copy')]]" />@endsection
 
 @section('content')
     <x-admin.page-header :title="__('Copy subjects to other classes')" :description="__('Copies every subject of one class, with credit hours, full and pass marks and elective groups. Subjects a class already has (same name or code) are left as they are.')" />

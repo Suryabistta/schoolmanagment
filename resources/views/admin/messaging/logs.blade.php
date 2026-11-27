@@ -1,18 +1,18 @@
 @extends('layouts.admin')
 
-@section('title', 'SMS Delivery Logs')
+@section('title', __('SMS Delivery Logs'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'SMS & Alerts', 'url' => route('admin.messaging.index')],
-        ['label' => 'Delivery Logs']
+        ['label' => __('SMS & Alerts'), 'url' => route('admin.messaging.index')],
+        ['label' => __('Delivery Logs')]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="SMS Delivery Logs" description="Audit trail of all sent messages, delivery confirmations, and recipient logs.">
+    <x-admin.page-header :title="__('SMS Delivery Logs')" :description="__('Audit trail of all sent messages, delivery confirmations, and recipient logs.')">
         <a href="{{ route('admin.messaging.compose') }}" class="btn btn-primary">
             <x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" />
-            <span>Compose SMS</span>
+            <span>{{ __('Compose SMS') }}</span>
         </a>
     </x-admin.page-header>
 
@@ -20,16 +20,16 @@
     @if ($batchCounts !== null)
         @php($waiting = ($batchCounts['queued'] ?? 0) + ($batchCounts['sending'] ?? 0))
         <div class="card mb-6 p-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-            <div class="font-semibold text-ink">This broadcast</div>
-            <div><span class="font-bold text-emerald-700">{{ number_format($batchCounts['sent'] ?? 0) }}</span> sent</div>
-            <div><span class="font-bold text-slate-700">{{ number_format($waiting) }}</span> waiting</div>
-            <div><span class="font-bold text-rose-700">{{ number_format(($batchCounts['failed'] ?? 0) + ($batchCounts['skipped'] ?? 0)) }}</span> not sent</div>
+            <div class="font-semibold text-ink">{{ __('This broadcast') }}</div>
+            <div><span class="font-bold text-emerald-700">{{ number_format($batchCounts['sent'] ?? 0) }}</span> {{ __('sent') }}</div>
+            <div><span class="font-bold text-slate-700">{{ number_format($waiting) }}</span> {{ __('waiting') }}</div>
+            <div><span class="font-bold text-rose-700">{{ number_format(($batchCounts['failed'] ?? 0) + ($batchCounts['skipped'] ?? 0)) }}</span> {{ __('not sent') }}</div>
             <div class="ml-auto flex items-center gap-3 text-xs">
                 @if ($waiting > 0)
-                    <span class="text-muted">Still sending in the background.</span>
-                    <a href="{{ request()->fullUrl() }}" class="font-semibold text-primary hover:underline">Refresh</a>
+                    <span class="text-muted">{{ __('Still sending in the background.') }}</span>
+                    <a href="{{ request()->fullUrl() }}" class="font-semibold text-primary hover:underline">{{ __('Refresh') }}</a>
                 @endif
-                <a href="{{ route('admin.messaging.logs') }}" class="font-semibold text-primary hover:underline">All logs</a>
+                <a href="{{ route('admin.messaging.logs') }}" class="font-semibold text-primary hover:underline">{{ __('All logs') }}</a>
             </div>
         </div>
     @endif
@@ -41,63 +41,63 @@
                 <input type="hidden" name="batch" value="{{ request('batch') }}">
             @endif
             <div class="w-full sm:w-44">
-                <label for="status" class="form-label">Status</label>
+                <label for="status" class="form-label">{{ __('Status') }}</label>
                 <select name="status" id="status" class="form-select w-full" onchange="this.form.submit()">
-                    <option value="">All Statuses</option>
-                    <option value="queued" @selected(request('status') === 'queued')>Queued</option>
-                    <option value="sent" @selected(request('status') === 'sent')>Sent</option>
-                    <option value="failed" @selected(request('status') === 'failed')>Failed</option>
-                    <option value="skipped" @selected(request('status') === 'skipped')>Not sent (no gateway)</option>
+                    <option value="">{{ __('All Statuses') }}</option>
+                    <option value="queued" @selected(request('status') === 'queued')>{{ __('Queued') }}</option>
+                    <option value="sent" @selected(request('status') === 'sent')>{{ __('Sent') }}</option>
+                    <option value="failed" @selected(request('status') === 'failed')>{{ __('Failed') }}</option>
+                    <option value="skipped" @selected(request('status') === 'skipped')>{{ __('Not sent (no gateway)') }}</option>
                 </select>
             </div>
 
             <div class="w-full sm:w-44">
-                <label for="purpose" class="form-label">Purpose</label>
+                <label for="purpose" class="form-label">{{ __('Purpose') }}</label>
                 <select name="purpose" id="purpose" class="form-select w-full" onchange="this.form.submit()">
-                    <option value="">All Categories</option>
-                    <option value="absence_alert" @selected(request('purpose') === 'absence_alert')>Absence Alert</option>
-                    <option value="fee_due" @selected(request('purpose') === 'fee_due')>Fee Due</option>
-                    <option value="emergency" @selected(request('purpose') === 'emergency')>Emergency</option>
-                    <option value="announcement" @selected(request('purpose') === 'announcement')>Announcement</option>
-                    <option value="custom" @selected(request('purpose') === 'custom')>Custom</option>
+                    <option value="">{{ __('All Categories') }}</option>
+                    <option value="absence_alert" @selected(request('purpose') === 'absence_alert')>{{ __('Absence Alert') }}</option>
+                    <option value="fee_due" @selected(request('purpose') === 'fee_due')>{{ __('Fee Due') }}</option>
+                    <option value="emergency" @selected(request('purpose') === 'emergency')>{{ __('Emergency') }}</option>
+                    <option value="announcement" @selected(request('purpose') === 'announcement')>{{ __('Announcement') }}</option>
+                    <option value="custom" @selected(request('purpose') === 'custom')>{{ __('Custom') }}</option>
                 </select>
             </div>
 
             <div class="w-full sm:w-64">
-                <label for="search" class="form-label">Search phone or content</label>
+                <label for="search" class="form-label">{{ __('Search phone or content') }}</label>
                 <input type="text" name="search" id="search" value="{{ request('search') }}" placeholder="9841..." class="form-input w-full">
             </div>
 
             <div>
-                <button type="submit" class="btn btn-secondary">Filter</button>
+                <button type="submit" class="btn btn-secondary">{{ __('Filter') }}</button>
                 @if (request()->hasAny(['status', 'purpose', 'search', 'batch']))
-                    <a href="{{ route('admin.messaging.logs') }}" class="btn btn-ghost text-xs">Clear</a>
+                    <a href="{{ route('admin.messaging.logs') }}" class="btn btn-ghost btn-sm">{{ __('Clear') }}</a>
                 @endif
             </div>
         </form>
     </div>
 
     @if ($logs->isEmpty())
-        <x-admin.empty title="No SMS logs match criteria" icon="chat-bubble-left-ellipsis" />
+        <x-admin.empty :title="__('No SMS logs match criteria')" icon="chat-bubble-left-ellipsis" />
     @else
         <div class="card overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-left text-xs sm:text-sm">
                     <thead>
                         <tr class="border-b border-border bg-slate-50 text-muted uppercase text-2xs font-semibold tracking-wider">
-                            <th class="px-4 py-3">Timestamp</th>
-                            <th class="px-4 py-3">Recipient</th>
-                            <th class="px-4 py-3">Category</th>
-                            <th class="px-4 py-3">Message</th>
-                            <th class="px-4 py-3">Gateway</th>
-                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3">{{ __('Timestamp') }}</th>
+                            <th class="px-4 py-3">{{ __('Recipient') }}</th>
+                            <th class="px-4 py-3">{{ __('Category') }}</th>
+                            <th class="px-4 py-3">{{ __('Message') }}</th>
+                            <th class="px-4 py-3">{{ __('Gateway') }}</th>
+                            <th class="px-4 py-3">{{ __('Status') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border">
                         @foreach ($logs as $log)
                             <tr class="hover:bg-slate-50/50">
                                 <td class="px-4 py-3 whitespace-nowrap text-xs text-muted">
-                                    {{ $log->created_at->format('Y-m-d g:i A') }}
+                                    {{ \App\Support\NepaliDate::format($log->created_at, withTime: true) }}
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     <div class="font-mono font-bold text-ink">{{ $log->recipient_phone }}</div>
@@ -107,7 +107,7 @@
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-2xs font-medium text-slate-700 capitalize">
-                                        {{ str_replace('_', ' ', $log->purpose) }}
+                                        {{ __(\Illuminate\Support\Str::headline($log->purpose)) }}
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 text-xs text-slate-700 max-w-sm">

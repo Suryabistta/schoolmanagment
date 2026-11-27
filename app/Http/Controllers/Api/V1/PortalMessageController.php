@@ -9,6 +9,7 @@ use App\Models\PushMessage;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\User;
+use App\Rules\ImagePixelLimit;
 use App\Services\MediaService;
 use App\Services\Messaging\ConversationService;
 use App\Services\Mobile\PortalAccess;
@@ -100,7 +101,7 @@ class PortalMessageController extends ApiController
         $role = $this->access->role($request);
         $data = $request->validate([
             'student' => ['required', 'integer'], 'guardian' => ['nullable', 'integer'], 'teacher' => ['nullable', 'integer'],
-            'body' => ['required_without:photo', 'nullable', 'string', 'max:2000'], 'photo' => self::PHOTO_RULES,
+            'body' => ['required_without:photo', 'nullable', 'string', 'max:2000'], 'photo' => $this->photoRules(),
         ]);
         $student = Student::findOrFail($data['student']);
         $account = $request->user();
@@ -120,7 +121,7 @@ class PortalMessageController extends ApiController
         $this->access->role($request);
         $side = $this->messages->sideOf($request->user(), $conversation) ?? abort(403, 'Only the parent and teacher in this conversation can write.');
         abort_unless($this->messages->isOpen($conversation), 422, 'This conversation is closed because the student, parent or teacher has changed. Start a new message instead.');
-        $data = $request->validate(['body' => ['required_without:photo', 'nullable', 'string', 'max:2000'], 'photo' => self::PHOTO_RULES]);
+        $data = $request->validate(['body' => ['required_without:photo', 'nullable', 'string', 'max:2000'], 'photo' => $this->photoRules()]);
         $this->messages->send($conversation, $side, $data['body'] ?? null, $this->storePhoto($request));
 
         return response()->json(['data' => ['sent' => true]], 201);
@@ -159,8 +160,11 @@ class PortalMessageController extends ApiController
         return response()->json(['data' => ['status' => $message->status, 'audience' => $message->audienceLabel()]], 201);
     }
 
-    /** One photo per message: JPG/PNG/WebP/HEIC up to 5 MB, re-encoded (strips location data). */
-    private const PHOTO_RULES = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+    /** One photo per message: JPG/PNG/WebP up to 5 MB and 16 megapixels, re-encoded (strips location data). */
+    private function photoRules(): array
+    {
+        return ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', new ImagePixelLimit];
+    }
 
     private function storePhoto(Request $request): ?string
     {

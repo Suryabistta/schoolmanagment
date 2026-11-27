@@ -14,15 +14,15 @@ trait ResolvesDate
     {
         $bs = trim((string) $request->input('date_bs'));
         if ($bs !== '') {
-            return NepaliDate::toAd($bs) ?? abort(422, 'Enter a valid BS date, e.g. 2083-08-03.');
+            return NepaliDate::toAd($bs) ?? abort(422, __('Enter a valid BS date, e.g. 2083-08-03.'));
         }
 
         try {
             $date = $request->filled('date') ? Carbon::createFromFormat('!Y-m-d', (string) $request->input('date')) : today();
         } catch (Throwable) {
-            abort(422, 'Enter a valid date.');
+            abort(422, __('Enter a valid date.'));
         }
 
-        return $date ?: abort(422, 'Enter a valid date.');
+        return $date ?: abort(422, __('Enter a valid date.'));
     }
 }

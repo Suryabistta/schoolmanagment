@@ -56,8 +56,12 @@ class PasswordResetController extends Controller
             }
         );
 
-        return $status === Password::PASSWORD_RESET
-            ? redirect()->route(auth_area().'.login')->with('status', __($status))
-            : back()->withInput($request->only('email'))->withErrors(['email' => __($status)]);
+        if ($status !== Password::PASSWORD_RESET) {
+            // One message for an unknown email and a wrong or old link, so this form never confirms an account.
+            return back()->withInput($request->only('email'))
+                ->withErrors(['email' => __('This reset link has expired or does not match that email. Ask for a new link.')]);
+        }
+
+        return redirect()->route(auth_area().'.login')->with('status', __($status));
     }
 }

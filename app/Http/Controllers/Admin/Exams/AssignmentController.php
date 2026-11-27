@@ -38,7 +38,7 @@ class AssignmentController extends Controller
     public function update(Request $request, Section $section): RedirectResponse
     {
         $year = $this->roster->currentYear();
-        abort_unless($year, 422, 'Set a current academic year first.');
+        abort_unless($year, 422, __('Set a current academic year first.'));
 
         $subjectIds = Subject::where('school_class_id', $section->school_class_id)->pluck('id')->all();
         $data = $request->validate([

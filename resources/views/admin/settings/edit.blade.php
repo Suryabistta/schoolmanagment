@@ -1,14 +1,15 @@
 @extends('layouts.admin')
 
-@section('title', 'Website settings')
+@section('title', __('Website settings'))
 
 @section('breadcrumbs')
     <li aria-hidden="true">/</li>
-    <li class="text-ink" aria-current="page">Website settings</li>
+    <li class="text-ink" aria-current="page">{{ __('Website settings') }}</li>
 @endsection
 
 @php
-    $tabs = ['general' => 'School', 'contact' => 'Contact', 'branding' => 'Branding', 'social' => 'Social media', 'seo' => 'Search & sharing', 'footer' => 'Footer'];
+    $tabs = ['general' => __('School'), 'contact' => __('Contact'), 'branding' => __('Branding'), 'social' => __('Social media'), 'seo' => __('Search & sharing'), 'footer' => __('Footer')];
+    $mapEmbedHelp = __('In Google Maps choose Share → Embed a map, then copy only the link inside src="…".');
     // Open the first tab that has a validation error.
     $errorTab = collect([
         'general' => ['school_name', 'school_name_np', 'tagline', 'description', 'established_year', 'date_display', 'site_locale', 'weekly_off_days', 'attendance_lock_days'],
@@ -21,62 +22,62 @@
 @endphp
 
 @section('content')
-    <h1 class="text-2xl font-semibold tracking-tight text-ink">Website settings</h1>
-    <p class="mt-1 text-sm text-muted">These details appear across the public website.</p>
+    <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ __('Website settings') }}</h1>
+    <p class="mt-1 text-sm text-muted">{{ __('These details appear across the public website.') }}</p>
 
     <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data"
           x-data="{ tab: @js($errorTab), saving: false }" @submit="saving = true" class="mt-6">
         @csrf
         @method('PUT')
 
-        <div class="-mx-4 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0" role="tablist">
-            <div class="flex gap-1">
-                @foreach ($tabs as $key => $label)
-                    <button type="button" role="tab" @click="tab = '{{ $key }}'" :aria-selected="tab === '{{ $key }}'"
-                            :class="tab === '{{ $key }}' ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'"
-                            class="-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-medium">{{ $label }}</button>
-                @endforeach
-            </div>
+        <div class="tab-list -mx-4 px-4 sm:mx-0 sm:px-0" role="tablist">
+            @foreach ($tabs as $key => $label)
+                <button type="button" role="tab" id="tab-{{ $key }}" aria-controls="panel-{{ $key }}" @click="tab = '{{ $key }}'"
+                        :aria-selected="(tab === '{{ $key }}').toString()" :tabindex="tab === '{{ $key }}' ? 0 : -1"
+                        @keydown.arrow-right.prevent="$el.nextElementSibling?.click(); $el.nextElementSibling?.focus()"
+                        @keydown.arrow-left.prevent="$el.previousElementSibling?.click(); $el.previousElementSibling?.focus()"
+                        class="tab px-4 py-2.5">{{ $label }}</button>
+            @endforeach
         </div>
 
         <div class="panel mt-6 p-5 sm:p-6">
-            <div x-show="tab === 'general'" class="grid gap-5 sm:grid-cols-2">
-                <x-admin.field name="school_name" label="School name" :value="$values['school_name']" required maxlength="150" />
-                <x-admin.field name="school_name_np" label="School name in Nepali" :value="$values['school_name_np']" lang="ne" maxlength="150" />
-                <x-admin.field name="tagline" label="Tagline" :value="$values['tagline']" maxlength="200" />
-                <x-admin.field name="tagline_np" label="Tagline (नेपाली)" :value="$values['tagline_np'] ?? null" maxlength="200" lang="ne" help="Shown on the Nepali website." />
-                <x-admin.field name="established_year" label="Year established" type="number" :value="$values['established_year']" min="1900" max="2100" help="Gregorian year (AD), e.g. 1998." />
+            <div id="panel-general" role="tabpanel" aria-labelledby="tab-general" x-show="tab === 'general'" x-transition:enter.opacity.duration.200ms class="grid gap-5 sm:grid-cols-2">
+                <x-admin.field name="school_name" :label="__('School name')" :value="$values['school_name']" required maxlength="150" />
+                <x-admin.field name="school_name_np" :label="__('School name in Nepali')" :value="$values['school_name_np']" lang="ne" maxlength="150" />
+                <x-admin.field name="tagline" :label="__('Tagline')" :value="$values['tagline']" maxlength="200" />
+                <x-admin.field name="tagline_np" :label="__('Tagline (नेपाली)')" :value="$values['tagline_np'] ?? null" maxlength="200" lang="ne" :help="__('Shown on the Nepali website.')" />
+                <x-admin.field name="established_year" :label="__('Year established')" type="number" :value="$values['established_year']" min="1900" max="2100" :help="__('Gregorian year (AD), e.g. 1998.')" />
                 <div>
-                    <label for="f-date_display" class="form-label">Show dates as</label>
+                    <label for="f-date_display" class="form-label">{{ __('Show dates as') }}</label>
                     <select id="f-date_display" name="date_display" class="form-input">
-                        @foreach (['both' => 'AD with BS, e.g. 19 Nov 2026 (3 Mangsir 2083 BS)', 'ad' => 'AD only (Gregorian)', 'bs' => 'BS only (Bikram Sambat)'] as $v => $l)
+                        @foreach (['both' => __('AD with BS, e.g. 19 Nov 2026 (3 Mangsir 2083 BS)'), 'ad' => __('AD only (Gregorian)'), 'bs' => __('BS only (Bikram Sambat)')] as $v => $l)
                             <option value="{{ $v }}" @selected(old('date_display', $values['date_display']) === $v)>{{ $l }}</option>
                         @endforeach
                     </select>
                     @error('date_display')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label for="f-site_locale" class="form-label">Default website language</label>
+                    <label for="f-site_locale" class="form-label">{{ __('Default website language') }}</label>
                     <select id="f-site_locale" name="site_locale" class="form-input">
-                        @foreach (['en' => 'English', 'ne' => 'नेपाली (Nepali)'] as $v => $l)
+                        @foreach (['en' => __('English'), 'ne' => __('नेपाली (Nepali)')] as $v => $l)
                             <option value="{{ $v }}" @selected(old('site_locale', $values['site_locale'] ?? 'en') === $v)>{{ $l }}</option>
                         @endforeach
                     </select>
-                    <p class="form-help">Visitors can still switch language from the website header.</p>
+                    <p class="form-help">{{ __('Visitors can still switch language from the website header.') }}</p>
                     @error('site_locale')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
                 <fieldset>
-                    <legend class="form-label">Weekly days off</legend>
+                    <legend class="form-label">{{ __('Weekly days off') }}</legend>
                     @php($offDays = array_map('intval', old('weekly_off_days', explode(',', (string) ($values['weekly_off_days'] ?? '6')))))
                     <div class="mt-1 flex flex-wrap gap-x-4 gap-y-2">
                         @foreach (\App\Support\SchoolWeek::DAY_NAMES as $num => $name)
                             <label class="inline-flex items-center gap-2 text-sm">
                                 <input type="checkbox" name="weekly_off_days[]" value="{{ $num }}" @checked(in_array($num, $offDays, true)) class="rounded border-line">
-                                {{ $name }}
+                                {{ __($name) }}
                             </label>
                         @endforeach
                     </div>
-                    <p class="mt-1 text-xs text-muted">No attendance is taken on these days. Used by attendance, the calendar and the mobile app.</p>
+                    <p class="mt-1 text-xs text-muted">{{ __('No attendance is taken on these days. Used by attendance, the calendar and the mobile app.') }}</p>
                     @error('weekly_off_days')<p class="form-error">{{ $message }}</p>@enderror
                 </fieldset>
                 @if (module_enabled('attendance'))
@@ -85,41 +86,41 @@
                                    :help="__('Teachers can change attendance up to this many days back; older days only school admins can change. 0 = today only.')" />
                 @endif
                 <div class="sm:col-span-2">
-                    <x-admin.textarea name="description_np" label="Short description (नेपाली)" :value="$values['description_np'] ?? null" maxlength="1000" lang="ne" />
-                    <x-admin.textarea name="description" label="Short description" :value="$values['description']" maxlength="1000"
-                                      help="One or two sentences. Used on the homepage and as the default search-engine description." />
+                    <x-admin.textarea name="description_np" :label="__('Short description (नेपाली)')" :value="$values['description_np'] ?? null" maxlength="1000" lang="ne" />
+                    <x-admin.textarea name="description" :label="__('Short description')" :value="$values['description']" maxlength="1000"
+                                      :help="__('One or two sentences. Used on the homepage and as the default search-engine description.')" />
                 </div>
             </div>
 
-            <div x-show="tab === 'contact'" x-cloak class="grid gap-5 sm:grid-cols-2">
-                <div class="sm:col-span-2"><x-admin.field name="address" label="Address" :value="$values['address']" placeholder="Ward no., Municipality, District, Province" /></div>
-                <x-admin.field name="phone" label="Main phone" type="tel" :value="$values['phone']" placeholder="+977-1-5XXXXXX" />
-                <x-admin.field name="phone_secondary" label="Other phone" type="tel" :value="$values['phone_secondary']" placeholder="98XXXXXXXX" />
-                <x-admin.field name="email" label="Public email" type="email" :value="$values['email']" />
-                <x-admin.field name="office_hours" label="Office hours" :value="$values['office_hours']" />
-                <x-admin.field name="admission_phone" label="Admissions phone" type="tel" :value="$values['admission_phone']" help="Leave empty to use the main phone." />
-                <x-admin.field name="admission_email" label="Admissions email" type="email" :value="$values['admission_email']" help="Leave empty to use the public email." />
+            <div id="panel-contact" role="tabpanel" aria-labelledby="tab-contact" x-show="tab === 'contact'" x-transition:enter.opacity.duration.200ms x-cloak class="grid gap-5 sm:grid-cols-2">
+                <div class="sm:col-span-2"><x-admin.field name="address" :label="__('Address')" :value="$values['address']" :placeholder="__('Ward no., Municipality, District, Province')" /></div>
+                <x-admin.field name="phone" :label="__('Main phone')" type="tel" :value="$values['phone']" placeholder="+977-1-5XXXXXX" />
+                <x-admin.field name="phone_secondary" :label="__('Other phone')" type="tel" :value="$values['phone_secondary']" placeholder="98XXXXXXXX" />
+                <x-admin.field name="email" :label="__('Public email')" type="email" :value="$values['email']" />
+                <x-admin.field name="office_hours" :label="__('Office hours')" :value="$values['office_hours']" />
+                <x-admin.field name="admission_phone" :label="__('Admissions phone')" type="tel" :value="$values['admission_phone']" :help="__('Leave empty to use the main phone.')" />
+                <x-admin.field name="admission_email" :label="__('Admissions email')" type="email" :value="$values['admission_email']" :help="__('Leave empty to use the public email.')" />
                 <div class="sm:col-span-2">
-                    <x-admin.field name="notification_email" label="Send form notifications to" type="email" :value="$values['notification_email']"
-                                   help="Admission inquiries and contact messages are emailed here. Not shown on the website." />
+                    <x-admin.field name="notification_email" :label="__('Send form notifications to')" type="email" :value="$values['notification_email']"
+                                   :help="__('Admission inquiries and contact messages are emailed here. Not shown on the website.')" />
                 </div>
                 <div class="sm:col-span-2">
-                    <x-admin.field name="map_embed_url" label="Google Maps embed link" type="url" :value="$values['map_embed_url']" placeholder="https://www.google.com/maps/embed?pb=…"
-                                   help="In Google Maps choose Share → Embed a map, then copy only the link inside src=&quot;…&quot;." />
+                    <x-admin.field name="map_embed_url" :label="__('Google Maps embed link')" type="url" :value="$values['map_embed_url']" placeholder="https://www.google.com/maps/embed?pb=…"
+                                   :help="$mapEmbedHelp" />
                 </div>
             </div>
 
-            <div x-show="tab === 'branding'" x-cloak class="space-y-6">
+            <div id="panel-branding" role="tabpanel" aria-labelledby="tab-branding" x-show="tab === 'branding'" x-transition:enter.opacity.duration.200ms x-cloak class="space-y-6">
                 <div class="grid gap-6 sm:grid-cols-2">
-                    <x-admin.image-field name="logo" label="Logo" :current="$values['logo']" help="PNG, JPG or WebP, up to 2 MB. A square or wide logo on a transparent background works best." />
-                    <x-admin.image-field name="favicon" label="Browser tab icon" :current="$values['favicon']" accept="image/png" help="Square PNG, up to 512 × 512 px." />
+                    <x-admin.image-field name="logo" :label="__('Logo')" :current="$values['logo']" :help="__('PNG, JPG or WebP, up to 2 MB. A square or wide logo on a transparent background works best.')" />
+                    <x-admin.image-field name="favicon" :label="__('Browser tab icon')" :current="$values['favicon']" accept="image/png" :help="__('Square PNG, up to 512 × 512 px.')" />
                 </div>
                 <div class="grid gap-5 sm:grid-cols-3">
-                    @foreach (['color_primary' => 'Primary colour', 'color_secondary' => 'Link colour', 'color_accent' => 'Accent colour'] as $key => $label)
+                    @foreach (['color_primary' => __('Primary colour'), 'color_secondary' => __('Link colour'), 'color_accent' => __('Accent colour')] as $key => $label)
                         <div x-data="{ c: @js(old($key, $values[$key])) }">
                             <label for="f-{{ $key }}" class="form-label">{{ $label }}</label>
                             <div class="flex gap-2">
-                                <input type="color" x-model="c" class="h-10 w-12 shrink-0 cursor-pointer rounded border border-slate-300 bg-white p-1" aria-label="{{ $label }} picker">
+                                <input type="color" x-model="c" class="h-10 w-12 shrink-0 cursor-pointer rounded border border-slate-300 bg-white p-1" aria-label="{{ __(':label picker', ['label' => $label]) }}">
                                 <input id="f-{{ $key }}" name="{{ $key }}" type="text" x-model="c" class="form-input font-mono uppercase" pattern="#[0-9A-Fa-f]{6}" required>
                             </div>
                             @error($key)<p class="form-error">{{ $message }}</p>@enderror
@@ -129,38 +130,38 @@
                 <p class="form-help">{{ __('White text is shown on the primary colour, and links use the link colour on white. If either is too light to read, it is darkened a little when you save.') }}</p>
             </div>
 
-            <div x-show="tab === 'social'" x-cloak class="grid gap-5 sm:grid-cols-2">
+            <div id="panel-social" role="tabpanel" aria-labelledby="tab-social" x-show="tab === 'social'" x-transition:enter.opacity.duration.200ms x-cloak class="grid gap-5 sm:grid-cols-2">
                 @foreach ($platforms as $platform)
                     <x-admin.field :name="'social['.$platform.']'" :id="'f-social-'.$platform" :label="$platform === 'x' ? 'X (Twitter)' : ucfirst($platform)"
                                    type="url" :value="$social[$platform] ?? null" placeholder="https://" />
                 @endforeach
-                <p class="form-help sm:col-span-2">Leave a field empty to hide that icon on the website.</p>
+                <p class="form-help sm:col-span-2">{{ __('Leave a field empty to hide that icon on the website.') }}</p>
             </div>
 
-            <div x-show="tab === 'seo'" x-cloak class="grid gap-6 sm:grid-cols-2">
-                <x-admin.image-field name="share_image" label="Share image" :current="$values['share_image']"
-                                     help="Shown when a page is shared on Facebook, Viber or WhatsApp and the page has no photo of its own. 1200 × 630 px works best." />
+            <div id="panel-seo" role="tabpanel" aria-labelledby="tab-seo" x-show="tab === 'seo'" x-transition:enter.opacity.duration.200ms x-cloak class="grid gap-6 sm:grid-cols-2">
+                <x-admin.image-field name="share_image" :label="__('Share image')" :current="$values['share_image']"
+                                     :help="__('Shown when a page is shared on Facebook, Viber or WhatsApp and the page has no photo of its own. 1200 × 630 px works best.')" />
                 <div class="space-y-5">
-                    <x-admin.field name="google_site_verification" label="Google Search Console code" :value="$values['google_site_verification']" maxlength="200"
-                                   help="In Search Console choose the HTML tag method and paste the tag or just the code." />
+                    <x-admin.field name="google_site_verification" :label="__('Google Search Console code')" :value="$values['google_site_verification']" maxlength="200"
+                                   :help="__('In Search Console choose the HTML tag method and paste the tag or just the code.')" />
                     <div class="rounded-(--radius-control) bg-slate-50 p-4 text-sm text-muted">
-                        <p>Sitemap for search engines:</p>
+                        <p>{{ __('Sitemap for search engines:') }}</p>
                         <p class="mt-1 font-medium break-all text-ink">{{ current_school()?->url('sitemap.xml') }}</p>
                     </div>
                 </div>
             </div>
 
-            <div x-show="tab === 'footer'" x-cloak class="grid gap-5">
-                <x-admin.textarea name="footer_about" label="Footer introduction" :value="$values['footer_about']" maxlength="500" help="Leave empty to use the short description." />
-                <x-admin.textarea name="footer_about_np" label="Footer introduction (नेपाली)" :value="$values['footer_about_np'] ?? null" maxlength="500" lang="ne" />
-                <x-admin.field name="copyright_text" label="Copyright line" :value="$values['copyright_text']" maxlength="200" :placeholder="'© '.now()->year.' '.$values['school_name'].'. All rights reserved.'" />
+            <div id="panel-footer" role="tabpanel" aria-labelledby="tab-footer" x-show="tab === 'footer'" x-transition:enter.opacity.duration.200ms x-cloak class="grid gap-5">
+                <x-admin.textarea name="footer_about" :label="__('Footer introduction')" :value="$values['footer_about']" maxlength="500" :help="__('Leave empty to use the short description.')" />
+                <x-admin.textarea name="footer_about_np" :label="__('Footer introduction (नेपाली)')" :value="$values['footer_about_np'] ?? null" maxlength="500" lang="ne" />
+                <x-admin.field name="copyright_text" :label="__('Copyright line')" :value="$values['copyright_text']" maxlength="200" :placeholder="__('© :year :school. All rights reserved.', ['year' => now()->year, 'school' => $values['school_name']])" />
             </div>
         </div>
 
         <div class="mt-6 flex justify-end">
             <button type="submit" class="btn btn-primary" :disabled="saving">
                 <svg x-show="saving" x-cloak class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3"/></svg>
-                Save settings
+                {{ __('Save settings') }}
             </button>
         </div>
     </form>

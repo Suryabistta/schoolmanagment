@@ -10,6 +10,7 @@ use App\Models\SubjectTeacher;
 use App\Models\User;
 use App\Services\ModuleManager;
 use App\Services\Push\FcmClient;
+use App\Services\Push\PushService;
 use App\Services\SchoolManagement\Roster;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -37,10 +38,13 @@ class ConversationService
         return 'school-'.$user->school_id.'-user-'.$user->id.'-'.$hash;
     }
 
-    /** Private topic for one parent's phone (messages meant only for them, not the whole family). */
+    /**
+     * Private topic for one parent's phone (messages meant only for them, not the whole family).
+     * Renamed when their app sign-in is reset or removed (PushService::rotateGuardianTopics()).
+     */
     public static function guardianTopic(Guardian $guardian): string
     {
-        $hash = substr(hash_hmac('sha256', 'guardian-topic|'.$guardian->school_id.'|'.$guardian->id, (string) config('app.key')), 0, 20);
+        $hash = PushService::topicHash('guardian-topic|'.$guardian->school_id.'|'.$guardian->id, (int) $guardian->push_topic_version);
 
         return 'school-'.$guardian->school_id.'-guardian-'.$guardian->id.'-'.$hash;
     }

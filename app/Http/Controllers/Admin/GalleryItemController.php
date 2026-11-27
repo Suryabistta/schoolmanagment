@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\GalleryAlbum;
 use App\Models\GalleryImage;
+use App\Rules\ImagePixelLimit;
 use App\Services\AuditLogger;
 use App\Services\ContentService;
 use App\Services\MediaService;
@@ -25,7 +26,7 @@ class GalleryItemController extends Controller
         $this->authorize('update', $album);
         $request->validate([
             'photos' => ['required', 'array', 'min:1', 'max:'.self::MAX_FILES],
-            'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192', 'dimensions:max_width=10000,max_height=10000'],
+            'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192', new ImagePixelLimit],
         ], [
             'photos.max' => 'Upload up to '.self::MAX_FILES.' photos at a time.',
             'photos.*.image' => 'Each file must be a JPG, PNG or WebP photo.',

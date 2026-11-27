@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', __('Add subjects from presets'))
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Exams & results', 'url' => route('admin.exams.index')], ['label' => 'Subjects', 'url' => route('admin.exams.subjects.index')], ['label' => __('Presets')]]" />@endsection
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Exams & results'), 'url' => route('admin.exams.index')], ['label' => __('Subjects'), 'url' => route('admin.exams.subjects.index')], ['label' => __('Presets')]]" />@endsection
 
 @section('content')
     <x-admin.page-header :title="__('Add subjects from presets')" :description="__('Pick a class and a grade band, review the table, and save every subject at once.')" />

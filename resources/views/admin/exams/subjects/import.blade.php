@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', __('Import subjects'))
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Exams & results', 'url' => route('admin.exams.index')], ['label' => 'Subjects', 'url' => route('admin.exams.subjects.index')], ['label' => __('Import')]]" />@endsection
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Exams & results'), 'url' => route('admin.exams.index')], ['label' => __('Subjects'), 'url' => route('admin.exams.subjects.index')], ['label' => __('Import')]]" />@endsection
 
 @section('content')
     <x-admin.page-header :title="__('Import subjects')" :description="__('Add the subjects of many classes at once from a CSV file. Every row is checked first; if any row has a problem, nothing is imported.')">

@@ -1,5 +1,6 @@
 {{-- Search + filter bar (GET). Slot: extra <x-admin.select>-style controls without labels. --}}
-@props(['search' => '', 'placeholder' => 'Search'])
+@props(['search' => '', 'placeholder' => null])
+@php $placeholder ??= __('Search'); @endphp
 <form method="GET" class="mb-4 flex flex-wrap items-center gap-2" role="search">
     @foreach (['sort', 'dir'] as $keep)
         @if (request($keep))<input type="hidden" name="{{ $keep }}" value="{{ request($keep) }}">@endif

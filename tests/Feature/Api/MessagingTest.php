@@ -112,6 +112,17 @@ it('lets a parent write to a subject teacher and attach a photo', function () {
     $this->postJson('/api/v1/portal/messages', ['student' => $this->child->id, 'teacher' => $stranger->id, 'body' => 'x'])->assertForbidden();
 });
 
+it('rejects a chat photo with more pixels than can be decoded, however small the file', function () {
+    Storage::fake('local');
+    Sanctum::actingAs($this->parent, ['portal']);
+
+    $this->post('/api/v1/portal/messages', ['student' => $this->child->id, 'photo' => pngDeclaring(8000, 8000)], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['photo' => 'The photo is too large to process.']);
+
+    expect(Conversation::count())->toBe(0)->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
 it('does not buzz teachers in quiet hours', function () {
     $this->travelTo(now()->setTime(22, 30));
     app(ConversationService::class)->startByGuardian($this->parent, $this->child, 'Late question');

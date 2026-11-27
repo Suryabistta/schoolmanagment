@@ -51,6 +51,22 @@ class LoginRequest extends FormRequest
     /** Failed attempts are counted per account and address, the same for every way of writing the number. */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->signInField()[1] ?? (string) $this->input('email')).'|'.$this->ip());
+        return $this->normalisedSignInName().'|'.$this->ip();
+    }
+
+    /**
+     * Failed attempts on one account from any address, so guesses spread over many addresses still add up.
+     * Counted within this school (or the console): a mobile number is unique only within a school, so the
+     * same number at another school is another person's account.
+     */
+    public function accountThrottleKey(): string
+    {
+        return 'login-account:'.(current_school()?->id ?? 'console').'|'.$this->normalisedSignInName();
+    }
+
+    /** The email lower-cased or the mobile number as its 10 digits (what was typed, when it is neither). */
+    private function normalisedSignInName(): string
+    {
+        return Str::transliterate(Str::lower($this->signInField()[1] ?? (string) $this->input('email')));
     }
 }

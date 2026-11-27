@@ -6,7 +6,7 @@
 @section('title', __('SSF & tax settings'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Payroll', 'url' => route('admin.payroll.index')],
+        ['label' => __('Payroll'), 'url' => route('admin.payroll.index')],
         ['label' => __('SSF & tax settings')]
     ]" />
 @endsection

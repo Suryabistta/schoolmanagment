@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Admin\School;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Services\AuditLogger;
+use App\Services\Push\PushService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
 
 /**
  * A student's own app sign-in (admission number + PIN), typically for grades 9–12. The PIN is
- * random, stored hashed and shown once. Resetting or removing signs the student out everywhere.
+ * random, stored hashed and shown once. Resetting or removing signs the student out everywhere and
+ * renames the student's private push topic (see PushService::rotateStudentTopics()).
  */
 class StudentAppPinController extends Controller
 {
@@ -18,9 +20,13 @@ class StudentAppPinController extends Controller
 
     public function store(Student $student): RedirectResponse
     {
+        $isReset = $student->hasAppAccess();
         $pin = str_pad((string) random_int(0, 999999), GuardianAppPinController::PIN_LENGTH, '0', STR_PAD_LEFT);
         $student->forceFill(['app_pin' => Hash::make($pin), 'app_pin_set_at' => now()])->save();
         $student->tokens()->delete();
+        if ($isReset) {
+            PushService::rotateStudentTopics([$student->id]);
+        }
         $this->audit->log('student.app_pin_issued', $student);
 
         return redirect()->route('admin.students.show', $student)->with(
@@ -33,6 +39,7 @@ class StudentAppPinController extends Controller
     {
         $student->forceFill(['app_pin' => null, 'app_pin_set_at' => null])->save();
         $student->tokens()->delete();
+        PushService::rotateStudentTopics([$student->id]);
         $this->audit->log('student.app_access_revoked', $student);
 
         return redirect()->route('admin.students.show', $student)->with('success', "App access removed for {$student->fullName()}.");

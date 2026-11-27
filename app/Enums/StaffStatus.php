@@ -11,9 +11,9 @@ enum StaffStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Active => 'Active',
-            self::OnLeave => 'On leave',
-            self::Left => 'Left',
+            self::Active => __('Active'),
+            self::OnLeave => __('On leave'),
+            self::Left => __('Left'),
         };
     }
 

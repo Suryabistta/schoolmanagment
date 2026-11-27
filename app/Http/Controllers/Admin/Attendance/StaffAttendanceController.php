@@ -89,7 +89,7 @@ class StaffAttendanceController extends Controller
         [$cy, $cm] = $this->attendance->currentBsMonth();
         $year = $request->integer('year') ?: $cy;
         $month = min(12, max(1, $request->integer('month') ?: $cm));
-        [$from, $to] = $this->attendance->bsMonthRange($year, $month) ?? abort(422, 'That month is outside the supported calendar.');
+        [$from, $to] = $this->attendance->bsMonthRange($year, $month) ?? abort(422, __('That month is outside the supported calendar.'));
 
         $records = StaffAttendance::whereBetween('date', [$from->toDateString(), $to->toDateString()])->get()->groupBy('staff_id');
         $rows = StaffMember::orderBy('name')->get()->map(function (StaffMember $s) use ($records) {

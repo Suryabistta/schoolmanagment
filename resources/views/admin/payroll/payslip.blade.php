@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
-    <title>Salary Payslip - {{ $payroll->staff?->name }} ({{ $monthName }} {{ $payroll->year_bs }} BS)</title>
+    <title>{{ __('Salary Payslip - :name (:month :year BS)', ['name' => $payroll->staff?->name, 'month' => __($monthName), 'year' => $payroll->year_bs]) }}</title>
     <style>
         @page { size: A4 portrait; margin: 15mm; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1e293b; margin: 0; padding: 20px; font-size: 13px; line-height: 1.5; background: #fff; }
@@ -36,31 +36,31 @@
 </head>
 <body>
     <div class="no-print">
-        <button onclick="window.print()" class="btn">Print / Save as PDF</button>
+        <button onclick="window.print()" class="btn">{{ __('Print / Save as PDF') }}</button>
     </div>
 
     <div class="payslip-container">
         <div class="header">
             <h1 class="school-name">{{ setting('school_name') ?: current_school()?->name }}</h1>
             @php
-                $contactLine = collect([setting('address'), filled(setting('phone')) ? 'Tel: '.setting('phone') : null])->filter()->implode(' | ');
+                $contactLine = collect([setting('address'), filled(setting('phone')) ? __('Tel: :phone', ['phone' => setting('phone')]) : null])->filter()->implode(' | ');
             @endphp
             @if ($contactLine !== '')
                 <div class="school-address">{{ $contactLine }}</div>
             @endif
-            <div class="title-badge">SALARY PAYSLIP &bull; {{ strtoupper($monthName) }} {{ $payroll->year_bs }} BS</div>
+            <div class="title-badge">{{ __('SALARY PAYSLIP') }} &bull; {{ strtoupper(__(':month :year BS', ['month' => __($monthName), 'year' => $payroll->year_bs])) }}</div>
         </div>
 
         <div class="meta-grid">
             <div>
-                <div class="meta-item"><span class="meta-label">Employee Name:</span> <span class="meta-val">{{ $payroll->staff?->name }}</span></div>
-                <div class="meta-item"><span class="meta-label">Designation:</span> <span class="meta-val">{{ $payroll->staff?->designation }}</span></div>
-                <div class="meta-item"><span class="meta-label">Department:</span> <span class="meta-val">{{ $payroll->staff?->department ?? 'Academic' }}</span></div>
+                <div class="meta-item"><span class="meta-label">{{ __('Employee Name:') }}</span> <span class="meta-val">{{ $payroll->staff?->name }}</span></div>
+                <div class="meta-item"><span class="meta-label">{{ __('Designation:') }}</span> <span class="meta-val">{{ $payroll->staff?->designation }}</span></div>
+                <div class="meta-item"><span class="meta-label">{{ __('Department:') }}</span> <span class="meta-val">{{ $payroll->staff?->department ?? __('Academic') }}</span></div>
             </div>
             <div>
-                <div class="meta-item"><span class="meta-label">Pay Period:</span> <span class="meta-val">{{ $monthName }} {{ $payroll->year_bs }} BS</span></div>
-                <div class="meta-item"><span class="meta-label">Payment Status:</span> <span class="meta-val" style="color: {{ $payroll->payment_status === 'paid' ? '#16a34a' : '#d97706' }}; text-transform: uppercase;">{{ $payroll->payment_status }}</span></div>
-                <div class="meta-item"><span class="meta-label">Disbursement Date:</span> <span class="meta-val">{{ $payroll->paid_at ? $payroll->paid_at->format('Y-m-d') : 'Pending' }}</span></div>
+                <div class="meta-item"><span class="meta-label">{{ __('Pay Period:') }}</span> <span class="meta-val">{{ __(':month :year BS', ['month' => __($monthName), 'year' => $payroll->year_bs]) }}</span></div>
+                <div class="meta-item"><span class="meta-label">{{ __('Payment Status:') }}</span> <span class="meta-val" style="color: {{ $payroll->payment_status === 'paid' ? '#16a34a' : '#d97706' }}; text-transform: uppercase;">{{ $payroll->payment_status === 'paid' ? __('Paid') : __('Unpaid') }}</span></div>
+                <div class="meta-item"><span class="meta-label">{{ __('Disbursement Date:') }}</span> <span class="meta-val">{{ $payroll->paid_at ? \App\Support\NepaliDate::format($payroll->paid_at) : __('Pending') }}</span></div>
             </div>
         </div>
 
@@ -147,9 +147,9 @@
         @endif
 
         <div class="sign-grid">
-            <div class="sign-line">Prepared By (Accountant)</div>
-            <div class="sign-line">Checked &amp; Approved By (Principal)</div>
-            <div class="sign-line">Employee Signature</div>
+            <div class="sign-line">{{ __('Prepared By (Accountant)') }}</div>
+            <div class="sign-line">{{ __('Checked & Approved By (Principal)') }}</div>
+            <div class="sign-line">{{ __('Employee Signature') }}</div>
         </div>
     </div>
 </body>

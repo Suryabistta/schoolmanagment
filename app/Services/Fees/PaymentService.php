@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Fees\Gateways\VerificationResult;
 use App\Support\NepaliDate;
+use App\Tenancy\CurrentSchool;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -420,14 +421,23 @@ class PaymentService
         $invoice->save();
     }
 
-    /** @return array{0: string, 1: int} [fiscal year, sequence]; call inside a transaction. */
+    /**
+     * One statement creates the school's counter for the fiscal year or adds one to it, and the row
+     * stays locked until the receipt is saved, so numbers are gapless and never repeat. Two cashiers
+     * issuing the year's first receipt (1 Shrawan) at once therefore queue on the row: a locking read
+     * of a missing row followed by an insert would deadlock, or fail on the unique index.
+     *
+     * @return array{0: string, 1: int} [fiscal year, sequence]; call inside a transaction.
+     */
     private function nextReceiptNumber(Carbon $paidOn): array
     {
         $fiscalYear = BsCalendar::fiscalYear($paidOn);
-        $counter = FeeReceiptCounter::where('fiscal_year', $fiscalYear)->lockForUpdate()->first()
-            ?? FeeReceiptCounter::create(['fiscal_year' => $fiscalYear, 'last_number' => 0]);
-        $counter->increment('last_number');
+        FeeReceiptCounter::query()->upsert(
+            [['school_id' => app(CurrentSchool::class)->getOrFail()->id, 'fiscal_year' => $fiscalYear, 'last_number' => 1]],
+            ['school_id', 'fiscal_year'],
+            ['last_number' => DB::raw('last_number + 1')],
+        );
 
-        return [$fiscalYear, $counter->last_number];
+        return [$fiscalYear, (int) FeeReceiptCounter::where('fiscal_year', $fiscalYear)->lockForUpdate()->value('last_number')];
     }
 }

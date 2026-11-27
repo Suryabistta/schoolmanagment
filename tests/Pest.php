@@ -12,6 +12,7 @@ use App\Services\SchoolManagement\StudentService;
 use App\Support\SpamGuard;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
@@ -75,6 +76,18 @@ function schoolStructure(): array
         'g5a' => $g5->sections()->create(['name' => 'A']), 'g5b' => $g5->sections()->create(['name' => 'B']),
         'g6a' => $g6->sections()->create(['name' => 'A']), 'g6b' => $g6->sections()->create(['name' => 'B']),
     ];
+}
+
+/**
+ * A PNG of a few dozen bytes whose header declares $width × $height (no pixel data): what a
+ * decompression bomb looks like to getimagesize() and the upload rules.
+ */
+function pngDeclaring(int $width, int $height, string $name = 'photo.png'): UploadedFile
+{
+    $header = 'IHDR'.pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0);
+    $png = "\x89PNG\r\n\x1a\n".pack('N', 13).$header.pack('N', crc32($header)).pack('N', 0).'IEND'.pack('N', crc32('IEND'));
+
+    return UploadedFile::fake()->createWithContent($name, $png);
 }
 
 /** A fake student placed in a section for a year. */

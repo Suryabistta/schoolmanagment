@@ -14,10 +14,10 @@ enum PaymentMethod: string
     public function label(): string
     {
         return match ($this) {
-            self::Cash => 'Cash',
-            self::Bank => 'Bank deposit voucher',
-            self::Cheque => 'Cheque',
-            self::Qr => 'QR / wallet (Fonepay)',
+            self::Cash => __('Cash'),
+            self::Bank => __('Bank deposit voucher'),
+            self::Cheque => __('Cheque'),
+            self::Qr => __('QR / wallet (Fonepay)'),
             self::Esewa => 'eSewa',
             self::Khalti => 'Khalti',
         };
@@ -27,8 +27,8 @@ enum PaymentMethod: string
     public function shortLabel(): string
     {
         return match ($this) {
-            self::Bank => 'Bank deposit',
-            self::Qr => 'QR / wallet',
+            self::Bank => __('Bank deposit'),
+            self::Qr => __('QR / wallet'),
             default => $this->label(),
         };
     }

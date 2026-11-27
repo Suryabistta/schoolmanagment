@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Services\Mobile\MobileAuthService;
+use App\Services\Mobile\MobileSignInRefused;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -27,6 +28,8 @@ class MobileAuthController extends ApiController
             'login' => ['required', 'string', 'max:150'],
             'secret' => ['required', 'string', 'max:255'],
             'device' => ['nullable', 'string', 'max:60'],
+            // Authenticator or recovery code, for staff who have two-factor sign-in on.
+            'code' => ['nullable', 'string', 'max:32'],
             // The "code" from GET /schools. Admission numbers repeat across schools, so they need it.
             'school' => [
                 Rule::requiredIf(fn () => is_string($request->input('login')) && MobileAuthService::loginType($request->input('login')) === 'admission'),
@@ -46,7 +49,21 @@ class MobileAuthController extends ApiController
             }
         }
 
-        $accounts = $auth->attempt($data['login'], $data['secret'], $data['device'] ?? 'Mobile app', $data['school'] ?? null);
+        try {
+            $accounts = $auth->attempt($data['login'], $data['secret'], $data['device'] ?? 'Mobile app', $data['school'] ?? null, $data['code'] ?? null);
+        } catch (MobileSignInRefused $refused) {
+            if ($refused->countsAsFailure) {
+                RateLimiter::hit($key, 15 * 60);
+                RateLimiter::hit($account, 60 * 60);
+            }
+
+            return response()->json(array_filter([
+                'message' => $refused->getMessage(),
+                'errors' => [$refused->field => [$refused->getMessage()]],
+                'reason' => $refused->reason,
+                'website_url' => $refused->websiteUrl,
+            ], fn ($value) => $value !== null), 422);
+        }
 
         if ($accounts === []) {
             RateLimiter::hit($key, 15 * 60);

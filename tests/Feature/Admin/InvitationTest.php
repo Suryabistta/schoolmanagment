@@ -1,11 +1,12 @@
 <?php
 
-use App\Jobs\SendQueuedSms;
+use App\Jobs\SendAccountInvitationSms;
 use App\Mail\AccountInvitation;
 use App\Models\SmsLog;
 use App\Models\User;
 use App\Services\AccountInvitations;
 use App\Services\ModuleManager;
+use App\Services\Sms\MockSmsDriver;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -30,8 +31,8 @@ it('emails a set-your-password link instead of asking the admin for a password',
         && str_contains($mail->link, '/admin/invitation/'.$user->id));
 });
 
-it('texts the link to a teacher who has only a mobile number', function () {
-    Queue::fake([SendQueuedSms::class]);
+it('texts the link to a teacher who has only a mobile number, keeping it out of the SMS log', function () {
+    Queue::fake([SendAccountInvitationSms::class]);
 
     $this->actingAs(schoolAdmin())->post('/admin/users', ['name' => 'Hari Thapa', 'phone' => '+977 984-1234567', 'role' => 'teacher', 'password_setup' => 'invite'])
         ->assertSessionHas('success', 'Account created for Hari Thapa. A sign-in link was sent by SMS.');
@@ -41,9 +42,57 @@ it('texts the link to a teacher who has only a mobile number', function () {
     expect($user->email)->toBeNull()
         ->and($sms->recipient_phone)->toBe('9841234567')
         ->and($sms->status)->toBe('queued')
-        ->and($sms->message)->toContain('/admin/invitation/'.$user->id);
-    Queue::assertPushed(SendQueuedSms::class, fn (SendQueuedSms $job) => $job->smsLogIds === [$sms->id]);
+        ->and($sms->message)->toContain('[sign-in link]')->not->toContain('/admin/invitation/');
+    Queue::assertPushed(SendAccountInvitationSms::class, fn (SendAccountInvitationSms $job) => $job->smsLogId === $sms->id
+        && str_contains($job->message, '/admin/invitation/'.$user->id.'?'));
 });
+
+it('sends the whole link to the gateway while the SMS log keeps it hidden', function () {
+    MockSmsDriver::flush();
+    $log = SmsLog::create(['recipient_phone' => '9841234567', 'message' => 'Test School: set your password here: [sign-in link]', 'gateway' => 'mock', 'status' => 'queued', 'purpose' => 'account_invitation']);
+
+    runAsWorker(new SendAccountInvitationSms($this->school->id, $log->id, 'Test School: set your password here: https://test.localhost/admin/invitation/1?v=abc'));
+
+    expect(MockSmsDriver::$sentMessages)->toBe([['phone' => '9841234567', 'message' => 'Test School: set your password here: https://test.localhost/admin/invitation/1?v=abc']])
+        ->and($log->fresh())->status->toBe('sent')->message->toBe('Test School: set your password here: [sign-in link]');
+});
+
+it('does not set a password through a link while the browser is in a support session', function () {
+    $user = teacher(['email' => 'gita@example.com']);
+    $user->forceFill(['invited_at' => now()])->save();
+    $link = invitationPath(app(AccountInvitations::class)->link($user));
+    schoolAdmin();
+    $owner = platformOwner();
+    $this->actAsConsole();
+    $support = $this->actingAs($owner)->post('/schools/'.$this->school->id.'/support')->headers->get('Location');
+    $this->actAsSchool($this->school);
+    auth()->logout();
+    $this->get(invitationPath($support))->assertRedirect(route('admin.dashboard'));
+
+    $this->post($link, ['password' => 'Support12345', 'password_confirmation' => 'Support12345'])
+        ->assertSessionHasErrors(['password' => 'Support sessions are read-only: no password was set. End the support session to use this link.']);
+
+    expect(Hash::check('Support12345', $user->fresh()->password))->toBeFalse()
+        ->and($user->fresh()->invited_at)->not->toBeNull();
+});
+
+it('ends the link when the admin corrects the email or number it was sent to', function (array $correction) {
+    $admin = schoolAdmin();
+    $user = teacher(['email' => 'wrong@example.com', 'phone' => '9841234567']);
+    $user->forceFill(['invited_at' => now()])->save();
+    $link = invitationPath(app(AccountInvitations::class)->link($user));
+    $this->actingAs($admin)->put("/admin/users/{$user->id}", ['name' => $user->name, 'email' => 'wrong@example.com', 'phone' => '9841234567', 'role' => 'teacher', 'is_active' => 1, ...$correction])
+        ->assertRedirect('/admin/users');
+    auth()->logout();
+
+    $this->post($link, ['password' => 'Stranger12345', 'password_confirmation' => 'Stranger12345'])
+        ->assertForbidden()->assertSee('This link no longer works');
+
+    expect(Hash::check('Stranger12345', $user->fresh()->password))->toBeFalse();
+})->with([
+    'email corrected' => [['email' => 'right@example.com']],
+    'mobile number corrected' => [['phone' => '9851234567']],
+]);
 
 it('refuses a phone-only invitation when the school has no SMS', function () {
     app(ModuleManager::class)->override(current_school(), 'messaging', false);
@@ -102,8 +151,23 @@ it('does not open another school\'s account through its link', function () {
         return invitationPath(app(AccountInvitations::class)->link($user));
     });
 
-    $this->get($link)->assertNotFound();
+    $this->get($link)->assertForbidden()->assertSee('This link no longer works');
 });
+
+it('shows the same expired page whether or not the account exists', function (string $link) {
+    $this->get($link)->assertForbidden()->assertSee('This link no longer works');
+    $this->post($link, ['password' => 'NewPassword123', 'password_confirmation' => 'NewPassword123'])
+        ->assertForbidden()->assertSee('This link no longer works');
+})->with([
+    'an account of this school' => fn () => '/admin/invitation/'.teacher()->id.'?v=guess',
+    'an account that does not exist' => fn () => '/admin/invitation/999999?v=guess',
+    'a deactivated account with a signed link' => function () {
+        $user = teacher(['is_active' => false]);
+        $user->forceFill(['invited_at' => now()])->save();
+
+        return invitationPath(app(AccountInvitations::class)->link($user));
+    },
+]);
 
 it('sends a fresh sign-in link from the user page', function () {
     Mail::fake();

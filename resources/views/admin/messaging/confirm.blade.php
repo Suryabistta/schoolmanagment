@@ -5,7 +5,7 @@
 @section('title', __('Review SMS broadcast'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Compose SMS', 'url' => route('admin.messaging.compose')],
+        ['label' => __('Compose SMS'), 'url' => route('admin.messaging.compose')],
         ['label' => __('Review')]
     ]" />
 @endsection
@@ -15,7 +15,7 @@
 
     @if ($testMode)
         <div class="mb-6 max-w-2xl rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-            Test mode: messages are recorded in the log but not sent to any phone.
+            {{ __('Test mode: messages are recorded in the log but not sent to any phone.') }}
         </div>
     @endif
 

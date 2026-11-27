@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\StudentOutpass;
 use App\Models\User;
 use App\Services\SchoolManagement\Roster;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,6 +16,9 @@ use Illuminate\View\View;
 class OutpassController extends Controller
 {
     use SchoolRules;
+
+    /** Gate step => the status a pass must have for it. */
+    private const GATE_STEP_FROM = ['departed' => 'approved', 'returned' => 'departed'];
 
     public function index(Request $request): View
     {
@@ -85,7 +89,9 @@ class OutpassController extends Controller
     public function markDeparted(StudentOutpass $outpass): RedirectResponse
     {
         $this->authorizeStudent(request()->user(), $outpass->student()->firstOrFail());
-        $outpass->update(['status' => 'departed']);
+        if (! $this->moveAtGate($outpass, ['status' => 'departed'])) {
+            return back()->with('error', $this->refusal($outpass));
+        }
 
         return back()->with('status', 'Student departure recorded at school gate.');
     }
@@ -93,10 +99,9 @@ class OutpassController extends Controller
     public function markReturned(StudentOutpass $outpass): RedirectResponse
     {
         $this->authorizeStudent(request()->user(), $outpass->student()->firstOrFail());
-        $outpass->update([
-            'status' => 'returned',
-            'actual_return_at' => now(),
-        ]);
+        if (! $this->moveAtGate($outpass, ['status' => 'returned', 'actual_return_at' => now()])) {
+            return back()->with('error', $this->refusal($outpass));
+        }
 
         return back()->with('status', 'Student safely returned to school campus.');
     }
@@ -109,6 +114,32 @@ class OutpassController extends Controller
         return view('admin.outpass.slip', [
             'outpass' => $outpass,
         ]);
+    }
+
+    /**
+     * One step at the gate, the same as the app's gate screen (PortalGateController::step): approved →
+     * departed → returned, nothing after returned, rejected or cancelled. The current status is part
+     * of the update itself, so a double click, or the app at the same moment, cannot apply a step twice.
+     *
+     * @param  array{status: 'departed'|'returned', actual_return_at?: CarbonInterface}  $changes
+     */
+    private function moveAtGate(StudentOutpass $outpass, array $changes): bool
+    {
+        return StudentOutpass::whereKey($outpass->id)
+            ->where('status', self::GATE_STEP_FROM[$changes['status']])
+            ->update($changes) === 1;
+    }
+
+    /** Why the step was refused, from the pass's status now. */
+    private function refusal(StudentOutpass $outpass): string
+    {
+        return match ($outpass->refresh()->status) {
+            'pending' => 'This gate pass has not been approved yet.',
+            'approved' => 'The student has not left on this pass yet: mark the exit first.',
+            'departed' => 'This student has already left on this pass.',
+            'returned' => 'This gate pass is closed: the student has already returned.',
+            default => "This gate pass was {$outpass->status} and can no longer be used at the gate.",
+        };
     }
 
     private function roster(): Roster

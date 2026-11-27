@@ -9,7 +9,9 @@ use App\Models\User;
 beforeEach(fn () => $this->actingAs(schoolAdmin()));
 
 it('creates academic years from BS dates and keeps a single current year', function () {
-    $this->get('/admin/academic-years/create')->assertOk()->assertSee('BS: YYYY-MM-DD', false);
+    $this->get('/admin/academic-years/create')->assertOk()
+        ->assertSee('<script type="application/json" id="bs-calendar">', false)
+        ->assertSee('name="starts_on"', false);
 
     $this->post('/admin/academic-years', ['name' => '2083', 'starts_on_bs' => '2083-01-01', 'ends_on_bs' => '2083-12-30', 'is_current' => 1])
         ->assertRedirect('/admin/academic-years')->assertSessionHasNoErrors();

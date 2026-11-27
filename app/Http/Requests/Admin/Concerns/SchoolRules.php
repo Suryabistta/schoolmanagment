@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\Concerns;
 
+use App\Rules\ImagePixelLimit;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Rules\Unique;
@@ -30,7 +31,7 @@ trait SchoolRules
 
     protected function imageRules(int $maxKb = 4096): array
     {
-        return ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.$maxKb, 'dimensions:max_width=8000,max_height=8000'];
+        return ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.$maxKb, new ImagePixelLimit];
     }
 
     /** PDF only, checked by content (fileinfo) and by its "%PDF-" signature. */

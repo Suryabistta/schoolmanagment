@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Concerns;
 
 use App\Rules\NepalPhone;
+use App\Rules\SignInEmailAvailable;
 use App\Services\AccountInvitations;
 use App\Services\Sms\SmsService;
 use Closure;
@@ -10,8 +11,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Rules for a staff sign-in: an email (unique on the whole platform, see docs/03 §10) and/or a Nepali
- * mobile number (unique within the school), so the person can sign in with either.
+ * Rules for a staff sign-in: an email (unique on the whole platform, see docs/03 §10, though only a clash
+ * with this school's own accounts is named; see SignInEmailAvailable) and/or a Nepali mobile number
+ * (unique within the school), so the person can sign in with either.
  * Shared by the Users form and the "give this staff member a login" option on the Staff form.
  */
 trait StaffLoginRules
@@ -27,7 +29,7 @@ trait StaffLoginRules
 
     protected function loginEmailRules(string $phoneField, ?int $ignoreUserId = null): array
     {
-        return ['nullable', "required_without:{$phoneField}", 'email', 'max:150', Rule::unique('users', 'email')->ignore($ignoreUserId)];
+        return ['nullable', "required_without:{$phoneField}", 'email', 'max:150', new SignInEmailAvailable($ignoreUserId)];
     }
 
     /**
@@ -59,7 +61,6 @@ trait StaffLoginRules
         return [
             "{$emailField}.required_without" => $either,
             "{$phoneField}.required_without" => $either,
-            "{$emailField}.unique" => __('Another account already signs in with this email.'),
             "{$phoneField}.unique" => __('Another account in this school already signs in with this mobile number.'),
         ];
     }

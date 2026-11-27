@@ -1,18 +1,21 @@
 @php
-    // "status" is what many controllers flash for a plain success.
-    $messages = array_filter([
+    // "status" is what many controllers flash for a plain success. Messages are translated here when ne.json
+    // has them (fixed sentences); ones built with names or numbers stay as the controller wrote them.
+    $messages = array_map(fn ($m) => is_string($m) ? __($m) : $m, array_filter([
         'success' => session('success') ?? session('status'),
         'info' => session('info'),
         'warning' => session('warning'),
         'error' => session('error'),
-    ]);
+    ]));
 @endphp
 @foreach ($messages as $type => $message)
     {{-- Successes fade after a few seconds; problems stay until dismissed. --}}
-    <div x-data="{ show: true }" x-show="show" @if ($type === 'success' || $type === 'info') x-init="setTimeout(() => show = false, 7000)" @endif x-transition.opacity
+    {{-- Slides in with CSS (no wait for scripts); Alpine fades it out. --}}
+    <div x-data="{ show: true }" @if ($type === 'success' || $type === 'info') x-init="setTimeout(() => show = false, 7000)" @endif
+         x-show="show" x-transition:leave="motion-pop-leave" x-transition:leave-end="motion-pop-from"
          role="{{ $type === 'error' || $type === 'warning' ? 'alert' : 'status' }}"
          @class([
-             'mb-6 flex items-start justify-between gap-4 rounded-(--radius-control) border px-4 py-3 text-sm',
+             'motion-in mb-6 flex items-start justify-between gap-4 rounded-(--radius-control) border px-4 py-3 text-sm',
              'border-emerald-200 bg-emerald-50 text-emerald-900' => $type === 'success',
              'border-sky-200 bg-sky-50 text-sky-900' => $type === 'info',
              'border-amber-200 bg-amber-50 text-amber-900' => $type === 'warning',
@@ -27,11 +30,11 @@
             @endswitch
             <span>{{ $message }}</span>
         </span>
-        <button type="button" @click="show = false" class="shrink-0 rounded opacity-60 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-link" aria-label="Dismiss"><x-heroicon-o-x-mark class="size-4" /></button>
+        <button type="button" @click="show = false" class="btn-icon -m-1 size-6 text-current opacity-60 hover:bg-transparent hover:opacity-100" aria-label="{{ __('Dismiss') }}"><x-heroicon-o-x-mark class="size-4" aria-hidden="true" /></button>
     </div>
 @endforeach
 @if ($errors->any() && ! $messages)
-    <div class="mb-6 rounded-(--radius-control) border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">
-        Some fields need attention: {{ $errors->first() }}@if ($errors->count() > 1) (and {{ $errors->count() - 1 }} more, highlighted below)@endif
+    <div class="motion-in mb-6 rounded-(--radius-control) border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">
+        {{ __('Some fields need attention: :error', ['error' => $errors->first()]) }}@if ($errors->count() > 1) {{ trans_choice('(and :count more, highlighted below)|(and :count more, highlighted below)', $errors->count() - 1) }}@endif
     </div>
 @endif

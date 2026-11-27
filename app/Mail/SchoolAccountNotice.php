@@ -20,8 +20,10 @@ class SchoolAccountNotice extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(subject: match ($this->kind) {
-            'trial_ending' => $this->daysLeft <= 1 ? "Your trial ends tomorrow – {$this->school->name}" : "Your trial ends in {$this->daysLeft} days – {$this->school->name}",
-            default => "Your school website is paused – {$this->school->name}",
+            'trial_ending' => $this->daysLeft <= 1
+                ? __('Your trial ends tomorrow – :school', ['school' => $this->school->name])
+                : __('Your trial ends in :days days – :school', ['days' => $this->daysLeft, 'school' => $this->school->name]),
+            default => __('Your school website is paused – :school', ['school' => $this->school->name]),
         });
     }
 

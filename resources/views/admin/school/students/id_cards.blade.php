@@ -1,22 +1,22 @@
 @extends('layouts.admin')
 
-@section('title', 'Student ID Cards (Batch Print)')
+@section('title', __('Student ID Cards (Batch Print)'))
 @section('breadcrumbs')
-    <x-admin.crumbs :items="[['label' => 'Students', 'url' => route('admin.students.index')], ['label' => 'ID Cards']]" />
+    <x-admin.crumbs :items="[['label' => __('Students'), 'url' => route('admin.students.index')], ['label' => __('ID Cards')]]" />
 @endsection
 
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div>
-            <h1 class="text-xl font-bold text-ink">Print Student ID Cards</h1>
-            <p class="text-sm text-muted">Formatted for standard A4 sheet printing (10 cards per A4 page in 2×5 portrait or 5×2 landscape) with dashed crop lines.</p>
+            <h1 class="text-xl font-bold text-ink">{{ __('Print Student ID Cards') }}</h1>
+            <p class="text-sm text-muted">{{ __('Formatted for standard A4 sheet printing (10 cards per A4 page in 2×5 portrait or 5×2 landscape) with dashed crop lines.') }}</p>
         </div>
         <div class="flex items-center gap-3">
             <button type="button" onclick="window.print()" class="btn btn-primary">
                 <x-heroicon-o-printer class="size-4" aria-hidden="true" />
-                <span>Print 10-Card Sheet</span>
+                <span>{{ __('Print 10-Card Sheet') }}</span>
             </button>
-            <a href="{{ route('admin.students.index') }}" class="btn btn-secondary">Back to students</a>
+            <a href="{{ route('admin.students.index') }}" class="btn btn-secondary">{{ __('Back to students') }}</a>
         </div>
     </div>
 
@@ -34,7 +34,7 @@
     }">
         <form method="GET" action="{{ route('admin.students.id-cards') }}" id="filterForm" class="flex flex-wrap items-end gap-3 mb-4">
             <div class="w-auto">
-                <label for="year-select" class="form-label text-xs">Academic Year</label>
+                <label for="year-select" class="form-label text-xs">{{ __('Academic Year') }}</label>
                 <select id="year-select" name="year" class="form-select text-xs w-auto">
                     @foreach ($years as $id => $name)
                         <option value="{{ $id }}" @selected($year?->id == $id)>{{ $name }}</option>
@@ -42,7 +42,7 @@
                 </select>
             </div>
             <div class="w-auto">
-                <label for="class-select" class="form-label text-xs">Class</label>
+                <label for="class-select" class="form-label text-xs">{{ __('Class') }}</label>
                 <select id="class-select" name="class" onchange="this.form.submit()" class="form-select text-xs w-auto">
                     @foreach ($classes as $c)
                         <option value="{{ $c->id }}" @selected($classId == $c->id)>{{ $c->label() }}</option>
@@ -50,7 +50,7 @@
                 </select>
             </div>
             <div class="w-auto">
-                <label for="section-select" class="form-label text-xs">Section</label>
+                <label for="section-select" class="form-label text-xs">{{ __('Section') }}</label>
                 <select id="section-select" name="section" onchange="this.form.submit()" class="form-select text-xs w-auto">
                     @if ($classes->firstWhere('id', $classId))
                         @foreach ($classes->firstWhere('id', $classId)->sections as $s)
@@ -60,22 +60,22 @@
                 </select>
             </div>
             <div class="w-auto">
-                <label for="layout-select" class="form-label text-xs">Orientation</label>
+                <label for="layout-select" class="form-label text-xs">{{ __('Orientation') }}</label>
                 <select id="layout-select" name="layout" onchange="this.form.submit()" class="form-select text-xs w-auto">
-                    <option value="portrait" @selected($layout === 'portrait')>Portrait (2 × 5 Grid = 10 Cards)</option>
-                    <option value="landscape" @selected($layout === 'landscape')>Landscape (5 × 2 Grid = 10 Cards)</option>
+                    <option value="portrait" @selected($layout === 'portrait')>{{ __('Portrait (2 × 5 Grid = 10 Cards)') }}</option>
+                    <option value="landscape" @selected($layout === 'landscape')>{{ __('Landscape (5 × 2 Grid = 10 Cards)') }}</option>
                 </select>
             </div>
             <div class="w-auto">
-                <label for="side-select" class="form-label text-xs">Card Side</label>
+                <label for="side-select" class="form-label text-xs">{{ __('Card Side') }}</label>
                 <select id="side-select" name="side" onchange="this.form.submit()" class="form-select text-xs w-auto">
-                    <option value="front" @selected($side === 'front')>Front Side (Photo & Info)</option>
-                    <option value="back" @selected($side === 'back')>Back Side (Rules & Emergency)</option>
-                    <option value="both" @selected($side === 'both')>Both (Front & Back)</option>
+                    <option value="front" @selected($side === 'front')>{{ __('Front Side (Photo & Info)') }}</option>
+                    <option value="back" @selected($side === 'back')>{{ __('Back Side (Rules & Emergency)') }}</option>
+                    <option value="both" @selected($side === 'both')>{{ __('Both (Front & Back)') }}</option>
                 </select>
             </div>
             <div>
-                <button type="submit" class="btn btn-secondary text-xs">Load Section</button>
+                <button type="submit" class="btn btn-secondary btn-sm">{{ __('Load Section') }}</button>
             </div>
         </form>
 
@@ -84,14 +84,14 @@
                 <div class="flex items-center gap-3">
                     <label class="inline-flex items-center gap-2 cursor-pointer font-medium text-ink">
                         <input type="checkbox" x-model="selectAll" @change="toggleAll(selectAll)" class="rounded border-slate-300">
-                        <span>Select All ({{ $students->count() }})</span>
+                        <span>{{ __('Select All (:count)', ['count' => $students->count()]) }}</span>
                     </label>
-                    <span class="text-muted" x-show="selectedCount > 0" x-text="selectedCount + ' selected for printing'"></span>
+                    <span class="text-muted" x-show="selectedCount > 0" x-text="@js(__(':count selected for printing')).replace(':count', selectedCount)"></span>
                 </div>
                 <div>
-                    <button type="button" @click="window.print()" class="btn btn-primary text-xs">
+                    <button type="button" @click="window.print()" class="btn btn-primary btn-sm">
                         <x-heroicon-o-printer class="size-3.5 inline mr-1" />
-                        <span>Print Sheet</span>
+                        <span>{{ __('Print Sheet') }}</span>
                     </button>
                 </div>
             </div>
@@ -99,8 +99,8 @@
     </div>
 
     @if ($students->isEmpty())
-        <x-admin.empty title="No active students found" icon="identification">
-            No active students found for the selected class and section in academic year {{ $year?->name }}.
+        <x-admin.empty :title="__('No active students found')" icon="identification">
+            {{ __('No active students found for the selected class and section in academic year :year.', ['year' => $year?->name]) }}
         </x-admin.empty>
     @else
         <div class="print:m-0">
@@ -162,7 +162,7 @@
                                     <p class="text-[6px] opacity-80 leading-none truncate">{{ setting('school_address') }}</p>
                                 @endif
                                 <div class="mt-0.5 inline-block bg-amber-400 text-slate-900 text-[6px] font-extrabold px-1.5 py-0.2 rounded-sm uppercase tracking-wider">
-                                    STUDENT IDENTITY CARD
+                                    {{ __('STUDENT IDENTITY CARD') }}
                                 </div>
                             </div>
 
@@ -193,36 +193,36 @@
                             {{-- Details Table --}}
                             <div class="px-2 text-[6.8px] leading-tight space-y-0.5">
                                 <div class="flex justify-between border-b border-slate-100 pb-0.2">
-                                    <span class="text-slate-500">Class & Sec:</span>
+                                    <span class="text-slate-500">{{ __('Class & Sec:') }}</span>
                                     <strong class="text-ink">{{ $student->enrollment?->section?->label() ?? '—' }}</strong>
                                 </div>
                                 <div class="flex justify-between border-b border-slate-100 pb-0.2">
-                                    <span class="text-slate-500">Roll No:</span>
+                                    <span class="text-slate-500">{{ __('Roll No:') }}</span>
                                     <strong class="text-ink">{{ $student->enrollment?->roll_no ?? '—' }}</strong>
                                 </div>
                                 <div class="flex justify-between border-b border-slate-100 pb-0.2">
-                                    <span class="text-slate-500">Admission No:</span>
+                                    <span class="text-slate-500">{{ __('Admission No:') }}</span>
                                     <strong class="font-mono text-ink">{{ $student->admission_no }}</strong>
                                 </div>
                                 <div class="flex justify-between border-b border-slate-100 pb-0.2">
-                                    <span class="text-slate-500">DOB (BS):</span>
+                                    <span class="text-slate-500">{{ __('DOB (BS):') }}</span>
                                     <strong class="text-ink">{{ $student->date_of_birth ? \App\Support\NepaliDate::bs($student->date_of_birth, 'Y-m-d') : '—' }}</strong>
                                 </div>
                                 @if ($student->blood_group)
                                     <div class="flex justify-between border-b border-slate-100 pb-0.2">
-                                        <span class="text-slate-500">Blood Group:</span>
+                                        <span class="text-slate-500">{{ __('Blood Group:') }}</span>
                                         <strong class="text-rose-600 font-extrabold">{{ $student->blood_group }}</strong>
                                     </div>
                                 @endif
                                 @if ($student->emis_no)
                                     <div class="flex justify-between border-b border-slate-100 pb-0.2">
-                                        <span class="text-slate-500">IEMIS Code:</span>
+                                        <span class="text-slate-500">{{ __('IEMIS Code:') }}</span>
                                         <strong class="font-mono text-ink">{{ $student->emis_no }}</strong>
                                     </div>
                                 @endif
                                 @if ($guardian)
                                     <div class="flex justify-between">
-                                        <span class="text-slate-500 truncate max-w-22">Guardian: {{ $guardian->name }}</span>
+                                        <span class="text-slate-500 truncate max-w-22">{{ __('Guardian: :name', ['name' => $guardian->name]) }}</span>
                                         <strong class="font-mono text-[6px]">{{ $guardian->phone }}</strong>
                                     </div>
                                 @endif
@@ -231,12 +231,12 @@
                             {{-- Footer Signature & Validity --}}
                             <div class="bg-slate-50 border-t border-slate-200 px-2 py-0.5 flex items-center justify-between text-[5.8px]">
                                 <div>
-                                    <span class="block text-slate-500 leading-none">Valid Year:</span>
-                                    <strong class="text-primary font-bold leading-none">{{ $year?->name }} BS</strong>
+                                    <span class="block text-slate-500 leading-none">{{ __('Valid Year:') }}</span>
+                                    <strong class="text-primary font-bold leading-none">{{ __(':year BS', ['year' => $year?->name]) }}</strong>
                                 </div>
                                 <div class="text-center">
                                     <div class="h-2 border-b border-dashed border-slate-400 w-11 mb-0.5"></div>
-                                    <span class="text-[5px] text-slate-500 uppercase tracking-tighter">Principal</span>
+                                    <span class="text-[5px] text-slate-500 uppercase tracking-tighter">{{ __('Principal') }}</span>
                                 </div>
                             </div>
                         </div>
@@ -247,15 +247,15 @@
                         <div class="id-card relative w-[54mm] h-[85.6mm] bg-white border border-slate-300 rounded-[2.5mm] overflow-hidden shadow-2xs flex flex-col justify-between text-ink select-none box-border p-2">
                             <div>
                                 <div class="text-center border-b border-slate-200 pb-1 mb-1.5">
-                                    <h4 class="text-[7.5px] font-extrabold uppercase text-primary">Instructions & Rules</h4>
+                                    <h4 class="text-[7.5px] font-extrabold uppercase text-primary">{{ __('Instructions & Rules') }}</h4>
                                     <p class="text-[5.5px] text-muted">विद्यार्थी परिचय पत्र सम्बन्धी नियमहरू</p>
                                 </div>
                                 <ul class="text-[5.8px] text-slate-700 space-y-1 list-disc list-inside leading-tight">
-                                    <li>This card is mandatory for school entry, exams, and library access.</li>
-                                    <li>This card is non-transferable and must be carried at all times.</li>
-                                    <li>Loss of card must be reported immediately to school administration.</li>
-                                    <li>A replacement card will be issued upon payment of the duplicate fee.</li>
-                                    <li>If found, please return to the school administration office or contact below.</li>
+                                    <li>{{ __('This card is mandatory for school entry, exams, and library access.') }}</li>
+                                    <li>{{ __('This card is non-transferable and must be carried at all times.') }}</li>
+                                    <li>{{ __('Loss of card must be reported immediately to school administration.') }}</li>
+                                    <li>{{ __('A replacement card will be issued upon payment of the duplicate fee.') }}</li>
+                                    <li>{{ __('If found, please return to the school administration office or contact below.') }}</li>
                                 </ul>
                             </div>
 
@@ -265,7 +265,7 @@
                                     <p class="text-muted text-[5.5px]">{{ setting('school_address') }}</p>
                                 @endif
                                 @if (setting('school_phone'))
-                                    <p class="font-mono text-primary font-semibold">Tel: {{ setting('school_phone') }}</p>
+                                    <p class="font-mono text-primary font-semibold">{{ __('Tel: :phone', ['phone' => setting('school_phone')]) }}</p>
                                 @endif
                                 @if (setting('school_email'))
                                     <p class="text-[5.5px] text-muted">{{ setting('school_email') }}</p>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Timetable;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
@@ -13,6 +14,7 @@ use App\Services\SchoolManagement\Roster;
 use App\Services\Timetable\TimetableService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TimetableController extends Controller
@@ -90,13 +92,14 @@ class TimetableController extends Controller
     {
         $this->authorize('manage-timetable');
 
+        $inSchool = fn (string $table) => Rule::exists($table, 'id')->where('school_id', current_school()->id);
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
+            'academic_year_id' => ['required', 'integer', $inSchool('academic_years')],
             'slots' => ['nullable', 'array'],
             'slots.*.day_of_week' => ['required', 'integer', 'between:1,6'],
             'slots.*.period_number' => ['required', 'integer', 'between:1,10'],
-            'slots.*.subject_id' => ['nullable', 'exists:subjects,id'],
-            'slots.*.staff_id' => ['nullable', 'exists:staff,id'],
+            'slots.*.subject_id' => ['nullable', 'integer', $inSchool('subjects')],
+            'slots.*.staff_id' => ['nullable', 'integer', $inSchool('staff')],
             'slots.*.starts_at' => ['required', 'string'],
             'slots.*.ends_at' => ['required', 'string'],
             'slots.*.room_no' => ['nullable', 'string', 'max:50'],
@@ -130,7 +133,7 @@ class TimetableController extends Controller
 
         // If logged in as teacher, default to their linked staff record
         $currentStaffId = null;
-        if (auth()->user()?->hasRole(\App\Enums\Role::Teacher)) {
+        if (auth()->user()?->hasRole(Role::Teacher)) {
             $currentStaffId = StaffMember::where('user_id', auth()->id())->value('id');
         }
 

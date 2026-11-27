@@ -16,11 +16,11 @@ enum Role: string
     public function label(): string
     {
         return match ($this) {
-            self::PlatformOwner => 'Platform owner',
-            self::SchoolAdmin => 'School admin',
-            self::Editor => 'Content editor',
-            self::Teacher => 'Teacher',
-            self::Accountant => 'Accountant',
+            self::PlatformOwner => __('Platform owner'),
+            self::SchoolAdmin => __('School admin'),
+            self::Editor => __('Content editor'),
+            self::Teacher => __('Teacher'),
+            self::Accountant => __('Accountant'),
         };
     }
 
@@ -28,11 +28,11 @@ enum Role: string
     public function description(): string
     {
         return match ($this) {
-            self::PlatformOwner => 'Runs the platform console.',
-            self::SchoolAdmin => 'Everything, including users, settings, students and staff.',
-            self::Editor => 'Website content: news, notices, events, gallery and pages.',
-            self::Teacher => 'Their own class sections (students, and attendance/exams when enabled).',
-            self::Accountant => 'Student list (read-only) and fees when enabled.',
+            self::PlatformOwner => __('Runs the platform console.'),
+            self::SchoolAdmin => __('Everything, including users, settings, students and staff.'),
+            self::Editor => __('Website content: news, notices, events, gallery and pages.'),
+            self::Teacher => __('Their own class sections (students, and attendance/exams when enabled).'),
+            self::Accountant => __('Student list (read-only) and fees when enabled.'),
         };
     }
 

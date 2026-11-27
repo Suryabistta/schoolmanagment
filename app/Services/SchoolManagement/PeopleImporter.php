@@ -51,9 +51,11 @@ class PeopleImporter
         $linked = StaffMember::whereNotNull('user_id')->pluck('user_id')->flip();
         $roles = array_map(fn (Role $r) => $r->value, Role::schoolRoles());
         // Sign-in emails are unique on the whole platform, mobile numbers within the school.
+        // Email => whether it is this school's (only those are named as taken; see SignInEmailAvailable).
         $takenEmails = User::withoutGlobalScope(UserScope::class)
             ->whereIn('email', collect($rows)->pluck('email')->map(fn ($v) => trim((string) $v))->filter()->all())
-            ->pluck('email')->map(fn ($e) => mb_strtolower($e))->flip();
+            ->get(['email', 'school_id'])
+            ->mapWithKeys(fn (User $u) => [mb_strtolower($u->email) => $u->school_id !== null && (int) $u->school_id === current_school()->id]);
         $takenPhones = User::whereNotNull('phone')->pluck('phone')->flip();
         $smsReady = $this->invitations->canSendSms();
         $errors = $prepared = [];
@@ -84,7 +86,7 @@ class PeopleImporter
                     ! in_array($loginRole, $roles, true) ? 'login_role must be one of: '.implode(', ', $roles).'.' : null,
                     $loginEmail !== '' ? 'use login_email (link an existing account) or login_role (make a new one), not both.' : null,
                     $email === '' && $mobile === null ? 'a new login needs an email or a mobile phone number.' : null,
-                    $email !== '' && isset($takenEmails[$email]) ? "{$email} already has a sign-in account." : null,
+                    $email !== '' && isset($takenEmails[$email]) ? ($takenEmails[$email] ? "{$email} already has a sign-in account." : "{$email} can't be used. Use another address or ask platform support.") : null,
                     $mobile !== null && isset($takenPhones[$mobile]) ? "{$mobile} already has a sign-in account in this school." : null,
                     $email === '' && $mobile !== null && ! $smsReady ? 'SMS is not set up, so a phone-only login cannot get its sign-in link. Add an email.' : null,
                 ])];

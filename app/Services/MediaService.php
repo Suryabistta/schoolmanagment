@@ -7,6 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -18,7 +19,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * Images are decoded and re-encoded with GD, which strips metadata and any
  * payload hidden in the original file. They are saved as WebP when the server
- * supports it, otherwise as JPEG (or PNG, to keep transparency).
+ * supports it, otherwise as JPEG (or PNG, to keep transparency). Before decoding, the
+ * header's dimensions are checked against MAX_IMAGE_PIXELS / MAX_IMAGE_SIDE: GD needs about
+ * 4 bytes per pixel, so a tiny file declaring huge dimensions could exhaust PHP's memory.
  */
 class MediaService
 {
@@ -30,6 +33,15 @@ class MediaService
     /** Types a private file may be shown as inline; anything else is sent as a download. */
     private const INLINE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
 
+    /**
+     * Most pixels an uploaded image may have: about 64 MB once decoded (4000 × 4000, or a 13 or
+     * 16 MP phone photo such as 4608 × 3456). Upload rules apply it with App\Rules\ImagePixelLimit.
+     */
+    public const MAX_IMAGE_PIXELS = 16_000_000;
+
+    /** Longest side an uploaded image may have (WebP itself cannot go beyond 16383 pixels). */
+    public const MAX_IMAGE_SIDE = 8000;
+
     public function __construct(private ?ImageManager $manager = null)
     {
         $this->manager ??= new ImageManager(new Driver);
@@ -40,6 +52,14 @@ class MediaService
      */
     public function storeImage(UploadedFile $file, string $folder, int $maxWidth = 1920, int $quality = 82, string $disk = self::DISK): string
     {
+        $size = @getimagesize($file->getRealPath());
+        if (! $size || ! self::fitsDecodeLimit($size[0], $size[1])) {
+            throw ValidationException::withMessages(['image' => __('This image is too large to process or could not be read. Use a JPG, PNG or WebP image of at most :megapixels megapixels (for example :example × :example pixels).', [
+                'megapixels' => self::MAX_IMAGE_PIXELS / 1_000_000,
+                'example' => (int) sqrt(self::MAX_IMAGE_PIXELS),
+            ])]);
+        }
+
         $image = $this->manager->read($file->getRealPath());
 
         if ($image->width() > $maxWidth) {
@@ -136,6 +156,14 @@ class MediaService
         }
 
         return 'data:'.($disk->mimeType($path) ?: 'image/jpeg').';base64,'.base64_encode((string) $disk->get($path));
+    }
+
+    /** Whether an image of these dimensions may be decoded (read from its header before decoding). */
+    public static function fitsDecodeLimit(int $width, int $height): bool
+    {
+        return $width > 0 && $height > 0
+            && $width <= self::MAX_IMAGE_SIDE && $height <= self::MAX_IMAGE_SIDE
+            && $width * $height <= self::MAX_IMAGE_PIXELS;
     }
 
     public static function supportsWebp(): bool

@@ -1,20 +1,20 @@
 @extends('layouts.admin')
 
-@section('title', 'Fee Collection Report')
+@section('title', __('Fee Collection Report'))
 @section('breadcrumbs')
-    <x-admin.crumbs :items="[['label' => 'Fees', 'url' => route('admin.fees.index')], ['label' => 'Collection Report']]" />
+    <x-admin.crumbs :items="[['label' => __('Fees'), 'url' => route('admin.fees.index')], ['label' => __('Collection Report')]]" />
 @endsection
 
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-xl font-bold text-ink">Fee Collection Report</h1>
-            <p class="text-sm text-muted">Summary of fee receipts collected between {{ \App\Support\NepaliDate::format($from) }} and {{ \App\Support\NepaliDate::format($to) }}.</p>
+            <h1 class="text-xl font-bold text-ink">{{ __('Fee Collection Report') }}</h1>
+            <p class="text-sm text-muted">{{ __('Summary of fee receipts collected between :from and :to.', ['from' => \App\Support\NepaliDate::format($from), 'to' => \App\Support\NepaliDate::format($to)]) }}</p>
         </div>
         <div>
             <a href="{{ route('admin.fees.reports.collection', array_merge(request()->query(), ['export' => 'csv'])) }}" class="btn btn-secondary">
                 <x-heroicon-o-arrow-down-tray class="size-4" aria-hidden="true" />
-                <span>Export CSV</span>
+                <span>{{ __('Export CSV') }}</span>
             </a>
         </div>
     </div>
@@ -25,83 +25,75 @@
     @php $byMethod = fn (string ...$methods) => \App\Services\Fees\Money::format((int) collect($methods)->sum(fn ($m) => (int) ($methodsTotal[$m] ?? 0))); @endphp
     <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div class="panel p-4 bg-brand-50/50 border-brand-200">
-            <span class="block text-xs font-semibold uppercase tracking-wider text-brand-800">Total Collected</span>
+            <span class="block text-xs font-semibold uppercase tracking-wider text-brand-800">{{ __('Total Collected') }}</span>
             <span class="mt-1 block text-2xl font-extrabold text-brand-900">{{ \App\Services\Fees\Money::format((int) $totalCollected) }}</span>
-            <span class="text-xs text-brand-700">All payment modes</span>
+            <span class="text-xs text-brand-700">{{ __('All payment modes') }}</span>
         </div>
         <div class="panel p-4">
-            <span class="block text-xs font-medium uppercase tracking-wider text-muted">Cash</span>
+            <span class="block text-xs font-medium uppercase tracking-wider text-muted">{{ __('Cash') }}</span>
             <span class="mt-1 block text-xl font-bold text-ink">{{ $byMethod('cash') }}</span>
-            <span class="text-xs text-muted">Counter cash, handed over daily</span>
+            <span class="text-xs text-muted">{{ __('Counter cash, handed over daily') }}</span>
         </div>
         <div class="panel p-4">
-            <span class="block text-xs font-medium uppercase tracking-wider text-muted">QR / Wallet</span>
+            <span class="block text-xs font-medium uppercase tracking-wider text-muted">{{ __('QR / Wallet') }}</span>
             <span class="mt-1 block text-xl font-bold text-ink">{{ $byMethod('qr') }}</span>
-            <span class="text-xs text-muted">Fonepay and wallets at the counter (not cash)</span>
+            <span class="text-xs text-muted">{{ __('Fonepay and wallets at the counter (not cash)') }}</span>
         </div>
         <div class="panel p-4">
-            <span class="block text-xs font-medium uppercase tracking-wider text-muted">Bank Deposits / Cheques</span>
+            <span class="block text-xs font-medium uppercase tracking-wider text-muted">{{ __('Bank Deposits / Cheques') }}</span>
             <span class="mt-1 block text-xl font-bold text-ink">{{ $byMethod('bank', 'cheque') }}</span>
-            <span class="text-xs text-muted">Verified bank receipts</span>
+            <span class="text-xs text-muted">{{ __('Verified bank receipts') }}</span>
         </div>
         <div class="panel p-4">
-            <span class="block text-xs font-medium uppercase tracking-wider text-muted">Online (eSewa / Khalti)</span>
+            <span class="block text-xs font-medium uppercase tracking-wider text-muted">{{ __('Online (eSewa / Khalti)') }}</span>
             <span class="mt-1 block text-xl font-bold text-ink">{{ $byMethod('esewa', 'khalti') }}</span>
-            <span class="text-xs text-muted">Digital gateway payments</span>
+            <span class="text-xs text-muted">{{ __('Digital gateway payments') }}</span>
         </div>
     </div>
 
     @if ($excessCount > 0)
         <div class="panel mb-4 border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
-            <strong>{{ \App\Services\Fees\Money::format($excessTotal) }} received above the dues</strong> on {{ $excessCount }} receipt(s) in this period
-            (included in the total above) was kept as the students' advance for their next invoices.
-            <a href="{{ route('admin.fees.reports.dues') }}" class="text-link hover:underline">See advance held</a>
+            {!! __('<strong>:amount received above the dues</strong> on :count receipt(s) in this period (included in the total above) was kept as the students\' advance for their next invoices.', ['amount' => e(\App\Services\Fees\Money::format($excessTotal)), 'count' => e($excessCount)]) !!}
+            <a href="{{ route('admin.fees.reports.dues') }}" class="text-link hover:underline">{{ __('See advance held') }}</a>
         </div>
     @endif
     @if ($testCount > 0)
         <div class="panel mb-4 border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-            <strong>TEST:</strong> {{ $testCount }} test-mode (sandbox) payment(s) of {{ \App\Services\Fees\Money::format($testTotal) }} are listed below marked TEST.
-            No real money was received; they are left out of every total and the CSV export.
+            {!! __('<strong>TEST:</strong> :count test-mode (sandbox) payment(s) of :amount are listed below marked TEST. No real money was received; they are left out of every total and the CSV export.', ['count' => e($testCount), 'amount' => e(\App\Services\Fees\Money::format($testTotal))]) !!}
         </div>
     @endif
 
     {{-- Filters --}}
     <div class="panel mb-6 p-4">
         <form method="GET" action="{{ route('admin.fees.reports.collection') }}" class="flex flex-wrap items-center gap-3">
-            <div class="flex items-center gap-2">
-                <label for="from" class="text-xs text-muted">From:</label>
-                <input type="date" id="from" name="from" value="{{ $from->format('Y-m-d') }}" class="form-input text-xs w-auto">
-            </div>
-            <div class="flex items-center gap-2">
-                <label for="to" class="text-xs text-muted">To:</label>
-                <input type="date" id="to" name="to" value="{{ $to->format('Y-m-d') }}" class="form-input text-xs w-auto">
-            </div>
+            <x-admin.date-field name="from" id="from" :label="__('From:')" :value="$from" layout="inline" required />
+            <x-admin.date-field name="to" id="to" :label="__('To:')" :value="$to" layout="inline" required />
             <div class="w-auto">
-                <label for="collection-method" class="sr-only">Payment method</label>
+                <label for="collection-method" class="sr-only">{{ __('Payment method') }}</label>
                 <select id="collection-method" name="method" class="form-input w-auto text-xs">
-                    <option value="">All payment methods</option>
+                    <option value="">{{ __('All payment methods') }}</option>
                     @foreach ($methods as $m)
                         <option value="{{ $m->value }}" @selected($method === $m->value)>{{ $m->label() }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="w-auto">
-                <label for="collection-collector" class="sr-only">Collector</label>
+                <label for="collection-collector" class="sr-only">{{ __('Collector') }}</label>
                 <select id="collection-collector" name="collector" class="form-input w-auto text-xs">
-                    <option value="">All collectors / online</option>
+                    <option value="">{{ __('All collectors / online') }}</option>
                     @foreach ($collectors as $cId => $cName)
                         <option value="{{ $cId }}" @selected($collectorId == $cId)>{{ $cName }}</option>
                     @endforeach
                 </select>
             </div>
-            <button type="submit" class="btn btn-primary text-xs">Filter</button>
-            <a href="{{ route('admin.fees.reports.collection') }}" class="btn btn-secondary text-xs">Reset</a>
+            <button type="submit" class="btn btn-primary btn-sm">{{ __('Filter') }}</button>
+            <a href="{{ route('admin.fees.reports.collection') }}" class="btn btn-secondary btn-sm">{{ __('Reset') }}</a>
         </form>
     </div>
 
     @if ($payments->isEmpty())
-        <x-admin.empty title="No collections recorded in this period" icon="calendar">
-            No fee payments were recorded between {{ \App\Support\NepaliDate::format($from) }} and {{ \App\Support\NepaliDate::format($to) }}.
+        <x-admin.empty :title="__('No collections recorded in this period')" icon="calendar">
+            {{ __('No fee payments were recorded between :from and :to.', ['from' => \App\Support\NepaliDate::format($from), 'to' => \App\Support\NepaliDate::format($to)]) }}
         </x-admin.empty>
     @else
         <div class="panel overflow-hidden">
@@ -109,15 +101,15 @@
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line bg-surface text-xs font-medium uppercase text-muted">
                         <tr>
-                            <th scope="col" class="px-4 py-3">Receipt No</th>
-                            <th scope="col" class="px-4 py-3">Date</th>
-                            <th scope="col" class="px-4 py-3">Student Name</th>
-                            <th scope="col" class="px-4 py-3">Admission No</th>
-                            <th scope="col" class="px-4 py-3">Method</th>
-                            <th scope="col" class="px-4 py-3">Reference</th>
-                            <th scope="col" class="px-4 py-3">Collected By</th>
-                            <th scope="col" class="px-4 py-3 text-right">Amount</th>
-                            <th scope="col" class="px-4 py-3 text-right">Action</th>
+                            <th scope="col" class="px-4 py-3">{{ __('Receipt No') }}</th>
+                            <th scope="col" class="px-4 py-3">{{ __('Date') }}</th>
+                            <th scope="col" class="px-4 py-3">{{ __('Student Name') }}</th>
+                            <th scope="col" class="px-4 py-3">{{ __('Admission No') }}</th>
+                            <th scope="col" class="px-4 py-3">{{ __('Method') }}</th>
+                            <th scope="col" class="px-4 py-3">{{ __('Reference') }}</th>
+                            <th scope="col" class="px-4 py-3">{{ __('Collected By') }}</th>
+                            <th scope="col" class="px-4 py-3 text-right">{{ __('Amount') }}</th>
+                            <th scope="col" class="px-4 py-3 text-right">{{ __('Action') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -132,10 +124,10 @@
                                 <td class="px-4 py-3 font-mono text-xs text-muted">{{ $payment->student?->admission_no }}</td>
                                 <td class="px-4 py-3 text-xs text-muted font-medium">{{ $payment->method->shortLabel() }}</td>
                                 <td class="px-4 py-3 text-xs text-muted">{{ $payment->reference ?? '—' }}</td>
-                                <td class="px-4 py-3 text-xs text-muted">{{ $payment->receiver?->name ?? 'Online Payment' }}</td>
+                                <td class="px-4 py-3 text-xs text-muted">{{ $payment->receiver?->name ?? __('Online Payment') }}</td>
                                 <td class="px-4 py-3 text-right font-bold text-ink">{{ \App\Services\Fees\Money::format($payment->amount) }}</td>
                                 <td class="px-4 py-3 text-right">
-                                    <a href="{{ route('admin.fees.receipts.show', $payment) }}" class="text-link hover:underline text-xs" target="_blank">View</a>
+                                    <a href="{{ route('admin.fees.receipts.show', $payment) }}" class="text-link hover:underline text-xs" target="_blank">{{ __('View') }}</a>
                                 </td>
                             </tr>
                         @endforeach

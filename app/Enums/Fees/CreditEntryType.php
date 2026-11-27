@@ -13,10 +13,10 @@ enum CreditEntryType: string
     public function label(): string
     {
         return match ($this) {
-            self::Advance => 'Kept as advance',
-            self::Applied => 'Applied to dues',
-            self::Refund => 'Refunded',
-            self::Cancelled => 'Receipt cancelled',
+            self::Advance => __('Kept as advance'),
+            self::Applied => __('Applied to dues'),
+            self::Refund => __('Refunded'),
+            self::Cancelled => __('Receipt cancelled'),
         };
     }
 }

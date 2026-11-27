@@ -5,13 +5,13 @@
 @section('title', __('Edit payslip: :name', ['name' => $payroll->staff?->name]))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Payroll', 'url' => route('admin.payroll.index', ['year_bs' => $payroll->year_bs, 'month_bs' => $payroll->month_bs])],
+        ['label' => __('Payroll'), 'url' => route('admin.payroll.index', ['year_bs' => $payroll->year_bs, 'month_bs' => $payroll->month_bs])],
         ['label' => __('Edit payslip')]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header :title="__('Edit payslip')" :description="__(':name · :month :year BS · unpaid', ['name' => $payroll->staff?->name, 'month' => $monthName, 'year' => $payroll->year_bs])">
+    <x-admin.page-header :title="__('Edit payslip')" :description="__(':name · :month :year BS · unpaid', ['name' => $payroll->staff?->name, 'month' => __($monthName), 'year' => $payroll->year_bs])">
         <a href="{{ route('admin.payroll.index', ['year_bs' => $payroll->year_bs, 'month_bs' => $payroll->month_bs]) }}" class="btn btn-secondary">{{ __('Back to payroll') }}</a>
     </x-admin.page-header>
 
@@ -66,7 +66,7 @@
                     <input type="checkbox" name="override_tds" value="1" x-model="overrideTds" class="rounded border-slate-300">
                     {{ __('Use a different TDS amount for this payslip') }}
                 </label>
-                <div x-show="overrideTds" x-cloak class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div x-show="overrideTds" x-cloak x-transition:enter.opacity.duration.150ms class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label for="tds" class="form-label">{{ __('TDS amount') }}</label>
                         <input type="number" step="0.01" min="0" name="tds" id="tds" value="{{ old('tds', $payroll->tds) }}" class="form-input w-full font-mono">

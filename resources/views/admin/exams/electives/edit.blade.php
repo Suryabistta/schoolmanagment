@@ -1,10 +1,10 @@
 @extends('layouts.admin')
 
 @section('title', __('Elective subjects'))
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Exams & results', 'url' => route('admin.exams.index')], ['label' => __('Electives')]]" />@endsection
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Exams & results'), 'url' => route('admin.exams.index')], ['label' => __('Electives')]]" />@endsection
 
 @section('content')
-    <x-admin.page-header :title="__('Elective subjects')" :description="__('Tick the optional subjects each student takes').($year ? ' ('.$year->name.')' : '').'. '.__('Marks entry, results and marksheets then use only the subjects each student takes.')">
+    <x-admin.page-header :title="__('Elective subjects')" :description="($year ? __('Tick the optional subjects each student takes (:year).', ['year' => $year->name]) : __('Tick the optional subjects each student takes.')).' '.__('Marks entry, results and marksheets then use only the subjects each student takes.')">
         @if ($section && $subjects->isNotEmpty())
             <a href="{{ route('admin.exams.electives.export', $section) }}" class="btn btn-secondary"><x-heroicon-o-arrow-down-tray class="size-4" aria-hidden="true" /> {{ __('Export CSV') }}</a>
         @endif

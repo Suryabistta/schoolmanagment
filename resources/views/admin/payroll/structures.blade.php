@@ -4,17 +4,17 @@
     $rupees = fn ($amount) => \App\Services\Fees\Money::rupees($amount);
 @endphp
 
-@section('title', 'Staff Salary Structures')
+@section('title', __('Staff Salary Structures'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Payroll', 'url' => route('admin.payroll.index')],
-        ['label' => 'Salary Structures']
+        ['label' => __('Payroll'), 'url' => route('admin.payroll.index')],
+        ['label' => __('Salary Structures')]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Staff Salary Structures" :description="__('Set basic pay, allowances, PF/CIT, SSF enrolment, tax assessment and bank account per staff member. SSF and TDS are worked out when payroll runs.')">
-        <a href="{{ route('admin.payroll.index') }}" class="btn btn-secondary">Back to Payroll</a>
+    <x-admin.page-header :title="__('Staff Salary Structures')" :description="__('Set basic pay, allowances, PF/CIT, SSF enrolment, tax assessment and bank account per staff member. SSF and TDS are worked out when payroll runs.')">
+        <a href="{{ route('admin.payroll.index') }}" class="btn btn-secondary">{{ __('Back to Payroll') }}</a>
     </x-admin.page-header>
 
     <div class="card p-6">
@@ -22,14 +22,14 @@
             <table class="w-full text-left text-sm border-collapse">
                 <thead>
                     <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">
-                        <th class="py-3 px-4">Staff Member</th>
-                        <th class="py-3 px-4 text-right">Basic Salary</th>
-                        <th class="py-3 px-4 text-right">Allowances</th>
+                        <th class="py-3 px-4">{{ __('Staff Member') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('Basic Salary') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('Allowances') }}</th>
                         <th class="py-3 px-4 text-right">{{ __('Est. deductions') }}</th>
-                        <th class="py-3 px-4 text-right">Est. Net Salary</th>
+                        <th class="py-3 px-4 text-right">{{ __('Est. Net Salary') }}</th>
                         <th class="py-3 px-4">{{ __('Bank account') }}</th>
-                        <th class="py-3 px-4 text-center">Status</th>
-                        <th class="py-3 px-4 text-right">Action</th>
+                        <th class="py-3 px-4 text-center">{{ __('Status') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
@@ -75,22 +75,22 @@
                             </td>
                             <td class="py-3 px-4 text-center">
                                 @if ($st && $st->status === 'active')
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700">Active</span>
+                                    <span class="badge bg-emerald-50 text-emerald-700">{{ __('Active') }}</span>
                                 @elseif ($st)
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">{{ __('On hold') }}</span>
+                                    <span class="badge bg-slate-100 text-slate-600">{{ __('On hold') }}</span>
                                 @else
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">Pending</span>
+                                    <span class="badge bg-slate-100 text-slate-600">{{ __('Pending') }}</span>
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-right">
-                                <a href="{{ route('admin.payroll.structures.edit', $staff) }}" class="btn btn-secondary text-xs py-1 px-2.5">
-                                    {{ $st ? 'Edit Structure' : 'Set Salary' }}
+                                <a href="{{ route('admin.payroll.structures.edit', $staff) }}" class="btn btn-secondary btn-sm">
+                                    {{ $st ? __('Edit Structure') : __('Set Salary') }}
                                 </a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-8 text-muted">No staff members found.</td>
+                            <td colspan="8" class="text-center py-8 text-muted">{{ __('No staff members found.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

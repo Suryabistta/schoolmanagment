@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Rules\NepalPhone;
 use App\Services\ModuleManager;
+use App\Services\TwoFactorService;
 use App\Tenancy\CurrentSchool;
 use App\Tenancy\SchoolScope;
 use App\Tenancy\UserScope;
@@ -20,7 +21,8 @@ use Illuminate\Support\Facades\Hash;
  * Central sign-in for the shared mobile app. The person types only who they are and their secret;
  * for staff and parents the school is worked out from their account, so the app need not ask "which school?".
  *
- * - Staff: email + their web-admin password (school admins and teachers only).
+ * - Staff: email + their web-admin password (school admins, teachers, accountants), plus their authenticator
+ *   code when they have two-factor sign-in on. A temporary password must be changed on the website first.
  * - Parents: phone + the app PIN the school issued them.
  * - Students: admission number + PIN, always with the school picked in the app (admission numbers
  *   such as 2083-0001 repeat in every school, so one PIN must never be tried against all of them).
@@ -36,13 +38,15 @@ class MobileAuthService
     /** Most accounts one sign-in checks: a phone shared by many schools must not cost unbounded bcrypt work. */
     public const MAX_CANDIDATES = 5;
 
-    public function __construct(private ModuleManager $modules, private CurrentSchool $current) {}
+    public function __construct(private ModuleManager $modules, private CurrentSchool $current, private TwoFactorService $twoFactor) {}
 
     /**
      * @return list<array{token: string, role: string, name: string, subtitle: string, school: array<string, string>}>
      *                                                                                                                 Empty when the details do not match (callers must not reveal which part was wrong).
+     *
+     * @throws MobileSignInRefused when a staff password matched but the account needs a new password or a code first
      */
-    public function attempt(string $login, string $secret, string $device = 'Mobile app', ?string $schoolCode = null): array
+    public function attempt(string $login, string $secret, string $device = 'Mobile app', ?string $schoolCode = null, ?string $code = null): array
     {
         $login = trim($login);
         $type = self::loginType($login);
@@ -63,8 +67,10 @@ class MobileAuthService
             Hash::check($secret, '$2y$12$'.str_repeat('a', 53));
         }
 
-        return $matched
-            ->filter(fn (Model $account) => $this->schoolAllowsApp($account->school))
+        $allowed = $matched->filter(fn (Model $account) => $this->schoolAllowsApp($account->school))->values();
+        $allowed->each(fn (Model $account) => $account instanceof User ? $this->ensureStaffMayUseApp($account, $code) : null);
+
+        return $allowed
             ->map(fn (Model $account) => $this->issue($account, $device))
             ->values()
             ->all();
@@ -153,6 +159,31 @@ class MobileAuthService
             ->orderBy('id')
             ->limit(self::MAX_CANDIDATES)
             ->get();
+    }
+
+    /**
+     * The web panel's rules apply to the app too: no app sign-in with a temporary password, and the
+     * authenticator code (or a recovery code) is required once two-factor sign-in is on.
+     *
+     * @throws MobileSignInRefused
+     */
+    private function ensureStaffMayUseApp(User $user, ?string $code): void
+    {
+        if ($user->must_change_password) {
+            throw new MobileSignInRefused('login', __('Set a new password on the school website first, then sign in to the app.'),
+                MobileSignInRefused::PASSWORD_CHANGE_REQUIRED, websiteUrl: $user->school?->url('admin/login'));
+        }
+
+        if (! $user->hasTwoFactorEnabled()) {
+            return;
+        }
+        if (blank($code)) {
+            throw new MobileSignInRefused('code', __('Enter the 6-digit code from your authenticator app.'), MobileSignInRefused::TWO_FACTOR_REQUIRED);
+        }
+        if (! $this->twoFactor->verify($user, trim($code))) {
+            throw new MobileSignInRefused('code', __('That code did not work. Check your authenticator app and try again.'),
+                MobileSignInRefused::TWO_FACTOR_INVALID, countsAsFailure: true);
+        }
     }
 
     private function hashOf(Model $account): string

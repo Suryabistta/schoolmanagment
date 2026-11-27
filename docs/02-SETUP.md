@@ -48,7 +48,7 @@ php artisan schools:sync-defaults                      # on every deploy (idempo
 ```
 Schools are then created in the console.
 
-Additional `.env` keys: `CENTRAL_DOMAIN` (e.g. `yourplatform.com`), `CONSOLE_SUBDOMAIN` (default `admin`), `TENANCY_CNAME_TARGET`, `TENANCY_SERVER_IP`. Also set `APP_NAME` to the platform's name; it appears in the console header.
+Additional `.env` keys: `CENTRAL_DOMAIN` (e.g. `yourplatform.com`), `CONSOLE_SUBDOMAIN` (default `admin`), `TENANCY_CNAME_TARGET`, `TENANCY_SERVER_IP`, and `TRUSTED_PROXIES` only when a proxy such as Cloudflare sits in front (see the security review notes below). Also set `APP_NAME` to the platform's name; it appears in the console header.
 
 **Production `.env`:** copy `.env.production.example` (every key the app reads, with production-safe values) and replace each `CHANGE_ME`. In production the app **refuses to start** when `APP_DEBUG=true` or `APP_KEY` is empty (`AppServiceProvider`); `key:generate`, `config:clear` and `config:cache` still run so the mistake can be fixed on the server.
 
@@ -157,6 +157,8 @@ Mail is sent within the request for now. On the VPS, switch to queued mail once 
 - `APP_DEBUG=false`, `APP_ENV=production` (the app refuses to start otherwise, or with an empty `APP_KEY`). Session cookies are `Secure` automatically in production.
 - **Leave `SESSION_DOMAIN` empty.** Host-only cookies are what stop one school's login session from being sent to another school's subdomain.
 - nginx: never execute PHP under `/storage` (uploads). Serve `/build` and `/storage` with long cache headers (`expires 30d`); assets in `/build` are fingerprinted.
+- **Proxies (`TRUSTED_PROXIES`).** Leave it empty while nginx faces visitors directly. If Cloudflare or a load balancer is put in front, every request then comes from the proxy's IP, so the rate limits (sign-in, public forms, API) would treat all visitors as one. Set `TRUSTED_PROXIES` to the proxy's IPs or CIDR ranges, comma-separated (for Cloudflare, every range on cloudflare.com/ips, IPv4 and IPv6), then `php artisan config:cache`. The app then takes the visitor's IP from `X-Forwarded-For` and HTTPS from `X-Forwarded-Proto`, but only on requests that come from those addresses. `X-Forwarded-Host` and `X-Forwarded-Port` are never believed, because the host decides which school is served (`bootstrap/app.php`). `*` trusts whatever address connects: use it only when the firewall lets nothing but the proxy reach the server **and** the proxy replaces `X-Forwarded-For` rather than appending to it (Cloudflare appends, so list its ranges instead), otherwise visitors can choose their own IP.
+- Image uploads are limited to 16 megapixels and 8000 pixels on the longest side (`MediaService::MAX_IMAGE_PIXELS`, checked from the file header before GD decodes it), because a few-KB file can declare enormous dimensions. GD needs about 4 bytes per pixel, twice that while a phone photo is rotated upright, so set PHP-FPM's `memory_limit` to at least `256M`.
 - The CSP allows inline and eval'd scripts because Alpine needs them. A stricter script policy needs the Alpine CSP build (planned).
 - Checked: rich text is purified on save; the only raw Blade output is purified HTML and JSON-LD (encoded with `JSON_HEX_TAG`); raw SQL is static; every admin route has a policy or gate; uploads are type-checked and images are re-encoded.
 

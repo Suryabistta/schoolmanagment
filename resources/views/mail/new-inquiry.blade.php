@@ -1,34 +1,34 @@
 <x-mail::message>
-# {{ $isAdmission ? 'New admission inquiry' : 'New contact message' }}
+# {{ $isAdmission ? __('New admission inquiry') : __('New contact message') }}
 
-Reference: **{{ $inquiry->reference }}**
+{{ __('Reference:') }} **{{ $inquiry->reference }}**
 
 <x-mail::table>
 | | |
 |:--|:--|
 @if ($isAdmission)
-| Parent / guardian | {{ $inquiry->guardian_name }} |
-| Student | {{ $inquiry->student_name }} |
-| Applying for | {{ $inquiry->applying_grade }} |
-| Previous school | {{ $inquiry->previous_school ?: '–' }} |
+| {{ __('Parent / guardian') }} | {{ $inquiry->guardian_name }} |
+| {{ __('Student') }} | {{ $inquiry->student_name }} |
+| {{ __('Applying for') }} | {{ $inquiry->applying_grade }} |
+| {{ __('Previous school') }} | {{ $inquiry->previous_school ?: '–' }} |
 @else
-| Name | {{ $inquiry->name }} |
-| Subject | {{ $inquiry->subject }} |
+| {{ __('Name') }} | {{ $inquiry->name }} |
+| {{ __('Subject') }} | {{ $inquiry->subject }} |
 @endif
-| Phone | {{ $inquiry->phone ?: '–' }} |
-| Email | {{ $inquiry->email ?: '–' }} |
-| Received | {{ \App\Support\NepaliDate::format($inquiry->created_at, 'both', true) }} |
+| {{ __('Phone') }} | {{ $inquiry->phone ?: '–' }} |
+| {{ __('Email') }} | {{ $inquiry->email ?: '–' }} |
+| {{ __('Received') }} | {{ \App\Support\NepaliDate::format($inquiry->created_at, 'both', true) }} |
 </x-mail::table>
 
 @if ($inquiry->message)
-**Message**
+**{{ __('Message') }}**
 
 {{ $inquiry->message }}
 @endif
 
 <x-mail::button :url="$adminUrl">
-Open in the admin panel
+{{ __('Open in the admin panel') }}
 </x-mail::button>
 
-{{ $site['school_name'] }} website
+{{ __(':school website', ['school' => $site['school_name']]) }}
 </x-mail::message>

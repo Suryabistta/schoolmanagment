@@ -15,13 +15,13 @@ enum AchievementCategory: string
     public function label(): string
     {
         return match ($this) {
-            self::Academic => 'Academic',
-            self::See => 'SEE results',
-            self::Sports => 'Sports',
-            self::Competition => 'Competitions',
-            self::Cultural => 'Cultural',
-            self::Award => 'School awards',
-            self::Recognition => 'Recognition',
+            self::Academic => __('Academic'),
+            self::See => __('SEE results'),
+            self::Sports => __('Sports'),
+            self::Competition => __('Competitions'),
+            self::Cultural => __('Cultural'),
+            self::Award => __('School awards'),
+            self::Recognition => __('Recognition'),
         };
     }
 }

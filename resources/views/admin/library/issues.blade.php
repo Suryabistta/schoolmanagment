@@ -1,23 +1,23 @@
 @extends('layouts.admin')
 
-@section('title', 'Library Circulation & Issues')
+@section('title', __('Library Circulation & Issues'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Library', 'url' => route('admin.library.index')],
-        ['label' => 'Circulation & Issues']
+        ['label' => __('Library'), 'url' => route('admin.library.index')],
+        ['label' => __('Circulation & Issues')]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Circulation &amp; Issues" description="Issue books to students or faculty, mark returns, and manage overdue fines.">
+    <x-admin.page-header :title="__('Circulation & Issues')" :description="__('Issue books to students or faculty, mark returns, and manage overdue fines.')">
         <div class="flex items-center gap-2">
             <a href="{{ route('admin.library.index') }}" class="btn btn-secondary">
                 <x-heroicon-o-academic-cap class="size-4 mr-1.5" />
-                <span>Book Catalog</span>
+                <span>{{ __('Book Catalog') }}</span>
             </a>
             <a href="{{ route('admin.library.issues.create') }}" class="btn btn-primary">
                 <x-heroicon-o-plus class="size-4 mr-1.5" />
-                <span>Issue a Book</span>
+                <span>{{ __('Issue a Book') }}</span>
             </a>
         </div>
     </x-admin.page-header>
@@ -30,30 +30,30 @@
 
     <div class="card p-6">
         <div class="flex items-center gap-3 mb-6">
-            <a href="{{ route('admin.library.issues') }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ !request('status') ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">All</a>
-            <a href="{{ route('admin.library.issues', ['status' => 'issued']) }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ request('status') === 'issued' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">Currently Issued</a>
-            <a href="{{ route('admin.library.issues', ['status' => 'overdue']) }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ request('status') === 'overdue' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 hover:bg-rose-100' }}">Overdue</a>
-            <a href="{{ route('admin.library.issues', ['status' => 'returned']) }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ request('status') === 'returned' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">Returned</a>
+            <a href="{{ route('admin.library.issues') }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ !request('status') ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">{{ __('All') }}</a>
+            <a href="{{ route('admin.library.issues', ['status' => 'issued']) }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ request('status') === 'issued' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">{{ __('Currently Issued') }}</a>
+            <a href="{{ route('admin.library.issues', ['status' => 'overdue']) }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ request('status') === 'overdue' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 hover:bg-rose-100' }}">{{ __('Overdue') }}</a>
+            <a href="{{ route('admin.library.issues', ['status' => 'returned']) }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ request('status') === 'returned' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">{{ __('Returned') }}</a>
         </div>
 
         @if ($issues->isEmpty())
             <div class="text-center py-12 text-muted">
                 <x-heroicon-o-book-open class="size-12 mx-auto text-slate-300 mb-3" />
-                <p class="font-medium text-slate-700">No circulation records found.</p>
-                <a href="{{ route('admin.library.issues.create') }}" class="btn btn-primary mt-4">Issue a Book Now</a>
+                <p class="font-medium text-slate-700">{{ __('No circulation records found.') }}</p>
+                <a href="{{ route('admin.library.issues.create') }}" class="btn btn-primary mt-4">{{ __('Issue a Book Now') }}</a>
             </div>
         @else
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="border-b border-border bg-slate-50 text-xs font-semibold text-muted uppercase tracking-wider">
-                            <th class="py-3 px-4">Book Title</th>
-                            <th class="py-3 px-4">Borrower</th>
-                            <th class="py-3 px-4">Issued On</th>
-                            <th class="py-3 px-4">Due Date</th>
-                            <th class="py-3 px-4">Status</th>
-                            <th class="py-3 px-4">Fine (NPR)</th>
-                            <th class="py-3 px-4 text-right">Action</th>
+                            <th class="py-3 px-4">{{ __('Book Title') }}</th>
+                            <th class="py-3 px-4">{{ __('Borrower') }}</th>
+                            <th class="py-3 px-4">{{ __('Issued On') }}</th>
+                            <th class="py-3 px-4">{{ __('Return by') }}</th>
+                            <th class="py-3 px-4">{{ __('Status') }}</th>
+                            <th class="py-3 px-4">{{ __('Fine (NPR)') }}</th>
+                            <th class="py-3 px-4 text-right">{{ __('Action') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border">
@@ -69,31 +69,29 @@
                                 <td class="py-3 px-4">
                                     @if ($issue->student)
                                         <div class="font-medium text-slate-800">{{ $issue->student->fullName() }}</div>
-                                        <div class="text-xs text-muted">Student ({{ $issue->student->admission_no }})</div>
+                                        <div class="text-xs text-muted">{{ __('Student (:number)', ['number' => $issue->student->admission_no]) }}</div>
                                     @elseif ($issue->staff)
                                         <div class="font-medium text-slate-800">{{ $issue->staff->name }}</div>
-                                        <div class="text-xs text-muted">Staff ({{ $issue->staff->designation }})</div>
+                                        <div class="text-xs text-muted">{{ __('Staff (:designation)', ['designation' => $issue->staff->designation]) }}</div>
                                     @else
                                         <span class="text-muted">—</span>
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-xs font-mono">
-                                    {{ $issue->issued_at->format('Y-m-d') }}
-                                    <div class="text-2xs text-muted">{{ \App\Support\NepaliDate::bs($issue->issued_at) }} BS</div>
+                                    {{ \App\Support\NepaliDate::format($issue->issued_at) }}
                                 </td>
                                 <td class="py-3 px-4 text-xs font-mono">
                                     <span class="{{ $isOverdue ? 'text-rose-700 font-bold' : '' }}">
-                                        {{ $issue->due_at->format('Y-m-d') }}
+                                        {{ \App\Support\NepaliDate::format($issue->due_at) }}
                                     </span>
-                                    <div class="text-2xs text-muted">{{ \App\Support\NepaliDate::bs($issue->due_at) }} BS</div>
                                 </td>
                                 <td class="py-3 px-4">
                                     @if ($issue->status === 'returned')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700">Returned</span>
+                                        <span class="badge bg-emerald-50 text-emerald-700">{{ __('Returned') }}</span>
                                     @elseif ($isOverdue)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-rose-50 text-rose-700 font-semibold animate-pulse">Overdue</span>
+                                        <span class="badge bg-rose-50 text-rose-700 font-semibold animate-pulse">{{ __('Overdue') }}</span>
                                     @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-700">Issued</span>
+                                        <span class="badge bg-sky-50 text-sky-700">{{ __('Issued') }}</span>
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-xs font-mono">
@@ -101,14 +99,14 @@
                                 </td>
                                 <td class="py-3 px-4 text-right">
                                     @if ($issue->status === 'issued')
-                                        <form method="POST" action="{{ route('admin.library.issues.return', $issue) }}" onsubmit="return confirm('Mark this book as returned today?')">
+                                        <form method="POST" action="{{ route('admin.library.issues.return', $issue) }}" onsubmit="return confirm(@js(__('Mark this book as returned today?')))">
                                             @csrf
-                                            <button type="submit" class="btn btn-secondary text-xs py-1 px-2.5">
-                                                Mark Returned
+                                            <button type="submit" class="btn btn-secondary btn-sm">
+                                                {{ __('Mark Returned') }}
                                             </button>
                                         </form>
                                     @else
-                                        <span class="text-xs text-muted">Completed</span>
+                                        <span class="text-xs text-muted">{{ __('Completed') }}</span>
                                     @endif
                                 </td>
                             </tr>

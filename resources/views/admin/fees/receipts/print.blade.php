@@ -4,25 +4,24 @@
     $student = $payment->student;
     $enrollment = $student?->currentEnrollment;
     $schoolName = setting('school_name') ?: current_school()->name;
-    $contact = collect([setting('address'), filled(setting('phone')) ? 'Tel: '.setting('phone') : null])->filter()->implode(' · ');
+    $contact = collect([setting('address'), filled(setting('phone')) ? __('Tel: :phone', ['phone' => setting('phone')]) : null])->filter()->implode(' · ');
     $logo = setting('logo') ? \App\Services\MediaService::url(setting('logo')) : null;
-    $bsDate = \App\Support\NepaliDate::bs($payment->paid_on);
     $allocations = $payment->allocations->where('from_advance', false);
     $thermal = $paper === \App\Enums\Fees\ReceiptPaper::Thermal;
     $stamp = match (true) {
-        $payment->isCancelled() => 'CANCELLED',
-        $payment->isTest() => 'TEST – NOT A REAL PAYMENT',
-        $payment->isPending() => 'PENDING APPROVAL',
-        $payment->approval === 'rejected' => 'REJECTED',
+        $payment->isCancelled() => __('CANCELLED'),
+        $payment->isTest() => __('TEST – NOT A REAL PAYMENT'),
+        $payment->isPending() => __('PENDING APPROVAL'),
+        $payment->approval === 'rejected' => __('REJECTED'),
         default => null,
     };
 @endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Receipt {{ $payment->receipt_no }} – {{ $student?->fullName() }}</title>
+    <title>{{ __('Receipt :number – :name', ['number' => $payment->receipt_no, 'name' => $student?->fullName()]) }}</title>
     <style>
         @page { size: {{ match ($paper) { \App\Enums\Fees\ReceiptPaper::A4 => 'A4 portrait', \App\Enums\Fees\ReceiptPaper::Thermal => '80mm 297mm', default => 'A5 portrait' } }}; margin: {{ $thermal ? '2mm' : '8mm' }}; }
         * { box-sizing: border-box; }
@@ -76,40 +75,40 @@
         @if (session('success'))<p class="flash" role="status">{{ session('success') }}</p>@endif
         <form method="POST" action="{{ route('admin.fees.receipts.paper', $payment) }}">
             @csrf
-            <label for="paper">Paper</label>
+            <label for="paper">{{ __('Paper') }}</label>
             <select id="paper" name="paper" onchange="this.form.submit()">
                 @foreach ($papers as $value => $label)
                     <option value="{{ $value }}" @selected($paper->value === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <noscript><button type="submit">Use this paper</button></noscript>
+            <noscript><button type="submit">{{ __('Use this paper') }}</button></noscript>
         </form>
-        <button type="button" class="primary" onclick="window.print()">Print</button>
+        <button type="button" class="primary" onclick="window.print()">{{ __('Print') }}</button>
         <span class="spacer"></span>
-        <a href="{{ route('admin.fees.receipts.show', $payment) }}">Receipt details</a>
-        @if ($student)<a href="{{ route('admin.fees.collect', $student) }}">Back to {{ $student->first_name }}</a>@endif
-        <a href="{{ route('admin.fees.index') }}">Next student</a>
+        <a href="{{ route('admin.fees.receipts.show', $payment) }}">{{ __('Receipt details') }}</a>
+        @if ($student)<a href="{{ route('admin.fees.collect', $student) }}">{{ __('Back to :name', ['name' => $student->first_name]) }}</a>@endif
+        <a href="{{ route('admin.fees.index') }}">{{ __('Next student') }}</a>
     </div>
 
     <main class="sheet">
         @foreach ($copies as $copy)
-            <section class="copy" aria-label="{{ $copy ?? 'Receipt' }}">
-                @if ($copy)<span class="copy-label">{{ $copy }}</span>@endif
+            <section class="copy" aria-label="{{ $copy ? __($copy) : __('Receipt') }}">
+                @if ($copy)<span class="copy-label">{{ __($copy) }}</span>@endif
                 <div class="head">
                     @if ($logo && ! $thermal)<img src="{{ $logo }}" alt="">@endif
                     <p class="school">{{ $schoolName }}</p>
                     @if (setting('school_name_np'))<div lang="ne">{{ setting('school_name_np') }}</div>@endif
                     @if ($contact !== '')<div class="muted">{{ $contact }}</div>@endif
-                    <span class="title">FEE RECEIPT</span>
+                    <span class="title">{{ __('FEE RECEIPT') }}</span>
                 </div>
 
                 <div class="meta">
-                    <div><span>Receipt no:</span> <strong>{{ $payment->receipt_no }}</strong></div>
-                    <div><span>Date:</span> <strong>{{ $bsDate ? $bsDate.' BS' : '' }}</strong> ({{ $payment->paid_on->format('j M Y') }})</div>
-                    <div><span>Student:</span> <strong>{{ $student?->fullName() }}</strong>@if ($student?->name_np) <span lang="ne">({{ $student->name_np }})</span>@endif</div>
-                    <div><span>Admission no:</span> <strong>{{ $student?->admission_no }}</strong></div>
-                    <div><span>Class:</span> {{ $enrollment?->section?->label() ?? '—' }}@if ($enrollment?->roll_no) · Roll {{ $enrollment->roll_no }}@endif</div>
-                    <div><span>Fiscal year:</span> {{ $payment->fiscal_year }}</div>
+                    <div><span>{{ __('Receipt no:') }}</span> <strong>{{ $payment->receipt_no }}</strong></div>
+                    <div><span>{{ __('Date:') }}</span> <strong>{{ \App\Support\NepaliDate::format($payment->paid_on, 'both') }}</strong></div>
+                    <div><span>{{ __('Student:') }}</span> <strong>{{ $student?->fullName() }}</strong>@if ($student?->name_np) <span lang="ne">({{ $student->name_np }})</span>@endif</div>
+                    <div><span>{{ __('Admission no:') }}</span> <strong>{{ $student?->admission_no }}</strong></div>
+                    <div><span>{{ __('Class:') }}</span> {{ $enrollment?->section?->label() ?? '—' }}@if ($enrollment?->roll_no) · {{ __('Roll :number', ['number' => $enrollment->roll_no]) }}@endif</div>
+                    <div><span>{{ __('Fiscal year:') }}</span> {{ $payment->fiscal_year }}</div>
                 </div>
 
                 @if ($stamp)<div class="stamp">{{ $stamp }}</div>@endif
@@ -117,9 +116,9 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Particulars</th>
-                            @unless ($thermal)<th class="right">Fine</th>@endunless
-                            <th class="right">Amount</th>
+                            <th>{{ __('Particulars') }}</th>
+                            @unless ($thermal)<th class="right">{{ __('Fine') }}</th>@endunless
+                            <th class="right">{{ __('Amount') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -131,7 +130,7 @@
                                     @if ($allocation->invoice && $allocation->invoice->items->isNotEmpty() && ! $allocation->invoice->isCharge())
                                         <div class="muted">{{ $allocation->invoice->items->pluck('description')->implode(', ') }}</div>
                                     @endif
-                                    @if ($thermal && $allocation->fine > 0)<div class="muted">incl. late fine {{ $money($allocation->fine) }}</div>@endif
+                                    @if ($thermal && $allocation->fine > 0)<div class="muted">{{ __('incl. late fine :amount', ['amount' => $money($allocation->fine)]) }}</div>@endif
                                 </td>
                                 @unless ($thermal)<td class="right">{{ $allocation->fine > 0 ? $money($allocation->fine) : '–' }}</td>@endunless
                                 <td class="right">{{ $money($allocation->amount) }}</td>
@@ -139,12 +138,12 @@
                         @endforeach
                         @if ($payment->hasExcess())
                             <tr class="advance">
-                                <td @unless ($thermal) colspan="2" @endunless>Kept as advance (for the next invoices)</td>
+                                <td @unless ($thermal) colspan="2" @endunless>{{ __('Kept as advance (for the next invoices)') }}</td>
                                 <td class="right">{{ $money($payment->unallocated) }}</td>
                             </tr>
                         @endif
                         <tr class="total">
-                            <td @unless ($thermal) colspan="2" @endunless>Total received</td>
+                            <td @unless ($thermal) colspan="2" @endunless>{{ __('Total received') }}</td>
                             <td class="right">{{ $money($payment->amount) }}</td>
                         </tr>
                     </tbody>
@@ -154,18 +153,18 @@
 
                 <div class="foot">
                     <div>
-                        <div><span class="muted">Paid by:</span> {{ $payment->method->label() }}@if ($payment->reference) · {{ $payment->reference }}@endif</div>
+                        <div><span class="muted">{{ __('Paid by:') }}</span> {{ $payment->method->label() }}@if ($payment->reference) · {{ $payment->reference }}@endif</div>
                         @if ($payment->tendered)
-                            <div><span class="muted">Cash received:</span> {{ $money($payment->tendered) }} · <span class="muted">Change:</span> {{ $money($payment->change()) }}</div>
+                            <div><span class="muted">{{ __('Cash received:') }}</span> {{ $money($payment->tendered) }} · <span class="muted">{{ __('Change:') }}</span> {{ $money($payment->change()) }}</div>
                         @endif
                         @if ($advanceBalance > 0)
-                            <div><span class="muted">Advance held on {{ \App\Support\NepaliDate::format(today()) }}:</span> {{ $money($advanceBalance) }}</div>
+                            <div><span class="muted">{{ __('Advance held on :date:', ['date' => \App\Support\NepaliDate::format(today())]) }}</span> {{ $money($advanceBalance) }}</div>
                         @endif
-                        <div><span class="muted">Received by:</span> {{ $payment->receiver?->name ?? 'Online payment' }}</div>
+                        <div><span class="muted">{{ __('Received by:') }}</span> {{ $payment->receiver?->name ?? __('Online payment') }}</div>
                     </div>
-                    <div class="sign">Accountant</div>
+                    <div class="sign">{{ __('Accountant') }}</div>
                 </div>
-                <p class="printed">Printed {{ \App\Support\NepaliDate::format(now(), 'both', withTime: true) }}</p>
+                <p class="printed">{{ __('Printed :date', ['date' => \App\Support\NepaliDate::format(now(), 'both', withTime: true)]) }}</p>
             </section>
         @endforeach
     </main>

@@ -60,7 +60,7 @@ class ExamTermController extends Controller
         $term->save();
         $this->audit->log('exam_term.created', $term, ['name' => $term->name]);
 
-        return redirect()->route('admin.exams.terms.index', ['year' => $term->academic_year_id])->with('success', "{$term->name} added.");
+        return redirect()->route('admin.exams.terms.index', ['year' => $term->academic_year_id])->with('success', __(':term added.', ['term' => $term->name]));
     }
 
     public function edit(ExamTerm $term): View
@@ -111,7 +111,7 @@ class ExamTermController extends Controller
             'missing' => MissingMarks::summary($missing) ?: null,
         ]));
 
-        return redirect()->route('admin.exams.terms.index', ['year' => $term->academic_year_id])->with('success', "{$term->name} results published. Marks are now locked.");
+        return redirect()->route('admin.exams.terms.index', ['year' => $term->academic_year_id])->with('success', __(':term results published. Marks are now locked.', ['term' => $term->name]));
     }
 
     public function unpublish(ExamTerm $term): RedirectResponse
@@ -119,7 +119,7 @@ class ExamTermController extends Controller
         $term->forceFill(['published_at' => null])->save();
         $this->audit->log('exam_term.unpublished', $term, ['name' => $term->name]);
 
-        return back()->with('success', "{$term->name} results unpublished. Marks can be edited again.");
+        return back()->with('success', __(':term results unpublished. Marks can be edited again.', ['term' => $term->name]));
     }
 
     private function form(ExamTerm $term): View

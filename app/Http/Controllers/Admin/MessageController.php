@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
+use App\Rules\ImagePixelLimit;
 use App\Services\MediaService;
 use App\Services\Messaging\ConversationService;
 use Illuminate\Http\RedirectResponse;
@@ -49,7 +50,7 @@ class MessageController extends Controller
         abort_unless($this->messages->isOpen($conversation), 422, 'This conversation is closed because the student, parent or teacher has changed.');
         $data = $request->validate([
             'body' => ['required_without:photo', 'nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', new ImagePixelLimit],
         ]);
         $photo = $request->hasFile('photo') ? $media->storeImage($request->file('photo'), 'messages', 1600, 80, MediaService::PRIVATE_DISK) : null;
         $this->messages->send($conversation, 'staff', $data['body'] ?? null, $photo);

@@ -1,20 +1,20 @@
 {{-- Sub-navigation tabs for the Fees module --}}
 @php
     $tabs = [
-        ['Counter collect', 'admin.fees.index', 'manage-fees'],
-        ['Receipts', 'admin.fees.receipts.index', 'manage-fees'],
-        ['Invoices', 'admin.fees.invoices.index', 'manage-fees'],
-        ['One-off charges', 'admin.fees.charges.index', 'manage-fees'],
-        ['Fee structure', 'admin.fees.structures.edit', 'manage-fees'],
-        ['Discounts', 'admin.fees.discounts.index', 'manage-fees'],
-        ['Fee heads', 'admin.fees.heads.index', 'manage-fees'],
-        ['Outstanding dues', 'admin.fees.reports.dues', 'manage-fees'],
-        ['Collection report', 'admin.fees.reports.collection', 'manage-fees'],
-        ['Cash book', 'admin.fees.reports.cash-book', 'manage-fees'],
-        ['Settings & gateways', 'admin.fees.settings.edit', 'administer-fees'],
+        [__('Counter collect'), 'admin.fees.index', 'manage-fees'],
+        [__('Receipts'), 'admin.fees.receipts.index', 'manage-fees'],
+        [__('Invoices'), 'admin.fees.invoices.index', 'manage-fees'],
+        [__('One-off charges'), 'admin.fees.charges.index', 'manage-fees'],
+        [__('Fee structure'), 'admin.fees.structures.edit', 'manage-fees'],
+        [__('Discounts'), 'admin.fees.discounts.index', 'manage-fees'],
+        [__('Fee heads'), 'admin.fees.heads.index', 'manage-fees'],
+        [__('Outstanding dues'), 'admin.fees.reports.dues', 'manage-fees'],
+        [__('Collection report'), 'admin.fees.reports.collection', 'manage-fees'],
+        [__('Cash book'), 'admin.fees.reports.cash-book', 'manage-fees'],
+        [__('Settings & gateways'), 'admin.fees.settings.edit', 'administer-fees'],
     ];
 @endphp
-<nav class="mb-6 flex flex-wrap gap-1 border-b border-line" aria-label="Fees Navigation">
+<nav class="mb-6 flex flex-wrap gap-1 border-b border-line" aria-label="{{ __('Fees Navigation') }}">
     @foreach ($tabs as [$label, $route, $ability])
         @can($ability)
             @php

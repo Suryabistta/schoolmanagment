@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Private files behind short-lived signed links (MediaService::signedRoute), made by the portal API
  * for a signed-in parent, student or teacher, or by the ID-card check page, so the phone can load
- * them without the app's token. The signature covers the host, and route binding the school.
+ * them without the app's token. The signature is accepted on any of the school's own hosts
+ * (ValidateSchoolSignature), and route binding keeps the record within the school.
  */
 class PrivateMediaController extends Controller
 {

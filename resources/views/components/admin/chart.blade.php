@@ -12,8 +12,8 @@
         </div>
         @if ($table && ! $empty)
             <div class="flex shrink-0 gap-3">
-                <button type="button" class="text-xs font-medium text-link hover:underline" @click="showTable = !showTable" x-text="showTable ? 'Show chart' : 'Show data'"></button>
-                <button type="button" class="text-xs font-medium text-link hover:underline" aria-label="Download {{ $title }} as CSV"
+                <button type="button" class="link-action text-xs" @click="showTable = !showTable" x-text="showTable ? @js(__('Show chart')) : @js(__('Show data'))">{{ __('Show data') }}</button>
+                <button type="button" class="link-action text-xs" aria-label="{{ __('Download :title as CSV', ['title' => $title]) }}"
                         @click="const rows = [...$root.querySelectorAll('table tr')].map(tr => [...tr.children].map(c => '&quot;' + c.textContent.trim().replaceAll('&quot;', '&quot;&quot;') + '&quot;').join(','));
                                 const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv' }));
                                 a.download = @js(\Illuminate\Support\Str::slug($title)).concat('.csv'); a.click(); URL.revokeObjectURL(a.href);">CSV</button>
@@ -21,9 +21,12 @@
         @endif
     </div>
     @if ($empty)
-        <p class="mt-6 rounded-(--radius-control) bg-surface px-4 py-8 text-center text-sm text-muted">{{ $empty === true ? 'No data yet.' : $empty }}</p>
+        <p class="mt-6 rounded-(--radius-control) bg-surface px-4 py-8 text-center text-sm text-muted">{{ $empty === true ? __('No data yet.') : $empty }}</p>
     @else
         <div class="relative mt-4 {{ $height }}" x-show="!showTable" x-data="chart(@js($config), @js($format))">
+            <div x-show="!ready" x-transition:leave.opacity.duration.200ms class="absolute inset-0 flex items-end gap-2 px-1 pb-1" aria-hidden="true">
+                @foreach ([45, 70, 55, 85, 60, 75, 40] as $bar)<span class="skeleton flex-1" style="height: {{ $bar }}%"></span>@endforeach
+            </div>
             <canvas x-ref="canvas" role="img" aria-label="{{ $title }}{{ $description ? ': '.$description : '' }}"></canvas>
         </div>
         @if ($table)

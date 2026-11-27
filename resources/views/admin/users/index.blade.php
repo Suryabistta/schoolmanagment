@@ -40,13 +40,13 @@
                     </td>
                     <td class="px-4 py-3">{{ $user->role->label() }}</td>
                     <td class="px-4 py-3">
-                        <span @class(['inline-flex rounded-full px-2 py-0.5 text-xs font-medium', 'bg-emerald-50 text-emerald-800' => $user->is_active, 'bg-slate-100 text-slate-600' => ! $user->is_active])>{{ $user->is_active ? __('Active') : __('Deactivated') }}</span>
+                        <span @class(['badge', 'bg-emerald-50 text-emerald-800' => $user->is_active, 'bg-slate-100 text-slate-600' => ! $user->is_active])>{{ $user->is_active ? __('Active') : __('Deactivated') }}</span>
                         @if ($user->is_active && ! $user->last_login_at && $user->invited_at)
                             <span class="mt-1 block text-xs text-muted">{{ __('Link sent :when', ['when' => $user->invited_at->diffForHumans()]) }}</span>
                         @endif
                     </td>
                     <td class="px-4 py-3 text-muted">{{ $user->last_login_at?->diffForHumans() ?? __('Never') }}</td>
-                    <td class="px-4 py-3 text-right"><a href="{{ route('admin.users.edit', $user) }}" class="text-sm font-medium text-link hover:underline">{{ __('Edit') }}</a></td>
+                    <td class="px-4 py-3 text-right"><a href="{{ route('admin.users.edit', $user) }}" class="link-action">{{ __('Edit') }}</a></td>
                 </tr>
             @endforeach
         </x-admin.table>

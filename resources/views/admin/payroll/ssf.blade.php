@@ -6,13 +6,13 @@
 @section('title', __('SSF summary'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Payroll', 'url' => route('admin.payroll.index', $monthQuery)],
+        ['label' => __('Payroll'), 'url' => route('admin.payroll.index', $monthQuery)],
         ['label' => __('SSF summary')]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header :title="__('SSF summary: :month :year', ['month' => $months[$selectedMonth], 'year' => $selectedYear])" :description="__('Social Security Fund contributions on this month\'s payslips: the employee share deducted from pay and the school\'s share on top.')">
+    <x-admin.page-header :title="__('SSF summary: :month :year', ['month' => __($months[$selectedMonth]), 'year' => $selectedYear])" :description="__('Social Security Fund contributions on this month\'s payslips: the employee share deducted from pay and the school\'s share on top.')">
         <a href="{{ route('admin.payroll.index', $monthQuery) }}" class="btn btn-secondary">{{ __('Back to payroll') }}</a>
         @if ($rows->isNotEmpty())
             <a href="{{ route('admin.payroll.ssf', [...$monthQuery, 'export' => 1]) }}" class="btn btn-secondary">
@@ -28,7 +28,7 @@
         <label for="month_bs" class="sr-only">{{ __('Month') }}</label>
         <select name="month_bs" id="month_bs" class="form-select text-xs">
             @foreach ($months as $number => $name)
-                <option value="{{ $number }}" @selected($selectedMonth === $number)>{{ $name }}</option>
+                <option value="{{ $number }}" @selected($selectedMonth === $number)>{{ __($name) }}</option>
             @endforeach
         </select>
         <button type="submit" class="btn btn-secondary">{{ __('Show') }}</button>

@@ -105,7 +105,7 @@ it('cannot edit another school\'s user', function () {
 it('lets anyone update their own details and password', function () {
     $this->actingAs($editor = editor());
 
-    $this->put('/admin/profile', ['name' => 'Renamed', 'email' => 'renamed@example.com'])->assertSessionHasNoErrors();
+    $this->put('/admin/profile', ['name' => 'Renamed', 'email' => 'renamed@example.com', 'current_password_for_email' => 'password'])->assertSessionHasNoErrors();
     expect($editor->fresh()->name)->toBe('Renamed');
 
     $this->put('/admin/profile/password', ['current_password' => 'wrong', 'password' => 'NewPassword123', 'password_confirmation' => 'NewPassword123'])
@@ -159,6 +159,23 @@ it('finds users by name, email or mobile, and by role', function () {
 
     $this->get('/admin/users?q=984-1234567')->assertOk()->assertSee('Gita Sharma')->assertDontSee('Hari Thapa');
     $this->get('/admin/users?role=accountant')->assertOk()->assertSee('Hari Thapa')->assertDontSee('Gita Sharma');
+});
+
+it('does not tell a school admin that an email belongs to another school', function () {
+    $other = $this->makeSchool('other');
+    app(CurrentSchool::class)->run($other, fn () => teacher(['email' => 'theirs@example.com']));
+
+    $this->post('/admin/users', ['name' => 'Gita Sharma', 'email' => 'theirs@example.com', 'role' => 'teacher', 'password_setup' => 'temporary', 'password' => 'StrongPass123'])
+        ->assertSessionHasErrors(['email' => 'This email can\'t be used. Use another address or ask platform support.']);
+
+    expect(User::where('name', 'Gita Sharma')->exists())->toBeFalse();
+});
+
+it('says an email is in use when this school already has it', function () {
+    editor(['email' => 'ours@example.com']);
+
+    $this->post('/admin/users', ['name' => 'Gita Sharma', 'email' => 'ours@example.com', 'role' => 'teacher', 'password_setup' => 'temporary', 'password' => 'StrongPass123'])
+        ->assertSessionHasErrors(['email' => 'Another account in this school already signs in with this email.']);
 });
 
 it('needs an email or a mobile number for an account', function () {

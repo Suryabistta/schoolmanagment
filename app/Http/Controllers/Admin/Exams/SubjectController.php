@@ -63,7 +63,7 @@ class SubjectController extends Controller
         });
         $this->audit->log('subject.created', $subject, ['name' => $subject->name]);
 
-        return redirect()->route('admin.exams.subjects.index', ['class' => $subject->school_class_id])->with('success', "Subject {$subject->name} added.");
+        return redirect()->route('admin.exams.subjects.index', ['class' => $subject->school_class_id])->with('success', __('Subject :subject added.', ['subject' => $subject->name]));
     }
 
     public function edit(Subject $subject): View
@@ -117,7 +117,7 @@ class SubjectController extends Controller
     {
         $data = $request->validate([
             'school_class_id' => ['required', 'integer', Rule::exists('school_classes', 'id')->where('school_id', current_school()->id)],
-            'name' => ['required', 'string', 'max:100', Rule::unique('subjects')->where('school_class_id', $request->integer('school_class_id'))->ignore($subject)],
+            'name' => ['required', 'string', 'max:100', Rule::unique('subjects')->where('school_id', current_school()->id)->where('school_class_id', $request->integer('school_class_id'))->ignore($subject)],
             'name_np' => ['nullable', 'string', 'max:100'],
             'code' => ['nullable', 'string', 'max:20'],
             'credit_hours' => ['required', 'numeric', 'min:0.5', 'max:20'],

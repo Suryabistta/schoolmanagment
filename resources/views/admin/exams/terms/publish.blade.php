@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', __('Publish :term', ['term' => $term->name]))
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Exams & results', 'url' => route('admin.exams.index')], ['label' => 'Exam terms', 'url' => route('admin.exams.terms.index', ['year' => $term->academic_year_id])], ['label' => __('Publish :term', ['term' => $term->name])]]" />@endsection
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Exams & results'), 'url' => route('admin.exams.index')], ['label' => __('Exam terms'), 'url' => route('admin.exams.terms.index', ['year' => $term->academic_year_id])], ['label' => __('Publish :term', ['term' => $term->name])]]" />@endsection
 
 @section('content')
     <x-admin.page-header :title="__('Publish :term results', ['term' => $term->name])" :description="__('Parents and students will see these results in the app, and marks will be locked until an admin unpublishes them.')" />
@@ -34,7 +34,7 @@
                             <td class="px-4 py-3 text-ink">{{ $row['section']->label() }}</td>
                             <td class="px-4 py-3">{{ $row['subject']->name }}@if ($row['subject']->isElective()) <span class="text-xs text-muted">({{ __('elective') }})</span>@endif</td>
                             <td class="px-4 py-3 tabular-nums">{{ __(':missing of :students students', ['missing' => $row['missing'], 'students' => $row['students']]) }}</td>
-                            <td class="px-4 py-3 text-right"><a href="{{ route('admin.exams.marks.edit', ['term' => $term->id, 'section' => $row['section']->id, 'subject' => $row['subject']->id]) }}" class="text-sm font-medium text-link hover:underline">{{ __('Enter marks') }}</a></td>
+                            <td class="px-4 py-3 text-right"><a href="{{ route('admin.exams.marks.edit', ['term' => $term->id, 'section' => $row['section']->id, 'subject' => $row['subject']->id]) }}" class="link-action">{{ __('Enter marks') }}</a></td>
                         </tr>
                     @endforeach
                 </x-admin.table>
@@ -56,7 +56,7 @@
                             <td class="px-4 py-3 text-ink">{{ $row['section']->label() }}</td>
                             <td class="px-4 py-3">{{ $row['group'] }}</td>
                             <td class="px-4 py-3 tabular-nums">{{ $row['students'] }}</td>
-                            <td class="px-4 py-3 text-right"><a href="{{ route('admin.exams.electives.edit', ['section' => $row['section']->id]) }}" class="text-sm font-medium text-link hover:underline">{{ __('Choose electives') }}</a></td>
+                            <td class="px-4 py-3 text-right"><a href="{{ route('admin.exams.electives.edit', ['section' => $row['section']->id]) }}" class="link-action">{{ __('Choose electives') }}</a></td>
                         </tr>
                     @endforeach
                 </x-admin.table>

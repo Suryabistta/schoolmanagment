@@ -58,11 +58,13 @@ A section whose module is switched off returns `404`. For example, `/gallery` re
 Parents and staff never have to say which school: the account decides it. Students pick their school first, because admission numbers repeat across schools (every school has a `2083-0001`).
 
 **`POST {platform}/api/v1/auth/login`** on the platform host (`admin.{central_domain}`; the app's `PLATFORM_API_URL`):
-- body `{"login": "...", "secret": "...", "device": "optional label", "school": "optional school code"}`
+- body `{"login": "...", "secret": "...", "device": "optional label", "school": "optional school code", "code": "authenticator code"}`
 - `school` is the `code` from `GET /schools` (the school's subdomain, any case). **Required** when `login` is an admission number; optional otherwise. When it is sent, only that school's accounts are checked, whatever the login type.
 - parents: phone number + 6-digit app PIN (issued by the school on the student page, or in bulk with Import guardians)
 - students: admission number + PIN + `school` (PIN issued on the student page, usually grades 9–12)
 - staff: email + their web password (school admins, teachers, accountants; editors have no app access)
+- staff with two-factor sign-in on: also `code` (the 6-digit authenticator code, or a recovery code). Without it → `422` on `errors.code` ("Enter the 6-digit code from your authenticator app."); a wrong or already-used code → `422` on `errors.code` and counts towards the lockout. Ask for the code and send the same request again with it. Recovery codes look like `ab3d9-x7k2p` (case and spaces ignored). These responses also carry `reason`: `two_factor_required` or `two_factor_invalid`.
+- staff with a temporary password (set by an admin or the console): `422` on `errors.login` ("Set a new password on the school website first, then sign in to the app.") until they change it on the website; also `reason: password_change_required` and `website_url` (the school's sign-in page, where they set the new password)
 - How `login` is read: contains `@` → email. A Nepali mobile number (`98…`, `97…`, `96…`), or a landline written with its leading `0` or `+977`, → phone. Anything else is an admission number, including `2083-0001` and other 8–9 digit numbers without a leading `0` (they would otherwise read as a landline).
 - `200 {"data": {"accounts": [{"token", "role", "name", "subtitle", "school": {"code", "name", "api_url"}}]}}` — one account per school; several means "choose a school". At most 5 accounts are checked per sign-in; a parent in more schools sends `school`.
 - `422` with `errors.school` ("Choose your school to sign in with an admission number.", translated with `Accept-Language: ne`) when an admission number comes without `school`
@@ -123,12 +125,18 @@ Delivery uses Firebase Cloud Messaging **topics**, so the platform stores no dev
 - for announcements: `type`=announcement, `id`, and `url` when the school added a link (open it on tap). Announcements may carry an image (shown by the OS).
 
 **Private topics** (keyed hashes, only handed to signed-in users by `/me` and `/portal/overview`):
-- `school-{id}-student-{id}-{hash}`: absence alerts, leave decisions, fee reminders, teacher messages for that child (`type` attendance/leave/fees/message)
-- `school-{id}-section-{id}-{hash}`: announcements sent to that class/section
-- `school-{id}-user-{id}-{hash}`: staff — new parent messages
+- `school-{id}-student-{id}-{hash}` (`children[].push_topic`): absence alerts, leave decisions, fee reminders for that child (`type` attendance/leave/fees)
+- `school-{id}-guardian-{id}-{hash}` (`guardian_push_topic` in `/portal/overview`): new teacher messages for that parent only (`type` message)
+- `school-{id}-section-{id}-{hash}` (`children[].section_push_topic`): announcements sent to that class/section
+- `school-{id}-user-{id}-{hash}` (`staff_push_topic`): staff — new parent messages
+
+**Private topic names change.** FCM cannot unsubscribe a phone from the server, so when access is taken away the server renames the topic instead (a version inside the hash, `push_topic_version` on students and guardians) and sends to the new name only. A phone that kept the old name (a former guardian, a signed-out phone, a modified app) stops getting the alerts.
+- A child's topic is renamed when a guardian is unlinked from the child, when a parent's app PIN is reset or removed (all their children's topics), when the student's own app PIN is reset or removed, and when the student leaves, graduates or transfers. A parent's own topic is renamed when their PIN is reset or removed. Giving someone their first PIN, or editing guardians without removing one, renames nothing.
+- Section topics are never renamed: they carry only class-wide announcements, and renaming would make the whole class miss them.
+- **In the app:** never cache topic names for long. On every `/me` or `/portal/overview` load, subscribe to the topics it returns and unsubscribe from private topics it no longer returns (the app does this after each `/portal/overview` load: `PortalShell` → `AppState.setChildTopics` → `syncPush`). Until the app next loads one of them after a rename, that phone misses the child's alerts.
 
 ## PDFs
-Receipts and report cards are 30-minute signed web links (`/documents/receipt/{id}`, `/documents/report-card/{enrollment}/{term}`) so the phone's browser can open them without the token.
+Receipts and report cards are 30-minute signed web links (`/documents/receipt/{id}`, `/documents/report-card/{enrollment}/{term}`) so the phone's browser can open them without the token. These links, the `/media/...` photo links and the ID card `qr_url` are accepted on every host of the school (subdomain and verified custom domains), so they keep working when the website redirects the subdomain to the school's primary domain; open them as given and follow redirects.
 
 ## Not built yet
 - **Caching:** ETag / `If-None-Match` support for cheaper refreshes on slow mobile data.

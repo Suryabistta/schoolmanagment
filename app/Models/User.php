@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Tenancy\CurrentSchool;
 use App\Tenancy\UserScope;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,9 +16,9 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['school_id', 'name', 'email', 'phone', 'password', 'role', 'is_active'])]
+#[Fillable(['school_id', 'name', 'email', 'phone', 'password', 'role', 'is_active', 'locale'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
@@ -31,6 +32,7 @@ class User extends Authenticatable
         'two_factor_last_used_step' => null,
         'must_change_password' => false,
         'invited_at' => null,
+        'locale' => null,
     ];
 
     protected static function booted(): void
@@ -63,6 +65,17 @@ class User extends Authenticatable
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);
+    }
+
+    /**
+     * Admin panel language from My account ("en" or "ne"), else the app default; also used for mail sent to this
+     * person. Read from the raw attributes: a row loaded with a select list has no "locale", and strict models throw.
+     */
+    public function preferredLocale(): string
+    {
+        $chosen = $this->getAttributes()['locale'] ?? null;
+
+        return in_array($chosen, ['en', 'ne'], true) ? $chosen : (config('app.locale') === 'ne' ? 'ne' : 'en');
     }
 
     public function isPlatformUser(): bool

@@ -76,10 +76,10 @@ class SectionAttendanceController extends Controller
             return $back->with('error', 'Attendance cannot be marked for a future date.');
         }
         if ($this->attendance->isLocked($date, $user)) {
-            return $back->with('error', "Attendance older than {$this->attendance->lockDays()} days is locked. Ask a school admin to change it.");
+            return $back->with('error', __('Attendance older than :days days is locked. Ask a school admin to change it.', ['days' => $this->attendance->lockDays()]));
         }
         if ($holiday = $this->attendance->holidayOn($date)) {
-            return $back->with('error', "{$holiday} is a holiday; attendance is not taken.");
+            return $back->with('error', __(':holiday is a holiday; attendance is not taken.', ['holiday' => $holiday]));
         }
         $year = $this->attendance->yearFor($date);
         if (! $year) {
@@ -96,6 +96,6 @@ class SectionAttendanceController extends Controller
 
         app(AbsenceAlerts::class)->queue($result['newly_absent'], $date);
 
-        return $back->with('success', "Attendance saved ({$result['created']} new, {$result['changed']} changed).");
+        return $back->with('success', __('Attendance saved (:created new, :changed changed).', ['created' => $result['created'], 'changed' => $result['changed']]));
     }
 }

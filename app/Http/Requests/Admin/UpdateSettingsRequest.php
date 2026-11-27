@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\SocialLink;
+use App\Rules\ImagePixelLimit;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSettingsRequest extends FormRequest
@@ -15,7 +16,7 @@ class UpdateSettingsRequest extends FormRequest
     public function rules(): array
     {
         $hex = ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'];
-        $image = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
+        $image = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', new ImagePixelLimit];
 
         return [
             'school_name' => ['required', 'string', 'max:150'],
@@ -50,7 +51,7 @@ class UpdateSettingsRequest extends FormRequest
             'remove_logo' => ['boolean'],
             'remove_favicon' => ['boolean'],
 
-            'share_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=600,min_height=315'],
+            'share_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=600,min_height=315', new ImagePixelLimit],
             'remove_share_image' => ['boolean'],
             // Only the token from Google's <meta name="google-site-verification" content="…"> tag.
             'google_site_verification' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_\-]+$/'],

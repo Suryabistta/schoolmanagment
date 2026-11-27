@@ -13,7 +13,7 @@
             <input type="file" name="{{ $name }}" accept="{{ $accept }}" class="block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:font-medium file:text-brand"
                    @change="const f = $event.target.files[0]; if (f) { preview = URL.createObjectURL(f); remove = false }">
             @if ($current)
-                <label class="flex items-center gap-2 text-muted"><input type="checkbox" name="remove_{{ $name }}" value="1" x-model="remove" class="rounded border-slate-300"> Remove current image</label>
+                <label class="flex items-center gap-2 text-muted"><input type="checkbox" name="remove_{{ $name }}" value="1" x-model="remove" class="rounded border-slate-300"> {{ __('Remove current image') }}</label>
             @endif
         </div>
     </div>

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Role;
+use App\Jobs\SendAccountInvitationSms;
 use App\Mail\AccountInvitation;
 use App\Models\User;
 use App\Services\Sms\SmsService;
@@ -15,8 +16,10 @@ use Illuminate\Support\Str;
  * admin types and passes on by hand.
  *
  * A link is a signed URL for the school host it was made on, valid for VALID_DAYS. It also carries a
- * fingerprint of the account's password hash and invited_at, so it stops working once a password is
- * set, and every new invitation ends the previous one (e.g. one sent to a wrong number).
+ * fingerprint of the account's password hash, invited_at, email and mobile number, so it stops working
+ * once a password is set, every new invitation ends the previous one, and correcting a mistyped email
+ * or number ends the link that went to the wrong person.
+ * The link opens the account to whoever holds it, so it is never written to the SMS log.
  * Signed links (not password-broker tokens) because phone-only accounts have no email for a token,
  * and broker tokens last 60 minutes, too short for someone who reads the message the next day.
  */
@@ -84,12 +87,13 @@ class AccountInvitations
         }
 
         if ($user->phone && $this->canSendSms()) {
-            $message = __(':school: set your password for the school admin here (valid :days days): :link', [
-                'school' => Str::limit($schoolName, 40, ''), 'days' => self::VALID_DAYS, 'link' => $link,
+            $message = fn (string $linkText) => __(':school: set your password for the school admin here (valid :days days): :link', [
+                'school' => Str::limit($schoolName, 40, ''), 'days' => self::VALID_DAYS, 'link' => $linkText,
             ]);
-            $log = $this->sms->queue($user->phone, $message, 'account_invitation', $user->name, 'staff');
+            // The log (read by school staff and by read-only platform support) keeps the text without the link.
+            $log = $this->sms->queue($user->phone, $message(__('[sign-in link]')), 'account_invitation', $user->name, 'staff');
             if ($log->status === 'queued') {
-                $this->sms->dispatchQueued([$log->id]);
+                SendAccountInvitationSms::dispatch(current_school()->id, $log->id, $message($link))->afterCommit();
                 $sent[] = 'sms';
             }
         }
@@ -118,7 +122,7 @@ class AccountInvitations
         ]);
     }
 
-    /** True while the link's fingerprint still matches: no password set and no newer invitation since. */
+    /** True while the link's fingerprint still matches: no password set, no newer invitation and the same email and number. */
     public function isCurrent(User $user, string $fingerprint): bool
     {
         return $user->invited_at !== null && hash_equals($this->fingerprint($user), $fingerprint);
@@ -126,6 +130,8 @@ class AccountInvitations
 
     private function fingerprint(User $user): string
     {
-        return substr(hash_hmac('sha256', $user->getAuthPassword().'|'.$user->invited_at?->getTimestamp(), (string) config('app.key')), 0, 20);
+        $state = json_encode([$user->getAuthPassword(), $user->invited_at?->getTimestamp(), $user->email, $user->phone], JSON_THROW_ON_ERROR);
+
+        return substr(hash_hmac('sha256', $state, (string) config('app.key')), 0, 20);
     }
 }

@@ -1,14 +1,14 @@
 @extends('layouts.admin')
 
-@section('title', 'Parent messages')
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Parent messages']]" />@endsection
+@section('title', __('Parent messages'))
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Parent messages')]]" />@endsection
 
 @section('content')
-    <x-admin.page-header title="Parent messages"
-        :description="auth()->user()->isSchoolAdmin() ? 'Every conversation between parents and teachers. As an admin you can read them, not reply.' : 'Your conversations with parents. Parents write from the school app.'" />
+    <x-admin.page-header :title="__('Parent messages')"
+        :description="auth()->user()->isSchoolAdmin() ? __('Every conversation between parents and teachers. As an admin you can read them, not reply.') : __('Your conversations with parents. Parents write from the school app.')" />
 
     @if ($conversations->isEmpty())
-        <x-admin.empty title="No messages yet" icon="chat-bubble-left-right">Conversations appear here when a parent writes or you start one from the app.</x-admin.empty>
+        <x-admin.empty :title="__('No messages yet')" icon="chat-bubble-left-right">{{ __('Conversations appear here when a parent writes or you start one from the app.') }}</x-admin.empty>
     @else
         <div class="panel divide-y divide-line">
             @foreach ($conversations as $c)

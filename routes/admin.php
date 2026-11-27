@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Middleware\RequireOwnPassword;
+use App\Http\Middleware\SetUserLocale;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,7 +39,7 @@ Route::get('support/enter/{user}', [SupportSessionController::class, 'enter'])
 
 // "support": a platform support session is read-only and ends after 30 minutes.
 // RequireOwnPassword: an account signed in with a temporary password picks its own first.
-Route::middleware(['auth', 'active', 'support', RequireOwnPassword::class])->group(function () {
+Route::middleware(['auth', 'active', 'support', RequireOwnPassword::class, SetUserLocale::class])->group(function () {
     Route::post('support/end', [SupportSessionController::class, 'end'])->name('support.end');
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');

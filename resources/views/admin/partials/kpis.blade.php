@@ -1,5 +1,5 @@
 @php($statusDot = ['good' => 'var(--viz-good)', 'warning' => 'var(--viz-warning)', 'serious' => 'var(--viz-serious)'])
-@php($statusText = ['good' => 'On track', 'warning' => 'Needs attention', 'serious' => 'Low'])
+@php($statusText = ['good' => __('On track'), 'warning' => __('Needs attention'), 'serious' => __('Low')])
 <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
     @foreach ($kpis as $k)
         @php($tag = $k['url'] ? 'a' : 'div')

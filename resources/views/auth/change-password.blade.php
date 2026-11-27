@@ -16,6 +16,6 @@
     </form>
     <form method="POST" action="{{ route('admin.logout') }}" class="mt-4 text-center">
         @csrf
-        <button type="submit" class="text-sm text-muted hover:text-ink hover:underline">{{ __('Sign out') }}</button>
+        <button type="submit" class="link-action text-muted hover:text-ink">{{ __('Sign out') }}</button>
     </form>
 @endsection

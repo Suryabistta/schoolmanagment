@@ -23,18 +23,18 @@
     <div class="card">
         <div class="head">
             <div class="school">{{ setting('school_name') ?: current_school()?->name }}</div>
-            <div class="muted">{{ collect([setting('address'), setting('phone') ? 'Tel: '.setting('phone') : null])->filter()->implode(' · ') }}</div>
-            <div class="title">ADMIT CARD · {{ mb_strtoupper($term->name) }}@if ($term->name_np) ({{ $term->name_np }})@endif</div>
+            <div class="muted">{{ collect([setting('address'), setting('phone') ? __('Tel: :phone', ['phone' => setting('phone')]) : null])->filter()->implode(' · ') }}</div>
+            <div class="title">{{ __('ADMIT CARD · :term', ['term' => mb_strtoupper($term->name)]) }}@if ($term->name_np) ({{ $term->name_np }})@endif</div>
         </div>
         <table class="info">
             <tr>
                 <td style="width: 80px;">
-                    @if ($photo = $s->photoDataUri())<img src="{{ $photo }}" class="photo">@else<div class="photo"><br><br>Photo</div>@endif
+                    @if ($photo = $s->photoDataUri())<img src="{{ $photo }}" class="photo">@else<div class="photo"><br><br>{{ __('Photo') }}</div>@endif
                 </td>
                 <td>
                     <b style="font-size: 11pt;">{{ $s->fullName() }}</b>@if ($s->name_np) ({{ $s->name_np }})@endif<br>
-                    Class: <b>{{ $e->section->label() }}</b> &nbsp; Roll no.: <b>{{ $e->roll_no ?? '–' }}</b><br>
-                    Admission no.: <b>{{ $s->admission_no }}</b>
+                    {{ __('Class:') }} <b>{{ $e->section->label() }}</b> &nbsp; {{ __('Roll no.:') }} <b>{{ $e->roll_no ?? '–' }}</b><br>
+                    {{ __('Admission no.:') }} <b>{{ $s->admission_no }}</b>
                 </td>
                 <td style="width: 74px; text-align: right;">
                     <img src="data:image/svg+xml;base64,{{ base64_encode(\SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(150)->margin(0)->generate($card['qr'])) }}" style="width: 70px; height: 70px;">
@@ -44,12 +44,12 @@
         @php($papers = $card['schedule'] ?? $schedule)
         @if ($papers->isNotEmpty())
             <table class="sched" style="margin-top: 6px;">
-                <thead><tr><th>Date (BS)</th><th>Day</th><th>Subject</th><th>Time</th><th>Room</th></tr></thead>
+                <thead><tr><th>{{ __('Date (BS)') }}</th><th>{{ __('Day') }}</th><th>{{ __('Subject') }}</th><th>{{ __('Time') }}</th><th>{{ __('Room') }}</th></tr></thead>
                 <tbody>
                 @foreach ($papers as $p)
                     <tr>
                         <td>{{ \App\Support\NepaliDate::bs($p->exam_date, 'Y-m-d') }}</td>
-                        <td>{{ $p->exam_date->format('D') }}</td>
+                        <td>{{ $p->exam_date->translatedFormat('D') }}</td>
                         <td>{{ $p->subject->name }}</td>
                         <td>{{ $p->startTime() }}–{{ $p->endTime() }}</td>
                         <td>{{ $p->room ?: '–' }}</td>
@@ -58,8 +58,8 @@
                 </tbody>
             </table>
         @endif
-        <p class="muted" style="margin: 5px 0 0;">Bring this card to every exam. Arrive 15 minutes early. Phones and notes are not allowed in the hall.</p>
-        <table class="sign"><tr><td><div>Class teacher</div></td><td><div>Exam coordinator</div></td><td><div>Principal</div></td></tr></table>
+        <p class="muted" style="margin: 5px 0 0;">{{ __('Bring this card to every exam. Arrive 15 minutes early. Phones and notes are not allowed in the hall.') }}</p>
+        <table class="sign"><tr><td><div>{{ __('Class teacher') }}</div></td><td><div>{{ __('Exam coordinator') }}</div></td><td><div>{{ __('Principal') }}</div></td></tr></table>
     </div>
 @endforeach
 </body>

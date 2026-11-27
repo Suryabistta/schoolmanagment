@@ -6,6 +6,7 @@ use App\Models\SmsLog;
 use App\Models\StaffMember;
 use App\Models\User;
 use App\Services\ModuleManager;
+use App\Tenancy\CurrentSchool;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 
@@ -60,6 +61,27 @@ it('refuses a login with a mobile number another account of the school already u
 
     $this->actingAs(schoolAdmin())->post(route('admin.staff.store'), staffForm(['phone' => '984-1234567', 'login' => 'new', 'login_role' => 'teacher', 'login_setup' => 'invite']))
         ->assertSessionHasErrors(['phone' => 'Another account in this school already signs in with this mobile number.']);
+});
+
+it('does not say that a new login\'s email belongs to platform staff', function () {
+    platformOwner(['email' => 'owner@example.com']);
+
+    $this->actingAs(schoolAdmin())->post(route('admin.staff.store'), staffForm(['email' => 'owner@example.com', 'login' => 'new', 'login_role' => 'teacher', 'login_setup' => 'invite']))
+        ->assertSessionHasErrors(['email' => 'This email can\'t be used. Use another address or ask platform support.']);
+
+    expect(StaffMember::count())->toBe(0);
+});
+
+it('does not say in an import that a login\'s email belongs to another school', function () {
+    $other = $this->makeSchool('other');
+    app(CurrentSchool::class)->run($other, fn () => teacher(['email' => 'theirs@example.com']));
+
+    $this->actingAs(schoolAdmin())->post(route('admin.staff.import.store'), ['file' => staffCsv([
+        ['name', 'email', 'login_role'],
+        ['Gita Sharma', 'theirs@example.com', 'teacher'],
+    ])])->assertSessionHas('import_errors', ['Row 2: theirs@example.com can\'t be used. Use another address or ask platform support.']);
+
+    expect(StaffMember::count())->toBe(0);
 });
 
 it('keeps a plain staff record without a login', function () {

@@ -2,6 +2,7 @@ import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
 import { registerCharts } from './charts';
 import { registerStudentPicker } from './student-picker';
+import { registerBsDate } from './bs-date';
 
 // File attachments in the rich-text editor are disabled; images are managed via upload fields.
 document.addEventListener('trix-file-accept', (event) => event.preventDefault());
@@ -37,6 +38,7 @@ Alpine.data('navGroup', (key, openByDefault, mustBeOpen) => ({
 Alpine.plugin(collapse);
 registerCharts(Alpine);
 registerStudentPicker(Alpine);
+registerBsDate(Alpine);
 window.Alpine = Alpine;
 Alpine.start();
 

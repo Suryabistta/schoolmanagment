@@ -1,13 +1,6 @@
-{{-- GET form to switch the day: AD date or BS date (BS wins). Expects $date, $action. --}}
+{{-- GET form to switch the day (BS calendar, or AD). Choosing a date opens that day. Expects $date, $action. --}}
 <form method="GET" action="{{ $action }}" class="panel mb-6 flex flex-wrap items-end gap-3 p-4">
-    <div>
-        <label for="att-date" class="form-label">Date (AD)</label>
-        <input id="att-date" name="date" type="date" value="{{ $date->toDateString() }}" class="form-input w-auto">
-    </div>
-    <div>
-        <label for="att-date-bs" class="form-label">or BS date</label>
-        <input id="att-date-bs" name="date_bs" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10" pattern="\d{4}-\d{1,2}-\d{1,2}" class="form-input w-36">
-    </div>
-    <button type="submit" class="btn btn-secondary">Go</button>
-    <p class="w-full text-sm text-muted">{{ $date->format('l') }}, {{ \App\Support\NepaliDate::format($date) }}</p>
+    <x-admin.date-field name="date" id="att-date" :label="__('Date')" :value="$date" :submit="true" required class="w-full max-w-xs" />
+    <button type="submit" class="btn btn-secondary">{{ __('Go') }}</button>
+    <p class="w-full text-sm text-muted">{{ $date->translatedFormat('l') }}, {{ \App\Support\NepaliDate::format($date) }}</p>
 </form>

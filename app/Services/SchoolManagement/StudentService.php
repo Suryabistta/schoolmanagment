@@ -2,6 +2,7 @@
 
 namespace App\Services\SchoolManagement;
 
+use App\Enums\StudentStatus;
 use App\Models\AcademicYear;
 use App\Models\Enrollment;
 use App\Models\Guardian;
@@ -10,6 +11,7 @@ use App\Models\Student;
 use App\Rules\NepalPhone;
 use App\Services\AuditLogger;
 use App\Services\MediaService;
+use App\Services\Push\PushService;
 use App\Support\NepaliDate;
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
@@ -66,6 +68,10 @@ class StudentService
 
         DB::transaction(function () use ($student, $data, $guardians) {
             $student->fill($data)->save();
+            // Left, graduated or transferred: phones that kept the family topic stop getting its alerts.
+            if ($student->wasChanged('status') && $student->status !== StudentStatus::Active) {
+                PushService::rotateStudentTopics([$student->id]);
+            }
             if ($guardians !== null) {
                 $this->syncGuardians($student, $guardians);
             }
@@ -106,6 +112,8 @@ class StudentService
      * Replace the student's guardians. Guardians are matched by phone within the school so
      * siblings share one record; guardians left with no students are deleted (data minimisation)
      * and signed out of the app. The first row marked primary (or the first row) becomes the primary contact.
+     * Unlinking a guardian renames the student's private push topic, so their phone stops getting the
+     * child's alerts; the guardians who remain get the new name from the app.
      */
     public function syncGuardians(Student $student, array $rows): void
     {
@@ -131,6 +139,7 @@ class StudentService
 
         $removed = $previous->diff(array_keys($sync));
         if ($removed->isNotEmpty()) {
+            PushService::rotateStudentTopics([$student->id]);
             Guardian::whereIn('id', $removed)->whereDoesntHave('students')->get()->each(function (Guardian $orphan) {
                 $orphan->tokens()->delete();
                 $orphan->delete();

@@ -11,6 +11,7 @@ use App\Http\Controllers\Console\SchoolInvoiceController;
 use App\Http\Controllers\Console\SchoolModuleController;
 use App\Http\Controllers\Console\SupportAccessController;
 use App\Http\Controllers\Site\SeoController;
+use App\Http\Middleware\SetUserLocale;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,7 +32,7 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 });
 
-Route::middleware(['auth', 'active', 'platform'])->group(function () {
+Route::middleware(['auth', 'active', 'platform', SetUserLocale::class])->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
     // Two-factor sign-in is required here: until it is set up, these are the only console pages.
@@ -40,7 +41,7 @@ Route::middleware(['auth', 'active', 'platform'])->group(function () {
     Route::delete('two-factor', [TwoFactorController::class, 'destroy'])->middleware('throttle:10,1')->name('two-factor.destroy');
 });
 
-Route::middleware(['auth', 'active', 'platform', 'two-factor'])->group(function () {
+Route::middleware(['auth', 'active', 'platform', 'two-factor', SetUserLocale::class])->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
 
     Route::resource('schools', SchoolController::class)->except(['destroy']);

@@ -10,23 +10,23 @@
     .stamp { font-size: 14pt; font-weight: bold; color: {{ $invoice->status === 'paid' ? '#15803d' : '#b45309' }}; }
 </style></head><body>
     <table class="info"><tr>
-        <td><h1>{{ config('app.name') }}</h1><div class="muted">School management platform</div></td>
-        <td class="right"><div style="font-size: 14pt; font-weight: bold;">INVOICE</div><div>{{ $invoice->invoice_no }}</div>
-            <div class="stamp">{{ strtoupper($invoice->status) }}</div></td>
+        <td><h1>{{ config('app.name') }}</h1><div class="muted">{{ __('School management platform') }}</div></td>
+        <td class="right"><div style="font-size: 14pt; font-weight: bold;">{{ __('INVOICE') }}</div><div>{{ $invoice->invoice_no }}</div>
+            <div class="stamp">{{ __(strtoupper($invoice->status)) }}</div></td>
     </tr></table>
     <br>
     <table class="info">
-        <tr><td><b>Bill to</b><br>{{ $school->name }}<br>{{ $school->contact_email }}<br>{{ $school->contact_phone }}</td>
-            <td class="right">Issued {{ $invoice->issued_on->format('d M Y') }} ({{ \App\Support\NepaliDate::bs($invoice->issued_on, 'Y-m-d') }} BS)<br>
-                Due {{ $invoice->due_on->format('d M Y') }} ({{ \App\Support\NepaliDate::bs($invoice->due_on, 'Y-m-d') }} BS)
-                @if ($invoice->paid_on)<br>Paid {{ $invoice->paid_on->format('d M Y') }} · {{ \App\Models\SchoolInvoice::METHODS[$invoice->payment_method] ?? '' }} {{ $invoice->reference }}@endif</td></tr>
+        <tr><td><b>{{ __('Bill to') }}</b><br>{{ $school->name }}<br>{{ $school->contact_email }}<br>{{ $school->contact_phone }}</td>
+            <td class="right">{{ __('Issued :date', ['date' => \App\Support\NepaliDate::format($invoice->issued_on, 'both')]) }}<br>
+                {{ __('Due :date', ['date' => \App\Support\NepaliDate::format($invoice->due_on, 'both')]) }}
+                @if ($invoice->paid_on)<br>{{ __('Paid :date', ['date' => \App\Support\NepaliDate::format($invoice->paid_on, 'both')]) }} · {{ __(\App\Models\SchoolInvoice::METHODS[$invoice->payment_method] ?? '') }} {{ $invoice->reference }}@endif</td></tr>
     </table>
     <br>
     <table>
-        <thead><tr><th>Description</th><th>Period</th><th class="right">Amount</th></tr></thead>
+        <thead><tr><th>{{ __('Description') }}</th><th>{{ __('Period') }}</th><th class="right">{{ __('Amount') }}</th></tr></thead>
         <tbody>
-            <tr><td>{{ $invoice->description }}</td><td>{{ $invoice->period_start->format('d M Y') }} – {{ $invoice->period_end->format('d M Y') }}</td><td class="right">{{ \App\Services\Fees\Money::format($invoice->amount) }}</td></tr>
-            <tr><td colspan="2"><b>Total</b></td><td class="right"><b>{{ \App\Services\Fees\Money::format($invoice->amount) }}</b></td></tr>
+            <tr><td>{{ $invoice->description }}</td><td>{{ \App\Support\NepaliDate::format($invoice->period_start) }} – {{ \App\Support\NepaliDate::format($invoice->period_end) }}</td><td class="right">{{ \App\Services\Fees\Money::format($invoice->amount) }}</td></tr>
+            <tr><td colspan="2"><b>{{ __('Total') }}</b></td><td class="right"><b>{{ \App\Services\Fees\Money::format($invoice->amount) }}</b></td></tr>
         </tbody>
     </table>
     @if ($invoice->notes)<p>{{ $invoice->notes }}</p>@endif

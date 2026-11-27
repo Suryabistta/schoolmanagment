@@ -1,14 +1,18 @@
 <?php
 
+use App\Enums\Role;
 use App\Models\Guardian;
 use App\Models\Homework;
 use App\Models\StaffMember;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\TimetableSlot;
+use App\Models\User;
 use App\Services\Mobile\MobileAuthService;
 use App\Services\ModuleManager;
+use App\Support\Totp;
 use App\Tenancy\CurrentSchool;
+use Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -82,6 +86,52 @@ it('signs staff in with email and password; editors get no app access', function
     mobileLogin('Teacher@Test.np', 'secret-pass')->assertOk()->assertJsonPath('data.accounts.0.role', 'teacher');
     mobileLogin('editor@test.np', 'secret-pass')->assertStatus(422);
     mobileLogin('teacher@test.np', 'wrong')->assertStatus(422);
+});
+
+it('asks staff with two-factor sign-in for their authenticator code, once per code', function () {
+    $head = User::factory()->withTwoFactor()->create(['role' => Role::SchoolAdmin, 'email' => 'head@test.np', 'password' => 'secret-pass']);
+    $signIn = function (?string $code) {
+        test()->actAsConsole();
+        $response = test()->postJson('/api/v1/auth/login', array_filter(['login' => 'head@test.np', 'secret' => 'secret-pass', 'code' => $code]));
+        app('auth')->forgetGuards();
+
+        return $response;
+    };
+
+    $signIn(null)->assertUnprocessable()->assertJsonPath('errors.code.0', 'Enter the 6-digit code from your authenticator app.')
+        ->assertJsonPath('reason', 'two_factor_required');
+    $signIn('000000')->assertUnprocessable()->assertJsonValidationErrors('code')->assertJsonPath('reason', 'two_factor_invalid');
+    expect($head->tokens()->count())->toBe(0);
+
+    $code = Totp::code(UserFactory::TWO_FACTOR_SECRET, Totp::timeStep());
+    $signIn($code)->assertOk()->assertJsonPath('data.accounts.0.role', 'admin');
+    $signIn($code)->assertUnprocessable()->assertJsonValidationErrors('code'); // a used code never works twice
+    expect($head->tokens()->count())->toBe(1);
+});
+
+it('counts wrong authenticator codes towards the sign-in lockout', function () {
+    User::factory()->withTwoFactor()->create(['role' => Role::Teacher, 'email' => 'teacher@test.np', 'password' => 'secret-pass']);
+    test()->actAsConsole();
+
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson('/api/v1/auth/login', ['login' => 'teacher@test.np', 'secret' => 'secret-pass', 'code' => '000000'])->assertUnprocessable();
+    }
+
+    $this->postJson('/api/v1/auth/login', ['login' => 'teacher@test.np', 'secret' => 'secret-pass', 'code' => Totp::code(UserFactory::TWO_FACTOR_SECRET, Totp::timeStep())])
+        ->assertTooManyRequests();
+});
+
+it('refuses an app sign-in with a temporary password until it is changed on the website', function () {
+    $teacher = teacher(['email' => 'new@test.np', 'password' => 'Temporary-pass-1', 'must_change_password' => true]);
+
+    mobileLogin('new@test.np', 'Temporary-pass-1')->assertUnprocessable()
+        ->assertJsonPath('errors.login.0', 'Set a new password on the school website first, then sign in to the app.')
+        ->assertJsonPath('reason', 'password_change_required')
+        ->assertJsonPath('website_url', $teacher->school->url('admin/login'));
+    expect($teacher->tokens()->count())->toBe(0);
+
+    $teacher->forceFill(['must_change_password' => false])->save();
+    mobileLogin('new@test.np', 'Temporary-pass-1')->assertOk();
 });
 
 it('returns one account per school for a parent with children in two schools', function () {

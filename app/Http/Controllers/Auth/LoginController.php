@@ -11,6 +11,7 @@ use App\Services\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -22,9 +23,15 @@ use Illuminate\View\View;
  */
 class LoginController extends Controller
 {
+    /** Wrong passwords allowed per account and address before a pause. */
     private const MAX_ATTEMPTS = 5;
 
     private const DECAY_SECONDS = 300;
+
+    /** Wrong passwords allowed per account from all addresses together (guesses spread over many addresses). */
+    private const MAX_ACCOUNT_ATTEMPTS = 20;
+
+    private const ACCOUNT_DECAY_SECONDS = 900;
 
     /** Wrong codes allowed per account before a pause (a stolen password alone must not let codes be guessed). */
     private const MAX_CODE_ATTEMPTS = 5;
@@ -44,26 +51,25 @@ class LoginController extends Controller
     public function store(LoginRequest $request, AuditLogger $audit): RedirectResponse
     {
         $key = $request->throttleKey();
-
-        if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
-            throw ValidationException::withMessages([
-                'email' => __('auth.throttle', [
-                    'seconds' => $seconds = RateLimiter::availableIn($key),
-                    'minutes' => ceil($seconds / 60),
-                ]),
-            ]);
-        }
+        $accountKey = $request->accountThrottleKey();
+        // Counted for every sign-in name, known or not, so a pause never tells whether an account exists.
+        $this->ensureNotThrottled('email', [$key => self::MAX_ATTEMPTS, $accountKey => self::MAX_ACCOUNT_ATTEMPTS]);
 
         $credentials = $request->credentials();
         $guard = Auth::guard('web');
 
         if (! $guard->validate($credentials)) {
+            if ($guard->getLastAttempted() === null) {
+                $this->checkAgainstDummyHash($credentials['password']);
+            }
             RateLimiter::hit($key, self::DECAY_SECONDS);
+            RateLimiter::hit($accountKey, self::ACCOUNT_DECAY_SECONDS);
 
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
         RateLimiter::clear($key);
+        RateLimiter::clear($accountKey);
         /** @var User $user */
         $user = $guard->getLastAttempted();
         // What Auth::attempt() would do: upgrade an old password hash while the plain password is at hand.
@@ -104,14 +110,7 @@ class LoginController extends Controller
         }
 
         $key = 'two-factor:'.$user->id;
-        if (RateLimiter::tooManyAttempts($key, self::MAX_CODE_ATTEMPTS)) {
-            throw ValidationException::withMessages([
-                'code' => __('auth.throttle', [
-                    'seconds' => $seconds = RateLimiter::availableIn($key),
-                    'minutes' => ceil($seconds / 60),
-                ]),
-            ]);
-        }
+        $this->ensureNotThrottled('code', [$key => self::MAX_CODE_ATTEMPTS]);
 
         if (! $twoFactor->verify($user, $request->string('code')->toString())) {
             RateLimiter::hit($key, self::CODE_DECAY_SECONDS);
@@ -142,6 +141,37 @@ class LoginController extends Controller
         $audit->log('login', $user);
 
         return redirect()->intended(route(auth_area().'.dashboard'));
+    }
+
+    /**
+     * Refuses the attempt while any of the limits is used up, saying how long to wait (the longest pause).
+     *
+     * @param  array<string, int>  $limits  rate limiter key => attempts allowed
+     *
+     * @throws ValidationException
+     */
+    private function ensureNotThrottled(string $field, array $limits): void
+    {
+        $seconds = collect($limits)
+            ->filter(fn (int $maxAttempts, string $key) => RateLimiter::tooManyAttempts($key, $maxAttempts))
+            ->keys()
+            ->map(fn (string $key) => RateLimiter::availableIn($key))
+            ->max();
+
+        if ($seconds !== null) {
+            throw ValidationException::withMessages([
+                $field => __('auth.throttle', ['seconds' => $seconds, 'minutes' => ceil($seconds / 60)]),
+            ]);
+        }
+    }
+
+    /**
+     * When no active account matches, the guard skips the password check: do the same work anyway, at the
+     * configured cost, so the response time does not tell which emails and mobile numbers have accounts.
+     */
+    private function checkAgainstDummyHash(string $password): void
+    {
+        Hash::check($password, '$2y$'.sprintf('%02d', (int) config('hashing.bcrypt.rounds', 12)).'$'.str_repeat('a', 53));
     }
 
     /** The account whose password was right a moment ago, if the code step has not expired. */

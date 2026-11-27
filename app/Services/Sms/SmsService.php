@@ -130,16 +130,17 @@ class SmsService
      * Send one queued message through the gateway and record the outcome. The row is claimed first,
      * so a message another attempt already took is never sent twice.
      *
+     * @param  string|null  $message  the text to send when the log keeps a shortened copy (a sign-in link must not sit in the log)
      * @return array{success: bool, id?: string, error?: string, skipped?: bool}
      */
-    public function deliver(SmsLog $log): array
+    public function deliver(SmsLog $log, ?string $message = null): array
     {
         $claimed = SmsLog::whereKey($log->getKey())->where('status', 'queued')->update(['status' => 'sending']);
         if ($claimed === 0) {
             return ['success' => false, 'error' => 'This message is already being sent.'];
         }
 
-        $result = $this->driver()->send($log->recipient_phone, $log->message);
+        $result = $this->driver()->send($log->recipient_phone, $message ?? $log->message);
 
         $log->forceFill([
             'gateway' => $this->gateway(),

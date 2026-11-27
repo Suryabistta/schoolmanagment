@@ -21,6 +21,9 @@ class Guardian extends Model implements AuthenticatableContract
 
     protected $hidden = ['app_pin'];
 
+    /** Mirrors the column default, so a model created in this request derives its push topic (PushService). */
+    protected $attributes = ['push_topic_version' => 0];
+
     protected function casts(): array
     {
         return [

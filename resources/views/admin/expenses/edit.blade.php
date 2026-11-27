@@ -3,14 +3,14 @@
 @section('title', __('Edit expense :voucher', ['voucher' => $expense->voucher_no]))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Expenses', 'url' => route('admin.expenses.index')],
+        ['label' => __('Expenses'), 'url' => route('admin.expenses.index')],
         ['label' => __('Edit :voucher', ['voucher' => $expense->voucher_no])]
     ]" />
 @endsection
 
 @section('content')
     <x-admin.page-header :title="__('Edit expense voucher')" :description="__('Correct a voucher. Every change is kept in the activity log.')">
-        <a href="{{ route('admin.expenses.index') }}" class="btn btn-secondary">Back to Expenses</a>
+        <a href="{{ route('admin.expenses.index') }}" class="btn btn-secondary">{{ __('Back to Expenses') }}</a>
     </x-admin.page-header>
 
     @if ($errors->hasAny(['voucher_no', 'date', 'expense_category_id', 'amount', 'payment_mode', 'paid_to', 'notes']))

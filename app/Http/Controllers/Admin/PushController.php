@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PushMessage;
+use App\Rules\ImagePixelLimit;
 use App\Services\AuditLogger;
 use App\Services\MediaService;
 use App\Services\Push\FcmClient;
@@ -51,7 +52,7 @@ class PushController extends Controller
             'body' => ['required', 'string', 'max:240'],
             'link_url' => ['nullable', 'url:https,http', 'max:500'],
             // Shown inside the notification; phones fetch it, so keep it small.
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=300,min_height=150'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=300,min_height=150', new ImagePixelLimit],
             'audience' => ['nullable', 'string', ClassAudience::RULE],
         ], [], ['link_url' => 'link', 'image' => 'image']);
 

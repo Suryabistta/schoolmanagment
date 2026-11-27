@@ -11,8 +11,8 @@ enum InvoiceKind: string
     public function label(): string
     {
         return match ($this) {
-            self::Monthly => 'Monthly bill',
-            self::Charge => 'One-off charge',
+            self::Monthly => __('Monthly bill'),
+            self::Charge => __('One-off charge'),
         };
     }
 }

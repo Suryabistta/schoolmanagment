@@ -9,6 +9,7 @@ export function registerStudentPicker(Alpine) {
         open: false,
         active: -1,
         status: '',
+        loading: false, // skeleton rows show while a search is on its way
         required,
         request: 0,
 
@@ -32,8 +33,10 @@ export function registerStudentPicker(Alpine) {
                 this.status = term.length ? messages.short : '';
                 return;
             }
+            this.loading = true;
             const rows = await this.fetchResults(`${url}&q=${encodeURIComponent(term)}`);
             if (rows === null) return;
+            this.loading = false;
             this.results = rows;
             this.active = rows.length ? 0 : -1;
             this.open = rows.length > 0;
@@ -49,7 +52,10 @@ export function registerStudentPicker(Alpine) {
                 const data = await response.json();
                 return ticket === this.request ? data.results : null;
             } catch {
-                if (ticket === this.request) this.status = messages.failed;
+                if (ticket === this.request) {
+                    this.status = messages.failed;
+                    this.loading = false;
+                }
                 return null;
             }
         },

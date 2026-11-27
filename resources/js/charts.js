@@ -39,7 +39,8 @@ function resolveColors(value, css) {
 /** Formats axis/tooltip numbers: "rs" (Rs. 12,345), "pct" (93.5%), or plain. */
 function formatter(kind) {
     const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 });
-    if (kind === 'rs') return (v) => 'Rs. ' + nf.format(v);
+    const rupees = document.documentElement.lang === 'ne' ? 'रु. ' : 'Rs. ';
+    if (kind === 'rs') return (v) => rupees + nf.format(v);
     if (kind === 'pct') return (v) => nf.format(v) + '%';
     return (v) => nf.format(v);
 }
@@ -47,6 +48,7 @@ function formatter(kind) {
 export function registerCharts(Alpine) {
     Alpine.data('chart', (config, format = null) => ({
         chart: null,
+        ready: false, // a skeleton shows until Chart.js has loaded and drawn
         async init() {
             const Chart = await loadChart();
             const css = getComputedStyle(document.documentElement);
@@ -65,6 +67,7 @@ export function registerCharts(Alpine) {
                 };
             }
             this.chart = new Chart(this.$refs.canvas, cfg);
+            this.ready = true;
         },
         destroy() {
             this.chart?.destroy();

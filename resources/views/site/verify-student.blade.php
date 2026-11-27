@@ -38,19 +38,25 @@
                         <div class="min-w-0">
                             <h1 class="text-xl font-bold text-ink">{{ $student->fullName() }}</h1>
                             @if ($student->name_np)<p class="text-ink">{{ $student->name_np }}</p>@endif
-                            <p class="mt-1 text-sm text-muted">
-                                {{ $enrollment->section?->label() ?? '—' }}
-                                @if ($enrollment->roll_no) · {{ __('Roll :n', ['n' => $enrollment->roll_no]) }} @endif
-                            </p>
-                            <p class="text-xs text-muted">{{ __('Admission no.') }} <span class="font-mono text-ink">{{ $student->admission_no }}</span></p>
+                            <p class="mt-1 text-sm text-muted">{{ $enrollment->section?->label() ?? '—' }}</p>
+                            <p class="text-xs text-muted">{{ $site['school_name'] }}</p>
                         </div>
                     </div>
 
-                    @if ($pass)
-                        <div class="mt-5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                            <b>{{ __('Gate pass today') }}</b> · {{ $pass->departure_at?->format('h:i A') }}
-                            @if ($pass->guardian_name) · {{ __('with :name', ['name' => $pass->guardian_name]) }} @endif
-                            <br><span class="text-xs">{{ $pass->reason }}</span>
+                    {{-- Yes or no only: the reason (may be medical) and who collects the student stay in the admin panel. --}}
+                    @if ($gatePass)
+                        <div @class([
+                            'mt-5 rounded-lg border p-3 text-sm',
+                            'border-amber-300 bg-amber-50 text-amber-900' => $gatePass['active'],
+                            'border-line bg-surface text-muted' => ! $gatePass['active'],
+                        ])>
+                            @if (! $gatePass['active'])
+                                {{ __('Gate pass today: no') }}
+                            @elseif ($gatePass['until'])
+                                <b>{{ __('Gate pass today: yes, until :time', ['time' => $gatePass['until']]) }}</b>
+                            @else
+                                <b>{{ __('Gate pass today: yes') }}</b>
+                            @endif
                         </div>
                     @endif
 

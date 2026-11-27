@@ -1,20 +1,20 @@
 @extends('layouts.admin')
 
-@section('title', 'Hostel Bed Allocations')
+@section('title', __('Hostel Bed Allocations'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Hostel', 'url' => route('admin.hostel.index')],
-        ['label' => 'Bed Allocations']
+        ['label' => __('Hostel'), 'url' => route('admin.hostel.index')],
+        ['label' => __('Bed Allocations')]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Student Bed Allocations" description="Manage boarding student bed allotments, check-ins, and departures.">
+    <x-admin.page-header :title="__('Student Bed Allocations')" :description="__('Manage boarding student bed allotments, check-ins, and departures.')">
         <div class="flex items-center gap-2">
-            <a href="{{ route('admin.hostel.index') }}" class="btn btn-secondary">Back to Hostels</a>
+            <a href="{{ route('admin.hostel.index') }}" class="btn btn-secondary">{{ __('Back to Hostels') }}</a>
             <a href="{{ route('admin.hostel.allocations.create') }}" class="btn btn-primary">
                 <x-heroicon-o-plus class="size-4 mr-1.5" />
-                <span>Allocate Bed</span>
+                <span>{{ __('Allocate Bed') }}</span>
             </a>
         </div>
     </x-admin.page-header>
@@ -48,8 +48,8 @@
                 @if (request()->hasAny(['q', 'building', 'status']))
                     <p class="font-medium text-slate-700">{{ __('No bed allocations match these filters.') }}</p>
                 @else
-                    <p class="font-medium text-slate-700">No students allocated to hostel beds yet.</p>
-                    <a href="{{ route('admin.hostel.allocations.create') }}" class="btn btn-primary mt-4">Allocate First Student</a>
+                    <p class="font-medium text-slate-700">{{ __('No students allocated to hostel beds yet.') }}</p>
+                    <a href="{{ route('admin.hostel.allocations.create') }}" class="btn btn-primary mt-4">{{ __('Allocate First Student') }}</a>
                 @endif
             </div>
         @else
@@ -57,12 +57,12 @@
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">
-                            <th class="py-3 px-4">Student</th>
-                            <th class="py-3 px-4">Hostel &amp; Room</th>
-                            <th class="py-3 px-4">Bed No</th>
-                            <th class="py-3 px-4">Allocated Date</th>
-                            <th class="py-3 px-4 text-center">Status</th>
-                            <th class="py-3 px-4 text-right">Action</th>
+                            <th class="py-3 px-4">{{ __('Student') }}</th>
+                            <th class="py-3 px-4">{{ __('Hostel & Room') }}</th>
+                            <th class="py-3 px-4">{{ __('Bed No') }}</th>
+                            <th class="py-3 px-4">{{ __('Allocated Date') }}</th>
+                            <th class="py-3 px-4 text-center">{{ __('Status') }}</th>
+                            <th class="py-3 px-4 text-right">{{ __('Action') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border">
@@ -74,32 +74,31 @@
                                 </td>
                                 <td class="py-3 px-4">
                                     <div class="font-medium text-slate-800">{{ $a->room?->building?->name }}</div>
-                                    <div class="text-xs text-muted font-mono">Room {{ $a->room?->room_no }} ({{ $a->room?->room_type }})</div>
+                                    <div class="text-xs text-muted font-mono">{{ __('Room :room (:type)', ['room' => $a->room?->room_no, 'type' => $a->room?->room_type]) }}</div>
                                 </td>
                                 <td class="py-3 px-4 font-mono font-bold text-xs text-slate-800">
-                                    Bed {{ $a->bed_no }}
+                                    {{ __('Bed :bed', ['bed' => $a->bed_no]) }}
                                 </td>
                                 <td class="py-3 px-4 text-xs font-mono">
-                                    {{ $a->allocated_at->format('Y-m-d') }}
-                                    <div class="text-2xs text-muted">{{ \App\Support\NepaliDate::bs($a->allocated_at) }} BS</div>
+                                    {{ \App\Support\NepaliDate::format($a->allocated_at) }}
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     @if ($a->status === 'allocated')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700">Allocated</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700">{{ __('Allocated') }}</span>
                                     @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">Vacated</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">{{ __('Vacated') }}</span>
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-right">
                                     @if ($a->status === 'allocated')
-                                        <form method="POST" action="{{ route('admin.hostel.allocations.vacate', $a) }}" class="inline" onsubmit="return confirm('Mark this bed vacated by the student?')">
+                                        <form method="POST" action="{{ route('admin.hostel.allocations.vacate', $a) }}" class="inline" onsubmit="return confirm(@js(__('Mark this bed vacated by the student?')))">
                                             @csrf
                                             <button type="submit" class="btn btn-secondary text-2xs py-1 px-2.5 text-rose-700 border-rose-200 hover:bg-rose-50">
-                                                Vacate Bed
+                                                {{ __('Vacate Bed') }}
                                             </button>
                                         </form>
                                     @else
-                                        <span class="text-xs text-muted">Vacated on {{ $a->vacated_at?->format('Y-m-d') }}</span>
+                                        <span class="text-xs text-muted">{{ __('Vacated on :date', ['date' => \App\Support\NepaliDate::format($a->vacated_at)]) }}</span>
                                     @endif
                                 </td>
                             </tr>

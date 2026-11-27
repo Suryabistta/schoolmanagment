@@ -62,6 +62,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'support' => EnforceSupportSession::class,
             'two-factor' => RequireTwoFactor::class,
         ]);
+        // Which proxies to believe comes from TRUSTED_PROXIES (config/trustedproxy.php, read per request:
+        // config is not loaded yet here). Only the visitor's IP and the scheme are taken from them; the host
+        // and port never are, because the host decides which school is served.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         // Read by error pages that render before the session starts; holds only 'en' or 'ne'.
         $middleware->encryptCookies(except: [SetSiteLocale::COOKIE]);
         $middleware->web(prepend: [IdentifyTenant::class], append: [SecurityHeaders::class]);

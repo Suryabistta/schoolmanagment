@@ -49,7 +49,9 @@ class LeaveController extends Controller
         $data = $request->validate(['decision' => ['required', 'in:approve,reject'], 'note' => ['nullable', 'string', 'max:300']]);
         $this->leave->decide($request->user(), $leave, $data['decision'] === 'approve', $data['note'] ?? null);
 
-        return back()->with('success', 'Leave '.($data['decision'] === 'approve' ? 'approved' : 'rejected').' for '.$leave->personName().'.');
+        return back()->with('success', $data['decision'] === 'approve'
+            ? __('Leave approved for :name.', ['name' => $leave->personName()])
+            : __('Leave rejected for :name.', ['name' => $leave->personName()]));
     }
 
     public function cancel(Request $request, LeaveRequest $leave): RedirectResponse
@@ -66,7 +68,7 @@ class LeaveController extends Controller
         $bs = trim((string) $request->input($field.'_bs'));
         $date = $bs !== '' ? NepaliDate::toAd($bs) : (strtotime((string) $request->input($field)) ? Carbon::parse($request->input($field)) : null);
         if (! $date) {
-            throw ValidationException::withMessages([$field => 'Enter a valid date.']);
+            throw ValidationException::withMessages([$field => __('Enter a valid date.')]);
         }
 
         return $date->startOfDay();

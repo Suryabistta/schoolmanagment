@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $type === 'teacher' ? $teacher->name . ' - Routine' : $section->schoolClass->name . ' (' . $section->name . ') - Routine' }}</title>
+    <title>{{ $type === 'teacher' ? __(':name - Routine', ['name' => $teacher->name]) : __(':class (:section) - Routine', ['class' => $section->schoolClass->name, 'section' => $section->name]) }}</title>
     <style>
         @page {
             size: A4 landscape;
@@ -124,17 +124,17 @@
 <body>
     <div class="no-print" style="margin-bottom: 15px; text-align: right;">
         <button onclick="window.print()" style="padding: 6px 16px; background: #2563eb; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 13px;">
-            🖨️ Print Routine
+            🖨️ {{ __('Print Routine') }}
         </button>
     </div>
 
     <div class="header">
-        <div class="school-name">{{ current_school()?->name ?? 'School Academic Schedule' }}</div>
+        <div class="school-name">{{ current_school()?->name ?? __('School Academic Schedule') }}</div>
         <div class="routine-title">
             @if ($type === 'teacher')
-                TEACHER TIMETABLE & CLASS ALLOCATION
+                {{ __('TEACHER TIMETABLE & CLASS ALLOCATION') }}
             @else
-                WEEKLY CLASS ROUTINE (SUNDAY - FRIDAY)
+                {{ __('WEEKLY CLASS ROUTINE (SUNDAY - FRIDAY)') }}
             @endif
         </div>
     </div>
@@ -142,24 +142,24 @@
     <div class="meta-info">
         <div>
             @if ($type === 'teacher')
-                Teacher: <strong>{{ $teacher->name }}</strong> ({{ $teacher->designation ?? 'Teacher' }})
+                {{ __('Teacher:') }} <strong>{{ $teacher->name }}</strong> ({{ $teacher->designation ?? __('Teacher') }})
             @else
-                Class: <strong>{{ $section->schoolClass->name }}</strong> &nbsp;|&nbsp; Section: <strong>{{ $section->name }}</strong>
+                {{ __('Class:') }} <strong>{{ $section->schoolClass->name }}</strong> &nbsp;|&nbsp; {{ __('Section:') }} <strong>{{ $section->name }}</strong>
             @endif
         </div>
         <div>
-            Academic Year: <strong>{{ $year?->name ?? 'Current' }}</strong>
+            {{ __('Academic Year:') }} <strong>{{ $year?->name ?? __('Current') }}</strong>
         </div>
     </div>
 
     <table>
         <thead>
             <tr>
-                <th class="period-header">Period / Time</th>
+                <th class="period-header">{{ __('Period / Time') }}</th>
                 @foreach ($days as $dayNum => $dayInfo)
                     <th>
-                        {{ $dayInfo['en'] }}<br>
-                        <span style="font-size: 9px; font-weight: normal; color: #64748b;">{{ $dayInfo['np'] }}</span>
+                        {{ __($dayInfo['en']) }}@unless (app()->isLocale('ne'))<br>
+                        <span style="font-size: 9px; font-weight: normal; color: #64748b;">{{ $dayInfo['np'] }}</span>@endunless
                     </th>
                 @endforeach
             </tr>
@@ -169,7 +169,7 @@
                 @php $pNum = $p['period']; @endphp
                 <tr>
                     <td class="period-header">
-                        Period {{ $pNum }}<br>
+                        {{ __('Period :number', ['number' => $pNum]) }}<br>
                         <span class="period-time">{{ $p['starts_at'] }} - {{ $p['ends_at'] }}</span>
                     </td>
                     @foreach ($days as $dayNum => $dayInfo)
@@ -177,18 +177,18 @@
                         <td>
                             @if ($slot)
                                 @if ($type === 'teacher')
-                                    <div class="subject-cell">{{ $slot->schoolClass?->name }} (Sec {{ $slot->section?->name }})</div>
-                                    <div class="teacher-cell">{{ $slot->subject?->name ?? 'Class' }}</div>
+                                    <div class="subject-cell">{{ __(':class (Sec :section)', ['class' => $slot->schoolClass?->name, 'section' => $slot->section?->name]) }}</div>
+                                    <div class="teacher-cell">{{ $slot->subject?->name ?? __('Class') }}</div>
                                     @if ($slot->room_no)
-                                        <div class="room-cell">Room: {{ $slot->room_no }}</div>
+                                        <div class="room-cell">{{ __('Room:') }} {{ $slot->room_no }}</div>
                                     @endif
                                 @else
-                                    <div class="subject-cell">{{ $slot->subject?->name ?? 'Class' }}</div>
+                                    <div class="subject-cell">{{ $slot->subject?->name ?? __('Class') }}</div>
                                     @if ($slot->teacher)
                                         <div class="teacher-cell">{{ $slot->teacher->name }}</div>
                                     @endif
                                     @if ($slot->room_no)
-                                        <div class="room-cell">Room: {{ $slot->room_no }}</div>
+                                        <div class="room-cell">{{ __('Room:') }} {{ $slot->room_no }}</div>
                                     @endif
                                 @endif
                             @else
@@ -201,7 +201,7 @@
                 @if ($pNum === 4)
                     <tr class="break-row">
                         <td>13:00 - 13:45</td>
-                        <td colspan="6">🍴 TIFFIN / LUNCH BREAK (टिफिन ब्रेक)</td>
+                        <td colspan="6">🍴 {{ __('TIFFIN / LUNCH BREAK (टिफिन ब्रेक)') }}</td>
                     </tr>
                 @endif
             @endforeach
@@ -209,9 +209,9 @@
     </table>
 
     <div class="footer">
-        <div class="sign-line">Class Teacher</div>
-        <div class="sign-line">Timetable Coordinator</div>
-        <div class="sign-line">Principal / Headmaster</div>
+        <div class="sign-line">{{ __('Class Teacher') }}</div>
+        <div class="sign-line">{{ __('Timetable Coordinator') }}</div>
+        <div class="sign-line">{{ __('Principal / Headmaster') }}</div>
     </div>
 </body>
 </html>

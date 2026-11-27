@@ -89,6 +89,23 @@ it('allows school admin or teacher to assign homework with attachment', function
     Storage::disk('public')->assertMissing($homework->attachment);
 });
 
+it('rejects an image attachment with more pixels than can be decoded, however small the file', function () {
+    Storage::fake('local');
+    $this->s['g5a']->update(['class_teacher_id' => $this->teacherStaff->id]);
+    $this->actingAs(schoolAdmin());
+
+    $this->post(route('admin.homework.store'), [
+        'section_id' => $this->s['g5a']->id,
+        'subject_id' => $this->subject->id,
+        'title' => 'Map work',
+        'description' => 'Label the rivers.',
+        'due_on_bs' => '2083-08-20',
+        'attachment' => pngDeclaring(8000, 8000, 'map.png'),
+    ])->assertSessionHasErrors(['attachment' => 'The attachment is too large to process. Use an image of at most 16 megapixels (for example 4000 × 4000 pixels), with no side longer than 8000 pixels.']);
+
+    expect(Homework::count())->toBe(0)->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
 it('displays homework details and allows marking as reviewed', function () {
     $this->actingAs(schoolAdmin());
 

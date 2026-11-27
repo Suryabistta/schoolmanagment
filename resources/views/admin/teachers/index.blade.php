@@ -1,17 +1,17 @@
 @extends('layouts.admin')
 
-@section('title', 'Our team')
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Our team']]" />@endsection
+@section('title', __('Our team'))
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Our team')]]" />@endsection
 
 @section('content')
-    <x-admin.page-header title="Our team" description="Staff profiles on the Our Team page. Order is set within each group.">
-        <a href="{{ route('admin.teachers.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> Add a profile</a>
+    <x-admin.page-header :title="__('Our team')" :description="__('Staff profiles on the Our Team page. Order is set within each group.')">
+        <a href="{{ route('admin.teachers.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Add a profile') }}</a>
     </x-admin.page-header>
 
-    <x-admin.filters :search="$search" placeholder="Search name or role">
-        <label for="filter-group" class="sr-only">Group</label>
+    <x-admin.filters :search="$search" :placeholder="__('Search name or role')">
+        <label for="filter-group" class="sr-only">{{ __('Group') }}</label>
         <select id="filter-group" name="group" class="form-input w-auto">
-            <option value="">All groups</option>
+            <option value="">{{ __('All groups') }}</option>
             @foreach (\App\Enums\TeamGroup::cases() as $case)
                 <option value="{{ $case->value }}" @selected($group === $case)>{{ $case->label() }}</option>
             @endforeach
@@ -19,7 +19,7 @@
     </x-admin.filters>
 
     @if ($people->isEmpty())
-        <x-admin.empty :title="request()->hasAny(['q', 'group']) ? 'No profiles match these filters' : 'No staff profiles yet'" :action="route('admin.teachers.create')" action-label="Add a profile" icon="user-group" />
+        <x-admin.empty :title="request()->hasAny(['q', 'group']) ? __('No profiles match these filters') : __('No staff profiles yet')" :action="route('admin.teachers.create')" :action-label="__('Add a profile')" icon="user-group" />
     @else
         <div class="space-y-8">
             @foreach (\App\Enums\TeamGroup::cases() as $case)
@@ -30,11 +30,11 @@
                         <x-admin.table>
                             <x-slot:head>
                                 <tr>
-                                    <th class="w-24 px-4 py-3 font-medium">Order</th>
-                                    <th class="px-4 py-3 font-medium">Name</th>
-                                    <th class="px-4 py-3 font-medium">Role</th>
-                                    <th class="px-4 py-3 font-medium">On website</th>
-                                    <th class="px-4 py-3 font-medium"><span class="sr-only">Actions</span></th>
+                                    <th class="w-24 px-4 py-3 font-medium">{{ __('Order') }}</th>
+                                    <th class="px-4 py-3 font-medium">{{ __('Name') }}</th>
+                                    <th class="px-4 py-3 font-medium">{{ __('Role') }}</th>
+                                    <th class="px-4 py-3 font-medium">{{ __('On website') }}</th>
+                                    <th class="px-4 py-3 font-medium"><span class="sr-only">{{ __('Actions') }}</span></th>
                                 </tr>
                             </x-slot:head>
                             @foreach ($members as $person)
@@ -52,14 +52,14 @@
                                     </td>
                                     <td class="px-4 py-3 text-muted">{{ $person->designation }}</td>
                                     <td class="px-4 py-3">
-                                        <span @class(['inline-flex rounded-full px-2 py-0.5 text-xs font-medium', 'bg-emerald-50 text-emerald-800' => $person->is_active, 'bg-slate-100 text-slate-700' => ! $person->is_active])>{{ $person->is_active ? 'Shown' : 'Hidden' }}</span>
+                                        <span @class(['badge', 'bg-emerald-50 text-emerald-800' => $person->is_active, 'bg-slate-100 text-slate-700' => ! $person->is_active])>{{ $person->is_active ? __('Shown') : __('Hidden') }}</span>
                                     </td>
                                     <td class="px-4 py-3 text-right whitespace-nowrap">
-                                        <x-admin.content-status-toggle :action="route('admin.teachers.active', $person)" :published="$person->is_active" field="is_active" on="1" off="0" publish-label="Show" unpublish-label="Hide" />
+                                        <x-admin.content-status-toggle :action="route('admin.teachers.active', $person)" :published="$person->is_active" field="is_active" on="1" off="0" :publish-label="__('Show')" :unpublish-label="__('Hide')" />
                                         <span class="mx-1.5 text-slate-300">|</span>
-                                        <a href="{{ route('admin.teachers.edit', $person) }}" class="text-sm font-medium text-link hover:underline">Edit</a>
+                                        <a href="{{ route('admin.teachers.edit', $person) }}" class="link-action">{{ __('Edit') }}</a>
                                         <span class="mx-1.5 text-slate-300">|</span>
-                                        <x-admin.delete-button :action="route('admin.teachers.destroy', $person)" what="{{ $person->name }}'s profile" />
+                                        <x-admin.delete-button :action="route('admin.teachers.destroy', $person)" :what="__(':name\'s profile', ['name' => $person->name])" />
                                     </td>
                                 </tr>
                             @endforeach

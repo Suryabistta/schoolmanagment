@@ -54,7 +54,7 @@ class MarkController extends Controller
 
         return view('admin.exams.marks.edit', [
             'year' => $year,
-            'terms' => $terms->mapWithKeys(fn ($t) => [$t->id => $t->name.($t->isPublished() ? ' (published)' : '')])->all(),
+            'terms' => $terms->mapWithKeys(fn ($t) => [$t->id => $t->name.($t->isPublished() ? ' ('.__('published').')' : '')])->all(),
             'sections' => $sections->mapWithKeys(fn ($s) => [$s->id => $s->label()])->all(),
             'subjectOptions' => $subjects->mapWithKeys(fn (Subject $s) => [$s->id => $s->name.($s->isElective() ? ' ('.__('elective').')' : '')])->all(),
             'term' => $term, 'section' => $section, 'subject' => $subject,
@@ -81,6 +81,6 @@ class MarkController extends Controller
         }
 
         return redirect()->route('admin.exams.marks.edit', ['term' => $term->id, 'section' => $section->id, 'subject' => $subject->id])
-            ->with('success', "Marks saved for {$subject->name}.");
+            ->with('success', __('Marks saved for :subject.', ['subject' => $subject->name]));
     }
 }

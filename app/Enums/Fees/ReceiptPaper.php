@@ -12,9 +12,9 @@ enum ReceiptPaper: string
     public function label(): string
     {
         return match ($this) {
-            self::A5 => 'A5 (half page)',
-            self::A4 => 'A4: office and student copy',
-            self::Thermal => '80 mm thermal roll',
+            self::A5 => __('A5 (half page)'),
+            self::A4 => __('A4: office and student copy'),
+            self::Thermal => __('80 mm thermal roll'),
         };
     }
 

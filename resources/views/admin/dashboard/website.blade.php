@@ -31,7 +31,7 @@
                                     <a href="{{ route(str_replace('.index', '.show', $box['route']), $item) }}" class="min-w-0 truncate text-ink hover:text-brand">
                                         <span class="font-mono text-xs text-muted">{{ $item->reference }}</span> {{ $item->guardian_name ?? $item->name }}
                                     </a>
-                                    <span class="shrink-0 rounded-full px-2 py-0.5 text-xs {{ $item->status->badgeClasses() }}">{{ $item->status->label() }}</span>
+                                    <span class="badge shrink-0 {{ $item->status->badgeClasses() }}">{{ $item->status->label() }}</span>
                                 </li>
                             @endforeach
                         </ul>

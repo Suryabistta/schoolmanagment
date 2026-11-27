@@ -20,12 +20,61 @@
 }
 
 @layer components {
+    /* Buttons press in slightly (150 ms). All motion is switched off under prefers-reduced-motion (theme.css). */
     .btn {
-        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-(--radius-control) px-4 text-sm font-semibold transition-colors disabled:opacity-60;
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-(--radius-control) px-4 text-sm font-semibold
+            transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out
+            active:scale-[0.98] disabled:opacity-60 disabled:active:scale-100 aria-busy:cursor-progress;
     }
-    .btn-primary { @apply bg-brand text-white hover:bg-brand-900; }
-    .btn-secondary { @apply border border-line bg-white text-ink hover:bg-surface; }
-    .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+    .btn-primary { @apply bg-brand text-white hover:bg-brand-900 active:bg-brand-900; }
+    .btn-secondary { @apply border border-line bg-white text-ink hover:bg-surface active:bg-slate-100; }
+    .btn-danger { @apply bg-red-600 text-white hover:bg-red-700 active:bg-red-800; }
+    .btn-sm { @apply min-h-8 px-3 text-xs; }
+    /* Square icon-only button (calendar arrows, toolbar actions). Always give it an aria-label. */
+    .btn-icon {
+        @apply grid size-8 shrink-0 place-items-center rounded-(--radius-control) text-muted transition-[color,background-color,transform] duration-150
+            hover:bg-surface hover:text-ink active:scale-95 disabled:opacity-30;
+    }
+    /* Text-style action in tables and cards ("Edit", "View"). */
+    .link-action { @apply rounded text-sm font-medium text-link transition-colors duration-150 hover:underline active:opacity-70; }
+
+    /* Status pill; add colour classes (e.g. an enum's badgeClasses()). */
+    .badge { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap; }
+
+    /* Dropdown menus and popovers. */
+    .menu-panel { @apply rounded-(--radius-control) border border-line bg-white shadow-(--shadow-card); }
+    .menu-item { @apply flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-ink transition-colors duration-150 hover:bg-surface active:bg-slate-100; }
+
+    /* Modal dialogs: .dialog-backdrop (fixed, centres) > .dialog-panel. */
+    .dialog-backdrop { @apply fixed inset-0 z-50 grid place-items-center bg-brand-900/40 p-4; }
+    .dialog-panel { @apply w-full max-w-sm rounded-(--radius-card) bg-white p-6 text-left shadow-xl; }
+
+    /* Tabs: a .tab-list of .tab buttons; the current one has aria-selected="true". */
+    .tab-list { @apply flex gap-1 overflow-x-auto border-b border-line; }
+    .tab {
+        @apply -mb-px shrink-0 border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap text-muted
+            transition-colors duration-150 hover:text-ink aria-selected:border-brand aria-selected:text-brand;
+    }
+
+    /* Two-way switch (the date picker's BS | AD). */
+    .segmented { @apply inline-flex overflow-hidden rounded-(--radius-control) border border-slate-300 bg-white text-xs font-semibold; }
+    .segmented > button {
+        @apply px-2.5 text-muted transition-colors duration-150 hover:text-ink active:bg-surface
+            aria-pressed:bg-brand aria-pressed:text-white;
+    }
+
+    /* Date picker day cell: BS day large, AD day small in the corner. */
+    .calendar-day {
+        @apply relative grid h-9 w-full place-items-center rounded-(--radius-control) text-sm tabular-nums text-ink
+            transition-[background-color,color,transform] duration-150 hover:bg-brand-50 active:scale-95;
+    }
+    .calendar-day.is-today { @apply font-semibold ring-1 ring-brand/40 ring-inset; }
+    .calendar-day.is-selected { @apply bg-brand text-white hover:bg-brand; }
+    .calendar-day-ad { @apply absolute top-0.5 right-1 text-[0.5625rem] leading-none text-muted; }
+    .calendar-day.is-selected .calendar-day-ad { @apply text-white/75; }
+
+    /* Placeholder bars while something loads (search results, charts). */
+    .skeleton { @apply animate-pulse rounded bg-slate-200/80; }
 
     /* .form-select and .form-textarea are the same box as .form-input (many module views use them).
        A .form-select keeps its natural width unless the view adds w-full, so filter rows stay on one line. */
@@ -72,8 +121,21 @@
     .table-stack tbody > tr > td:not([data-label]), .table-stack tbody > tr > td[colspan] { justify-content: flex-start; text-align: left; }
 }
 
+/* Alpine x-transition classes for popovers (x-transition:enter="motion-pop-enter" x-transition:enter-start="motion-pop-from"
+   x-transition:leave="motion-pop-leave" x-transition:leave-end="motion-pop-from"). Durations stay within 150–250 ms. */
+.motion-pop-enter { transition: opacity 200ms ease-out, transform 200ms ease-out; }
+.motion-pop-leave { transition: opacity 150ms ease-in, transform 150ms ease-in; }
+.motion-pop-from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+/* Entrance without waiting for scripts (flash messages). */
+@keyframes motion-in { from { opacity: 0; transform: translateY(-4px); } }
+.motion-in { animation: motion-in 200ms ease-out both; }
+
 /* Outside the layer so it beats trix.css: uploads go through image fields, not the editor. */
 trix-toolbar .trix-button-group--file-tools { display: none; }
+/* Phones: the toolbar wraps instead of widening the form past the screen. */
+trix-toolbar .trix-button-row { flex-wrap: wrap; gap: 0.25rem 0; overflow-x: visible; }
+trix-toolbar .trix-button-group { margin-bottom: 0; }
+trix-toolbar .trix-button-group-spacer { display: none; }
 
 /* Chart palette (validated categorical order + status; see dataviz reference palette). */
 :root {

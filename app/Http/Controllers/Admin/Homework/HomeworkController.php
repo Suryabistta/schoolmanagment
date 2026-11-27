@@ -9,6 +9,7 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffMember;
 use App\Models\Subject;
+use App\Rules\ImagePixelLimit;
 use App\Services\Homework\HomeworkService;
 use App\Services\MediaService;
 use App\Services\SchoolManagement\Roster;
@@ -113,7 +114,7 @@ class HomeworkController extends Controller
             'description' => ['required', 'string'],
             'assigned_on_bs' => ['nullable', 'string'],
             'due_on_bs' => ['required', 'string'],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
+            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240', new ImagePixelLimit],
         ]);
 
         // Convert BS dates to AD
@@ -175,7 +176,7 @@ class HomeworkController extends Controller
             'description' => ['required', 'string'],
             'due_on_bs' => ['required', 'string'],
             'status' => ['required', 'in:assigned,reviewed,closed'],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
+            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240', new ImagePixelLimit],
         ]);
 
         Subject::where('school_class_id', $homework->school_class_id)->findOrFail($validated['subject_id']);

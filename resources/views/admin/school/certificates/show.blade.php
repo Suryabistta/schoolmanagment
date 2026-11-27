@@ -1,11 +1,11 @@
 @extends('layouts.admin')
 
-@section('title', $certificate->certificate_no . ' - ' . $certificate->typeLabel())
+@section('title', $certificate->certificate_no . ' - ' . __($certificate->typeLabel()))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Students', 'url' => route('admin.students.index')],
+        ['label' => __('Students'), 'url' => route('admin.students.index')],
         ['label' => $student->fullName(), 'url' => route('admin.students.show', $student)],
-        ['label' => 'Certificates', 'url' => route('admin.students.certificates.index', $student)],
+        ['label' => __('Certificates'), 'url' => route('admin.students.certificates.index', $student)],
         ['label' => $certificate->certificate_no]
     ]" />
 @endsection
@@ -13,26 +13,31 @@
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div>
-            <h1 class="text-xl font-bold text-ink">Certificate #{{ $certificate->certificate_no }}</h1>
-            <p class="text-sm text-muted">{{ $certificate->typeLabel() }} · Issued on {{ $certificate->bs_date }} BS ({{ $certificate->issued_on->format('Y-m-d') }} AD)</p>
+            <h1 class="text-xl font-bold text-ink">{{ __('Certificate #:number', ['number' => $certificate->certificate_no]) }}</h1>
+            <p class="text-sm text-muted">{{ __($certificate->typeLabel()) }} · {{ __('Issued on :bs BS (:ad AD)', ['bs' => $certificate->bs_date, 'ad' => $certificate->issued_on->format('Y-m-d')]) }}</p>
         </div>
         <div class="flex items-center gap-3">
             <button type="button" onclick="window.print()" class="btn btn-primary">
                 <x-heroicon-o-printer class="size-4" aria-hidden="true" />
-                <span>Print Certificate</span>
+                <span>{{ __('Print Certificate') }}</span>
             </button>
-            <a href="{{ route('admin.students.certificates.index', $student) }}" class="btn btn-secondary">Back to certificates</a>
+            <a href="{{ route('admin.students.certificates.index', $student) }}" class="btn btn-secondary">{{ __('Back to certificates') }}</a>
         </div>
     </div>
 
     @php
         $father = $student->guardians->first(fn ($g) => $g->pivot->relation === 'father')?->name ?? '—';
         $mother = $student->guardians->first(fn ($g) => $g->pivot->relation === 'mother')?->name ?? '—';
-        $dobBs = $student->date_of_birth ? (\App\Support\NepaliDate::bs($student->date_of_birth) ?? '—') : '—';
-        $dobAd = $student->date_of_birth ? $student->date_of_birth->format('d M, Y') : '—';
+        $dobBs = $student->date_of_birth ? (\App\Support\NepaliDate::bs($student->date_of_birth, locale: app()->getLocale() === 'ne' ? 'np' : 'en') ?? '—') : '—';
+        $dobAd = $student->date_of_birth ? \App\Support\NepaliDate::format($student->date_of_birth, 'ad') : '—';
+        // English grammar only: the Nepali sentences use "निज" and do not print these.
         $pronoun = ($student->gender?->value ?? $student->gender) === 'female' ? 'She' : 'He';
         $possessive = ($student->gender?->value ?? $student->gender) === 'female' ? 'Her' : 'His';
-        $title = ($student->gender?->value ?? $student->gender) === 'female' ? 'Ms.' : 'Mr.';
+        $title = ($student->gender?->value ?? $student->gender) === 'female' ? __('Ms.') : __('Mr.');
+        $sessionYear = $certificate->academicYear?->name ?? (\App\Services\Fees\BsCalendar::parts($certificate->created_at ?? today())[0] ?? '');
+        $address = $student->address ?: __('Nepal');
+        $nepaliName = $student->name_np ? ' (<span lang="ne">'.e($student->name_np).'</span>)' : '';
+        $conduct = __($certificate->conduct);
     @endphp
 
     <style>
@@ -67,11 +72,11 @@
         {{-- Top Serial & Date Row --}}
         <div class="flex justify-between items-center text-xs text-muted mb-4 border-b border-line pb-2">
             <div>
-                <span>Ref / Serial No: </span>
+                <span>{{ __('Ref / Serial No:') }} </span>
                 <strong class="font-mono text-ink text-sm">{{ $certificate->certificate_no }}</strong>
             </div>
             <div class="text-right">
-                <p>Date: <strong class="text-ink">{{ $certificate->bs_date }} BS</strong> ({{ $certificate->issued_on->format('Y-m-d') }} AD)</p>
+                <p>{{ __('Date:') }} <strong class="text-ink">{{ __(':date BS', ['date' => $certificate->bs_date]) }}</strong> ({{ __(':date AD', ['date' => $certificate->issued_on->format('Y-m-d')]) }})</p>
             </div>
         </div>
 
@@ -80,19 +85,19 @@
             @if ($student->photoUrl())
                 <div class="absolute right-0 top-0 w-24 h-28 border-2 border-slate-300 rounded p-0.5 bg-white">
                     <img src="{{ $student->photoUrl() }}" alt="{{ $student->fullName() }}" class="w-full h-full object-cover">
-                    <div class="absolute -bottom-2 -left-2 size-8 rounded-full border border-dashed border-slate-400 bg-white/80 flex items-center justify-center text-[7px] text-muted">SEAL</div>
+                    <div class="absolute -bottom-2 -left-2 size-8 rounded-full border border-dashed border-slate-400 bg-white/80 flex items-center justify-center text-[7px] text-muted">{{ __('SEAL') }}</div>
                 </div>
             @endif
 
-            <p class="text-[11px] font-semibold tracking-wider text-muted uppercase">Government of Nepal · Ministry of Education, Science & Technology</p>
+            <p class="text-[11px] font-semibold tracking-wider text-muted uppercase">{{ __('Government of Nepal · Ministry of Education, Science & Technology') }}</p>
             <h1 class="text-3xl sm:text-4xl font-extrabold text-brand-900 uppercase tracking-tight mt-1">{{ current_school()->name }}</h1>
             @if (setting('school_address'))
                 <p class="text-sm text-muted mt-1">{{ setting('school_address') }}</p>
             @endif
             @if (setting('school_phone') || setting('school_email'))
                 <p class="text-xs text-muted">
-                    @if (setting('school_phone')) Tel: {{ setting('school_phone') }} @endif
-                    @if (setting('school_email')) · Email: {{ setting('school_email') }} @endif
+                    @if (setting('school_phone')) {{ __('Tel: :phone', ['phone' => setting('school_phone')]) }} @endif
+                    @if (setting('school_email')) · {{ __('Email: :email', ['email' => setting('school_email')]) }} @endif
                 </p>
             @endif
 
@@ -114,68 +119,77 @@
         <div class="mt-8 space-y-4 text-justify leading-relaxed text-sm sm:text-base text-ink font-serif">
             @if ($certificate->type === 'character')
                 <p>
-                    This is to certify that <strong>{{ $title }} {{ $student->fullName() }}</strong>
-                    @if ($student->name_np) (<span lang="ne">{{ $student->name_np }}</span>) @endif,
-                    Son / Daughter of <strong>Mr. {{ $father }}</strong> and <strong>Mrs. {{ $mother }}</strong>,
-                    permanent resident of <strong>{{ $student->address ?: 'Nepal' }}</strong>,
-                    was a bonafide student of this school.
+                    {!! __('This is to certify that <strong>:title :name</strong>:nepali, Son / Daughter of <strong>Mr. :father</strong> and <strong>Mrs. :mother</strong>, permanent resident of <strong>:address</strong>, was a bonafide student of this school.', [
+                        'title' => e($title), 'name' => e($student->fullName()), 'nepali' => $nepaliName,
+                        'father' => e($father), 'mother' => e($mother), 'address' => e($address),
+                    ]) !!}
                 </p>
                 <p>
-                    According to the official admission register of this institution, {{ strtolower($possessive) }} date of birth is
-                    <strong>{{ $dobBs }} BS</strong> (corresponding to <strong>{{ $dobAd }} AD</strong>).
-                    {{ $possessive }} Admission Number is <strong class="font-mono">{{ $student->admission_no }}</strong>.
+                    {!! __('According to the official admission register of this institution, :possessive date of birth is <strong>:bs BS</strong> (corresponding to <strong>:ad AD</strong>).', [
+                        'possessive' => e(strtolower($possessive)), 'bs' => e($dobBs), 'ad' => e($dobAd),
+                    ]) !!}
+                    {!! __(':possessive Admission Number is <strong class="font-mono">:number</strong>.', [
+                        'possessive' => e($possessive), 'number' => e($student->admission_no),
+                    ]) !!}
                 </p>
                 <p>
-                    {{ $pronoun }} completed / appeared in <strong>{{ $certificate->class_name ?: 'Secondary Education' }}</strong>
-                    in the academic session <strong>{{ $certificate->academicYear?->name ?? (\App\Services\Fees\BsCalendar::parts($certificate->created_at ?? today())[0] ?? '') }} BS</strong>
                     @if ($certificate->gpa)
-                        securing a GPA / Grade of <strong>{{ $certificate->gpa }}</strong>
-                    @endif.
+                        {!! __(':pronoun completed / appeared in <strong>:class</strong> in the academic session <strong>:year BS</strong> securing a GPA / Grade of <strong>:gpa</strong>.', [
+                            'pronoun' => e($pronoun), 'class' => e($certificate->class_name ?: __('Secondary Education')), 'year' => e($sessionYear), 'gpa' => e($certificate->gpa),
+                        ]) !!}
+                    @else
+                        {!! __(':pronoun completed / appeared in <strong>:class</strong> in the academic session <strong>:year BS</strong>.', [
+                            'pronoun' => e($pronoun), 'class' => e($certificate->class_name ?: __('Secondary Education')), 'year' => e($sessionYear),
+                        ]) !!}
+                    @endif
                 </p>
                 <p>
-                    To the best of our knowledge, {{ strtolower($pronoun) }} bears a <strong>{{ $certificate->conduct }}</strong> moral conduct and character during {{ strtolower($possessive) }} stay in this school. We know of nothing against {{ strtolower($possessive) }} moral standing.
+                    {!! __('To the best of our knowledge, :pronoun bears a <strong>:conduct</strong> moral conduct and character during :possessive stay in this school. We know of nothing against :possessive moral standing.', [
+                        'pronoun' => e(strtolower($pronoun)), 'possessive' => e(strtolower($possessive)), 'conduct' => e($conduct),
+                    ]) !!}
                 </p>
                 @if ($certificate->remarks)
-                    <p class="italic text-sm text-slate-700">Remarks: {{ $certificate->remarks }}</p>
+                    <p class="italic text-sm text-slate-700">{{ __('Remarks: :remarks', ['remarks' => $certificate->remarks]) }}</p>
                 @endif
-                <p>We wish {{ strtolower($possessive) }} every success in future academic pursuits and life.</p>
+                <p>{{ __('We wish :possessive every success in future academic pursuits and life.', ['possessive' => strtolower($possessive)]) }}</p>
 
             @elseif ($certificate->type === 'transfer')
                 <p>
-                    This is to certify that <strong>{{ $title }} {{ $student->fullName() }}</strong>
-                    (Admission No: <strong class="font-mono">{{ $student->admission_no }}</strong>),
-                    child of <strong>Mr. {{ $father }}</strong> and <strong>Mrs. {{ $mother }}</strong>,
-                    was enrolled in this institution from <strong>{{ \App\Support\NepaliDate::format($student->admitted_on) }}</strong>
-                    and left the school on <strong>{{ $certificate->bs_date }} BS</strong>.
+                    {!! __('This is to certify that <strong>:title :name</strong> (Admission No: <strong class="font-mono">:number</strong>), child of <strong>Mr. :father</strong> and <strong>Mrs. :mother</strong>, was enrolled in this institution from <strong>:admitted</strong> and left the school on <strong>:left BS</strong>.', [
+                        'title' => e($title), 'name' => e($student->fullName()), 'number' => e($student->admission_no),
+                        'father' => e($father), 'mother' => e($mother),
+                        'admitted' => e(\App\Support\NepaliDate::format($student->admitted_on)), 'left' => e($certificate->bs_date),
+                    ]) !!}
                 </p>
                 <p>
-                    {{ $pronoun }} was studying in / passed <strong>{{ $certificate->class_name ?: 'Current Grade' }}</strong>.
-                    All school fees and dues have been fully cleared up to the date of departure.
+                    {!! __(':pronoun was studying in / passed <strong>:class</strong>. All school fees and dues have been fully cleared up to the date of departure.', [
+                        'pronoun' => e($pronoun), 'class' => e($certificate->class_name ?: __('Current Grade')),
+                    ]) !!}
                 </p>
                 <p>
-                    <strong>Reason for leaving:</strong> {{ $certificate->reason_for_leaving ?: 'On parent\'s request.' }}<br>
-                    <strong>Conduct & Behavior:</strong> {{ $certificate->conduct }}.
+                    <strong>{{ __('Reason for leaving:') }}</strong> {{ $certificate->reason_for_leaving ?: __('On parent\'s request.') }}<br>
+                    <strong>{{ __('Conduct & Behavior:') }}</strong> {{ $conduct }}.
                 </p>
-                <p>The School has no objection to {{ strtolower($possessive) }} admission to any recognized educational institution.</p>
+                <p>{{ __('The School has no objection to :possessive admission to any recognized educational institution.', ['possessive' => strtolower($possessive)]) }}</p>
 
             @else
                 {{-- Bonafide / Recommendation --}}
                 <p>
-                    This is to certify that <strong>{{ $title }} {{ $student->fullName() }}</strong>
-                    (Admission No: <strong class="font-mono">{{ $student->admission_no }}</strong>),
-                    child of <strong>Mr. {{ $father }}</strong> and <strong>Mrs. {{ $mother }}</strong>,
-                    resident of <strong>{{ $student->address ?: 'Nepal' }}</strong>,
-                    is a bonafide student of this institution currently studying in
-                    <strong>{{ $certificate->class_name ?: 'Current Grade' }}</strong>
-                    during the academic year <strong>{{ $certificate->academicYear?->name ?? (\App\Services\Fees\BsCalendar::parts($certificate->created_at ?? today())[0] ?? '') }} BS</strong>.
+                    {!! __('This is to certify that <strong>:title :name</strong> (Admission No: <strong class="font-mono">:number</strong>), child of <strong>Mr. :father</strong> and <strong>Mrs. :mother</strong>, resident of <strong>:address</strong>, is a bonafide student of this institution currently studying in <strong>:class</strong> during the academic year <strong>:year BS</strong>.', [
+                        'title' => e($title), 'name' => e($student->fullName()), 'number' => e($student->admission_no),
+                        'father' => e($father), 'mother' => e($mother), 'address' => e($address),
+                        'class' => e($certificate->class_name ?: __('Current Grade')), 'year' => e($sessionYear),
+                    ]) !!}
                 </p>
                 <p>
-                    According to school records, {{ strtolower($possessive) }} date of birth is <strong>{{ $dobBs }} BS</strong> ({{ $dobAd }} AD).
+                    {!! __('According to school records, :possessive date of birth is <strong>:bs BS</strong> (:ad AD).', [
+                        'possessive' => e(strtolower($possessive)), 'bs' => e($dobBs), 'ad' => e($dobAd),
+                    ]) !!}
                 </p>
                 @if ($certificate->remarks)
                     <p>{{ $certificate->remarks }}</p>
                 @else
-                    <p>This certificate is issued upon the request of the guardian for official purposes.</p>
+                    <p>{{ __('This certificate is issued upon the request of the guardian for official purposes.') }}</p>
                 @endif
             @endif
         </div>
@@ -185,19 +199,19 @@
             <div>
                 <div class="h-10"></div>
                 <div class="border-t border-slate-400 w-32 mx-auto pt-1 font-semibold text-ink">
-                    Prepared By
+                    {{ __('Prepared By') }}
                 </div>
             </div>
             <div>
                 <div class="size-16 rounded-full border-2 border-dashed border-slate-300 mx-auto flex items-center justify-center text-[9px] text-muted uppercase tracking-wider">
-                    School Seal
+                    {{ __('School Seal') }}
                 </div>
-                <span class="text-[10px] text-muted">Institutional Stamp</span>
+                <span class="text-[10px] text-muted">{{ __('Institutional Stamp') }}</span>
             </div>
             <div>
                 <div class="h-10"></div>
                 <div class="border-t border-slate-400 w-32 mx-auto pt-1 font-semibold text-ink">
-                    Head Teacher / Principal
+                    {{ __('Head Teacher / Principal') }}
                 </div>
             </div>
         </div>
