@@ -1,15 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../api/api_client.dart';
 import '../../api/models.dart';
 import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
 import '../../widgets/swipe.dart';
 import '../../widgets/ui.dart';
 import 'feature_screens.dart' show portalLoad;
 
 String _digits(String p) => p.replaceAll(RegExp(r'[^\d+]'), '');
+
+/// "Student: …\nAmount: …\nMethod: …" for the approve / reject question.
+String paymentDetails(AppLocalizations l, CollectedPayment p) => [
+  if ((p.student ?? '').isNotEmpty) '${l.paymentStudentLabel}: ${p.student}',
+  '${l.paymentAmountLabel}: ${p.amount}',
+  if ((p.method ?? '').isNotEmpty) '${l.paymentMethodLabel}: ${p.method}',
+  if ((p.reference ?? '').isNotEmpty)
+    '${l.paymentReferenceLabel}: ${p.reference}',
+  if ((p.receiptNo ?? '').isNotEmpty)
+    '${l.paymentReceiptLabel}: ${p.receiptNo}',
+].join('\n');
 
 /// Students with overdue fees, biggest first: call or text the guardian in one tap.
 class DefaultersScreen extends StatefulWidget {
@@ -230,23 +243,25 @@ class _CollectionScreenState extends State<CollectionScreen> {
   void _shift(int days) =>
       setState(() => _day = _day.add(Duration(days: days)));
 
-  /// Approve (fingerprint when the lock is on) or reject (asks first). True when done.
+  /// Approve or reject a deposit. Always asks first, showing whose money, how much and the
+  /// bank reference (a swipe is easy to make by mistake); approving then also needs the
+  /// fingerprint when the app lock is on. True when done, so a swiped row can go.
   Future<bool> _decide(CollectedPayment p, bool approve) async {
     final app = context.read<AppState>();
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final ok = await confirmAction(
+      context,
+      title: approve
+          ? l.approvePaymentConfirm(p.amount, p.student ?? '')
+          : l.rejectPaymentConfirm(p.amount, p.student ?? ''),
+      message: paymentDetails(l, p),
+      confirmLabel: approve ? l.approve : l.reject,
+      destructive: !approve,
+    );
+    if (ok == null) return false;
     if (approve && !await app.confirmIdentity(l.confirmApprovePayment)) {
       return false;
-    }
-    if (!approve) {
-      if (!mounted) return false;
-      final ok = await confirmAction(
-        context,
-        title: l.rejectPaymentConfirm(p.amount, p.student ?? ''),
-        confirmLabel: l.reject,
-        destructive: true,
-      );
-      if (ok == null) return false;
     }
     try {
       await app.client!.decidePayment(p.id, approve: approve);
@@ -258,7 +273,17 @@ class _CollectionScreenState extends State<CollectionScreen> {
       if (mounted) setState(() => _reload++);
       return true;
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              e is ApiException
+                  ? apiErrorText(context, e)
+                  : errorText(context, e),
+            ),
+          ),
+        );
+      }
       return false;
     }
   }
@@ -290,7 +315,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      '${d.dateBs} BS',
+                      bsText(context, d.dateBs),
                       textAlign: TextAlign.center,
                       style: t.titleMedium,
                     ),

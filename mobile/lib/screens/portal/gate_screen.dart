@@ -8,7 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/common.dart';
 import '../../widgets/swipe.dart';
 import '../../widgets/ui.dart';
-import 'feature_screens.dart' show portalLoad;
+import 'feature_screens.dart' show passTypeLabel, portalLoad;
 
 /// Teachers and admins at the gate: today's passes. Swipe right when a student leaves,
 /// and again when they come back (the buttons do the same).
@@ -123,7 +123,7 @@ class _GateCard extends StatelessWidget {
           Text(
             [
               p.className,
-              p.type,
+              if (p.type != null) passTypeLabel(l, p.type!),
               p.reason,
             ].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
             style: t.bodySmall,

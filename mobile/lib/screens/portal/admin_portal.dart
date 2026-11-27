@@ -38,25 +38,29 @@ class AdminPortal extends StatelessWidget {
                 label: l.statStaff,
                 value: n('total_teachers'),
                 icon: Icons.badge_outlined,
-                color: StatusColors.success,
               ),
               StatTile(
                 label: l.statClasses,
                 value: n('total_classes'),
                 icon: Icons.class_outlined,
-                color: StatusColors.info,
               ),
               if (has('pending_outpasses'))
                 StatTile(
                   label: l.statOutpasses,
                   value: n('pending_outpasses'),
                   icon: Icons.door_front_door_outlined,
-                  color: StatusColors.warning,
+                ),
+              if (has('homework_assigned'))
+                StatTile(
+                  label: l.homeworkSetToday,
+                  value: n('homework_assigned'),
+                  icon: Icons.menu_book_outlined,
                 ),
             ];
             return PortalList(
               children: [
                 GreetingCard(user: account, data: data),
+                // Daily jobs first; occasional ones end up behind "More".
                 QuickActions(
                   actions: [
                     if (data.has('attendance'))
@@ -67,48 +71,36 @@ class AdminPortal extends StatelessWidget {
                           appBar: AppBar(title: Text(l.rollCallTitle)),
                           body: const RollCallSectionsView(),
                         ),
-                        color: StatusColors.success,
                       ),
-                    if (data.has('attendance'))
+                    if (data.has('fees')) ...[
                       QuickAction(
-                        Icons.event_busy_outlined,
-                        l.leaveTitle,
-                        () => const LeaveScreen(isStaff: true),
+                        Icons.today_outlined,
+                        l.collectionTitle,
+                        () => const CollectionScreen(),
                       ),
-                    if (data.has('payroll'))
                       QuickAction(
-                        Icons.payments_outlined,
-                        l.payslipsTitle,
-                        () => const PayslipsScreen(),
+                        Icons.warning_amber_outlined,
+                        l.defaultersTitle,
+                        () => const DefaultersScreen(),
                       ),
-                    if (data.has('exams'))
-                      QuickAction(
-                        Icons.edit_note,
-                        l.marksTitle,
-                        () => const MarksEntryScreen(),
-                      ),
+                    ],
                     QuickAction(
                       Icons.chat_bubble_outline,
                       l.messagesTitle,
                       () => const MessagesScreen(),
                       badge: data.unreadMessages,
                     ),
+                    if (data.has('attendance'))
+                      QuickAction(
+                        Icons.event_busy_outlined,
+                        l.leaveTitle,
+                        () => const LeaveScreen(isStaff: true),
+                      ),
                     if (data.has('push'))
                       QuickAction(
-                        Icons.campaign_outlined,
+                        Icons.notification_add_outlined,
                         l.classNoticeTitle,
                         () => const ClassNoticeScreen(),
-                      ),
-                    QuickAction(
-                      Icons.calendar_month_outlined,
-                      l.calendarTitle,
-                      () => const CalendarScreen(),
-                    ),
-                    if (data.has('outpass'))
-                      QuickAction(
-                        Icons.door_front_door_outlined,
-                        l.gateTitle,
-                        () => const GateScreen(),
                       ),
                     if (data.has('notices'))
                       QuickAction(
@@ -116,52 +108,33 @@ class AdminPortal extends StatelessWidget {
                         l.tabNotices,
                         () => const PortalNoticesScreen(),
                       ),
-                    if (data.has('fees')) ...[
+                    if (data.has('outpass'))
                       QuickAction(
-                        Icons.today_outlined,
-                        l.collectionTitle,
-                        () => const CollectionScreen(),
-                        color: StatusColors.success,
+                        Icons.door_front_door_outlined,
+                        l.gateTitle,
+                        () => const GateScreen(),
                       ),
+                    QuickAction(
+                      Icons.calendar_month_outlined,
+                      l.calendarTitle,
+                      () => const CalendarScreen(),
+                    ),
+                    if (data.has('exams'))
                       QuickAction(
-                        Icons.warning_amber_outlined,
-                        l.defaultersTitle,
-                        () => const DefaultersScreen(),
-                        color: StatusColors.warning,
+                        Icons.edit_note,
+                        l.marksTitle,
+                        () => const MarksEntryScreen(),
                       ),
-                    ],
+                    if (data.has('payroll'))
+                      QuickAction(
+                        Icons.payments_outlined,
+                        l.payslipsTitle,
+                        () => const PayslipsScreen(),
+                      ),
                   ],
                 ),
-                SectionHeader(l.tabOverview),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: GridView(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      mainAxisExtent: StatTile.heightFor(context),
-                    ),
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: tiles,
-                  ),
-                ),
-                SectionHeader(l.campusSection),
-                AppCard(
-                  child: Column(
-                    children: [
-                      if (data.academicYear.isNotEmpty)
-                        InfoRow(l.academicYear, data.academicYear),
-                      if (has('total_bus_routes'))
-                        InfoRow(l.statBusRoutes, n('total_bus_routes')),
-                      if (has('total_hostel_rooms'))
-                        InfoRow(l.statHostelRooms, n('total_hostel_rooms')),
-                      if (has('homework_assigned'))
-                        InfoRow(l.homeworkSetToday, n('homework_assigned')),
-                    ],
-                  ),
-                ),
+                const SizedBox(height: 10),
+                StatGrid(tiles: tiles),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   child: Text(
@@ -181,7 +154,6 @@ class AdminPortal extends StatelessWidget {
             user: account,
             data: data,
             roleLabel: l.roleAdmin,
-            services: const [],
           ),
         ),
       ],

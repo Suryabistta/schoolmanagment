@@ -32,19 +32,59 @@ Configuration is compile-time via `--dart-define` (`lib/config.dart`):
 
 | Define | Purpose | Default |
 |---|---|---|
-| `PLATFORM_API_URL` | Platform directory API used by the school picker (`GET /schools`) | `http://10.0.2.2:8000/api/v1` (Laravel dev server on the host, seen from the Android emulator) |
+| `PLATFORM_API_URL` | Platform API: central sign-in (`POST /auth/login`) and the school directory (`GET /schools`) | `http://admin.localhost:8000/api/v1` (local `php artisan serve`; debug only) |
 | `SCHOOL_API_URL` | White-label build for one school; skips the picker and locks the school | empty |
+| `SCHOOL_CODE` | White-label build: the school's directory `code` (its subdomain), sent with student sign-ins. Optional: when empty the app looks it up in the directory | empty |
 
 ```sh
 # Shared app against production
-flutter build apk --dart-define=PLATFORM_API_URL=https://admin.example.com/api/v1
+flutter build appbundle --dart-define=PLATFORM_API_URL=https://admin.example.com/api/v1
 
 # White-label app for one school
-flutter build apk --dart-define=SCHOOL_API_URL=https://everest.edu.np/api/v1
+flutter build appbundle --dart-define=PLATFORM_API_URL=https://admin.example.com/api/v1 \
+  --dart-define=SCHOOL_API_URL=https://everest.edu.np/api/v1 --dart-define=SCHOOL_CODE=everest
 ```
-For local development run the backend with `php artisan serve --host=0.0.0.0` from the
-repository root. On a physical device use your machine's LAN IP instead of `10.0.2.2`.
-Release builds should use HTTPS; plain HTTP is only for local development.
+
+**HTTPS only in release builds.** A release build refuses plain `http://` everywhere: a typed school address,
+a school `api_url` returned by the server (directory or sign-in), and the defines above. If `PLATFORM_API_URL`
+or `SCHOOL_API_URL` is `http://` in a release build, the app opens on a "This app isn't set up correctly" screen
+naming the define, instead of talking http. Android also blocks cleartext traffic in release
+(`usesCleartextTraffic="false"`).
+
+For local development (debug builds) http still works: run the backend with `php artisan serve --host=0.0.0.0`
+from the repository root. The debug-only `android/app/src/debug/res/xml/network_security_config.xml` allows
+cleartext to `localhost`, `*.localhost`, `127.0.0.1` and the emulator's host `10.0.2.2`; to test a physical
+phone against your computer's LAN IP, add that IP there (Android cannot express IP ranges).
+
+## Release signing (Android)
+Release builds are signed with the upload key described by `android/key.properties`. That file and the keystore
+are git-ignored and must never be committed. **Without `key.properties` a release build fails** with a message
+pointing here.
+
+1. Create the upload key once (keep it, and both passwords, in the team password manager; losing it means asking
+   Google Play for an upload-key reset):
+   ```sh
+   keytool -genkeypair -v -keystore ~/keys/school-app-upload.jks -storetype JKS \
+     -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+2. Copy `android/key.properties.example` to `android/key.properties` and fill in `storeFile` (absolute path, or
+   relative to `android/`), `storePassword`, `keyAlias` (`upload`) and `keyPassword`.
+3. Build: `flutter build appbundle --dart-define=PLATFORM_API_URL=https://...`. Enrol the app in Play App
+   Signing; Google keeps the app signing key, you upload with this key.
+4. CI: write `key.properties` and the `.jks` from secrets at build time; never store them in the repo.
+
+Local test of a release build without the upload key (never publish it):
+`ORG_GRADLE_PROJECT_allowDebugSigning=true flutter build apk` (or `-PallowDebugSigning=true` with Gradle).
+
+## Privacy on the phone
+- Saved pages for offline use are kept per account and deleted when that account signs out (all of them on a full
+  sign-out); PDFs written for sharing are deleted after the share sheet takes them, and on sign-out.
+- Android backup and device-to-device transfer are off (`allowBackup="false"`, `res/xml/backup_rules.xml`,
+  `res/xml/data_extraction_rules.xml`): on a new phone people sign in again.
+- With the app lock on, screenshots are blocked and the recent-apps preview is blank (`FLAG_SECURE`, set from
+  `lib/services/screen_privacy.dart` through `MainActivity.kt`). The `school_updates` notification channel hides
+  message text on a secure lock screen.
+- A refused token (401) signs out only that account; the others stay.
 
 ## Push notifications (FCM)
 Push is optional: without Firebase config files the app runs normally and push is silently disabled.

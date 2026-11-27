@@ -2,51 +2,68 @@ import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import 'feature_screens.dart' show portalLoad;
 
-/// A child's class homework: still-due first (soonest on top), then past.
+/// A child's class homework on its own page.
 class HomeworkScreen extends StatelessWidget {
   const HomeworkScreen({super.key, this.studentId});
   final int? studentId;
 
   @override
+  Widget build(BuildContext context) => AppScaffold(
+    title: Text(AppLocalizations.of(context).homeworkScreenTitle),
+    body: HomeworkList(studentId: studentId),
+  );
+}
+
+/// A child's class homework: still-due first (soonest on top), then past.
+/// Also the parent's Homework tab, so the full list is one tap away, not two.
+class HomeworkList extends StatelessWidget {
+  const HomeworkList({super.key, this.studentId});
+  final int? studentId;
+
+  @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AppScaffold(
-      title: Text(l.homeworkScreenTitle),
-      body: LoadView<List<HomeworkItem>>(
-        load: () => portalLoad(context, (c) => c.homework(student: studentId)),
-        builder: (context, items) {
-          if (items.isEmpty) {
-            return EmptyState(
-              icon: Icons.menu_book_outlined,
-              title: l.noHomework,
-              message: l.noHomeworkHint,
-            );
-          }
-          final today = DateUtils.dateOnly(DateTime.now());
-          bool isDue(HomeworkItem h) =>
-              h.dueOn == null || !h.dueOn!.isBefore(today);
-          final due = items.where(isDue).toList()
-            ..sort((a, b) => (a.dueOn ?? today).compareTo(b.dueOn ?? today));
-          final past = items.where((h) => !isDue(h)).toList();
+    return LoadView<List<HomeworkItem>>(
+      load: () => portalLoad(context, (c) => c.homework(student: studentId)),
+      builder: (context, items) {
+        if (items.isEmpty) {
           return ListView(
-            padding: listPadding(context, top: 4),
+            physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              if (due.isNotEmpty) ...[
-                SectionHeader(l.upcoming),
-                for (final h in due) _HomeworkCard(h, today: today),
-              ],
-              if (past.isNotEmpty) ...[
-                SectionHeader(l.past),
-                for (final h in past) _HomeworkCard(h, today: today),
-              ],
+              EmptyState(
+                icon: Icons.menu_book_outlined,
+                title: l.noHomework,
+                message: l.noHomeworkHint,
+              ),
             ],
           );
-        },
-      ),
+        }
+        final today = DateUtils.dateOnly(DateTime.now());
+        bool isDue(HomeworkItem h) =>
+            h.dueOn == null || !h.dueOn!.isBefore(today);
+        final due = items.where(isDue).toList()
+          ..sort((a, b) => (a.dueOn ?? today).compareTo(b.dueOn ?? today));
+        final past = items.where((h) => !isDue(h)).toList();
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: listPadding(context, top: 4),
+          children: [
+            if (due.isNotEmpty) ...[
+              SectionHeader(l.upcoming),
+              for (final h in due) _HomeworkCard(h, today: today),
+            ],
+            if (past.isNotEmpty) ...[
+              SectionHeader(l.past),
+              for (final h in past) _HomeworkCard(h, today: today),
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -63,11 +80,14 @@ class _HomeworkCard extends StatelessWidget {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final days = h.dueOn?.difference(today).inDays;
     final (String? dueLabel, Color dueColor) = switch (days) {
-      null => (h.dueBs == null ? null : l.dueOn(h.dueBs!), StatusColors.info),
-      < 0 => (l.dueOn(h.dueBs ?? ''), muted),
+      null => (
+        h.dueBs == null ? null : l.dueOn(bsText(context, h.dueBs)),
+        StatusColors.info,
+      ),
+      < 0 => (l.dueOn(bsText(context, h.dueBs)), muted),
       0 => (l.dueToday, StatusColors.danger),
       1 => (l.dueTomorrow, StatusColors.warning),
-      _ => (l.dueOn(h.dueBs ?? ''), StatusColors.info),
+      _ => (l.dueOn(bsText(context, h.dueBs)), StatusColors.info),
     };
     return AppCard(
       child: Row(
@@ -126,8 +146,8 @@ class _HomeworkCard extends StatelessWidget {
   }
 }
 
-/// A child's weekly class routine, one school day (Sunday–Friday) at a time.
-class TimetableScreen extends StatefulWidget {
+/// The weekly timetable on its own page (a child's, or a teacher's own with [mine]).
+class TimetableScreen extends StatelessWidget {
   const TimetableScreen({super.key, this.studentId, this.mine = false});
   final int? studentId;
 
@@ -135,10 +155,27 @@ class TimetableScreen extends StatefulWidget {
   final bool mine;
 
   @override
-  State<TimetableScreen> createState() => _TimetableScreenState();
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppScaffold(
+      title: Text(mine ? l.myTimetable : l.timetableScreenTitle),
+      body: WeekTimetable(studentId: studentId, mine: mine),
+    );
+  }
 }
 
-class _TimetableScreenState extends State<TimetableScreen> {
+/// The weekly class routine, one school day (Sunday–Friday) at a time, opening on today.
+/// Also the parent's Routine tab, so the whole week is one tap away, not two.
+class WeekTimetable extends StatefulWidget {
+  const WeekTimetable({super.key, this.studentId, this.mine = false});
+  final int? studentId;
+  final bool mine;
+
+  @override
+  State<WeekTimetable> createState() => _WeekTimetableState();
+}
+
+class _WeekTimetableState extends State<WeekTimetable> {
   /// 1 = Sunday … 6 = Friday (Nepal's school week). Saturday opens on Sunday.
   late int _day = _todayIndex();
 
@@ -151,71 +188,75 @@ class _TimetableScreenState extends State<TimetableScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final days = [l.daySun, l.dayMon, l.dayTue, l.dayWed, l.dayThu, l.dayFri];
-    return AppScaffold(
-      title: Text(widget.mine ? l.myTimetable : l.timetableScreenTitle),
-      body: LoadView<List<TimetableSlot>>(
-        load: () => portalLoad(
-          context,
-          (c) => c.timetable(student: widget.studentId, mine: widget.mine),
-        ),
-        builder: (context, slots) {
-          if (slots.isEmpty) {
-            return EmptyState(
-              icon: Icons.calendar_view_week_outlined,
-              title: l.noTimetable,
-              message: l.noTimetableHint,
-            );
-          }
-          final today = _todayIndex();
-          final ofDay = slots.where((s) => s.day == _day).toList()
-            ..sort((a, b) => a.period.compareTo(b.period));
-          return Column(
+    return LoadView<List<TimetableSlot>>(
+      load: () => portalLoad(
+        context,
+        (c) => c.timetable(student: widget.studentId, mine: widget.mine),
+      ),
+      builder: (context, slots) {
+        if (slots.isEmpty) {
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              SizedBox(
-                height: 52,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  children: [
-                    for (var i = 1; i <= 6; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          key: Key('timetable-day-$i'),
-                          label: Text(days[i - 1]),
-                          selected: _day == i,
-                          avatar: i == today && _day != i
-                              ? const Icon(Icons.circle, size: 8)
-                              : null,
-                          onSelected: (_) => setState(() => _day = i),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ofDay.isEmpty
-                    ? EmptyState(
-                        icon: Icons.event_available_outlined,
-                        title: l.noClassesThisDay,
-                        compact: true,
-                      )
-                    : ListView(
-                        padding: listPadding(context, top: 4),
-                        children: [
-                          for (final s in ofDay)
-                            _PeriodCard(
-                              s,
-                              now: _day == today ? _now() : null,
-                              showClass: widget.mine,
-                            ),
-                        ],
-                      ),
+              EmptyState(
+                icon: Icons.calendar_view_week_outlined,
+                title: l.noTimetable,
+                message: l.noTimetableHint,
               ),
             ],
           );
-        },
-      ),
+        }
+        final today = _todayIndex();
+        final ofDay = slots.where((s) => s.day == _day).toList()
+          ..sort((a, b) => a.period.compareTo(b.period));
+        return Column(
+          children: [
+            SizedBox(
+              height: 52,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                children: [
+                  for (var i = 1; i <= 6; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        key: Key('timetable-day-$i'),
+                        label: Text(days[i - 1]),
+                        selected: _day == i,
+                        avatar: i == today && _day != i
+                            ? const Icon(Icons.circle, size: 8)
+                            : null,
+                        onSelected: (_) => setState(() => _day = i),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: listPadding(context, top: 4),
+                children: [
+                  if (ofDay.isEmpty)
+                    EmptyState(
+                      icon: Icons.event_available_outlined,
+                      title: l.noClassesThisDay,
+                      compact: true,
+                    )
+                  else
+                    for (final s in ofDay)
+                      _PeriodCard(
+                        s,
+                        now: _day == today ? _now() : null,
+                        showClass: widget.mine,
+                      ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

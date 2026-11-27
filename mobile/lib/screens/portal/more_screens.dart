@@ -8,9 +8,10 @@ import '../../api/api_client.dart';
 import '../../api/models.dart';
 import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
-import 'feature_screens.dart' show portalLoad;
+import 'feature_screens.dart' show passStatusLabel, passTypeLabel, portalLoad;
 
 String _snackError(BuildContext context, ApiException e) =>
     apiErrorText(context, e);
@@ -411,7 +412,7 @@ class GatePassesScreen extends StatelessWidget {
                                 ),
                               ),
                               StatusPill(
-                                p.status,
+                                passStatusLabel(l, p.status),
                                 color: p.status == 'returned'
                                     ? StatusColors.success
                                     : (p.status == 'departed'
@@ -422,15 +423,18 @@ class GatePassesScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            p.type,
+                            passTypeLabel(l, p.type),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           if (p.departure != null)
-                            InfoRow(l.leftAt, p.departure!),
+                            InfoRow(l.leftAt, bsText(context, p.departure)),
                           if (p.expectedReturn != null)
-                            InfoRow(l.dueBack, p.expectedReturn!),
+                            InfoRow(
+                              l.dueBack,
+                              bsText(context, p.expectedReturn),
+                            ),
                           if (p.returned != null)
-                            InfoRow(l.cameBack, p.returned!),
+                            InfoRow(l.cameBack, bsText(context, p.returned)),
                         ],
                       ),
                     ),
@@ -628,7 +632,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       ? Badge(label: Text('${c.unread}'))
                       : (c.lastBs != null
                             ? Text(
-                                c.lastBs!,
+                                bsText(context, c.lastBs),
                                 style: Theme.of(context).textTheme.bodySmall,
                               )
                             : null),
@@ -995,7 +999,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                             const SizedBox(height: 2),
                             Text(
-                              m.sentBs,
+                              bsText(context, m.sentBs),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: m.mine

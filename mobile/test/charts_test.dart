@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:school_app/main.dart';
@@ -25,7 +26,9 @@ Future<void> _signIn(WidgetTester tester, String login, String secret) async {
 }
 
 Future<void> _open(WidgetTester tester, String action) async {
-  if (find.text(action).hitTestable().evaluate().isEmpty &&
+  // Behind "More" only when the shortcut is not on the home grid at all (it may
+  // just be scrolled under the see-through bottom bar).
+  if (find.text(action).evaluate().isEmpty &&
       find.text('More').evaluate().isNotEmpty) {
     await _tap(tester, find.text('More'));
   }
@@ -90,6 +93,11 @@ void main() {
       find.text('Rs. 12500.00'),
       findsOneWidget,
     ); // today, labelled by default
+    // The amount is wider than its column: it must stay on one line, not wrap to "Rs.".
+    final label = tester.renderObject<RenderParagraph>(
+      find.text('Rs. 12500.00'),
+    );
+    expect(label.didExceedMaxLines, isFalse);
   });
 
   test('chart marks stay readable for any school colour, light and dark', () {

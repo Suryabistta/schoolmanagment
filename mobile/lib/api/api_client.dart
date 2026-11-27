@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../config.dart';
 import '../services/response_cache.dart';
 import 'models.dart';
 
@@ -16,7 +17,12 @@ class ApiException implements Exception {
     this.retryAfter,
     this.serverMessage,
     this.isFormSend = false,
+    this.isInsecure = false,
   });
+
+  /// The address is plain http in a release build: nothing was sent.
+  ApiException.insecure()
+    : this('This address is not secure (https is required).', isInsecure: true);
 
   /// English fallback text (logs, tests). The UI shows a localized text via `errorText()`.
   final String message;
@@ -26,6 +32,9 @@ class ApiException implements Exception {
 
   /// True when a form POST failed, so the UI can say the form was not sent.
   final bool isFormSend;
+
+  /// True when the request was refused before sending because the address is not https.
+  final bool isInsecure;
   final int? status;
 
   /// 422 validation errors: field => messages.
@@ -34,7 +43,7 @@ class ApiException implements Exception {
   /// From the `Retry-After` header on 429.
   final Duration? retryAfter;
 
-  bool get isOffline => status == null;
+  bool get isOffline => status == null && !isInsecure;
   bool get isNotFound => status == 404;
   bool get isValidation => status == 422;
   bool get isRateLimited => status == 429;
@@ -73,17 +82,34 @@ class ApiClient {
   /// Bearer token of the signed-in account on this school (null for public use).
   String? token;
 
+  /// Offline-cache namespace of the signed-in account ([token]'s owner), so two accounts at
+  /// one school never see each other's saved pages and one account's pages can be wiped
+  /// on its own. Requests without a token are cached as public pages.
+  String? accountScope;
+
+  /// Cache namespace for requests sent without a token.
+  static const publicScope = 'public';
+
   /// UI language ("en" / "ne"): the server answers validation messages in it.
   String? language;
 
-  /// Called when a signed-in request is rejected (token expired or revoked), wherever it happens.
-  void Function()? onUnauthorized;
+  /// Called with the token that was sent when a signed-in request is rejected (token expired
+  /// or revoked), wherever it happens. The token tells which saved account it was.
+  void Function(String token)? onUnauthorized;
 
-  Map<String, String> get _headers => {
+  Map<String, String> _headersFor(String? sentToken) => {
     ..._baseHeaders,
-    'Authorization': ?(token == null ? null : 'Bearer $token'),
+    'Authorization': ?(sentToken == null ? null : 'Bearer $sentToken'),
     'Accept-Language': ?language,
   };
+
+  /// Release builds never send anything (least of all a token) over plain http.
+  void _requireSecure() {
+    if (!AppConfig.isAllowedUrl(baseUrl)) throw ApiException.insecure();
+  }
+
+  String _cacheKey(Uri url, String? sentToken) =>
+      '${sentToken == null ? publicScope : (accountScope ?? 'account')} $url';
 
   Uri uri(String path, [Map<String, String?>? query]) {
     final q = <String, String>{};
@@ -101,12 +127,16 @@ class ApiClient {
     Map<String, String?>? query,
     bool cacheable = true,
   }) async {
+    _requireSecure();
     final url = uri(path, query);
-    final key = url.toString();
+    final sentToken = token;
+    final key = _cacheKey(url, sentToken);
     final cache = cacheable ? this.cache : null;
     http.Response res;
     try {
-      res = await _http.get(url, headers: _headers).timeout(timeout);
+      res = await _http
+          .get(url, headers: _headersFor(sentToken))
+          .timeout(timeout);
     } on Object catch (e) {
       if (!_isNetworkError(e)) rethrow;
       final cached = await cache?.read(key);
@@ -123,7 +153,7 @@ class ApiClient {
       await cache?.write(key, body);
       return Loaded(json);
     }
-    throw _error(res);
+    throw _error(res, sentToken);
   }
 
   Future<Map<String, dynamic>> postJson(
@@ -131,12 +161,17 @@ class ApiClient {
     Map<String, dynamic> body, {
     bool isForm = true,
   }) async {
+    _requireSecure();
+    final sentToken = token;
     http.Response res;
     try {
       res = await _http
           .post(
             uri(path),
-            headers: {..._headers, 'Content-Type': 'application/json'},
+            headers: {
+              ..._headersFor(sentToken),
+              'Content-Type': 'application/json',
+            },
             body: jsonEncode(body),
           )
           .timeout(timeout);
@@ -154,7 +189,7 @@ class ApiClient {
     if (res.statusCode >= 200 && res.statusCode < 300) {
       return _decode(utf8.decode(res.bodyBytes));
     }
-    throw _error(res);
+    throw _error(res, sentToken);
   }
 
   /// PUT/PATCH with a JSON body (signed-in portal actions).
@@ -163,10 +198,15 @@ class ApiClient {
     String path,
     Map<String, dynamic> body,
   ) async {
+    _requireSecure();
+    final sentToken = token;
     http.Response res;
     try {
       final req = http.Request(method, uri(path))
-        ..headers.addAll({..._headers, 'Content-Type': 'application/json'})
+        ..headers.addAll({
+          ..._headersFor(sentToken),
+          'Content-Type': 'application/json',
+        })
         ..body = jsonEncode(body);
       res = await http.Response.fromStream(
         await _http.send(req).timeout(timeout),
@@ -180,7 +220,7 @@ class ApiClient {
     if (res.statusCode >= 200 && res.statusCode < 300) {
       return _decode(utf8.decode(res.bodyBytes));
     }
-    throw _error(res);
+    throw _error(res, sentToken);
   }
 
   bool _isNetworkError(Object e) =>
@@ -195,8 +235,10 @@ class ApiClient {
     throw ApiException('Unexpected response from the server.', status: 500);
   }
 
-  ApiException _error(http.Response res) {
-    if (res.statusCode == 401 && token != null) onUnauthorized?.call();
+  ApiException _error(http.Response res, String? sentToken) {
+    if (res.statusCode == 401 && sentToken != null) {
+      onUnauthorized?.call(sentToken);
+    }
     Map<String, dynamic> json = const {};
     try {
       final d = jsonDecode(utf8.decode(res.bodyBytes));
@@ -253,15 +295,17 @@ class ApiClient {
       ? j['data'] as Map<String, dynamic>
       : const {};
 
-  Future<Loaded<List<DirectorySchool>>> schools(String q) =>
-      _get('/schools', (j) {
-        final list = j['data'] is List ? j['data'] as List : const [];
-        return list
-            .whereType<Map<String, dynamic>>()
-            .map(DirectorySchool.fromJson)
-            .where((s) => s.apiUrl.isNotEmpty)
-            .toList();
-      }, query: {'q': q.trim()});
+  Future<Loaded<List<DirectorySchool>>> schools(String q) => _get('/schools', (
+    j,
+  ) {
+    final list = j['data'] is List ? j['data'] as List : const [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(DirectorySchool.fromJson)
+        // Release builds can't use an http:// school, so it isn't offered.
+        .where((s) => s.apiUrl.isNotEmpty && AppConfig.isAllowedUrl(s.apiUrl))
+        .toList();
+  }, query: {'q': q.trim()});
 
   Future<Loaded<School>> school() =>
       _get('/school', (j) => School.fromJson(_data(j)));
@@ -338,15 +382,19 @@ class ApiClient {
       InquiryResult.fromJson(await postJson('/contact', body));
 
   /// Central sign-in (platform API). Returns every account that matched, one per school.
+  /// [school] is the directory `code` of the school; the server requires it when [login] is an
+  /// admission number (only unique within one school), see [loginNeedsSchool].
   Future<List<PortalAccount>> signIn({
     required String login,
     required String secret,
+    String? school,
     String device = 'Mobile app',
   }) async {
     final res = await postJson('/auth/login', {
       'login': login,
       'secret': secret,
       'device': device,
+      if (school != null && school.isNotEmpty) 'school': school,
     }, isForm: false);
     return _list(_data(res)['accounts'])
         .whereType<Map<String, dynamic>>()
@@ -710,10 +758,12 @@ class ApiClient {
     Map<String, String> fields, {
     (String, List<int>)? photo,
   }) async {
+    _requireSecure();
+    final sentToken = token;
     http.Response res;
     try {
       final req = http.MultipartRequest('POST', uri(path))
-        ..headers.addAll(_headers)
+        ..headers.addAll(_headersFor(sentToken))
         ..fields.addAll(fields);
       if (photo != null) {
         req.files.add(
@@ -732,7 +782,7 @@ class ApiClient {
     if (res.statusCode >= 200 && res.statusCode < 300) {
       return _decode(utf8.decode(res.bodyBytes));
     }
-    throw _error(res);
+    throw _error(res, sentToken);
   }
 
   /// Revokes this device's token on the server.
@@ -741,8 +791,34 @@ class ApiClient {
   static List<dynamic> _list(Object? v) => v is List ? v : const [];
 }
 
+/// Whether a sign-in [login] is an admission number: not an email and not a Nepali mobile
+/// number. The server then needs to know the school (`school` field of `/auth/login`).
+bool loginNeedsSchool(String login) {
+  final v = login.trim();
+  if (v.isEmpty || v.contains('@')) return false;
+  final digits = v
+      .replaceAll(_phoneSeparators, '')
+      .replaceFirst(RegExp(r'^(\+977|00977|977)(?=\d{8,10}$)'), '');
+  return !RegExp(r'^9[678]\d{8}$').hasMatch(digits);
+}
+
+/// Like [loginNeedsSchool], but a phone number still being typed ("98", "+977 98") does not
+/// count yet, so the school picker doesn't flash up while a parent types their number.
+bool loginLooksLikeAdmissionNo(String login) {
+  if (!loginNeedsSchool(login)) return false;
+  final digits = login
+      .trim()
+      .replaceAll(_phoneSeparators, '')
+      .replaceFirst(RegExp(r'^(\+977|00977|\+9?7?)'), '');
+  return !RegExp(r'^(9\d{0,9})?$').hasMatch(digits);
+}
+
+/// What App\Rules\NepalPhone ignores in a phone number.
+final _phoneSeparators = RegExp(r'[\s\-().]');
+
 /// Turns what a parent types ("everest.edu.np", "https://everest.edu.np/about") into the API base.
-/// Returns null when it doesn't look like a web address.
+/// Returns null when it doesn't look like a web address, or is plain http:// in a release
+/// build (see [AppConfig.requireHttps]; [isInsecureAddress] tells the two apart).
 String? apiUrlFromAddress(String input) {
   var text = input.trim();
   if (text.isEmpty) return null;
@@ -754,6 +830,11 @@ String? apiUrlFromAddress(String input) {
     return null;
   }
   if (u.scheme != 'https' && u.scheme != 'http') return null;
+  if (u.scheme == 'http' && AppConfig.requireHttps) return null;
   final port = u.hasPort ? ':${u.port}' : '';
   return '${u.scheme}://${u.host}$port/api/v1';
 }
+
+/// The user typed a plain http:// address, which release builds refuse.
+bool isInsecureAddress(String input) =>
+    AppConfig.requireHttps && input.trim().toLowerCase().startsWith('http://');

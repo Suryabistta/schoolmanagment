@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -33,7 +35,8 @@ Future<void> main() async {
   final push = PushService();
   final app = AppState(
     settings: SettingsStore(prefs),
-    cache: PrefsResponseCache(prefs),
+    // Drops pages saved by older versions (keyed by URL only, shared between accounts).
+    cache: await PrefsResponseCache.open(prefs),
     push: push,
     sessions: SecureSessionStore(),
   );
@@ -114,8 +117,42 @@ Future<void> openFromPush(AppState app, Map<String, String> data) async {
   }
 }
 
-class SchoolApp extends StatelessWidget {
+class SchoolApp extends StatefulWidget {
   const SchoolApp({super.key});
+
+  @override
+  State<SchoolApp> createState() => _SchoolAppState();
+}
+
+class _SchoolAppState extends State<SchoolApp> {
+  StreamSubscription<SessionEnded>? _ended;
+
+  @override
+  void initState() {
+    super.initState();
+    _ended = context.read<AppState>().sessionEnded.listen(_sessionEnded);
+  }
+
+  @override
+  void dispose() {
+    _ended?.cancel();
+    super.dispose();
+  }
+
+  /// One account's token was refused: close its screens and say which school it was.
+  /// With no account left the sign-in screen says it instead.
+  void _sessionEnded(SessionEnded e) {
+    if (e.wasActive) navigatorKey.currentState?.popUntil((r) => r.isFirst);
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null || context.read<AppState>().accounts.isEmpty) return;
+    messengerKey.currentState?.showSnackBar(
+      SnackBar(
+        key: const Key('session-ended'),
+        duration: const Duration(seconds: 8),
+        content: Text(AppLocalizations.of(ctx).sessionEndedAt(e.schoolName)),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -171,6 +208,9 @@ class SchoolApp extends StatelessWidget {
   /// - browsing as guest → school picker (if needed), then the public school pages
   /// - otherwise → central sign-in (no school needed: the account decides it)
   Widget _home(AppState app) {
+    // Release build with an http:// server address: say so instead of talking plain http.
+    final insecure = app.insecureConfig;
+    if (insecure != null) return ConfigErrorScreen(define: insecure);
     if (!app.ready || (app.school == null && app.loading)) {
       return const AppScaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -219,6 +259,54 @@ class SchoolApp extends StatelessWidget {
       );
     },
   );
+}
+
+/// Shown instead of the app when this build was made with a plain http:// server address
+/// for a release (see `AppConfig.insecureDefine`): nothing is sent over http.
+class ConfigErrorScreen extends StatelessWidget {
+  const ConfigErrorScreen({super.key, required this.define});
+
+  /// The `--dart-define` that needs an https:// address.
+  final String define;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    return AppScaffold(
+      key: const Key('config-error'),
+      title: Text(l.appTitle),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.gpp_bad_outlined,
+                size: 56,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l.configInsecureTitle,
+                style: t.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(l.configInsecureBody, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              Text(
+                l.configInsecureDetail(define),
+                style: t.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// App bar menu to pick the UI language (used before a school is chosen).

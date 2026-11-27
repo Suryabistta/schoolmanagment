@@ -27,18 +27,54 @@ Future<(AppState, FakeApi)> _signedIn(
 
 /// Opens a home-screen shortcut, looking under "More" when it is not shown directly.
 Future<void> _open(WidgetTester tester, String action) async {
-  if (find.text(action).hitTestable().evaluate().isEmpty &&
+  // Behind "More" only when the shortcut is not on the home grid at all (it may
+  // just be scrolled under the see-through bottom bar).
+  if (find.text(action).evaluate().isEmpty &&
       find.text('More').evaluate().isNotEmpty) {
-    await tester.ensureVisible(find.text('More').first);
+    await Scrollable.ensureVisible(
+      tester.element(find.text('More').first),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('More').first);
     await tester.pumpAndSettle();
   }
-  await tester.ensureVisible(find.text(action).last);
+  await Scrollable.ensureVisible(
+    tester.element(find.text(action).last),
+    alignment: 0.5,
+  );
+  await tester.pumpAndSettle();
   await tester.tap(find.text(action).last);
   await tester.pumpAndSettle();
 }
 
 void main() {
+  testWidgets(
+    'a parent\'s Today card says if the child is in school and what is owed, and opens the detail',
+    (tester) async {
+      await _signedIn(tester, '9801234567', '246810');
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('today-attendance')),
+          matching: find.textContaining('was marked absent today'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('today-fees')),
+          matching: find.text('Fees overdue: Rs. 2,500.00'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('today-fees')));
+      await tester.pumpAndSettle();
+      expect(find.text('Total due'), findsOneWidget);
+    },
+  );
+
   testWidgets(
     'a parent sees attendance, fees, results, calendar and class notices',
     (tester) async {
@@ -53,7 +89,7 @@ void main() {
       await _open(tester, 'Attendance');
       expect(find.text('95%'), findsOneWidget);
       expect(find.text('Absent 1'), findsOneWidget);
-      expect(find.text('2083-08-07'), findsOneWidget);
+      expect(find.text('7 Mangsir'), findsOneWidget);
       expect(api.requests.last.url.queryParameters['student'], '1');
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -189,13 +225,12 @@ void main() {
   });
 
   testWidgets(
-    'a parent opens all homework and the full-week timetable from the tabs',
+    'the Homework and Routine tabs show all homework and the full week directly',
     (tester) async {
       final (_, api) = await _signedIn(tester, '9801234567', '246810');
       await tester.tap(find.widgetWithText(NavigationDestination, 'Homework'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('See all'));
-      await tester.pumpAndSettle();
+      expect(find.text('See all'), findsNothing);
       expect(find.text('Upcoming'), findsOneWidget);
       expect(find.text('Exercise 4.2, Q1–10'), findsOneWidget);
       expect(find.text('Due today'), findsOneWidget);
@@ -211,14 +246,11 @@ void main() {
         ),
         isTrue,
       );
-      await tester.pageBack();
-      await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(NavigationDestination, 'Routine'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Full week'));
-      await tester.pumpAndSettle();
-      expect(find.text('Timetable'), findsOneWidget);
+      expect(find.text('Full week'), findsNothing);
+      expect(find.byKey(const Key('timetable-day-1')), findsOneWidget);
       expect(find.text('Break'), findsOneWidget);
       await tester.tap(find.byKey(const Key('timetable-day-3')));
       await tester.pumpAndSettle();
@@ -306,12 +338,12 @@ void main() {
     await _signedIn(tester, 'acc@everest.np', 'secret');
     expect(find.text('Rs. 12,500.00'), findsOneWidget);
     await tester.dragUntilVisible(
-      find.text('RC-0101 · Cash · 2083-08-07'),
+      find.text('RC-0101 · Cash · 7 Mangsir 2083'),
       find.byType(ListView).first,
       const Offset(0, -200),
     );
     expect(find.text('Dues by class'), findsOneWidget);
-    expect(find.text('RC-0101 · Cash · 2083-08-07'), findsOneWidget);
+    expect(find.text('RC-0101 · Cash · 7 Mangsir 2083'), findsOneWidget);
   });
 
   testWidgets(

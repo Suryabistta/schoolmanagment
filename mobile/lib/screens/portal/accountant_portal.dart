@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import 'feature_screens.dart' show portalLoad;
@@ -28,90 +29,51 @@ class AccountantPortal extends StatelessWidget {
             builder: (context, a) => PortalList(
               children: [
                 GreetingCard(user: account, data: data),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                  child: GridView(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      mainAxisExtent: StatTile.heightFor(context),
+                // Tiles open the detail behind each number (collection, defaulters).
+                // One per row: rupee amounts are the point of this screen, kept full size.
+                StatGrid(
+                  columns: 1,
+                  tiles: [
+                    StatTile(
+                      key: const Key('open-collection'),
+                      label: l.collectedToday,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const CollectionScreen(),
+                        ),
+                      ),
+                      value: a.today,
+                      icon: Icons.today,
+                      color: StatusColors.success,
                     ),
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      StatTile(
-                        label: l.collectedToday,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const CollectionScreen(),
-                          ),
-                        ),
-                        value: a.today,
-                        icon: Icons.today,
-                        color: StatusColors.success,
-                      ),
-                      StatTile(
-                        label: l.collectedMonth(a.month),
-                        value: a.thisMonth,
-                        icon: Icons.calendar_month,
-                        color: StatusColors.info,
-                      ),
-                      StatTile(
-                        label: l.outstandingDues,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const DefaultersScreen(),
-                          ),
-                        ),
-                        value: a.outstanding,
-                        icon: Icons.warning_amber_outlined,
-                        color: StatusColors.warning,
-                      ),
-                      StatTile(
-                        label: l.awaitingApproval,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const CollectionScreen(),
-                          ),
-                        ),
-                        value: '${a.pendingApproval}',
-                        icon: Icons.hourglass_top,
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const Key('open-defaulters'),
-                          icon: const Icon(Icons.warning_amber_outlined),
-                          label: Text(l.defaultersTitle),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const DefaultersScreen(),
-                            ),
-                          ),
+                    StatTile(
+                      label: l.collectedMonth(a.month),
+                      value: a.thisMonth,
+                      icon: Icons.calendar_month,
+                    ),
+                    StatTile(
+                      key: const Key('open-defaulters'),
+                      label: l.outstandingDues,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const DefaultersScreen(),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const Key('open-collection'),
-                          icon: const Icon(Icons.today_outlined),
-                          label: Text(l.collectionTitle),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const CollectionScreen(),
-                            ),
-                          ),
+                      value: a.outstanding,
+                      icon: Icons.warning_amber_outlined,
+                      color: StatusColors.warning,
+                    ),
+                    StatTile(
+                      label: l.awaitingApproval,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const CollectionScreen(),
                         ),
                       ),
-                    ],
-                  ),
+                      value: '${a.pendingApproval}',
+                      icon: Icons.hourglass_top,
+                    ),
+                  ],
                 ),
                 if (a.daily.any((d) => d.$2 > 0)) ...[
                   SectionHeader(l.last14Days),
@@ -180,7 +142,8 @@ class AccountantPortal extends StatelessWidget {
                         [
                           p['receipt_no'],
                           p['method'],
-                          p['paid_bs'],
+                          if (p['paid_bs'] is String)
+                            bsText(context, p['paid_bs'] as String),
                         ].whereType<String>().join(' · '),
                       ),
                       trailing: Column(
@@ -218,7 +181,6 @@ class AccountantPortal extends StatelessWidget {
             user: account,
             data: data,
             roleLabel: l.roleAccountant,
-            services: const [],
           ),
         ),
       ],

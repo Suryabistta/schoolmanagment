@@ -88,9 +88,12 @@ class SettingsScreen extends StatelessWidget {
                   value: app.appLock,
                   onChanged: (v) async {
                     final messenger = ScaffoldMessenger.of(context);
+                    // Off needs a fingerprint too, so nobody else can switch it off.
                     final ok = await app.setAppLock(
                       v,
-                      reason: l.appLockEnableReason,
+                      reason: v
+                          ? l.appLockEnableReason
+                          : l.appLockDisableReason,
                     );
                     if (!ok && v) {
                       messenger.showSnackBar(

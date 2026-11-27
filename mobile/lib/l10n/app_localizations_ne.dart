@@ -1671,4 +1671,122 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get widgetLockedPrompt => 'आजको विवरण हेर्न एप खोल्नुहोस्';
+
+  @override
+  String get errorInsecureAddress =>
+      'यो विद्यालयको ठेगाना सुरक्षित छैन (https:// बाट सुरु हुनुपर्छ), त्यसैले एप यसमा जोडिँदैन।';
+
+  @override
+  String get websiteAddressInsecure =>
+      'https:// बाट सुरु हुने विद्यालयको सुरक्षित ठेगाना लेख्नुहोस्';
+
+  @override
+  String get configInsecureTitle => 'यो एप ठीकसँग मिलाइएको छैन';
+
+  @override
+  String get configInsecureBody =>
+      'यो एप असुरक्षित सर्भर ठेगाना प्रयोग गर्ने गरी बनाइएको छ, त्यसैले सुरक्षित रूपमा साइन इन गर्न सक्दैन। कृपया एपको पछिल्लो संस्करण इन्स्टल गर्नुहोस् वा आफ्नो विद्यालयलाई सम्पर्क गर्नुहोस्।';
+
+  @override
+  String configInsecureDetail(String name) {
+    return 'विकासकर्ताका लागि: रिलिज बिल्डमा $name https:// बाट सुरु हुनुपर्छ।';
+  }
+
+  @override
+  String sessionEndedAt(String school) {
+    return '$school मा तपाईंको सत्र सकियो। कृपया फेरि साइन इन गर्नुहोस्।';
+  }
+
+  @override
+  String get appLockDisableReason =>
+      'एप लक बन्द गर्न आफू नै हो भनी पुष्टि गर्नुहोस्';
+
+  @override
+  String get signInSchoolLabel => 'विद्यालय';
+
+  @override
+  String get signInSchoolChoose => 'आफ्नो विद्यालय छान्नुहोस्';
+
+  @override
+  String get signInSchoolHint =>
+      'भर्ना नम्बर हरेक विद्यालयले छुट्टाछुट्टै दिन्छ, त्यसैले तपाईंलाई भर्ना नम्बर दिने विद्यालय छान्नुहोस्।';
+
+  @override
+  String get signInSchoolRequired =>
+      'भर्ना नम्बरबाट साइन इन गर्न आफ्नो विद्यालय छान्नुहोस्।';
+
+  @override
+  String get signInSchoolPickerTitle => 'कुन विद्यालय?';
+
+  @override
+  String get signInSchoolPickerSubtitle =>
+      'तपाईंलाई भर्ना नम्बर दिने विद्यालय खोज्नुहोस्।';
+
+  @override
+  String get draftRestored =>
+      'मस्यौदा फर्काइयो: पहिले लिएर सुरक्षित नगरिएको हाजिरी फेरि देखाइएको छ।';
+
+  @override
+  String get rollCallKeptOffline =>
+      'इन्टरनेट नभएकाले हाजिरी अझै सुरक्षित भएको छैन। यो यही फोनमा राखिएको छ।';
+
+  @override
+  String get retry => 'फेरि प्रयास';
+
+  @override
+  String rollCallBackOnline(String section) {
+    return 'इन्टरनेट फर्कियो। $section को हाजिरी अहिले सुरक्षित गर्ने?';
+  }
+
+  @override
+  String get saveNow => 'अहिले सुरक्षित गर्नुहोस्';
+
+  @override
+  String get later => 'पछि';
+
+  @override
+  String approvePaymentConfirm(String amount, String name) {
+    return '$name को $amount स्वीकृत गर्ने?';
+  }
+
+  @override
+  String get paymentStudentLabel => 'विद्यार्थी';
+
+  @override
+  String get paymentAmountLabel => 'रकम';
+
+  @override
+  String get paymentMethodLabel => 'भुक्तानी माध्यम';
+
+  @override
+  String get paymentReferenceLabel => 'सन्दर्भ नम्बर';
+
+  @override
+  String get paymentReceiptLabel => 'रसिद नम्बर';
+
+  @override
+  String attendanceDueFor(String section) {
+    return 'हाजिरी लिन बाँकी · $section';
+  }
+
+  @override
+  String get passStatusDeparted => 'विद्यालय बाहिर';
+
+  @override
+  String get passStatusReturned => 'फर्किसकेको';
+
+  @override
+  String get passTypeDay => 'दिनको पास';
+
+  @override
+  String get passTypeHome => 'घर जाने पास';
+
+  @override
+  String get passTypeMedical => 'उपचार';
+
+  @override
+  String get passTypeEmergency => 'आपतकालीन';
+
+  @override
+  String get idCardTapQr => 'स्क्यान गर्न ठूलो देखाउन कोडमा थिच्नुहोस्।';
 }

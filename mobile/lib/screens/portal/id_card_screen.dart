@@ -34,6 +34,7 @@ class IdCardScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   Icons.verified_user_outlined,
@@ -43,7 +44,9 @@ class IdCardScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    l.idCardScan,
+                    card.qrUrl.isEmpty
+                        ? l.idCardScan
+                        : '${l.idCardScan} ${l.idCardTapQr}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -139,41 +142,57 @@ class _Card extends StatelessWidget {
               ],
             ),
           ),
+          // Details on the left, a small QR bottom-right like a printed card.
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-            child: Wrap(
-              spacing: 18,
-              runSpacing: 8,
+            padding: const EdgeInsets.fromLTRB(20, 6, 16, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                if (c.admissionNo != null)
-                  _Field(l.idCardAdmissionNo, c.admissionNo!),
-                if (c.rollNo != null) _Field(l.idCardRoll, '${c.rollNo}'),
-                if (c.bloodGroup != null)
-                  _Field(l.idCardBlood, c.bloodGroup!, color: Colors.red[700]),
-                if (c.guardianPhone != null)
-                  _Field(l.idCardEmergency, c.guardianPhone!),
+                Expanded(
+                  child: Wrap(
+                    spacing: 18,
+                    runSpacing: 8,
+                    children: [
+                      if (c.admissionNo != null)
+                        _Field(l.idCardAdmissionNo, c.admissionNo!),
+                      if (c.rollNo != null) _Field(l.idCardRoll, '${c.rollNo}'),
+                      if (c.bloodGroup != null)
+                        _Field(
+                          l.idCardBlood,
+                          c.bloodGroup!,
+                          color: Colors.red[700],
+                        ),
+                      if (c.guardianPhone != null)
+                        _Field(l.idCardEmergency, c.guardianPhone!),
+                    ],
+                  ),
+                ),
+                if (c.qrUrl.isNotEmpty) ...[
+                  const SizedBox(width: 12),
+                  Tooltip(
+                    message: l.idCardTapQr,
+                    child: InkWell(
+                      key: const Key('id-card-qr-open'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _showLargeQr(context, c),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.black12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: _qr(
+                          c.qrUrl,
+                          size: 92,
+                          key: const Key('id-card-qr'),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          if (c.qrUrl.isNotEmpty)
-            QrImageView(
-              key: const Key('id-card-qr'),
-              data: c.qrUrl,
-              size: 176,
-              padding: EdgeInsets.zero,
-              backgroundColor: Colors.white,
-              semanticsLabel: l.idCardScan,
-              eyeStyle: const QrEyeStyle(
-                eyeShape: QrEyeShape.square,
-                color: Colors.black,
-              ),
-              dataModuleStyle: const QrDataModuleStyle(
-                dataModuleShape: QrDataModuleShape.square,
-                color: Colors.black,
-              ),
-            ),
-          const SizedBox(height: 14),
           Container(
             width: double.infinity,
             color: brand.withValues(alpha: 0.08),
@@ -252,4 +271,65 @@ class _Field extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Black-on-white QR (scanners need the contrast, so never themed).
+QrImageView _qr(String data, {required double size, Key? key}) => QrImageView(
+  key: key,
+  data: data,
+  size: size,
+  padding: EdgeInsets.zero,
+  backgroundColor: Colors.white,
+  eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
+  dataModuleStyle: const QrDataModuleStyle(
+    dataModuleShape: QrDataModuleShape.square,
+    color: Colors.black,
+  ),
+);
+
+/// The QR large on white for the guard's scanner; tap anywhere to close.
+Future<void> _showLargeQr(BuildContext context, StudentIdCard c) {
+  final l = AppLocalizations.of(context);
+  // Screen width minus the dialog's 16px margins and 24px padding on each side, so the
+  // square QR is never squeezed narrower than its height.
+  final size = (MediaQuery.sizeOf(context).width - 80).clamp(200.0, 320.0);
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => GestureDetector(
+      onTap: () => Navigator.pop(ctx),
+      child: Dialog(
+        key: const Key('id-card-qr-large'),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                c.name,
+                textAlign: TextAlign.center,
+                style: Theme.of(
+                  ctx,
+                ).textTheme.titleMedium?.copyWith(color: Colors.black87),
+              ),
+              if (c.classLabel.isNotEmpty)
+                Text(
+                  c.classLabel,
+                  style: Theme.of(
+                    ctx,
+                  ).textTheme.bodySmall?.copyWith(color: Colors.black54),
+                ),
+              const SizedBox(height: 16),
+              Semantics(
+                label: l.idCardScan,
+                child: _qr(c.qrUrl, size: size),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

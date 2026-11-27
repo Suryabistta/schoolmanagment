@@ -3061,6 +3061,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the app to see today'**
   String get widgetLockedPrompt;
+
+  /// No description provided for @errorInsecureAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'This school\'s address isn\'t secure (it must start with https://), so the app won\'t connect to it.'**
+  String get errorInsecureAddress;
+
+  /// No description provided for @websiteAddressInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the school\'s secure address, starting with https://'**
+  String get websiteAddressInsecure;
+
+  /// No description provided for @configInsecureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This app isn\'t set up correctly'**
+  String get configInsecureTitle;
+
+  /// No description provided for @configInsecureBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It was built to use a server address that isn\'t secure, so it can\'t sign you in safely. Please install the latest version of the app or contact your school.'**
+  String get configInsecureBody;
+
+  /// No description provided for @configInsecureDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'For the developer: {name} must start with https:// in release builds.'**
+  String configInsecureDetail(String name);
+
+  /// No description provided for @sessionEndedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session at {school} ended. Please sign in again.'**
+  String sessionEndedAt(String school);
+
+  /// No description provided for @appLockDisableReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to turn off the app lock'**
+  String get appLockDisableReason;
+
+  /// No description provided for @signInSchoolLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get signInSchoolLabel;
+
+  /// No description provided for @signInSchoolChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your school'**
+  String get signInSchoolChoose;
+
+  /// No description provided for @signInSchoolHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission numbers are given by each school, so choose the school that gave you yours.'**
+  String get signInSchoolHint;
+
+  /// No description provided for @signInSchoolRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your school to sign in with an admission number.'**
+  String get signInSchoolRequired;
+
+  /// No description provided for @signInSchoolPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which school?'**
+  String get signInSchoolPickerTitle;
+
+  /// No description provided for @signInSchoolPickerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for the school that gave you your admission number.'**
+  String get signInSchoolPickerSubtitle;
+
+  /// No description provided for @draftRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft restored: the attendance you marked earlier but didn\'t save is back.'**
+  String get draftRestored;
+
+  /// No description provided for @rollCallKeptOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet, so the attendance isn\'t saved yet. It\'s kept on this phone.'**
+  String get rollCallKeptOffline;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @rollCallBackOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re back online. Save the attendance for {section} now?'**
+  String rollCallBackOnline(String section);
+
+  /// No description provided for @saveNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Save now'**
+  String get saveNow;
+
+  /// No description provided for @later.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get later;
+
+  /// No description provided for @approvePaymentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve {amount} from {name}?'**
+  String approvePaymentConfirm(String amount, String name);
+
+  /// No description provided for @paymentStudentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get paymentStudentLabel;
+
+  /// No description provided for @paymentAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get paymentAmountLabel;
+
+  /// No description provided for @paymentMethodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get paymentMethodLabel;
+
+  /// No description provided for @paymentReferenceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get paymentReferenceLabel;
+
+  /// No description provided for @paymentReceiptLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get paymentReceiptLabel;
+
+  /// No description provided for @attendanceDueFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Take attendance · {section}'**
+  String attendanceDueFor(String section);
+
+  /// No description provided for @passStatusDeparted.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of school'**
+  String get passStatusDeparted;
+
+  /// No description provided for @passStatusReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get passStatusReturned;
+
+  /// No description provided for @passTypeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day pass'**
+  String get passTypeDay;
+
+  /// No description provided for @passTypeHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home visit'**
+  String get passTypeHome;
+
+  /// No description provided for @passTypeMedical.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical'**
+  String get passTypeMedical;
+
+  /// No description provided for @passTypeEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency'**
+  String get passTypeEmergency;
+
+  /// No description provided for @idCardTapQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the code to show it large for scanning.'**
+  String get idCardTapQr;
 }
 
 class _AppLocalizationsDelegate

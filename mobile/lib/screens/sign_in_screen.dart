@@ -6,11 +6,15 @@ import '../api/models.dart';
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../main.dart' show LanguageMenuButton;
+import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/ui.dart';
+import 'school_picker_screen.dart';
 
 /// Central sign-in. Parents type their phone and app PIN, staff their email and password;
-/// the server works out the school, so nobody has to pick one first.
+/// the server works out the school, so nobody has to pick one first. Students sign in with
+/// an admission number, which is only unique within a school: for those the screen asks
+/// for the school (a white-label build sends its own school without asking).
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key, this.addAccount = false});
 
@@ -27,7 +31,10 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _obscure = true;
   bool _sending = false;
   String? _error;
-  String? _loginError, _secretError;
+  String? _loginError, _secretError, _schoolError;
+
+  /// The school picked for an admission number (shared app only).
+  DirectorySchool? _school;
 
   /// Parents sign in with a phone number: show the number pad until letters or "@" appear.
   bool get _looksLikePhone => RegExp(r'^[0-9+\- ]*$').hasMatch(_login.text);
@@ -37,11 +44,47 @@ class _SignInScreenState extends State<SignInScreen> {
     super.initState();
     _login.addListener(() {
       final phone = _looksLikePhone;
-      if (phone != _wasPhone) setState(() => _wasPhone = phone);
+      final admission = loginLooksLikeAdmissionNo(_login.text);
+      if (phone != _wasPhone || admission != _wasAdmission) {
+        setState(() {
+          _wasPhone = phone;
+          _wasAdmission = admission;
+        });
+      }
     });
   }
 
   bool _wasPhone = true;
+  bool _wasAdmission = false;
+
+  /// The school picker shows for an admission number (not in white-label builds), and stays
+  /// once sign-in asked for a school.
+  bool _showSchool(AppState app) =>
+      !app.isWhiteLabel &&
+      (_wasAdmission ||
+          (_schoolError != null && loginNeedsSchool(_login.text)));
+
+  Future<void> _pickSchool() async {
+    final app = context.read<AppState>();
+    final l = AppLocalizations.of(context);
+    final picked = await Navigator.of(context).push<DirectorySchool>(
+      MaterialPageRoute(
+        builder: (route) => SchoolPickerScreen(
+          search: (q) => app.directory.schools(q),
+          onPicked: (s) => Navigator.pop(route, s),
+          onBack: () => Navigator.pop(route),
+          title: l.signInSchoolPickerTitle,
+          subtitle: l.signInSchoolPickerSubtitle,
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _school = picked;
+        _schoolError = null;
+      });
+    }
+  }
 
   /// Staff tapped "ABC" to type an email.
   bool _letters = false;
@@ -59,36 +102,50 @@ class _SignInScreenState extends State<SignInScreen> {
     final l = AppLocalizations.of(context);
     final login = _login.text.trim();
     final secret = _secret.text;
+    final app = context.read<AppState>();
+    final needsSchool = !app.isWhiteLabel && loginNeedsSchool(login);
     setState(() {
       _loginError = login.isEmpty ? l.signInLoginRequired : null;
       _secretError = secret.isEmpty ? l.signInSecretRequired : null;
+      _schoolError = needsSchool && _school == null
+          ? l.signInSchoolRequired
+          : null;
       _error = null;
     });
-    if (_loginError != null || _secretError != null) return;
+    if (_loginError != null || _secretError != null || _schoolError != null) {
+      return;
+    }
 
     setState(() => _sending = true);
-    final app = context.read<AppState>();
     final nav = Navigator.of(context);
     try {
       if (widget.addAccount) {
-        await app.addAccount(login, secret);
+        await app.addAccount(login, secret, school: _school?.code);
       } else {
-        await app.signIn(login, secret);
+        await app.signIn(login, secret, school: _school?.code);
       }
       // Opened from the public pages: the app root now shows the portal.
       if (nav.canPop()) nav.popUntil((r) => r.isFirst);
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(
-        () => _error = switch (e.status) {
-          422 => l.signInFailed,
-          429 =>
-            e.retryAfter != null
-                ? l.errorRateLimited(e.retryAfter!.inSeconds)
-                : l.errorRateLimitedShort,
-          _ => errorText(context, e),
-        },
-      );
+      // 422 on `school`: missing or unknown school for an admission number.
+      final schoolProblem = e.isValidation ? e.fieldError('school') : null;
+      setState(() {
+        if (schoolProblem != null && !app.isWhiteLabel) {
+          _schoolError = schoolProblem;
+          return;
+        }
+        _error =
+            schoolProblem ??
+            switch (e.status) {
+              422 => l.signInFailed,
+              429 =>
+                e.retryAfter != null
+                    ? l.errorRateLimited(e.retryAfter!.inSeconds)
+                    : l.errorRateLimitedShort,
+              _ => errorText(context, e),
+            };
+      });
     } catch (_) {
       if (mounted) setState(() => _error = l.errorGeneric);
     } finally {
@@ -102,7 +159,8 @@ class _SignInScreenState extends State<SignInScreen> {
     final app = context.watch<AppState>();
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final pushed = Navigator.of(context).canPop();
+    // This screen's own route (not the school picker that may sit on top of it).
+    final pushed = ModalRoute.of(context)?.canPop ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -123,17 +181,27 @@ class _SignInScreenState extends State<SignInScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: scheme.primary,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        Icons.school,
-                        color: scheme.onPrimary,
-                        size: 30,
+                    // A 56px mark (Align: the stretched column would widen it into a bar).
+                    // Before a school is known this is the platform's own mark, in
+                    // rhododendron crimson; a white-label build shows the school colour.
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: app.school == null
+                              ? AppTheme.crimson
+                              : scheme.primary,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(
+                          Icons.school,
+                          color: app.school == null
+                              ? Colors.white
+                              : scheme.onPrimary,
+                          size: 30,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -154,6 +222,15 @@ class _SignInScreenState extends State<SignInScreen> {
                       ),
                     ),
                     const SizedBox(height: 28),
+                    if (app.endedSessionSchool != null &&
+                        !widget.addAccount &&
+                        _error == null)
+                      _Notice(
+                        key: const Key('sign-in-session-ended'),
+                        icon: Icons.lock_clock_outlined,
+                        color: scheme.primary,
+                        text: l.sessionEndedAt(app.endedSessionSchool!),
+                      ),
                     if (_error != null)
                       Container(
                         key: const Key('sign-in-error'),
@@ -207,6 +284,14 @@ class _SignInScreenState extends State<SignInScreen> {
                         prefixIcon: const Icon(Icons.person_outline),
                       ),
                     ),
+                    if (_showSchool(app)) ...[
+                      const SizedBox(height: 14),
+                      _SchoolField(
+                        school: _school,
+                        error: _schoolError,
+                        onTap: _sending ? null : _pickSchool,
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     TextField(
                       key: const Key('sign-in-secret'),
@@ -321,6 +406,7 @@ class _AccountTile extends StatelessWidget {
     final role = switch (account.role) {
       'teacher' => l.roleTeacher,
       'admin' => l.roleAdmin,
+      'accountant' => l.roleAccountant,
       'student' => l.roleStudent,
       _ => l.roleGuardian,
     };
@@ -335,4 +421,75 @@ class _AccountTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "School: Everest Academy ▾" — opens the directory search for an admission number.
+class _SchoolField extends StatelessWidget {
+  const _SchoolField({required this.school, this.error, this.onTap});
+  final DirectorySchool? school;
+  final String? error;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        key: const Key('sign-in-school'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: l.signInSchoolLabel,
+            prefixIcon: const Icon(Icons.school_outlined),
+            suffixIcon: const Icon(Icons.arrow_drop_down),
+            helperText: school == null && error == null
+                ? l.signInSchoolHint
+                : null,
+            helperMaxLines: 3,
+            errorText: error,
+            errorMaxLines: 3,
+          ),
+          child: Text(
+            school?.name ?? l.signInSchoolChoose,
+            style: school == null
+                ? TextStyle(color: scheme.onSurfaceVariant)
+                : null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A calm (not red) message box above the form.
+class _Notice extends StatelessWidget {
+  const _Notice({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.text,
+  });
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: color, size: 20),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
 }

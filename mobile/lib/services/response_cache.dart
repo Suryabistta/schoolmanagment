@@ -1,14 +1,27 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Stores the last successful GET body per URL so screens still work offline.
+/// Stores the last successful GET body per request so screens still work offline.
+///
+/// Keys are `"<scope> <url>"` (see `ApiClient`): the scope is `public` for pages fetched
+/// without a token, otherwise the signed-in account's own namespace. So two accounts at one
+/// school never share saved pages, and one account's pages can be wiped with
+/// [clearPrefix] when it signs out.
 abstract class ResponseCache {
   Future<String?> read(String key);
   Future<void> write(String key, String body);
+
+  /// Drops every saved page.
   Future<void> clear();
+
+  /// Drops the saved pages whose key starts with [prefix] (one account's scope).
+  Future<void> clearPrefix(String prefix);
 }
 
 class MemoryResponseCache implements ResponseCache {
   final Map<String, String> _store = {};
+
+  /// Keys currently saved (tests).
+  Iterable<String> get keys => _store.keys;
 
   @override
   Future<String?> read(String key) async => _store[key];
@@ -18,17 +31,37 @@ class MemoryResponseCache implements ResponseCache {
 
   @override
   Future<void> clear() async => _store.clear();
+
+  @override
+  Future<void> clearPrefix(String prefix) async =>
+      _store.removeWhere((k, _) => k.startsWith(prefix));
 }
 
 /// shared_preferences-backed cache. Bodies are small JSON pages, and only the last
-/// [maxEntries] URLs are kept so storage stays bounded on low-end phones.
+/// [maxEntries] requests are kept so storage stays bounded on low-end phones.
 class PrefsResponseCache implements ResponseCache {
   PrefsResponseCache(this._prefs, {this.maxEntries = 80});
 
+  /// Opens the cache and drops pages saved by older versions of the app, which were keyed
+  /// by URL only (shared between accounts and never cleared on sign-out).
+  static Future<PrefsResponseCache> open(
+    SharedPreferences prefs, {
+    int maxEntries = 80,
+  }) async {
+    for (final key in prefs.getKeys().toList()) {
+      if (key.startsWith(_legacyPrefix) || key == _legacyIndexKey) {
+        await prefs.remove(key);
+      }
+    }
+    return PrefsResponseCache(prefs, maxEntries: maxEntries);
+  }
+
   final SharedPreferences _prefs;
   final int maxEntries;
-  static const _prefix = 'cache:';
-  static const _indexKey = 'cache_index';
+  static const _prefix = 'cache2:';
+  static const _indexKey = 'cache2_index';
+  static const _legacyPrefix = 'cache:';
+  static const _legacyIndexKey = 'cache_index';
 
   @override
   Future<String?> read(String key) async => _prefs.getString(_prefix + key);
@@ -52,5 +85,17 @@ class PrefsResponseCache implements ResponseCache {
       await _prefs.remove(_prefix + key);
     }
     await _prefs.remove(_indexKey);
+  }
+
+  @override
+  Future<void> clearPrefix(String prefix) async {
+    final index = _prefs.getStringList(_indexKey) ?? <String>[];
+    final gone = index.where((k) => k.startsWith(prefix)).toList();
+    if (gone.isEmpty) return;
+    for (final key in gone) {
+      await _prefs.remove(_prefix + key);
+    }
+    index.removeWhere(gone.contains);
+    await _prefs.setStringList(_indexKey, index);
   }
 }

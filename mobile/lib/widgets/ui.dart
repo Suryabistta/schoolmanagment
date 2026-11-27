@@ -352,7 +352,8 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// Number + label tile for dashboards.
+/// Number + label tile for dashboards: icon on the left, value over label.
+/// Shows a chevron when it opens the detail behind the number.
 class StatTile extends StatelessWidget {
   const StatTile({
     super.key,
@@ -365,55 +366,98 @@ class StatTile extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
+
+  /// A status colour when the number means something (collected, overdue); else the brand.
   final Color? color;
 
   /// Opens the detail behind the number (e.g. the defaulters list).
   final VoidCallback? onTap;
 
-  /// Grid cell height that fits icon, value and label at the user's font size.
-  static double heightFor(BuildContext context) =>
-      84 + 56 * MediaQuery.textScalerOf(context).scale(1);
-
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final valueText = FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.bottomLeft,
-      child: Text(value, style: t.headlineSmall, maxLines: 1),
-    );
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: LayoutBuilder(
-            builder: (context, c) {
-              final bounded = c.hasBoundedHeight;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
-                children: [
-                  IconBadge(icon, color: color, size: 30),
-                  const SizedBox(height: 8),
-                  // Fits any grid cell: long NPR amounts / large fonts shrink instead of overflowing.
-                  if (bounded) Expanded(child: valueText) else valueText,
-                  const SizedBox(height: 2),
-                  Text(
-                    label,
-                    style: t.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              );
-            },
+          padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+          child: Row(
+            children: [
+              IconBadge(icon, color: color, size: 36),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Long NPR amounts / large fonts shrink instead of overflowing.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        value,
+                        style: t.titleLarge?.copyWith(fontSize: 18),
+                        maxLines: 1,
+                      ),
+                    ),
+                    Text(
+                      label,
+                      style: t.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.outline,
+                ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Stat tiles [columns] per row (one for long amounts, so they stay full size);
+/// each row is as tall as its tallest tile, at any font size.
+class StatGrid extends StatelessWidget {
+  const StatGrid({super.key, required this.tiles, this.columns = 2});
+  final List<Widget> tiles;
+  final int columns;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+    child: Column(
+      children: [
+        for (var i = 0; i < tiles.length; i += columns)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = i; j < i + columns; j++) ...[
+                    if (j > i) const SizedBox(width: 10),
+                    Expanded(
+                      child: j < tiles.length
+                          ? tiles[j]
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Label on the left, value on the right.

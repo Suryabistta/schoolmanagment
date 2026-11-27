@@ -90,7 +90,7 @@ class SchoolHeader extends StatelessWidget {
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onSeeAll});
 
-  /// Switches the shell to a module tab/screen, e.g. 'notices', or opens 'portal'.
+  /// Switches the shell to a module tab/screen, e.g. 'notices'.
   final ValueChanged<String> onSeeAll;
 
   @override
@@ -109,7 +109,6 @@ class HomeScreen extends StatelessWidget {
           padding: listPadding(context, top: 4),
           children: [
             _Hero(school: school),
-            _PortalCard(onTap: () => onSeeAll('portal')),
             if (school.has('notices')) ...[
               SectionHeader(
                 l.latestNotices,
@@ -212,40 +211,6 @@ class _Hero extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _PortalCard extends StatelessWidget {
-  const _PortalCard({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
-    return AppCard(
-      onTap: onTap,
-      child: Row(
-        children: [
-          const IconBadge(Icons.badge_outlined, size: 44),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l.portal, style: t.titleSmall),
-                const SizedBox(height: 2),
-                Text(l.portalTagline, style: t.bodySmall),
-              ],
-            ),
-          ),
-          Icon(
-            Icons.chevron_right,
-            color: Theme.of(context).colorScheme.outline,
-          ),
-        ],
       ),
     );
   }

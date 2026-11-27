@@ -11,19 +11,12 @@ import '../../widgets/common.dart';
 import '../../widgets/documents.dart';
 import '../../widgets/ui.dart';
 
-/// Loads portal data; a rejected token (401) signs the user out.
+/// Loads portal data. A rejected token (401) is reported by the client itself, which signs
+/// only that account out of the phone (see [AppState.sessionExpired]).
 Future<Loaded<T>> portalLoad<T>(
   BuildContext context,
   Future<Loaded<T>> Function(ApiClient c) load,
-) async {
-  final app = context.read<AppState>();
-  try {
-    return await load(app.client!);
-  } on ApiException catch (e) {
-    if (e.status == 401) await app.sessionExpired();
-    rethrow;
-  }
-}
+) => load(context.read<AppState>().client!);
 
 Color attendanceColor(String? status) => switch (status) {
   'present' => StatusColors.success,
@@ -39,6 +32,25 @@ String attendanceLabel(AppLocalizations l, String? status) => switch (status) {
   'late' => l.statusLate,
   'leave' => l.statusLeave,
   _ => l.notMarked,
+};
+
+/// Gate pass kind in the user's language (the server sends `day_outpass`, `homepass` …).
+String passTypeLabel(AppLocalizations l, String type) => switch (type) {
+  'day_outpass' => l.passTypeDay,
+  'homepass' => l.passTypeHome,
+  'medical' => l.passTypeMedical,
+  'emergency' => l.passTypeEmergency,
+  _ => type,
+};
+
+/// Gate pass status in the user's language; same words as leave where they mean the same.
+String passStatusLabel(AppLocalizations l, String status) => switch (status) {
+  'pending' => l.leaveStatusPending,
+  'approved' => l.leaveStatusApproved,
+  'rejected' => l.leaveStatusRejected,
+  'departed' => l.passStatusDeparted,
+  'returned' => l.passStatusReturned,
+  _ => status,
 };
 
 /// "◀ Mangsir 2083 ▶" header for month-based screens.
@@ -228,8 +240,9 @@ class _DayRow extends StatelessWidget {
         : Text(l.notMarked, style: t.bodySmall);
     return ListTile(
       dense: true,
+      // The month bar above already says the month and year.
       title: Text(
-        day.dateBs,
+        bsText(context, day.dateBs, pattern: 'd MMMM'),
         style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
@@ -333,7 +346,8 @@ class FeesScreen extends StatelessWidget {
                               Text(
                                 [
                                   d.invoiceNo,
-                                  if (d.dueOnBs != null) l.dueOn(d.dueOnBs!),
+                                  if (d.dueOnBs != null)
+                                    l.dueOn(bsText(context, d.dueOnBs)),
                                 ].join(' · '),
                                 style: t.bodySmall,
                               ),
@@ -382,7 +396,7 @@ class FeesScreen extends StatelessWidget {
                             [
                               f.payments[i].receiptNo,
                               if (f.payments[i].paidOnBs != null)
-                                f.payments[i].paidOnBs!,
+                                bsText(context, f.payments[i].paidOnBs),
                             ].join(' · '),
                           ),
                           trailing: f.payments[i].isPending
@@ -626,7 +640,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                     subtitle: Text(
                       [
-                        e.dateBs,
+                        bsText(context, e.dateBs),
                         e.kind == 'event' ? l.eventLabel : l.holidayLabel,
                         if (e.location != null) e.location!,
                       ].join(' · '),
@@ -695,7 +709,7 @@ class PortalNoticesScreen extends StatelessWidget {
                                 ),
                                 if (n.publishedBs != null)
                                   Text(
-                                    n.publishedBs!,
+                                    bsText(context, n.publishedBs),
                                     style: Theme.of(
                                       context,
                                     ).textTheme.bodySmall,
@@ -736,7 +750,10 @@ class PortalNoticesScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(n.title, style: Theme.of(ctx).textTheme.titleLarge),
             if (n.publishedBs != null)
-              Text(n.publishedBs!, style: Theme.of(ctx).textTheme.bodySmall),
+              Text(
+                bsText(ctx, n.publishedBs),
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
             const SizedBox(height: 16),
             if (n.attachmentUrl != null) ...[
               AppButton(
@@ -771,7 +788,7 @@ class RollCallSectionsView extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
             child: Text(
-              l.dateBsSuffix(r.dateBs),
+              bsText(context, r.dateBs),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -830,19 +847,116 @@ class _RollCallScreenState extends State<RollCallScreen> {
   RollCall? _roll;
   bool _saving = false;
 
+  /// Marks changed here and not saved on the server yet (also kept as a draft on the phone).
+  bool _dirty = false;
+
+  /// The marks on screen came from a draft left from earlier.
+  bool _draftRestored = false;
+
+  /// The last save failed for lack of network: offer to save once it is back.
+  bool _waitingForNetwork = false;
+
+  late final AppState _app;
+
+  /// Drafts belong to the account that opened the screen.
+  String? _scope;
+  int _seenReconnects = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _app = context.read<AppState>();
+    final a = _app.account;
+    _scope = a == null ? null : AppState.cacheScopeOf(a);
+    _seenReconnects = _app.reconnects;
+    _app.addListener(_onAppChanged);
+  }
+
+  @override
+  void dispose() {
+    _app.removeListener(_onAppChanged);
+    super.dispose();
+  }
+
+  /// Network came back after a failed save: ask whether to save now.
+  void _onAppChanged() {
+    if (_app.reconnects == _seenReconnects) return;
+    _seenReconnects = _app.reconnects;
+    if (_waitingForNetwork) Future.microtask(_offerSaveOnline);
+  }
+
+  Map<int, String> _statuses(RollCall roll) => {
+    for (final s in roll.students)
+      if (s.status != null) s.enrollmentId: s.status!,
+  };
+
+  /// Puts back marks from a draft of this account, section and day.
+  void _restoreDraft(RollCall roll) {
+    final scope = _scope;
+    if (scope == null) return;
+    final draft = _app.drafts.rollCall(scope, widget.sectionId, roll.date);
+    if (draft == null) return;
+    var changed = false;
+    if (!roll.locked && roll.holiday == null) {
+      for (final s in roll.students) {
+        final v = draft.statuses[s.enrollmentId];
+        if (v != null && v != s.status) {
+          s.status = v;
+          changed = true;
+        }
+      }
+    }
+    _dirty = changed;
+    _draftRestored = changed;
+    // Nothing left to restore (already saved, or the day is locked now): forget it.
+    if (!changed) _deleteDraft(roll);
+  }
+
+  void _keepDraft() {
+    final roll = _roll;
+    final scope = _scope;
+    if (roll == null || scope == null) return;
+    _app.drafts.saveRollCall(
+      scope,
+      widget.sectionId,
+      roll.date,
+      _statuses(roll),
+    );
+  }
+
+  Future<void> _deleteDraft(RollCall roll) async {
+    final scope = _scope;
+    if (scope != null) {
+      await _app.drafts.deleteRollCall(scope, widget.sectionId, roll.date);
+    }
+  }
+
+  void _mark(void Function() change) {
+    setState(() {
+      change();
+      _dirty = true;
+    });
+    _keepDraft();
+  }
+
   Future<void> _save() async {
-    final roll = _roll!;
+    final roll = _roll;
+    if (roll == null || _saving) return;
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    // An earlier "no internet" note is out of date now.
+    messenger.hideCurrentSnackBar();
     setState(() => _saving = true);
     try {
-      final alerted = await context
-          .read<AppState>()
-          .client!
-          .saveRollCall(widget.sectionId, roll.date, {
-            for (final s in roll.students)
-              if (s.status != null) s.enrollmentId: s.status!,
-          });
+      final alerted = await _app.client!.saveRollCall(
+        widget.sectionId,
+        roll.date,
+        _statuses(roll),
+      );
+      await _deleteDraft(roll);
+      _dirty = false;
+      _waitingForNetwork = false;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -850,9 +964,21 @@ class _RollCallScreenState extends State<RollCallScreen> {
           ),
         ),
       );
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) nav.pop();
     } on ApiException catch (e) {
-      if (mounted) {
+      if (!mounted) return;
+      if (e.isOffline) {
+        // The draft stays on the phone; saved when the network is back.
+        setState(() => _waitingForNetwork = true);
+        messenger.showSnackBar(
+          SnackBar(
+            key: const Key('roll-call-offline'),
+            duration: const Duration(seconds: 6),
+            content: Text(l.rollCallKeptOffline),
+            action: SnackBarAction(label: l.retry, onPressed: _save),
+          ),
+        );
+      } else {
         messenger.showSnackBar(
           SnackBar(content: Text(apiErrorText(context, e))),
         );
@@ -862,138 +988,230 @@ class _RollCallScreenState extends State<RollCallScreen> {
     }
   }
 
+  Future<void> _offerSaveOnline() async {
+    if (!mounted || !_waitingForNetwork || _saving) return;
+    final l = AppLocalizations.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        icon: const Icon(Icons.cloud_done_outlined, size: 36),
+        title: Text(l.backOnline),
+        content: Text(l.rollCallBackOnline(widget.title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: Text(l.later),
+          ),
+          FilledButton(
+            key: const Key('roll-call-save-now'),
+            onPressed: () => Navigator.pop(d, true),
+            child: Text(l.saveNow),
+          ),
+        ],
+      ),
+    );
+    if (yes == true && mounted) await _save();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final roll = _roll;
     final unmarked = roll?.students.where((s) => s.status == null).length ?? 0;
     final canEdit = roll != null && !roll.locked && roll.holiday == null;
-    return AppScaffold(
-      title: Text(widget.title),
-      actions: [
-        if (canEdit)
-          TextButton(
-            onPressed: () => setState(() {
-              for (final s in roll.students) {
-                s.status ??= 'present';
-              }
-            }),
-            child: Text(l.markAllPresent),
-          ),
-      ],
-      body: LoadView<RollCall>(
-        load: () async {
-          final r = await portalLoad(
-            context,
-            (c) => c.rollCall(widget.sectionId),
-          );
-          _roll = r.data;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) setState(() {});
-          });
-          return r;
-        },
-        builder: (context, _) {
-          final r = _roll!;
-          return ListView(
-            padding: listPadding(context, top: 4),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child: Text(
-                  l.dateBsSuffix(r.dateBs),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-              if (r.locked)
-                EmptyState(
-                  icon: Icons.lock_outline,
-                  title: l.attendanceLocked,
-                  compact: true,
-                ),
-              if (r.holiday != null)
-                EmptyState(
-                  icon: Icons.beach_access_outlined,
-                  title: l.holidayNoAttendance(r.holiday!),
-                  compact: true,
-                ),
-              if (r.students.isEmpty)
-                EmptyState(
-                  icon: Icons.groups_outlined,
-                  title: l.rollCallNoStudents,
-                ),
-              for (final s in r.students)
-                AppCard(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 14,
-                            child: Text(
-                              '${s.rollNo ?? '–'}',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              s.name,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        children: [
-                          for (final status in [
-                            'present',
-                            'absent',
-                            'late',
-                            'leave',
-                          ])
-                            ChoiceChip(
-                              key: Key('roll-${s.enrollmentId}-$status'),
-                              label: Text(attendanceLabel(l, status)),
-                              selected: s.status == status,
-                              selectedColor: attendanceColor(status),
-                              labelStyle: TextStyle(
-                                color: s.status == status ? Colors.white : null,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              onSelected: canEdit
-                                  ? (_) => setState(() => s.status = status)
-                                  : null,
-                            ),
-                        ],
-                      ),
-                    ],
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (await confirmDiscard(context) && context.mounted) {
+          final r = _roll;
+          if (r != null) await _deleteDraft(r);
+          _dirty = false;
+          if (context.mounted) Navigator.of(context).pop();
+        }
+      },
+      child: AppScaffold(
+        title: Text(widget.title),
+        actions: [
+          if (canEdit)
+            TextButton(
+              onPressed: () => _mark(() {
+                for (final s in roll.students) {
+                  s.status ??= 'present';
+                }
+              }),
+              child: Text(l.markAllPresent),
+            ),
+        ],
+        body: LoadView<RollCall>(
+          load: () async {
+            final r = await portalLoad(
+              context,
+              (c) => c.rollCall(widget.sectionId),
+            );
+            _roll = r.data;
+            _restoreDraft(r.data);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) setState(() {});
+            });
+            return r;
+          },
+          builder: (context, _) {
+            final r = _roll!;
+            return ListView(
+              padding: listPadding(context, top: 4),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                  child: Text(
+                    bsText(context, r.dateBs),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
-            ],
-          );
-        },
-      ),
-      bottomNavigationBar: canEdit && roll.students.isNotEmpty
-          ? SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: AppButton(
-                  key: const Key('save-roll-call'),
-                  primary: true,
-                  loading: _saving,
-                  label: unmarked > 0
-                      ? l.unmarkedLeft(unmarked)
-                      : l.saveAttendance,
-                  onPressed: unmarked > 0 ? null : _save,
+                if (_waitingForNetwork)
+                  _RollCallNote(
+                    key: const Key('roll-call-waiting'),
+                    icon: Icons.cloud_off,
+                    color: StatusColors.warning,
+                    text: l.rollCallKeptOffline,
+                  )
+                else if (_draftRestored && _dirty)
+                  _RollCallNote(
+                    key: const Key('roll-call-draft-restored'),
+                    icon: Icons.restore,
+                    color: StatusColors.info,
+                    text: l.draftRestored,
+                  ),
+                if (r.locked)
+                  EmptyState(
+                    icon: Icons.lock_outline,
+                    title: l.attendanceLocked,
+                    compact: true,
+                  ),
+                if (r.holiday != null)
+                  EmptyState(
+                    icon: Icons.beach_access_outlined,
+                    title: l.holidayNoAttendance(r.holiday!),
+                    compact: true,
+                  ),
+                if (r.students.isEmpty)
+                  EmptyState(
+                    icon: Icons.groups_outlined,
+                    title: l.rollCallNoStudents,
+                  ),
+                for (final s in r.students)
+                  AppCard(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 14,
+                              child: Text(
+                                '${s.rollNo ?? '–'}',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                s.name,
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          children: [
+                            for (final status in [
+                              'present',
+                              'absent',
+                              'late',
+                              'leave',
+                            ])
+                              ChoiceChip(
+                                key: Key('roll-${s.enrollmentId}-$status'),
+                                label: Text(attendanceLabel(l, status)),
+                                selected: s.status == status,
+                                selectedColor: attendanceColor(status),
+                                labelStyle: TextStyle(
+                                  color: s.status == status
+                                      ? Colors.white
+                                      : null,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                onSelected: canEdit
+                                    ? (_) => _mark(() => s.status = status)
+                                    : null,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        bottomNavigationBar: canEdit && roll.students.isNotEmpty
+            ? SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: AppButton(
+                    key: const Key('save-roll-call'),
+                    primary: true,
+                    loading: _saving,
+                    label: unmarked > 0
+                        ? l.unmarkedLeft(unmarked)
+                        : l.saveAttendance,
+                    onPressed: unmarked > 0 ? null : _save,
+                  ),
                 ),
-              ),
-            )
-          : null,
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// A one-line note above the register (draft restored, waiting for the network).
+class _RollCallNote extends StatelessWidget {
+  const _RollCallNote({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.text,
+  });
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = readableStatus(context, color);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: c),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1164,12 +1382,12 @@ class _LoanCard extends StatelessWidget {
                   children: [
                     if (loan.returnedBs != null)
                       StatusPill(
-                        l.returnedOn(loan.returnedBs!),
+                        l.returnedOn(bsText(context, loan.returnedBs)),
                         color: StatusColors.success,
                       )
                     else if (loan.dueBs != null)
                       StatusPill(
-                        l.dueOn(loan.dueBs!),
+                        l.dueOn(bsText(context, loan.dueBs)),
                         color: loan.overdueDays > 0
                             ? StatusColors.danger
                             : StatusColors.info,
@@ -1273,7 +1491,8 @@ class PayslipsScreen extends StatelessWidget {
                         InfoRow(l.deductions, '- ${p.deductions}'),
                         const Divider(),
                         InfoRow(l.netPay, p.net),
-                        if (p.paidBs != null) InfoRow(l.paidOn, p.paidBs!),
+                        if (p.paidBs != null)
+                          InfoRow(l.paidOn, bsText(context, p.paidBs)),
                         if (p.pdfUrl != null) ...[
                           const SizedBox(height: 8),
                           AppButton(

@@ -13,8 +13,10 @@ import 'package:school_app/app_state.dart';
 import 'package:school_app/l10n/app_localizations.dart';
 import 'package:school_app/services/push_service.dart';
 import 'package:school_app/services/response_cache.dart';
+import 'package:school_app/services/screen_privacy.dart';
 import 'package:school_app/services/session_store.dart';
 import 'package:school_app/services/settings_store.dart';
+import 'package:school_app/services/shared_files.dart';
 import 'package:school_app/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -138,6 +140,41 @@ class FakeApi {
   /// Overrides for POST endpoints: path => response.
   final posts = <String, http.Response Function(Map<String, dynamic> body)>{};
 
+  /// Overrides for GET endpoints: path => response.
+  final gets = <String, http.Response Function(http.Request r)>{};
+
+  /// Tokens the school no longer accepts (expired or revoked): 401 on every request.
+  final revoked = <String>{};
+
+  /// No network at all: every request fails like a dropped connection.
+  bool offline = false;
+
+  /// Every `/auth/login` body sent by the app.
+  final logins = <Map<String, dynamic>>[];
+
+  /// The platform directory (`GET /schools`).
+  static final directory = [
+    {
+      'code': 'everest',
+      'name': 'Everest Academy',
+      'website_url': 'https://everest.edu.np/',
+      'api_url': apiUrl,
+    },
+    {
+      'code': 'hvs',
+      'name': 'Himalayan Valley',
+      'website_url': 'https://hvs.edu.np/',
+      'api_url': 'https://hvs.edu.np/api/v1',
+    },
+  ];
+
+  /// Not an email, not a Nepali mobile number: the server needs the school too.
+  static bool _isAdmissionNo(String login) =>
+      !login.contains('@') &&
+      !RegExp(
+        r'^9[678]\d{8}$',
+      ).hasMatch(login.replaceAll(RegExp(r'[\s-]'), ''));
+
   http.Response _json(Object body, [int status = 200]) => http.Response.bytes(
     utf8.encode(jsonEncode(body)),
     status,
@@ -145,8 +182,26 @@ class FakeApi {
   );
 
   late final client = MockClient((r) async {
+    if (offline) throw http.ClientException('Network is unreachable');
     requests.add(r);
     final path = r.url.path.replaceFirst('/api/v1', '');
+    final bearer = r.headers['Authorization'] ?? '';
+    if (bearer.startsWith('Bearer ') &&
+        revoked.contains(bearer.substring('Bearer '.length))) {
+      return _json({'message': 'Unauthenticated.'}, 401);
+    }
+    if (r.method == 'GET' && gets[path] != null) return gets[path]!(r);
+    if (r.method == 'GET' && path == '/schools') {
+      final q = (r.url.queryParameters['q'] ?? '').toLowerCase();
+      return _json({
+        'data': [
+          for (final s in directory)
+            if ((s['name'] as String).toLowerCase().contains(q) ||
+                (s['code'] as String).contains(q))
+              s,
+        ],
+      });
+    }
     if (r.method == 'PUT' && path == '/portal/marks') {
       savedMarks = jsonDecode(r.body) as Map<String, dynamic>;
       return _json({
@@ -166,8 +221,29 @@ class FakeApi {
           : jsonDecode(r.body) as Map<String, dynamic>;
       if (handler != null) return handler(body);
       if (path == '/auth/login') {
+        logins.add(body);
         final login = (body['login'] as String?)?.trim().toLowerCase() ?? '';
-        final role = loginRoles[login];
+        final school = body['school'] as String?;
+        // Admission numbers are only unique within a school (backend contract).
+        if (_isAdmissionNo(login) && (school == null || school.isEmpty)) {
+          return _json({
+            'message': 'Choose your school.',
+            'errors': {
+              'school': ['Choose your school.'],
+            },
+          }, 422);
+        }
+        if (school != null && !directory.any((s) => s['code'] == school)) {
+          return _json({
+            'message': 'We could not find that school.',
+            'errors': {
+              'school': ['We could not find that school.'],
+            },
+          }, 422);
+        }
+        final role = school == null || school == 'everest'
+            ? loginRoles[login]
+            : null;
         if (role == null || body['secret'] != secrets[login]) {
           return _json({
             'message': 'Those details did not match.',
@@ -187,7 +263,7 @@ class FakeApi {
           'name': name,
           'subtitle': role,
           'school': {
-            'code': school.toLowerCase(),
+            'code': school == 'Everest Academy' ? 'everest' : 'hvs',
             'name': school,
             'api_url': url,
           },
@@ -1206,22 +1282,45 @@ Future<AppState> schoolState(
   FakeDeviceAuth? auth,
   ManualNetworkStatus? network,
   FakeHomeScreenWidget? homeWidget,
+  ResponseCache? cache,
+  FakeScreenPrivacy? screenPrivacy,
+  FakeSharedFiles? sharedFiles,
+  String? whiteLabelUrl,
+  String? whiteLabelCode,
+  String? platformApiUrl,
+  SessionStore? sessions,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final p = await SharedPreferences.getInstance();
   final app = AppState(
     settings: SettingsStore(p),
-    cache: MemoryResponseCache(),
+    cache: cache ?? MemoryResponseCache(),
     push: FakePush(),
-    sessions: MemorySessionStore(),
+    sessions: sessions ?? MemorySessionStore(),
     httpClient: api.client,
     deviceAuth: auth ?? FakeDeviceAuth(),
     network: network ?? ManualNetworkStatus(),
     homeWidget: homeWidget ?? FakeHomeScreenWidget(),
+    screenPrivacy: screenPrivacy ?? FakeScreenPrivacy(),
+    sharedFiles: sharedFiles ?? FakeSharedFiles(),
+    schoolApiUrl: whiteLabelUrl,
+    schoolCode: whiteLabelCode,
+    platformApiUrl: platformApiUrl,
   );
-  await app.selectSchool(apiUrl, name: 'Everest Academy');
+  await app.selectSchool(whiteLabelUrl ?? apiUrl, name: 'Everest Academy');
   app.ready = true;
   return app;
+}
+
+/// Sign-in with an admission number asks for the school: picks Everest Academy.
+Future<void> pickSchoolIfAsked(WidgetTester tester) async {
+  final field = find.byKey(const Key('sign-in-school'));
+  if (field.evaluate().isEmpty) return;
+  await tester.ensureVisible(field);
+  await tester.tap(field);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('school-everest')));
+  await tester.pumpAndSettle();
 }
 
 /// Localized, themed app around [child] with [app] provided.
@@ -1265,3 +1364,12 @@ Map<String, dynamic> _multipartFields(String body) {
   }
   return out;
 }
+
+/// A 422 validation error response, as Laravel sends it.
+http.Response http422(Map<String, List<String>> errors) => http.Response.bytes(
+  utf8.encode(
+    jsonEncode({'message': errors.values.first.first, 'errors': errors}),
+  ),
+  422,
+  headers: {'content-type': 'application/json'},
+);

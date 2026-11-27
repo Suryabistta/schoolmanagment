@@ -2,6 +2,7 @@ import 'gate_screen.dart';
 import 'homework_timetable_screens.dart';
 import 'package:flutter/material.dart';
 
+import '../../api/api_client.dart';
 import '../../api/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui.dart';
@@ -27,26 +28,11 @@ class TeacherPortal extends StatelessWidget {
           build: (context, data) => PortalList(
             children: [
               GreetingCard(user: account, data: data),
+              // What still needs doing today comes first.
+              if (data.has('attendance')) const _AttendanceDue(),
+              // Daily jobs first; occasional ones end up behind "More".
               QuickActions(
                 actions: [
-                  if (data.has('attendance'))
-                    QuickAction(
-                      Icons.event_busy_outlined,
-                      l.leaveTitle,
-                      () => const LeaveScreen(isStaff: true),
-                    ),
-                  if (data.has('payroll'))
-                    QuickAction(
-                      Icons.payments_outlined,
-                      l.payslipsTitle,
-                      () => const PayslipsScreen(),
-                    ),
-                  if (data.has('exams'))
-                    QuickAction(
-                      Icons.edit_note,
-                      l.marksTitle,
-                      () => const MarksEntryScreen(),
-                    ),
                   QuickAction(
                     Icons.chat_bubble_outline,
                     l.messagesTitle,
@@ -55,15 +41,16 @@ class TeacherPortal extends StatelessWidget {
                   ),
                   if (data.has('push'))
                     QuickAction(
-                      Icons.campaign_outlined,
+                      Icons.notification_add_outlined,
                       l.classNoticeTitle,
                       () => const ClassNoticeScreen(),
                     ),
-                  QuickAction(
-                    Icons.calendar_month_outlined,
-                    l.calendarTitle,
-                    () => const CalendarScreen(),
-                  ),
+                  if (data.has('exams'))
+                    QuickAction(
+                      Icons.edit_note,
+                      l.marksTitle,
+                      () => const MarksEntryScreen(),
+                    ),
                   if (data.has('outpass'))
                     QuickAction(
                       Icons.door_front_door_outlined,
@@ -76,30 +63,24 @@ class TeacherPortal extends StatelessWidget {
                       l.tabNotices,
                       () => const PortalNoticesScreen(),
                     ),
+                  if (data.has('attendance'))
+                    QuickAction(
+                      Icons.event_busy_outlined,
+                      l.leaveTitle,
+                      () => const LeaveScreen(isStaff: true),
+                    ),
+                  QuickAction(
+                    Icons.calendar_month_outlined,
+                    l.calendarTitle,
+                    () => const CalendarScreen(),
+                  ),
+                  if (data.has('payroll'))
+                    QuickAction(
+                      Icons.payments_outlined,
+                      l.payslipsTitle,
+                      () => const PayslipsScreen(),
+                    ),
                 ],
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: StatTile(
-                        label: l.periodsToday,
-                        value: '${data.todayRoutine.length}',
-                        icon: Icons.schedule,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: StatTile(
-                        label: l.homeworkSetToday,
-                        value: '${data.stats['homework_assigned'] ?? 0}',
-                        icon: Icons.menu_book_outlined,
-                        color: StatusColors.warning,
-                      ),
-                    ),
-                  ],
-                ),
               ),
               SectionHeader(
                 l.teachingToday,
@@ -164,10 +145,69 @@ class TeacherPortal extends StatelessWidget {
             user: account,
             data: data,
             roleLabel: l.roleTeacher,
-            services: const [],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One card per class whose roll call is not finished today; taps straight into it.
+/// Shows nothing while loading, on a holiday, or once every class is marked.
+class _AttendanceDue extends StatefulWidget {
+  const _AttendanceDue();
+
+  @override
+  State<_AttendanceDue> createState() => _AttendanceDueState();
+}
+
+class _AttendanceDueState extends State<_AttendanceDue> {
+  late Future<Loaded<RollCallSections>> _sections = _load();
+
+  Future<Loaded<RollCallSections>> _load() =>
+      portalLoad(context, (c) => c.rollCallSections());
+
+  Future<void> _open(RollCallSection s) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RollCallScreen(sectionId: s.id, title: s.name),
+      ),
+    );
+    // Back from the roll call: drop the card once that class is done.
+    if (mounted) setState(() => _sections = _load());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return FutureBuilder<Loaded<RollCallSections>>(
+      future: _sections,
+      builder: (context, snap) {
+        final r = snap.data?.data;
+        if (r == null || r.holiday != null) return const SizedBox.shrink();
+        final due = r.sections
+            .where((s) => s.students > 0 && s.marked < s.students)
+            .toList();
+        return Column(
+          children: [
+            for (final s in due)
+              AppCard(
+                key: Key('attendance-due-${s.id}'),
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                onTap: () => _open(s),
+                child: ListTile(
+                  leading: const IconBadge(
+                    Icons.fact_check_outlined,
+                    color: StatusColors.warning,
+                  ),
+                  title: Text(l.attendanceDueFor(s.name)),
+                  subtitle: Text(l.markedCount(s.marked, s.students)),
+                  trailing: const Icon(Icons.chevron_right),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

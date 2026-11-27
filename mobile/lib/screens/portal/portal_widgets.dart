@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/models.dart';
-import '../../api/api_client.dart';
 import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import '../notifications_screen.dart';
+import '../settings_screen.dart';
 import '../shell_screen.dart';
 
 /// One tab of a role shell.
@@ -47,47 +48,29 @@ class _PortalShellState extends State<PortalShell> {
     final app = context.watch<AppState>();
     final tabs = widget.tabs;
     final index = _index.clamp(0, tabs.length - 1);
-    final isRoot = !Navigator.of(context).canPop();
+    // One tab bar for signed-in users: the school's public pages live on Profile.
     return AppScaffold(
       title: Text(tabs[index].label),
-      actions: [
-        const NotificationsButton(),
-        // Landing portal: a way to the public school pages (notices, news, events).
-        if (isRoot)
-          IconButton(
-            tooltip: AppLocalizations.of(context).schoolSite,
-            icon: const Icon(Icons.public),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const ShellScreen())),
-          ),
-      ],
+      actions: const [NotificationsButton()],
       body: LoadView<PortalData>(
         key: ValueKey('${app.account?.token.hashCode}|${widget.studentId}'),
+        // A refused token (401) is handled by the client: only that account is signed out.
         load: () async {
-          try {
-            final r = await app.client!.portalOverview(
-              student: widget.studentId,
-            );
-            // Parents: follow each child's absence alerts on this phone.
-            if (r.data.staffPushTopic != null) {
-              await app.setChildTopics([r.data.staffPushTopic!]);
-            } else if (r.data.role == 'guardian' || r.data.role == 'student') {
-              if (context.mounted) await _updateWidget(context, app, r.data);
-              await app.setChildTopics([
-                if (r.data.guardianPushTopic != null) r.data.guardianPushTopic!,
-                for (final c in r.data.children) ...[
-                  if (c.pushTopic != null) c.pushTopic!,
-                  if (c.sectionPushTopic != null) c.sectionPushTopic!,
-                ],
-              ]);
-            }
-            return r;
-          } on ApiException catch (e) {
-            // Token expired or revoked by the school: back to sign-in.
-            if (e.status == 401) await app.sessionExpired();
-            rethrow;
+          final r = await app.client!.portalOverview(student: widget.studentId);
+          // Parents: follow each child's absence alerts on this phone.
+          if (r.data.staffPushTopic != null) {
+            await app.setChildTopics([r.data.staffPushTopic!]);
+          } else if (r.data.role == 'guardian' || r.data.role == 'student') {
+            if (context.mounted) await _updateWidget(context, app, r.data);
+            await app.setChildTopics([
+              if (r.data.guardianPushTopic != null) r.data.guardianPushTopic!,
+              for (final c in r.data.children) ...[
+                if (c.pushTopic != null) c.pushTopic!,
+                if (c.sectionPushTopic != null) c.sectionPushTopic!,
+              ],
+            ]);
           }
+          return r;
         },
         builder: (context, data) => KeyedSubtree(
           key: ValueKey(index),
@@ -138,7 +121,7 @@ class GreetingCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final date = [
       if (data.dayName.isNotEmpty) data.dayName,
-      if (data.dateBs.isNotEmpty) l.dateBsSuffix(data.dateBs),
+      if (data.dateBs.isNotEmpty) bsText(context, data.dateBs),
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
@@ -152,7 +135,8 @@ class GreetingCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 24,
-              backgroundColor: Colors.white,
+              // onPrimary, not white: in dark mode the card is light and the letter must stay readable.
+              backgroundColor: scheme.onPrimary,
               child: Text(
                 user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
                 style: TextStyle(
@@ -259,7 +243,7 @@ class RoutineSlotCard extends StatelessWidget {
                   Text(
                     details,
                     style: t.bodySmall,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -307,7 +291,7 @@ class HomeworkCard extends StatelessWidget {
               if (h.subject.isNotEmpty) StatusPill(h.subject),
               if (h.dueOnBs.isNotEmpty)
                 StatusPill(
-                  l.dueOn(h.dueOnBs),
+                  l.dueOn(bsText(context, h.dueOnBs)),
                   color: StatusColors.warning,
                   icon: Icons.schedule,
                 ),
@@ -389,21 +373,18 @@ List<Widget> homeworkSection(
   return [for (final h in items) HomeworkCard(h, expanded: expanded)];
 }
 
-/// Profile tab shared by all roles: identity, upcoming services, sign out.
+/// Profile tab shared by all roles: identity, accounts, the school's public pages,
+/// settings, sign out.
 class PortalProfileTab extends StatelessWidget {
   const PortalProfileTab({
     super.key,
     required this.user,
     required this.data,
     required this.roleLabel,
-    required this.services,
   });
   final PortalAccount user;
   final PortalData data;
   final String roleLabel;
-
-  /// Features not available yet, shown honestly as "Coming soon".
-  final List<(IconData, String)> services;
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final l = AppLocalizations.of(context);
@@ -448,15 +429,8 @@ class PortalProfileTab extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(user.name, style: t.titleLarge, textAlign: TextAlign.center),
-              if (user.subtitle.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  user.subtitle,
-                  style: t.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
+              // The role once, translated (the server's subtitle is English-only).
               StatusPill(roleLabel),
               const SizedBox(height: 12),
               const Divider(),
@@ -472,27 +446,34 @@ class PortalProfileTab extends StatelessWidget {
           children: [
             ListTile(
               key: const Key('open-accounts'),
-              leading: const Icon(Icons.switch_account_outlined),
+              leading: const IconBadge(Icons.switch_account_outlined, size: 36),
               title: Text(l.accountsTitle),
               subtitle: Text(l.accountsHint),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showAccountSwitcher(context),
             ),
+            ListTile(
+              key: const Key('open-school-pages'),
+              leading: const IconBadge(Icons.public, size: 36),
+              title: Text(l.schoolSite),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SchoolPagesScreen(),
+                ),
+              ),
+            ),
+            ListTile(
+              key: const Key('open-settings'),
+              leading: const IconBadge(Icons.settings_outlined, size: 36),
+              title: Text(l.settings),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+              ),
+            ),
           ],
         ),
-        if (services.isNotEmpty)
-          AppGroup(
-            title: l.servicesSection,
-            children: [
-              for (final (icon, label) in services)
-                ListTile(
-                  enabled: false,
-                  leading: Icon(icon),
-                  title: Text(label),
-                  trailing: StatusPill(l.comingSoon, color: scheme.outline),
-                ),
-            ],
-          ),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -558,19 +539,13 @@ class ChildSwitcher extends StatelessWidget {
   }
 }
 
-/// One shortcut on a portal home tab.
+/// One shortcut on a portal home tab. All shortcuts share the brand colour:
+/// colour in this app means a status (paid, absent, overdue), never decoration.
 class QuickAction {
-  const QuickAction(
-    this.icon,
-    this.label,
-    this.screen, {
-    this.color,
-    this.badge = 0,
-  });
+  const QuickAction(this.icon, this.label, this.screen, {this.badge = 0});
   final IconData icon;
   final String label;
   final Widget Function() screen;
-  final Color? color;
 
   /// Count shown on the tile (e.g. unread messages); 0 hides it.
   final int badge;
@@ -594,7 +569,7 @@ class QuickActions extends StatelessWidget {
     VoidCallback? onTap,
   }) {
     final t = Theme.of(context).textTheme;
-    Widget icon = IconBadge(a.icon, color: a.color, size: 36);
+    Widget icon = IconBadge(a.icon, size: 36);
     if (a.badge > 0) icon = Badge(label: Text('${a.badge}'), child: icon);
     return SizedBox(
       width: width,
@@ -747,10 +722,7 @@ class _AccountSwitcher extends StatelessWidget {
                 ),
                 title: Text('${a.name} · ${role(a)}'),
                 subtitle: Text(
-                  [
-                    a.schoolName,
-                    if (a.subtitle.isNotEmpty) a.subtitle,
-                  ].join(' · '),
+                  a.schoolName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),

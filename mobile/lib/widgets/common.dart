@@ -43,6 +43,7 @@ Future<void> openExternal(
 String errorText(BuildContext context, Object e) {
   final l = AppLocalizations.of(context);
   if (e is! ApiException) return l.errorGeneric;
+  if (e.isInsecure) return l.errorInsecureAddress;
   if (e.isOffline) return e.isFormSend ? l.errorFormOffline : l.errorOffline;
   return switch (e.status) {
     401 => l.errorSessionExpired,

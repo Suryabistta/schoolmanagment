@@ -983,5 +983,76 @@
         "type": "int"
       }
     }
-  }
+  },
+  "errorInsecureAddress": "This school's address isn't secure (it must start with https://), so the app won't connect to it.",
+  "websiteAddressInsecure": "Use the school's secure address, starting with https://",
+  "configInsecureTitle": "This app isn't set up correctly",
+  "configInsecureBody": "It was built to use a server address that isn't secure, so it can't sign you in safely. Please install the latest version of the app or contact your school.",
+  "configInsecureDetail": "For the developer: {name} must start with https:// in release builds.",
+  "@configInsecureDetail": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionEndedAt": "Your session at {school} ended. Please sign in again.",
+  "@sessionEndedAt": {
+    "placeholders": {
+      "school": {
+        "type": "String"
+      }
+    }
+  },
+  "appLockDisableReason": "Confirm it's you to turn off the app lock",
+  "signInSchoolLabel": "School",
+  "signInSchoolChoose": "Choose your school",
+  "signInSchoolHint": "Admission numbers are given by each school, so choose the school that gave you yours.",
+  "signInSchoolRequired": "Choose your school to sign in with an admission number.",
+  "signInSchoolPickerTitle": "Which school?",
+  "signInSchoolPickerSubtitle": "Search for the school that gave you your admission number.",
+  "draftRestored": "Draft restored: the attendance you marked earlier but didn't save is back.",
+  "rollCallKeptOffline": "No internet, so the attendance isn't saved yet. It's kept on this phone.",
+  "retry": "Retry",
+  "rollCallBackOnline": "You're back online. Save the attendance for {section} now?",
+  "@rollCallBackOnline": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "saveNow": "Save now",
+  "later": "Later",
+  "approvePaymentConfirm": "Approve {amount} from {name}?",
+  "@approvePaymentConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentStudentLabel": "Student",
+  "paymentAmountLabel": "Amount",
+  "paymentMethodLabel": "Method",
+  "paymentReferenceLabel": "Reference",
+  "paymentReceiptLabel": "Receipt",
+  "attendanceDueFor": "Take attendance · {section}",
+  "@attendanceDueFor": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "passStatusDeparted": "Out of school",
+  "passStatusReturned": "Returned",
+  "passTypeDay": "Day pass",
+  "passTypeHome": "Home visit",
+  "passTypeMedical": "Medical",
+  "passTypeEmergency": "Emergency",
+  "idCardTapQr": "Tap the code to show it large for scanning."
 }

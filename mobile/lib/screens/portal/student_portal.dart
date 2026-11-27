@@ -44,21 +44,18 @@ class _GuardianPortalState extends State<GuardianPortal> {
             Icons.fact_check_outlined,
             l.attendanceTitle,
             () => AttendanceScreen(studentId: id),
-            color: StatusColors.success,
           ),
         if (data.has('fees'))
           QuickAction(
             Icons.receipt_long_outlined,
             l.feesTitle,
             () => FeesScreen(studentId: id),
-            color: StatusColors.warning,
           ),
         if (data.has('exams'))
           QuickAction(
             Icons.grading_outlined,
             l.resultsTitle,
             () => ResultsScreen(studentId: id),
-            color: StatusColors.info,
           ),
         if (data.has('notices'))
           QuickAction(
@@ -100,7 +97,6 @@ class _GuardianPortalState extends State<GuardianPortal> {
           Icons.badge_outlined,
           l.idCardTitle,
           () => IdCardScreen(studentId: id),
-          color: StatusColors.info,
         ),
         if (data.has('library'))
           QuickAction(
@@ -133,6 +129,19 @@ class _GuardianPortalState extends State<GuardianPortal> {
           ]
         : const [];
 
+    /// A tab about one child: the child picker on top, [body] below (or "no child linked").
+    Widget childTab(PortalData data, Widget Function(int id) body) {
+      final id = data.student?.id;
+      return Column(
+        children: [
+          ChildSwitcher(data: data, onSelected: pick),
+          Expanded(
+            child: id == null ? PortalList(children: noChild(data)) : body(id),
+          ),
+        ],
+      );
+    }
+
     return PortalShell(
       studentId: _childId,
       tabs: [
@@ -146,6 +155,7 @@ class _GuardianPortalState extends State<GuardianPortal> {
               ChildSwitcher(data: data, onSelected: pick),
               ...noChild(data),
               if (data.student != null) ...[
+                _TodayCard(data: data),
                 if (data.nextExam != null)
                   ExamCountdownCard(
                     exam: data.nextExam!,
@@ -164,48 +174,20 @@ class _GuardianPortalState extends State<GuardianPortal> {
           label: l.tabRoutine,
           icon: Icons.schedule_outlined,
           selectedIcon: Icons.schedule,
-          build: (context, data) => PortalList(
-            children: [
-              ChildSwitcher(data: data, onSelected: pick),
-              ...noChild(data),
-              if (data.student != null) ...[
-                SectionHeader(
-                  l.todayRoutine,
-                  actionLabel: l.fullWeek,
-                  onAction: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          TimetableScreen(studentId: data.student?.id),
-                    ),
-                  ),
-                ),
-                ...routineSection(context, data),
-              ],
-            ],
+          // The whole week, opening on today (a new child reloads it).
+          build: (context, data) => childTab(
+            data,
+            (id) => WeekTimetable(key: ValueKey('week-$id'), studentId: id),
           ),
         ),
         PortalTab(
           label: l.tabHomework,
           icon: Icons.menu_book_outlined,
           selectedIcon: Icons.menu_book,
-          build: (context, data) => PortalList(
-            children: [
-              ChildSwitcher(data: data, onSelected: pick),
-              ...noChild(data),
-              if (data.student != null) ...[
-                SectionHeader(
-                  l.tabHomework,
-                  actionLabel: l.seeAll,
-                  onAction: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          HomeworkScreen(studentId: data.student?.id),
-                    ),
-                  ),
-                ),
-                ...homeworkSection(context, data, expanded: true),
-              ],
-            ],
+          // Every homework, due first: no "See all" step.
+          build: (context, data) => childTab(
+            data,
+            (id) => HomeworkList(key: ValueKey('homework-$id'), studentId: id),
           ),
         ),
         PortalTab(
@@ -216,10 +198,88 @@ class _GuardianPortalState extends State<GuardianPortal> {
             user: account,
             data: data,
             roleLabel: widget.isStudent ? l.roleStudent : l.roleGuardian,
-            services: const [],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A parent's two daily questions, answered at the top: is my child in school, and is
+/// anything owed? Same sentences as the home-screen widget; each row opens the detail.
+class _TodayCard extends StatelessWidget {
+  const _TodayCard({required this.data});
+  final PortalData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final child = data.student;
+    if (child == null) return const SizedBox.shrink();
+    final first = child.name.split(' ').first;
+    void open(Widget screen) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+    Widget row(
+      Key key,
+      IconData icon,
+      Color color,
+      String text,
+      Widget screen,
+    ) => ListTile(
+      key: key,
+      leading: IconBadge(icon, color: color, size: 36),
+      title: Text(text),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => open(screen),
+    );
+
+    final status = data.todayAttendance;
+    final due = data.feesDue;
+    final rows = [
+      if (data.has('attendance'))
+        row(
+          const Key('today-attendance'),
+          Icons.fact_check_outlined,
+          status == null
+              ? Theme.of(context).colorScheme.outline
+              : attendanceColor(status),
+          switch (status) {
+            'present' => l.widgetPresent(first),
+            'absent' => l.widgetAbsent(first),
+            'late' => l.widgetLate(first),
+            'leave' => l.widgetLeave(first),
+            _ => data.isSaturday ? l.widgetDayOff : l.widgetNotMarked,
+          },
+          AttendanceScreen(studentId: child.id),
+        ),
+      if (data.has('fees'))
+        row(
+          const Key('today-fees'),
+          Icons.receipt_long_outlined,
+          due == null
+              ? StatusColors.success
+              : (data.feesOverdue ? StatusColors.danger : StatusColors.warning),
+          due == null
+              ? l.widgetNoFees
+              : (data.feesOverdue
+                    ? l.widgetFeesOverdue(due)
+                    : l.widgetFeesDue(due)),
+          FeesScreen(studentId: child.id),
+        ),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(indent: 68),
+            rows[i],
+          ],
+        ],
+      ),
     );
   }
 }

@@ -227,7 +227,7 @@ class _LeaveCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${item.fromBs}${item.days > 1 ? ' → ${item.toBs}' : ''} · ${l.daysCount(item.days)}',
+            '${bsText(context, item.fromBs)}${item.days > 1 ? ' → ${bsText(context, item.toBs)}' : ''} · ${l.daysCount(item.days)}',
             style: t.bodySmall,
           ),
           const SizedBox(height: 8),

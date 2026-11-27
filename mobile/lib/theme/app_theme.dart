@@ -5,7 +5,9 @@ import '../api/models.dart';
 /// Clean, light-first design system.
 ///
 /// Neutral surfaces with one brand colour (the school's own colour when it is readable,
-/// otherwise Himalayan blue). Status colours are fixed so meaning never depends on the brand.
+/// otherwise Nepal flag blue). Status colours are fixed so meaning never depends on the brand.
+/// Rhododendron crimson marks the platform itself (sign-in logo, app icon), never a button
+/// or a status: red already means absent / overdue / error here.
 class AppTheme {
   static Color? parseHex(String? hex) {
     if (hex == null) return null;
@@ -16,10 +18,11 @@ class AppTheme {
     return v == null ? null : Color(0xFF000000 | v);
   }
 
-  /// Default brand: Himalayan blue.
-  static const fallbackBrand = Color(0xFF1D4ED8);
+  /// Default brand: the blue of Nepal's flag. Calm, and never confused with a status.
+  static const fallbackBrand = Color(0xFF003893);
 
-  /// Nepal crimson, used sparingly for destructive or urgent accents.
+  /// Nepal crimson (laliguras, the rhododendron): errors and destructive actions, and the
+  /// platform's identity mark. Not a brand colour for controls.
   static const crimson = Color(0xFFC8102E);
 
   static const success = Color(0xFF15803D);
@@ -199,18 +202,23 @@ class AppTheme {
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
+      // Selected chips are a soft tint, not a solid block: filters and the child picker
+      // sit under solid brand cards and must not compete with them.
       chipTheme: ChipThemeData(
         backgroundColor: scheme.surface,
-        selectedColor: scheme.primary,
+        selectedColor: Color.alphaBlend(
+          scheme.primary.withValues(alpha: dark ? 0.28 : 0.12),
+          scheme.surface,
+        ),
         labelStyle: TextStyle(
           color: scheme.onSurface,
           fontWeight: FontWeight.w500,
         ),
         secondaryLabelStyle: TextStyle(
-          color: scheme.onPrimary,
+          color: scheme.primary,
           fontWeight: FontWeight.w600,
         ),
-        checkmarkColor: scheme.onPrimary,
+        checkmarkColor: scheme.primary,
         side: border,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         showCheckmark: false,

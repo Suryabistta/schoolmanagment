@@ -69,7 +69,7 @@ void main() {
       await _signIn(tester, 'acc@everest.np');
       await _tap(tester, find.byKey(const Key('open-collection')));
 
-      expect(find.text('2083-08-07 BS'), findsOneWidget);
+      expect(find.text('7 Mangsir 2083'), findsOneWidget);
       expect(find.text('Cash · 1'), findsOneWidget);
       expect(find.text('Waiting for approval'), findsOneWidget);
       expect(find.byKey(const Key('approve-9')), findsNothing);
@@ -82,7 +82,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('collection-prev')));
       await tester.pumpAndSettle();
-      expect(find.text('2083-08-06 BS'), findsOneWidget);
+      expect(find.text('6 Mangsir 2083'), findsOneWidget);
       expect(find.text('Nothing collected on this day'), findsOneWidget);
     },
   );
@@ -97,6 +97,13 @@ void main() {
     await _tap(tester, find.text('Day\'s collection').last);
 
     await _tap(tester, find.byKey(const Key('approve-9')));
+    // Always asked first, with whose money, how much and the bank reference.
+    expect(api.decidedPayments, isEmpty);
+    expect(find.text('Approve Rs. 4,000.00 from Sita Sharma?'), findsOneWidget);
+    expect(find.textContaining('Student: Sita Sharma'), findsOneWidget);
+    expect(find.textContaining('Amount: Rs. 4,000.00'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirm-action')));
+    await tester.pumpAndSettle();
     expect(
       api.decidedPayments.single,
       contains('/portal/accounts/payments/9/decision'),

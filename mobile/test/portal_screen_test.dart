@@ -20,6 +20,8 @@ Future<(AppState, FakeApi)> _pumpApp(WidgetTester tester) async {
 Future<void> _signIn(WidgetTester tester, String login, String secret) async {
   await tester.enterText(find.byKey(const Key('sign-in-login')), login);
   await tester.enterText(find.byKey(const Key('sign-in-secret')), secret);
+  await tester.pumpAndSettle();
+  await pickSchoolIfAsked(tester); // admission numbers need the school
   await tester.ensureVisible(find.byKey(const Key('sign-in-submit')));
   await tester.tap(find.byKey(const Key('sign-in-submit')));
   await tester.pumpAndSettle();

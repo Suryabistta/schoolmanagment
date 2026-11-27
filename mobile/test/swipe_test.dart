@@ -109,4 +109,50 @@ void main() {
       expect(find.text('Payment rejected.'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'a swipe right never approves a deposit by itself: it asks first, with the details',
+    (tester) async {
+      final api = await _signIn(tester, 'admin@everest.np');
+      await _open(tester, 'Day\'s collection');
+
+      await _swipe(tester, const Key('swipe-payment-9'), right: true);
+      expect(api.decidedPayments, isEmpty);
+      expect(
+        find.text('Approve Rs. 4,000.00 from Sita Sharma?'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Student: Sita Sharma'), findsOneWidget);
+      expect(find.textContaining('Amount: Rs. 4,000.00'), findsOneWidget);
+      expect(find.textContaining('Method: Bank deposit'), findsOneWidget);
+      expect(find.textContaining('Reference: DEP-77'), findsOneWidget);
+
+      // Cancel: nothing sent, the deposit stays in the list.
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(api.decidedPayments, isEmpty);
+      expect(find.byKey(const Key('swipe-payment-9')), findsOneWidget);
+
+      await _swipe(tester, const Key('swipe-payment-9'), right: true);
+      await tester.tap(find.byKey(const Key('confirm-action')));
+      await tester.pumpAndSettle();
+      expect(api.decidedPayments.single, contains('"approve":true'));
+      expect(find.text('Payment approved.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a failed decision shows a readable error, not the exception', (
+    tester,
+  ) async {
+    final api = await _signIn(tester, 'admin@everest.np');
+    api.posts['/portal/accounts/payments/9/decision'] = (_) => http422({
+      'payment': ['This payment was already decided.'],
+    });
+    await _open(tester, 'Day\'s collection');
+    await _tap(tester, find.byKey(const Key('approve-9')));
+    await tester.tap(find.byKey(const Key('confirm-action')));
+    await tester.pumpAndSettle();
+    expect(find.text('This payment was already decided.'), findsOneWidget);
+    expect(find.textContaining('ApiException'), findsNothing);
+  });
 }

@@ -20,13 +20,23 @@ Future<void> _signIn(WidgetTester tester, String login, String secret) async {
 }
 
 Future<void> _open(WidgetTester tester, String action) async {
-  if (find.text(action).hitTestable().evaluate().isEmpty &&
+  // Behind "More" only when the shortcut is not on the home grid at all (it may
+  // just be scrolled under the see-through bottom bar).
+  if (find.text(action).evaluate().isEmpty &&
       find.text('More').evaluate().isNotEmpty) {
-    await tester.ensureVisible(find.text('More').first);
+    await Scrollable.ensureVisible(
+      tester.element(find.text('More').first),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('More').first);
     await tester.pumpAndSettle();
   }
-  await tester.ensureVisible(find.text(action).last);
+  await Scrollable.ensureVisible(
+    tester.element(find.text(action).last),
+    alignment: 0.5,
+  );
+  await tester.pumpAndSettle();
   await tester.tap(find.text(action).last);
   await tester.pumpAndSettle();
 }

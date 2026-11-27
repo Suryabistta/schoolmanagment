@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../api/api_client.dart';
 import '../api/models.dart';
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/bs_date.dart';
 import '../widgets/common.dart';
 import '../widgets/ui.dart';
 import 'detail_screens.dart';
@@ -36,14 +36,8 @@ class NotificationsScreen extends StatelessWidget {
     return AppScaffold(
       title: Text(l.notificationsTitle),
       body: LoadView<List<AppNotification>>(
-        load: () async {
-          try {
-            return await app.client!.notifications(signedIn: app.signedIn);
-          } on ApiException catch (e) {
-            if (e.status == 401) await app.sessionExpired();
-            rethrow;
-          }
-        },
+        // A refused token (401) is handled by the client: that account is signed out.
+        load: () => app.client!.notifications(signedIn: app.signedIn),
         builder: (context, items) => items.isEmpty
             ? ListView(
                 children: [
@@ -98,7 +92,8 @@ class _NotificationCard extends StatelessWidget {
                       const SizedBox(width: 8),
                     ],
                     const Spacer(),
-                    if (n.sentBs != null) Text(n.sentBs!, style: t.bodySmall),
+                    if (n.sentBs != null)
+                      Text(bsText(context, n.sentBs), style: t.bodySmall),
                   ],
                 ),
                 if (n.audience != null || n.sentBs != null)

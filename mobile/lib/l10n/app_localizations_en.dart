@@ -1728,4 +1728,122 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetLockedPrompt => 'Open the app to see today';
+
+  @override
+  String get errorInsecureAddress =>
+      'This school\'s address isn\'t secure (it must start with https://), so the app won\'t connect to it.';
+
+  @override
+  String get websiteAddressInsecure =>
+      'Use the school\'s secure address, starting with https://';
+
+  @override
+  String get configInsecureTitle => 'This app isn\'t set up correctly';
+
+  @override
+  String get configInsecureBody =>
+      'It was built to use a server address that isn\'t secure, so it can\'t sign you in safely. Please install the latest version of the app or contact your school.';
+
+  @override
+  String configInsecureDetail(String name) {
+    return 'For the developer: $name must start with https:// in release builds.';
+  }
+
+  @override
+  String sessionEndedAt(String school) {
+    return 'Your session at $school ended. Please sign in again.';
+  }
+
+  @override
+  String get appLockDisableReason =>
+      'Confirm it\'s you to turn off the app lock';
+
+  @override
+  String get signInSchoolLabel => 'School';
+
+  @override
+  String get signInSchoolChoose => 'Choose your school';
+
+  @override
+  String get signInSchoolHint =>
+      'Admission numbers are given by each school, so choose the school that gave you yours.';
+
+  @override
+  String get signInSchoolRequired =>
+      'Choose your school to sign in with an admission number.';
+
+  @override
+  String get signInSchoolPickerTitle => 'Which school?';
+
+  @override
+  String get signInSchoolPickerSubtitle =>
+      'Search for the school that gave you your admission number.';
+
+  @override
+  String get draftRestored =>
+      'Draft restored: the attendance you marked earlier but didn\'t save is back.';
+
+  @override
+  String get rollCallKeptOffline =>
+      'No internet, so the attendance isn\'t saved yet. It\'s kept on this phone.';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String rollCallBackOnline(String section) {
+    return 'You\'re back online. Save the attendance for $section now?';
+  }
+
+  @override
+  String get saveNow => 'Save now';
+
+  @override
+  String get later => 'Later';
+
+  @override
+  String approvePaymentConfirm(String amount, String name) {
+    return 'Approve $amount from $name?';
+  }
+
+  @override
+  String get paymentStudentLabel => 'Student';
+
+  @override
+  String get paymentAmountLabel => 'Amount';
+
+  @override
+  String get paymentMethodLabel => 'Method';
+
+  @override
+  String get paymentReferenceLabel => 'Reference';
+
+  @override
+  String get paymentReceiptLabel => 'Receipt';
+
+  @override
+  String attendanceDueFor(String section) {
+    return 'Take attendance · $section';
+  }
+
+  @override
+  String get passStatusDeparted => 'Out of school';
+
+  @override
+  String get passStatusReturned => 'Returned';
+
+  @override
+  String get passTypeDay => 'Day pass';
+
+  @override
+  String get passTypeHome => 'Home visit';
+
+  @override
+  String get passTypeMedical => 'Medical';
+
+  @override
+  String get passTypeEmergency => 'Emergency';
+
+  @override
+  String get idCardTapQr => 'Tap the code to show it large for scanning.';
 }

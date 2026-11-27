@@ -130,6 +130,7 @@ class _ColumnChartState extends State<ColumnChart> {
                   final gutter = widget.targetLabel != null ? 34.0 : 0.0;
                   final slot = (c.maxWidth - gutter) / pts.length;
                   final barW = (slot * 0.56).clamp(10.0, 36.0);
+                  final valueW = c.maxWidth < 96 ? c.maxWidth : 96.0;
                   double y(double v) =>
                       labelBand + plotH * (1 - (v / widget.max).clamp(0, 1));
                   return Stack(
@@ -188,19 +189,27 @@ class _ColumnChartState extends State<ColumnChart> {
                             ),
                           ),
                           if (shown == i)
+                            // Wider than one slot ("Rs. 12,500" over a 14-day chart), centred
+                            // on the column and kept inside the chart; never wraps.
                             Positioned(
-                              left: slot * i,
-                              width: slot,
+                              left: (slot * i + slot / 2 - valueW / 2).clamp(
+                                0.0,
+                                c.maxWidth - valueW,
+                              ),
+                              width: valueW,
                               top: y(pts[i].$2!) - 18,
-                              child: Text(
-                                pts[i].$3,
-                                key: Key('chart-value-$i'),
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.visible,
-                                style: t.labelSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSurface,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  pts[i].$3,
+                                  key: Key('chart-value-$i'),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: t.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.onSurface,
+                                  ),
                                 ),
                               ),
                             ),

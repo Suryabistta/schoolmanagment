@@ -2,10 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../config.dart';
 import '../l10n/app_localizations.dart';
+import '../services/shared_files.dart';
 import 'common.dart';
 
 /// Downloads a PDF (signed link, no token needed) and opens the share sheet.
@@ -14,19 +15,26 @@ typedef DocumentSharer =
     Future<void> Function(String url, String fileName, String text);
 
 Future<void> _shareViaSystem(String url, String fileName, String text) async {
+  if (!AppConfig.isAllowedUrl(url)) {
+    throw const HttpException('Refusing a non-https document link');
+  }
   final res = await http.get(Uri.parse(url));
   if (res.statusCode != 200 || res.bodyBytes.isEmpty) {
     throw HttpException('Download failed (${res.statusCode})');
   }
-  final dir = await getTemporaryDirectory();
-  final file = File('${dir.path}/$fileName.pdf');
-  await file.writeAsBytes(res.bodyBytes, flush: true);
-  await SharePlus.instance.share(
-    ShareParams(
-      files: [XFile(file.path, mimeType: 'application/pdf')],
-      text: text,
-    ),
-  );
+  // The PDF names the child (receipt, report card): it lives on the phone only until the
+  // share sheet has it. Android's share_plus shares its own copy, cleared on sign-out.
+  final file = await sharedDocuments.create('$fileName.pdf', res.bodyBytes);
+  try {
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'application/pdf')],
+        text: text,
+      ),
+    );
+  } finally {
+    await sharedDocuments.delete(file);
+  }
 }
 
 DocumentSharer documentSharer = _shareViaSystem;

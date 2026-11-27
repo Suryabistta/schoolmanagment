@@ -72,6 +72,18 @@ void main() {
               find.byKey(const Key('sign-in-secret')),
               role.value.$2,
             );
+            // Students: an admission number needs the school.
+            if (find.byKey(const Key('sign-in-school')).evaluate().isNotEmpty) {
+              where = 'school picker';
+              await tester.ensureVisible(
+                find.byKey(const Key('sign-in-school')),
+              );
+              await tester.tap(find.byKey(const Key('sign-in-school')));
+              await _settle(tester);
+              await tester.tap(find.byKey(const Key('school-everest')));
+              await _settle(tester);
+              where = 'sign-in';
+            }
             await tester.ensureVisible(find.byKey(const Key('sign-in-submit')));
             await tester.tap(find.byKey(const Key('sign-in-submit')));
             await _settle(tester);

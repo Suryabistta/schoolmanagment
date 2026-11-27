@@ -3,12 +3,16 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/models.dart';
+import 'draft_store.dart';
 
 /// Small persisted preferences: the chosen school, push opt-outs and date display.
 class SettingsStore {
   SettingsStore(this._prefs);
 
   final SharedPreferences _prefs;
+
+  /// Unsaved work (roll call) kept on the phone.
+  late final drafts = DraftStore(_prefs);
 
   String? get apiUrl => _prefs.getString('school_api_url');
   String? get schoolName => _prefs.getString('school_name');
