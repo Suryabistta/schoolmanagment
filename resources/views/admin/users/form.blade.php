@@ -18,7 +18,7 @@
         @if ($editing) @method('PUT') @endif
         <div class="panel space-y-5 p-5 sm:p-6">
             <x-admin.field name="name" :label="__('Full name')" :value="$user->name" required maxlength="100" />
-            <div class="grid gap-5 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <x-admin.field name="email" :label="__('Email')" type="email" :value="$user->email" autocomplete="off" maxlength="150" />
                 <x-admin.field name="phone" :label="__('Mobile number')" type="tel" inputmode="numeric" :value="$user->phone" autocomplete="off" maxlength="20" placeholder="98XXXXXXXX" />
             </div>
@@ -52,7 +52,7 @@
                 </fieldset>
                 <div x-show="setup === 'temporary'" x-cloak>
                     <x-admin.field name="password" :label="__('Temporary password')" type="password" autocomplete="new-password" x-bind:required="setup === 'temporary'"
-                                   :help="__('At least 10 characters with upper and lower case letters and a number.')" />
+                                   :help="__('At least 6 characters.')" />
                 </div>
             @endif
         </div>

@@ -18,7 +18,7 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="panel space-y-5 p-5 sm:p-6">
                 <x-admin.field name="title" :label="__('Title')" :value="$notice->title" required maxlength="255" />
                 <x-admin.rich-text name="description" :label="__('Notice text')" :value="$notice->description"

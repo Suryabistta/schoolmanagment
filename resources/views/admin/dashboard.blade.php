@@ -23,7 +23,7 @@
     @if ($attention)
         <section class="mb-8" aria-labelledby="dash-attention">
             <h2 id="dash-attention" class="text-sm font-semibold text-muted">{{ __('Waiting today') }}</h2>
-            <div class="mt-3 grid gap-3 sm:grid-cols-3">
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 @foreach ($attention as $item)
                     <a href="{{ $item['url'] }}" class="panel flex items-center justify-between gap-3 p-4 hover:border-link">
                         <span class="text-sm text-ink">{{ $item['label'] }}</span>

@@ -33,7 +33,7 @@ it('lets an owner made with platform:create-owner sign in, set up two-factor and
     $this->artisan('platform:create-owner')
         ->expectsQuestion('Full name', 'Platform Owner')
         ->expectsQuestion('Email address', 'owner@example.com')
-        ->expectsQuestion('Password (min 10 chars, upper & lower case, a number)', 'StrongPass123')
+        ->expectsQuestion('Password (at least 6 characters)', 'StrongPass123')
         ->assertSuccessful();
 
     $this->post('/login', ['email' => 'owner@example.com', 'password' => 'StrongPass123'])->assertRedirect('http://admin.localhost');

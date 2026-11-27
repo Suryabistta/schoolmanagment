@@ -55,7 +55,7 @@
         @if ($annual && ($data['terms'] ?? collect())->isEmpty())
             <p class="mb-4 rounded-(--radius-control) bg-amber-50 px-4 py-3 text-sm text-amber-900">{{ __('No exam in this year has a weightage above 0, so there is no annual result.') }}</p>
         @endif
-        <div class="panel overflow-x-auto">
+        <div class="panel overflow-x-auto table-stack relative">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-line bg-surface text-xs text-muted">
                     <tr>

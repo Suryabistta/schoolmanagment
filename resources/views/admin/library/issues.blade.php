@@ -10,7 +10,7 @@
 
 @section('content')
     <x-admin.page-header :title="__('Circulation & Issues')" :description="__('Issue books to students or faculty, mark returns, and manage overdue fines.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.library.index') }}" class="btn btn-secondary">
                 <x-heroicon-o-academic-cap class="size-4 mr-1.5" />
                 <span>{{ __('Book Catalog') }}</span>
@@ -38,7 +38,7 @@
                 <a href="{{ route('admin.library.issues.create') }}" class="btn btn-primary mt-4">{{ __('Issue a Book Now') }}</a>
             </div>
         @else
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="border-b border-border bg-slate-50 text-xs font-semibold text-muted uppercase tracking-wider">

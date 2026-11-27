@@ -28,7 +28,7 @@
         </p>
     @endunless
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-6">
             <form method="POST" action="{{ route('admin.push.store') }}" enctype="multipart/form-data" class="panel space-y-5 p-5 sm:p-6"
                   x-data="{ title: @js(old('title', '')), body: @js(old('body', '')), link: @js(old('link_url', '')), image: null, audience: @js(old('audience', '')), sending: false }" @submit="sending = true">
@@ -46,7 +46,7 @@
                     <p class="form-help text-right tabular-nums" x-text="body.length + ' / 240'"></p>
                 </div>
 
-                <div class="grid gap-5 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-admin.field name="link_url" :label="__('Link (optional)')" type="url" x-model="link" maxlength="500" placeholder="https://…"
                                    :help="__('Opened when the parent taps the notification, e.g. a form or a news page.')" />
                     <div>

@@ -3,7 +3,7 @@
 @if ($exports->isEmpty())
     <p class="mt-5 text-sm text-muted">{{ __('No exports yet.') }}</p>
 @else
-    <div class="mt-5 overflow-x-auto">
+    <div class="mt-5 overflow-x-auto table-stack relative">
         <table class="w-full min-w-[36rem] text-left text-sm">
             <thead class="text-xs text-muted">
                 <tr>

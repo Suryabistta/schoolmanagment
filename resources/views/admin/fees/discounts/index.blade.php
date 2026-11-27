@@ -23,7 +23,7 @@
 
     @include('admin.fees._nav')
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Add Discount Form (1 Col) --}}
         <div>
             <section class="panel p-5 sm:p-6" aria-labelledby="h-add-discount">
@@ -105,7 +105,7 @@
                 @if ($discounts->isEmpty())
                     <p class="text-sm text-muted">{{ $q !== '' ? __('No concession matches your search.') : __('No student discounts or scholarships assigned for :year.', ['year' => $year?->name]) }}</p>
                 @else
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto table-stack relative">
                         <table class="w-full text-left text-sm">
                             <thead class="border-b border-line text-xs font-medium uppercase text-muted">
                                 <tr>

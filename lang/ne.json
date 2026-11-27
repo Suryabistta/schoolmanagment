@@ -1245,7 +1245,6 @@
     "Choose your own password": "आफ्नै पासवर्ड छान्नुहोस्",
     "You signed in with a temporary password. Pick a new one that only you know before you continue.": "तपाईंले अस्थायी पासवर्डबाट साइन इन गर्नुभयो। अगाडि बढ्नुअघि तपाईंलाई मात्र थाहा हुने नयाँ पासवर्ड छान्नुहोस्।",
     "New password": "नयाँ पासवर्ड",
-    "At least 10 characters, with upper and lower case letters and a number.": "कम्तीमा 10 अक्षर, ठूला र साना अङ्ग्रेजी अक्षर तथा एउटा अङ्कसहित।",
     "Type it again": "फेरि लेख्नुहोस्",
     "Save and continue": "सुरक्षित गरी अगाडि बढ्नुहोस्",
     "Reset password": "पासवर्ड रिसेट",
@@ -1306,7 +1305,6 @@
     "The language of the admin panel for you. The public website keeps its own language switch.": "तपाईंका लागि एडमिन प्यानलको भाषा। सार्वजनिक वेबसाइटमा भाषा छान्ने आफ्नै विकल्प रहन्छ।",
     "Save details": "विवरण सुरक्षित गर्नुहोस्",
     "Change password": "पासवर्ड बदल्नुहोस्",
-    "At least 10 characters with upper and lower case letters and a number.": "कम्तीमा 10 अक्षर, ठूला र साना अङ्ग्रेजी अक्षर तथा एउटा अङ्कसहित।",
     "On": "चालू",
     "Off": "बन्द",
     "After your password, also type a code from an authenticator app on your phone, so a leaked password alone cannot open your account.": "पासवर्डपछि फोनको अथेन्टिकेटर एपबाट एउटा कोड पनि लेख्नुहोस्, ताकि पासवर्ड चुहिए पनि तपाईंको खाता खोल्न नसकियोस्।",
@@ -3157,7 +3155,6 @@
     "Only visible in this console.": "यो कन्सोलमा मात्र देखिन्छ।",
     "First school admin": "पहिलो विद्यालय एडमिन",
     "This person manages the school's website and its other staff accounts.": "यो व्यक्तिले विद्यालयको वेबसाइट र अन्य कर्मचारीका खाताहरू व्यवस्थापन गर्नुहुन्छ।",
-    "At least 10 characters with upper and lower case letters and a number. Share it securely and ask them to change it.": "कम्तीमा 10 अक्षर, ठूला र साना अक्षर तथा एउटा अङ्कसहित। यसलाई सुरक्षित तरिकाले दिनुहोस् र परिवर्तन गर्न भन्नुहोस्।",
     "Create school": "विद्यालय बनाउनुहोस्",
     "Search schools": "विद्यालय खोज्नुहोस्",
     "Search by name or subdomain": "नाम वा सबडोमेनले खोज्नुहोस्",
@@ -3974,5 +3971,10 @@
     "repeats row :row.": "पङ्क्ति :row दोहोरिएको छ।",
     "Row :line: :problem": "पङ्क्ति :line: :problem",
     "Stopped after 50 errors.": "50 त्रुटिपछि रोकियो।",
-    "Some students do not take :subject. Tick it for them under Electives first.": "केही विद्यार्थीले :subject पढ्दैनन्। पहिले ऐच्छिक विषयमा गएर उनीहरूका लागि चिन्ह लगाउनुहोस्।"
+    "Some students do not take :subject. Tick it for them under Electives first.": "केही विद्यार्थीले :subject पढ्दैनन्। पहिले ऐच्छिक विषयमा गएर उनीहरूका लागि चिन्ह लगाउनुहोस्।",
+    "Account security": "खाता सुरक्षा",
+    "Close menu": "मेनु बन्द गर्नुहोस्",
+    "Schools by status": "स्थिति अनुसार विद्यालयहरू",
+    "At least 6 characters.": "कम्तीमा ६ अक्षर।",
+    "At least 6 characters. Share it securely and ask them to change it.": "कम्तीमा ६ अक्षर। यसलाई सुरक्षित तरिकाले दिनुहोस् र परिवर्तन गर्न भन्नुहोस्।"
 }

@@ -32,7 +32,7 @@
 
     @include('admin.fees._nav')
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Invoice Line Items Breakdown (2 Cols) --}}
         <div class="space-y-6 lg:col-span-2">
             <section class="panel p-5 sm:p-6" aria-labelledby="h-items">
@@ -103,7 +103,7 @@
                 @if ($invoice->allocations->isEmpty())
                     <p class="text-sm text-muted">{{ __('No payments allocated to this invoice yet.') }}</p>
                 @else
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto table-stack relative">
                         <table class="w-full text-left text-sm">
                             <thead class="border-b border-line text-xs font-medium uppercase text-muted">
                                 <tr>

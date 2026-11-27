@@ -10,7 +10,7 @@
 
 @section('content')
     <x-admin.page-header :title="__('Teacher Schedule & Timetable')" :description="__('View individual teacher\'s weekly periods, assigned classrooms, and free time slots.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             @if ($selectedTeacher)
                 <a href="{{ route('admin.timetable.print', ['type' => 'teacher', 'staff_id' => $selectedTeacher->id, 'academic_year_id' => $selectedYear?->id]) }}" target="_blank" class="btn btn-secondary">
                     <x-heroicon-o-printer class="size-4" aria-hidden="true" />

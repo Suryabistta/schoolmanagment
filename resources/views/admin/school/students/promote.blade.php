@@ -12,7 +12,7 @@
 @section('content')
     <x-admin.page-header :title="__('Promote students')" :description="__('At year end, move a class into the next class for the new academic year, or mark a final class as graduated. Students already placed in the target year are skipped.')" />
 
-    <form method="GET" action="{{ route('admin.students.promote') }}" class="panel mb-6 grid gap-4 p-5 sm:grid-cols-4 sm:items-end">
+    <form method="GET" action="{{ route('admin.students.promote') }}" class="panel mb-6 grid grid-cols-1 gap-4 p-5 sm:grid-cols-4 sm:items-end">
         <x-admin.select name="from_year_id" :label="__('From year')" :options="$years" :value="$fromYear?->id" required />
         <x-admin.select name="from_class_id" :label="__('Class')" :options="$classOptions" :value="$fromClass?->id" :placeholder="__('Choose')" required />
         <x-admin.select name="from_section_id" :label="__('Section')" :options="$fromSections" :value="$fromSection?->id" :placeholder="__('All sections')" />
@@ -27,7 +27,7 @@
             @if ($fromSection)<input type="hidden" name="from_section_id" value="{{ $fromSection->id }}">@endif
             <input type="hidden" name="select_students" value="1">
 
-            <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <section class="panel p-5" aria-labelledby="h-list">
                     <h2 id="h-list" class="mb-3 font-semibold text-ink">{{ $fromClass->label() }}{{ $fromSection ? ' – '.$fromSection->name : '' }}, {{ $fromYear->name }} ({{ __(':count active', ['count' => $enrollments->count()]) }})</h2>
                     @if ($enrollments->isEmpty())

@@ -20,7 +20,7 @@
             {{ __('Define your school\'s fee heads (e.g. Monthly Tuition, Annual Fee) to build fee structures and generate invoices.') }}
         </x-admin.empty>
     @else
-        <div class="panel overflow-hidden">
+        <div class="panel overflow-hidden table-stack relative">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line bg-surface text-xs font-medium uppercase text-muted">

@@ -58,7 +58,7 @@
     @if ($homeworkList->isEmpty())
         <x-admin.empty :title="__('No homework assigned yet')" :description="__('Click \'Assign Homework\' to publish daily assignments.')" icon="book-open" />
     @else
-        <div class="card overflow-hidden">
+        <div class="card overflow-hidden table-stack relative">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-left text-sm">
                     <thead>

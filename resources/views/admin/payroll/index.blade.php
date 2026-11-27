@@ -111,7 +111,7 @@
                 <p class="text-sm mt-1">{{ __('Click "Run Payroll" to generate payslips according to staff salary structures.') }}</p>
             </div>
         @else
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">

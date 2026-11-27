@@ -5,7 +5,7 @@
     @if (! $attendanceSummary)
         <p class="text-sm text-muted">{{ __('No attendance recorded yet.') }}</p>
     @else
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto table-stack relative">
         <table class="w-full text-left text-sm">
             <thead class="text-xs text-muted"><tr>@foreach ([__('Year'), __('Class'), __('Present'), __('Late'), __('Absent'), __('Leave'), __('Attendance')] as $h)<th class="py-2 font-medium">{{ $h }}</th>@endforeach</tr></thead>
             <tbody class="divide-y divide-line">

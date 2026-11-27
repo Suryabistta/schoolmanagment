@@ -10,7 +10,7 @@
 
 @section('content')
     <x-admin.page-header :title="$homework->title" :description="__(':class (Section :section)', ['class' => $homework->schoolClass->name, 'section' => $homework->section->name]).' · '.$homework->subject->name">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             @can('manage-homework')
                 <form method="POST" action="{{ route('admin.homework.toggle-status', $homework) }}">
                     @csrf

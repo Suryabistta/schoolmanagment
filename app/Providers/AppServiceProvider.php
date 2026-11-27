@@ -37,6 +37,7 @@ use App\Services\SchoolManagement\Roster;
 use App\Services\SettingsService;
 use App\Services\Sms\SmsRecipients;
 use App\Tenancy\CurrentSchool;
+use App\View\Composers\ConsoleNavigationComposer;
 use App\View\Composers\SiteComposer;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -68,7 +69,7 @@ class AppServiceProvider extends ServiceProvider
 
         Model::shouldBeStrict(! $this->app->isProduction());
 
-        Password::defaults(fn () => Password::min(10)->letters()->mixedCase()->numbers());
+        Password::defaults(fn () => Password::min(6));
 
         // Values echoed into Markdown mail ({{ }}) stay plain text: a visitor's "[Pay here](https://...)" never becomes a link.
         Markdown::withSecuredEncoding();
@@ -156,6 +157,7 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         View::composer(['layouts.*', 'site.*', 'admin.*', 'auth.*', 'console.*', 'errors.404'], SiteComposer::class);
+        View::composer('layouts.console', ConsoleNavigationComposer::class);
     }
 
     /**

@@ -18,7 +18,7 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="panel space-y-5 p-5 sm:p-6">
                 <x-admin.field name="title" :label="__('Facility name')" :value="$facility->title" required maxlength="255" :placeholder="__('e.g. Science laboratory')" />
                 <x-admin.textarea name="summary" :label="__('Summary')" :value="$facility->summary" rows="2" maxlength="500" :help="__('Shown on facility cards.')" />
@@ -67,7 +67,7 @@
             @if ($facility->images->isEmpty())
                 <p class="mt-6 text-sm text-muted">{{ __('No extra photos yet.') }}</p>
             @else
-                <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($facility->images as $image)
                         <li class="overflow-hidden rounded-(--radius-control) border border-line">
                             <img src="{{ $image->url() }}" alt="{{ $image->caption }}" loading="lazy" class="aspect-[4/3] w-full object-cover">

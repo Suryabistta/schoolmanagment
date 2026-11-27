@@ -13,6 +13,27 @@ if (document.querySelector('trix-editor')) {
     import('trix');
 }
 
+// The page frame (components/admin/shell.blade.php): below 1024 px the sidebar is a drawer. Opening it moves
+// focus into it (the page behind is inert); Esc, the backdrop or the close button shut it and focus returns
+// to the menu button. Widening the window to desktop size closes it, so the page never stays inert.
+Alpine.data('adminShell', () => ({
+    sidebar: false,
+    init() {
+        const desktop = window.matchMedia('(min-width: 64rem)');
+        desktop.addEventListener('change', (event) => { if (event.matches) this.sidebar = false; });
+    },
+    openSidebar() {
+        this.sidebar = true;
+        // After the drawer stops being invisible (visibility switches at the start of the transition).
+        this.$nextTick(() => this.$refs.sidebarClose?.focus());
+    },
+    closeSidebar() {
+        if (!this.sidebar) return;
+        this.sidebar = false;
+        this.$nextTick(() => this.$refs.menuButton?.focus());
+    },
+}));
+
 // A sidebar group that folds away (config/navigation.php "collapsible"). The choice is remembered in this
 // browser; storage can be unavailable (private mode, blocked), so every access is guarded.
 Alpine.data('navGroup', (key, openByDefault, mustBeOpen) => ({
@@ -69,11 +90,11 @@ document.addEventListener('submit', (event) => {
     }, 8000);
 }, true);
 
-// Stacked tables on phones: copy each column's header text onto its cells as data-label.
+// Stacked tables on phones: copy each column's header text onto its cells (and totals rows) as data-label.
 function labelStackedTables(root = document) {
     root.querySelectorAll('.table-stack table').forEach((table) => {
         const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
-        table.querySelectorAll('tbody tr').forEach((tr) => {
+        table.querySelectorAll('tbody tr, tfoot tr').forEach((tr) => {
             let col = 0;
             [...tr.children].forEach((td) => {
                 const label = heads[col];

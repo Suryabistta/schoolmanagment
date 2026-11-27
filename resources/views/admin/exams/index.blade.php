@@ -10,7 +10,7 @@
     @if (! $year)
         <x-admin.empty :title="__('No current academic year')" icon="calendar">{{ __('An admin needs to mark an academic year as current first.') }}</x-admin.empty>
     @else
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <section class="panel p-5 sm:p-6" aria-labelledby="h-terms">
                 <h2 id="h-terms" class="mb-4 font-semibold text-ink">{{ __('Exams this year') }}</h2>
                 @if ($terms->isEmpty())

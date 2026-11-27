@@ -9,7 +9,7 @@
     @if ($payrolls->isEmpty())
         <x-admin.empty :title="__('No payslips yet')" icon="document-text">{{ __('Payslips appear here once the school runs payroll for a month.') }}</x-admin.empty>
     @else
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($payrolls as $p)
                 <a href="{{ route('admin.payroll.mine.show', $p) }}" class="panel block p-4 transition hover:border-link">
                     <div class="flex items-start justify-between gap-2">

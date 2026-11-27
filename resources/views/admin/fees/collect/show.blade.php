@@ -22,7 +22,7 @@
 
     @include('admin.fees._nav')
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Dues, advance and receipts (2 cols) --}}
         <div class="space-y-6 lg:col-span-2">
             <section class="panel p-5 sm:p-6" aria-labelledby="h-dues">
@@ -109,7 +109,7 @@
                     @if ($advance > 0)
                         <details class="mt-4 rounded-(--radius-control) border border-line p-3" @if ($errors->hasAny(['refund_amount', 'refund_method', 'refund_reference', 'refund_note'])) open @endif>
                             <summary class="cursor-pointer text-xs font-medium text-ink">{{ __('Refund advance to the payer…') }}</summary>
-                            <form method="POST" action="{{ route('admin.fees.collect.refund', $student) }}" class="mt-3 grid gap-3 sm:grid-cols-2" x-data="{ method: @js(old('refund_method', 'cash')) }">
+                            <form method="POST" action="{{ route('admin.fees.collect.refund', $student) }}" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" x-data="{ method: @js(old('refund_method', 'cash')) }">
                                 @csrf
                                 <div>
                                     <label for="refund_amount" class="form-label text-xs">{{ __('Amount (Rs)') }} <span class="text-red-500">*</span></label>

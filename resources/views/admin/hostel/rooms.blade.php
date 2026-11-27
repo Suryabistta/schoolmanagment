@@ -59,7 +59,7 @@
             @if ($building->rooms->isEmpty())
                 <p class="text-xs text-muted">{{ __('No rooms added to this building yet.') }}</p>
             @else
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto table-stack relative">
                     <table class="w-full text-left text-sm border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">

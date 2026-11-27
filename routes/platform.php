@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\LocaleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorController;
@@ -36,6 +37,7 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware(['auth', 'active', 'platform', SetUserLocale::class])->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::put('locale', LocaleController::class)->name('locale.update');
 
     // Two-factor sign-in is required here: until it is set up, these are the only console pages.
     Route::get('two-factor', [TwoFactorController::class, 'show'])->name('two-factor.show');

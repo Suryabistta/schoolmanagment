@@ -1,6 +1,7 @@
 @extends('layouts.console')
 
 @section('title', __('Schools'))
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Schools')]]" />@endsection
 
 @section('content')
     <div class="flex flex-wrap items-end justify-between gap-4">

@@ -13,9 +13,9 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="panel space-y-5 p-5 sm:p-6">
-                <div class="grid gap-5 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-admin.field name="name" :label="__('Name')" :value="$testimonial->name" required maxlength="150" />
                     <x-admin.field name="relationship" :label="__('Relationship to the school')" :value="$testimonial->relationship" maxlength="150" :placeholder="__('e.g. Parent of a Grade 7 student')" />
                 </div>

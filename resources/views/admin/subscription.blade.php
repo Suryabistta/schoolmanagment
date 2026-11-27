@@ -6,7 +6,7 @@
 @section('content')
     <x-admin.page-header :title="__('Subscription')" :description="__('Your plan and invoices from the platform.')" />
 
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div class="panel p-5"><p class="text-sm text-muted">{{ __('Plan') }}</p><p class="mt-1 text-lg font-semibold text-ink">{{ $school->plan?->name ?? '—' }}</p>
             @if ($school->plan?->price_npr)<p class="text-sm text-muted">{{ $school->plan->billing_cycle === 'monthly' ? __('Rs. :amount / month', ['amount' => number_format($school->plan->price_npr)]) : __('Rs. :amount / year', ['amount' => number_format($school->plan->price_npr)]) }}</p>@endif</div>
         <div class="panel p-5"><p class="text-sm text-muted">{{ __('Status') }}</p><p class="mt-1 text-lg font-semibold text-ink">{{ $school->status->label() }}</p>

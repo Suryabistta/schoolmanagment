@@ -23,7 +23,7 @@
 
     {{-- Collection Summary Cards --}}
     @php $byMethod = fn (string ...$methods) => \App\Services\Fees\Money::format((int) collect($methods)->sum(fn ($m) => (int) ($methodsTotal[$m] ?? 0))); @endphp
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div class="panel p-4 bg-brand-50/50 border-brand-200">
             <span class="block text-xs font-semibold uppercase tracking-wider text-brand-800">{{ __('Total Collected') }}</span>
             <span class="mt-1 block text-2xl font-extrabold text-brand-900">{{ \App\Services\Fees\Money::format((int) $totalCollected) }}</span>
@@ -96,7 +96,7 @@
             {{ __('No fee payments were recorded between :from and :to.', ['from' => \App\Support\NepaliDate::format($from), 'to' => \App\Support\NepaliDate::format($to)]) }}
         </x-admin.empty>
     @else
-        <div class="panel overflow-hidden">
+        <div class="panel overflow-hidden table-stack relative">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line bg-surface text-xs font-medium uppercase text-muted">

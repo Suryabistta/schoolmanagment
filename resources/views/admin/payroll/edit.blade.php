@@ -25,7 +25,7 @@
         </div>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-3 max-w-5xl">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3 max-w-5xl">
         <form method="POST" action="{{ route('admin.payroll.update', $payroll) }}" class="card p-6 space-y-6 lg:col-span-2"
               x-data="{ overrideTds: @js((bool) old('override_tds', $payroll->tdsOverridden())) }">
             @csrf

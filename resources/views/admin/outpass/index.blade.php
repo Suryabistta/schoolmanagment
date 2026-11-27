@@ -12,7 +12,7 @@
         $passTypes = ['day_outpass' => __('Day outpass'), 'homepass' => __('Homepass'), 'medical' => __('Medical'), 'emergency' => __('Emergency')];
     @endphp
     <x-admin.page-header :title="__('Gate Pass & Student Outpass')" :description="__('Digital campus exit permissions, day outpass, homepass, and real-time gate security verification.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.outpass.create') }}" class="btn btn-primary">
                 <x-heroicon-o-plus class="size-4 mr-1.5" />
                 <span>{{ __('Issue Outpass') }}</span>
@@ -65,7 +65,7 @@
                 <a href="{{ route('admin.outpass.create') }}" class="btn btn-primary mt-4">{{ __('Issue an Outpass') }}</a>
             </div>
         @else
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">

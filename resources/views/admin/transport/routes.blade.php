@@ -10,7 +10,7 @@
 
 @section('content')
     <x-admin.page-header :title="__('Bus Routes & Pickup Stops')" :description="__('Configure routes, intermediate pickup stops, and monthly transit fares.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.transport.index') }}" class="btn btn-secondary">{{ __('Back to Fleet') }}</a>
             <a href="{{ route('admin.transport.routes.create') }}" class="btn btn-primary">
                 <x-heroicon-o-plus class="size-4 mr-1.5" />
@@ -49,7 +49,7 @@
                     @if ($route->pickupPoints->isEmpty())
                         <p class="text-xs text-muted italic">{{ __('No pickup stops configured for this route yet.') }}</p>
                     @else
-                        <div class="overflow-x-auto mb-4">
+                        <div class="overflow-x-auto mb-4 table-stack relative">
                             <table class="w-full text-left text-xs border-collapse">
                                 <thead>
                                     <tr class="bg-slate-50 text-muted uppercase border-b border-border">

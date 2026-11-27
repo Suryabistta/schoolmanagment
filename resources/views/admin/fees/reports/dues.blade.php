@@ -39,7 +39,7 @@
                 <h2 id="h-advance" class="font-semibold text-violet-900 text-sm">{{ __('Advance held: :amount for :count student(s)', ['amount' => \App\Services\Fees\Money::format($advanceTotal), 'count' => $advanceBalances->count()]) }}</h2>
                 <p class="text-xs text-violet-800">{{ __('Money received above the dues, kept per student. It pays their next invoices automatically when they are generated, or is refunded from the student\'s collect page.') }}</p>
             </div>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line text-xs font-medium uppercase text-muted">
                         <tr>
@@ -95,7 +95,7 @@
             {{ __('No students have overdue invoices matching your filter criteria.') }}
         </x-admin.empty>
     @else
-        <div class="panel overflow-hidden">
+        <div class="panel overflow-hidden table-stack relative">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line bg-surface text-xs font-medium uppercase text-muted">

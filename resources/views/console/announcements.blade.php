@@ -1,12 +1,13 @@
 @extends('layouts.console')
 
 @section('title', __('Announcements'))
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Announcements')]]" />@endsection
 
 @section('content')
     <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ __('Announcements') }}</h1>
     <p class="mt-1 text-sm text-muted">{{ __('Shown at the top of every school\'s admin panel until they end.') }}</p>
 
-    <form method="POST" action="{{ route('console.announcements.store') }}" class="panel mt-6 grid gap-4 p-5 sm:grid-cols-2">
+    <form method="POST" action="{{ route('console.announcements.store') }}" class="panel mt-6 grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
         @csrf
         <div class="sm:col-span-2"><label for="a-title" class="form-label">{{ __('Title') }}</label><input id="a-title" name="title" maxlength="150" required class="form-input" value="{{ old('title') }}" placeholder="{{ __('Scheduled maintenance on Saturday 6–8 AM') }}"></div>
         <div class="sm:col-span-2"><label for="a-body" class="form-label">{{ __('Message') }}</label><textarea id="a-body" name="body" rows="3" maxlength="1000" required class="form-input">{{ old('body') }}</textarea></div>

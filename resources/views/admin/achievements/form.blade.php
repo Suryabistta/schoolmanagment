@@ -15,10 +15,10 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="panel space-y-5 p-5 sm:p-6">
                 <x-admin.field name="title" :label="__('Title')" :value="$achievement->title" required maxlength="255" :placeholder="__('e.g. 100% pass rate in SEE 2082')" />
-                <div class="grid gap-5 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-admin.select name="category" :label="__('Category')" :options="collect(\App\Enums\AchievementCategory::cases())->mapWithKeys(fn ($c) => [$c->value => $c->label()])->all()" :value="$achievement->category" required />
                     <x-admin.date-field name="achieved_on" :label="__('Date achieved')" :value="$achievement->achieved_on" :help="__('The website shows it in BS and AD.')" />
                 </div>

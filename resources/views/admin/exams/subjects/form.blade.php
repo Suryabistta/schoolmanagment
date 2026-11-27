@@ -12,14 +12,14 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="panel grid max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <div class="panel grid grid-cols-1 max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
             <x-admin.select name="school_class_id" :label="__('Class')" :options="$classes" :value="$subject->school_class_id" :placeholder="__('Choose a class')" required />
             <x-admin.field name="name" :label="__('Subject name')" :value="$subject->name" required maxlength="100" :placeholder="__('e.g. Science and Technology')" />
             <x-admin.field name="name_np" :label="__('Name in Nepali')" :value="$subject->name_np" maxlength="100" lang="ne" :placeholder="__('e.g. विज्ञान तथा प्रविधि')" :help="__('Shown on the Nepali marksheet.')" />
             <x-admin.field name="code" :label="__('Subject code')" :value="$subject->code" maxlength="20" />
             <x-admin.select name="kind" :label="__('Kind')" :options="$kinds" :value="$subject->kind" x-on:change="elective = $event.target.value === 'elective'"
                 :help="__('Compulsory: every student of the class. Elective: only the students ticked under Exams → Electives.')" />
-            <div x-show="elective" x-cloak x-transition:enter.opacity.duration.150ms class="grid gap-5 sm:col-span-2 sm:grid-cols-2">
+            <div x-show="elective" x-cloak x-transition:enter.opacity.duration.150ms class="grid grid-cols-1 gap-5 sm:col-span-2 sm:grid-cols-2">
                 <div>
                     <x-admin.field name="elective_group" :label="__('Elective group')" :value="$subject->elective_group" maxlength="50" list="elective-groups" :placeholder="__('e.g. Optional I')"
                         :help="__('Electives with the same group: each student picks a set number of them. Leave blank for a stand-alone optional subject.')" />

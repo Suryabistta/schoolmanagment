@@ -28,7 +28,7 @@
         <x-admin.empty title="{{ request()->hasAny(['q', 'status', 'category']) ? __('No albums match these filters') : __('No albums yet') }}"
                        :action="route('admin.gallery.create')" :action-label="__('Create an album')" icon="photo" />
     @else
-        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($albums as $album)
                 <li class="panel flex flex-col overflow-hidden">
                     <a href="{{ route('admin.gallery.edit', $album) }}" class="block aspect-[16/10] bg-surface">

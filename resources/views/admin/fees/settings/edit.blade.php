@@ -93,7 +93,7 @@
                     @error('fees_receipt_paper') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="fees_online_minimum" class="form-label">{{ __('Least amount parents may pay online (Rs)') }}</label>
                         <input type="text" id="fees_online_minimum" name="fees_online_minimum" value="{{ old('fees_online_minimum', $onlineMinimum) }}" class="form-input" inputmode="decimal" placeholder="{{ __('Oldest month\'s due') }}">

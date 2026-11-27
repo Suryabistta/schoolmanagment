@@ -13,8 +13,8 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div class="panel grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div class="panel grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
                 <x-admin.field name="name" :label="__('Full name')" :value="$teacher->name" required maxlength="255" />
                 <x-admin.field name="designation" :label="__('Role')" :value="$teacher->designation" required maxlength="150" :placeholder="__('e.g. Mathematics teacher')" />
                 <x-admin.select name="group" :label="__('Group')" :options="collect(\App\Enums\TeamGroup::cases())->mapWithKeys(fn ($c) => [$c->value => $c->label()])->all()" :value="$teacher->group" required />

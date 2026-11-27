@@ -12,8 +12,8 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div class="panel grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div class="panel grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
                 <x-admin.field name="name" :label="__('Full name')" :value="$staff->name" required maxlength="150" />
                 <x-admin.field name="designation" :label="__('Designation')" :value="$staff->designation" maxlength="100" :placeholder="__('e.g. Secondary teacher')" />
                 <x-admin.field name="department" :label="__('Department')" :value="$staff->department" maxlength="100" :placeholder="__('e.g. Science')" />
@@ -51,7 +51,7 @@
                                 </div>
                                 <div x-show="setup === 'temporary'" x-cloak x-transition:enter.opacity.duration.150ms>
                                     <x-admin.field name="login_password" :label="__('Temporary password')" type="password" autocomplete="new-password"
-                                                   :help="__('At least 10 characters with upper and lower case letters and a number.')" />
+                                                   :help="__('At least 6 characters.')" />
                                 </div>
                             </div>
 

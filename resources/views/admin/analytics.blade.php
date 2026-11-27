@@ -31,7 +31,7 @@
 
     @include('admin.partials.kpis', ['kpis' => $kpis])
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         @if ($attendance)
             <x-admin.chart :title="__('Attendance, last :days days', ['days' => $days])" :description="__('Share of marked students present or late, per school day (BS dates).')"
                 format="pct" :empty="$attendance['values'] === [] ? __('No attendance taken in the last 30 days.') : false"
@@ -119,7 +119,7 @@
             <h2 class="font-semibold text-ink">{{ __('Mobile app use') }}</h2>
             <p class="mt-0.5 text-xs text-muted">{{ __("Parents give app access from a student's page, or in bulk with Import guardians.") }}</p>
             @php($pct = $app['guardians'] ? round($app['with_pin'] / $app['guardians'] * 100) : 0)
-            <div class="mt-4 grid gap-4 sm:grid-cols-3">
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                     <p class="text-xs text-muted">{{ __('Parents with app access') }}</p>
                     <p class="mt-1 text-2xl font-semibold tabular-nums text-ink">{{ $app['with_pin'] }} <span class="text-sm font-normal text-muted">{{ __('of :total', ['total' => $app['guardians']]) }}</span></p>

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SupportSessionController;
 use App\Http\Controllers\Auth\InvitationController;
+use App\Http\Controllers\Auth\LocaleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Middleware\RequireOwnPassword;
@@ -43,6 +44,7 @@ Route::get('support/enter/{user}', [SupportSessionController::class, 'enter'])
 Route::middleware(['auth', 'active', 'support', RequireOwnPassword::class, SetUserLocale::class])->group(function () {
     Route::post('support/end', [SupportSessionController::class, 'end'])->name('support.end');
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::put('locale', LocaleController::class)->name('locale.update');
     Route::get('/', DashboardController::class)->name('dashboard');
 
     // One file per admin area (routes/admin/*.php), each guarded by its module middleware.

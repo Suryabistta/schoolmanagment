@@ -10,7 +10,7 @@
 
 @section('content')
     <x-admin.page-header :title="__('Student Bed Allocations')" :description="__('Manage boarding student bed allotments, check-ins, and departures.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.hostel.index') }}" class="btn btn-secondary">{{ __('Back to Hostels') }}</a>
             <a href="{{ route('admin.hostel.allocations.create') }}" class="btn btn-primary">
                 <x-heroicon-o-plus class="size-4 mr-1.5" />
@@ -48,7 +48,7 @@
                 @endif
             </div>
         @else
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">

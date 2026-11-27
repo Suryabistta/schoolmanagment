@@ -11,7 +11,7 @@
 @section('content')
     <x-admin.page-header :title="__('Leave requests')" :description="__('Parents request leave for their children from the app; staff request their own here. Approved student leave is marked in the register automatically.')" />
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section>
             <div class="mb-4 flex flex-wrap gap-2" role="tablist">
                 @foreach (\App\Models\LeaveRequest::STATUSES as $key => $label)

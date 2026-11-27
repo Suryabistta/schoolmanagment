@@ -13,7 +13,7 @@
         @csrf
         @if ($editing) @method('PUT') @endif
         <div class="panel max-w-2xl space-y-5 p-5 sm:p-6">
-            <div class="grid gap-5 sm:grid-cols-[1fr_8rem]">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-[1fr_8rem]">
                 <x-admin.field name="value" :label="__('Number')" :value="$statistic->value" required maxlength="20" placeholder="850" />
                 <x-admin.field name="suffix" :label="__('After the number')" :value="$statistic->suffix" maxlength="10" placeholder="+" />
             </div>

@@ -15,7 +15,7 @@
     </dl>
 
     @if ($inquiries->isNotEmpty())
-        <div class="mt-6 grid gap-4 lg:grid-cols-2">
+        <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             @foreach ($inquiries as $box)
                 <section class="panel p-5">
                     <div class="flex items-center justify-between gap-3">
@@ -43,7 +43,7 @@
 
     @if ($quick->isNotEmpty())
         <h3 class="mt-8 text-sm font-semibold text-muted">{{ __('Quick actions') }}</h3>
-        <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ($quick as [$label, $route, $module, $icon])
                 <a href="{{ route($route) }}" class="panel flex items-center gap-3 p-4 font-medium text-ink hover:border-brand/30">
                     <span class="grid size-9 place-items-center rounded-full bg-brand-50 text-brand"><x-dynamic-component :component="'heroicon-o-'.$icon" class="size-5" aria-hidden="true" /></span>

@@ -25,7 +25,7 @@
     @elseif ($students->isEmpty() && $staff->isEmpty() && $guardians->isEmpty())
         <x-admin.empty :title="__('Nothing found for “:term”', ['term' => $term])" icon="magnifying-glass">{{ __('Check the spelling, or try the admission number or a phone number.') }}</x-admin.empty>
     @else
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             @if ($students->isNotEmpty())
                 <section class="panel p-5" aria-labelledby="results-students">
                     <h2 id="results-students" class="font-semibold text-ink">{{ __('Students') }}</h2>

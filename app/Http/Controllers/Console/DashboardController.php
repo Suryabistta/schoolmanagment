@@ -28,7 +28,7 @@ class DashboardController extends Controller
                 'Overdue invoices' => SchoolInvoice::unpaid()->whereDate('due_on', '<', today())->count(),
                 'Trials ending in 7 days' => School::where('status', SchoolStatus::Trial)->whereBetween('trial_ends_at', [today(), today()->addDays(7)])->count(),
             ],
-            'recent' => School::with('plan')->latest()->limit(8)->get(),
+            'recent' => School::with('plan', 'primaryDomain')->latest()->limit(8)->get(),
             'analytics' => app(PlatformAnalytics::class)->all(),
         ]);
     }

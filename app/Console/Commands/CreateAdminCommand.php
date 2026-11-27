@@ -25,7 +25,7 @@ class CreateAdminCommand extends Command
             User::withoutGlobalScopes()->where('email', $v)->exists() => 'An account with this email already exists.',
             default => null,
         });
-        $plain = password('Password (min 10 chars, upper & lower case, a number)', required: true);
+        $plain = password('Password (at least 6 characters)', required: true);
 
         $validator = Validator::make(['password' => $plain], ['password' => [Password::defaults()]]);
         if ($validator->fails()) {

@@ -9,7 +9,7 @@
         <a href="{{ route('admin.attendance.holidays.index', ['year' => $bsYear + 1]) }}" class="btn btn-secondary">{{ $bsYear + 1 }}</a>
     </x-admin.page-header>
 
-    <form method="POST" action="{{ route('admin.attendance.holidays.store') }}" class="panel mb-6 grid max-w-3xl gap-4 p-5 sm:grid-cols-2" x-data="{ saving: false }" @submit="saving = true">
+    <form method="POST" action="{{ route('admin.attendance.holidays.store') }}" class="panel mb-6 grid grid-cols-1 max-w-3xl gap-4 p-5 sm:grid-cols-2" x-data="{ saving: false }" @submit="saving = true">
         @csrf
         <x-admin.date-field name="date" :label="__('Date')" required />
         <x-admin.field name="title" :label="__('Holiday')" required maxlength="150" :placeholder="__('e.g. Dashain (Vijaya Dashami)')" />

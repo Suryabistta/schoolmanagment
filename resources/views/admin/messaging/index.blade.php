@@ -7,7 +7,7 @@
 
 @section('content')
     <x-admin.page-header :title="__('Nepal SMS & Communication Gateway')" :description="__('Send bulk broadcasts, emergency school closure alerts, and automated absence/fee notifications.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.messaging.compose') }}" class="btn btn-primary">
                 <x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" />
                 <span>{{ __('Compose SMS') }}</span>
@@ -97,7 +97,7 @@
         @if ($recentLogs->isEmpty())
             <div class="p-8 text-center text-muted text-xs">{{ __('No SMS messages sent yet.') }}</div>
         @else
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full border-collapse text-left text-xs sm:text-sm">
                     <thead>
                         <tr class="border-b border-border bg-slate-100 text-muted uppercase text-2xs font-semibold tracking-wider">

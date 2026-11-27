@@ -13,11 +13,11 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="panel space-y-5 p-5 sm:p-6">
                 <x-admin.field name="heading" :label="__('Headline')" :value="$slide->heading" required maxlength="255" />
                 <x-admin.textarea name="description" :label="__('Short description')" :value="$slide->description" rows="2" maxlength="500" />
-                <div class="grid gap-5 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-admin.field name="primary_label" :label="__('Main button text')" :value="$slide->primary_label" maxlength="50" :placeholder="__('Apply now')" />
                     <x-admin.field name="primary_url" :label="__('Main button link')" :value="$slide->primary_url" maxlength="500" placeholder="/admissions" />
                     <x-admin.field name="secondary_label" :label="__('Second button text')" :value="$slide->secondary_label" maxlength="50" :placeholder="__('Learn more')" />
@@ -29,7 +29,7 @@
                     <div class="mt-4 space-y-4" lang="ne">
                         <x-admin.field name="translations[ne][heading]" id="f-ne-heading" :label="__('Headline (नेपाली)')" :value="$slide->translations['ne']['heading'] ?? null" maxlength="255" />
                         <x-admin.textarea name="translations[ne][description]" id="f-ne-description" :label="__('Short description (नेपाली)')" :value="$slide->translations['ne']['description'] ?? null" rows="2" maxlength="500" />
-                        <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <x-admin.field name="translations[ne][primary_label]" id="f-ne-primary" :label="__('Main button text (नेपाली)')" :value="$slide->translations['ne']['primary_label'] ?? null" maxlength="50" />
                             <x-admin.field name="translations[ne][secondary_label]" id="f-ne-secondary" :label="__('Second button text (नेपाली)')" :value="$slide->translations['ne']['secondary_label'] ?? null" maxlength="50" />
                         </div>

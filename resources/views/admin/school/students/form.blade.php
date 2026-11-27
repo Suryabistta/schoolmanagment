@@ -16,9 +16,9 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="space-y-6">
-                <section class="panel grid gap-5 p-5 sm:grid-cols-2 sm:p-6" aria-labelledby="h-student">
+                <section class="panel grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6" aria-labelledby="h-student">
                     <h2 id="h-student" class="font-semibold text-ink sm:col-span-2">{{ __('Student') }}</h2>
                     <x-admin.field name="first_name" :label="__('First name')" :value="$student->first_name" required maxlength="80" />
                     <x-admin.field name="last_name" :label="__('Last name')" :value="$student->last_name" required maxlength="80" />
@@ -50,7 +50,7 @@
                     </div>
                     @for ($i = 0; $i < \App\Http\Requests\Admin\School\StudentRequest::MAX_GUARDIANS; $i++)
                         @php $g = $rows[$i] ?? []; @endphp
-                        <fieldset class="grid gap-4 border-t border-line pt-4 first-of-type:border-0 first-of-type:pt-0 sm:grid-cols-3">
+                        <fieldset class="grid grid-cols-1 gap-4 border-t border-line pt-4 first-of-type:border-0 first-of-type:pt-0 sm:grid-cols-3">
                             <legend class="sr-only">{{ __('Guardian :number', ['number' => $i + 1]) }}</legend>
                             <x-admin.field name="guardians[{{ $i }}][name]" :label="__('Name')" :value="$g['name'] ?? null" maxlength="150" />
                             <x-admin.field name="guardians[{{ $i }}][phone]" type="tel" :label="__('Phone')" :value="$g['phone'] ?? null" maxlength="20" placeholder="98XXXXXXXX" />

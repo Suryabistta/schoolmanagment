@@ -17,7 +17,7 @@
         </div>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <form method="POST" action="{{ route($isStaff ? 'admin.staff.import.store' : 'admin.guardians.import.store') }}" enctype="multipart/form-data" class="panel space-y-5 p-5 sm:p-6">
             @csrf
             <div>

@@ -9,7 +9,7 @@
 
 @section('content')
     <x-admin.page-header :title="__('Hostel & Boarding Management')" :description="__('Manage boarding buildings, room configurations, and student bed allocations.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.hostel.allocations') }}" class="btn btn-secondary">
                 <x-heroicon-o-user-group class="size-4 mr-1.5" />
                 <span>{{ __('Bed Allocations') }}</span>

@@ -106,7 +106,7 @@
             <x-admin.form-actions :cancel="route('admin.exams.index')" :submit="__('Save elective choices')" />
         </form>
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <form method="POST" action="{{ route('admin.exams.electives.import', $section) }}" enctype="multipart/form-data" class="panel space-y-4 p-5 sm:p-6">
                 @csrf
                 <h2 class="font-semibold text-ink">{{ __('Import from CSV') }}</h2>

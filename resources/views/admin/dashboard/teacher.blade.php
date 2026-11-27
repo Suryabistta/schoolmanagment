@@ -1,5 +1,5 @@
 {{-- A teacher's day (App\Services\Dashboard\RoleDashboard::teacher). Null blocks: module off or not allowed. --}}
-<div class="mb-8 grid gap-6 lg:grid-cols-2">
+<div class="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
     @if ($today['attendance'] !== null || $today['holiday'])
         <section class="panel p-5" aria-labelledby="dash-attendance">
             <h2 id="dash-attendance" class="font-semibold text-ink">{{ __('Attendance to take today') }}</h2>

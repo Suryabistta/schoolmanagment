@@ -41,7 +41,7 @@
         </div>
 
         <div class="panel mt-6 p-5 sm:p-6">
-            <div id="panel-general" role="tabpanel" aria-labelledby="tab-general" x-show="tab === 'general'" x-transition:enter.opacity.duration.200ms class="grid gap-5 sm:grid-cols-2">
+            <div id="panel-general" role="tabpanel" aria-labelledby="tab-general" x-show="tab === 'general'" x-transition:enter.opacity.duration.200ms class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <x-admin.field name="school_name" :label="__('School name')" :value="$values['school_name']" required maxlength="150" />
                 <x-admin.field name="school_name_np" :label="__('School name in Nepali')" :value="$values['school_name_np']" lang="ne" maxlength="150" />
                 <x-admin.field name="tagline" :label="__('Tagline')" :value="$values['tagline']" maxlength="200" />
@@ -104,7 +104,7 @@
                 </div>
             </div>
 
-            <div id="panel-contact" role="tabpanel" aria-labelledby="tab-contact" x-show="tab === 'contact'" x-transition:enter.opacity.duration.200ms x-cloak class="grid gap-5 sm:grid-cols-2">
+            <div id="panel-contact" role="tabpanel" aria-labelledby="tab-contact" x-show="tab === 'contact'" x-transition:enter.opacity.duration.200ms x-cloak class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div class="sm:col-span-2"><x-admin.field name="address" :label="__('Address')" :value="$values['address']" :placeholder="__('Ward no., Municipality, District, Province')" /></div>
                 <x-admin.field name="phone" :label="__('Main phone')" type="tel" :value="$values['phone']" placeholder="+977-1-5XXXXXX" />
                 <x-admin.field name="phone_secondary" :label="__('Other phone')" type="tel" :value="$values['phone_secondary']" placeholder="98XXXXXXXX" />
@@ -123,11 +123,11 @@
             </div>
 
             <div id="panel-branding" role="tabpanel" aria-labelledby="tab-branding" x-show="tab === 'branding'" x-transition:enter.opacity.duration.200ms x-cloak class="space-y-6">
-                <div class="grid gap-6 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                     <x-admin.image-field name="logo" :label="__('Logo')" :current="$values['logo']" :help="__('PNG, JPG or WebP, up to 2 MB. A square or wide logo on a transparent background works best.')" />
                     <x-admin.image-field name="favicon" :label="__('Browser tab icon')" :current="$values['favicon']" accept="image/png" :help="__('Square PNG, up to 512 × 512 px.')" />
                 </div>
-                <div class="grid gap-5 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     @foreach (['color_primary' => __('Primary colour'), 'color_secondary' => __('Link colour'), 'color_accent' => __('Accent colour')] as $key => $label)
                         <div x-data="{ c: @js(old($key, $values[$key])) }">
                             <label for="f-{{ $key }}" class="form-label">{{ $label }}</label>
@@ -142,7 +142,7 @@
                 <p class="form-help">{{ __('White text is shown on the primary colour, and links use the link colour on white. If either is too light to read, it is darkened a little when you save.') }}</p>
             </div>
 
-            <div id="panel-social" role="tabpanel" aria-labelledby="tab-social" x-show="tab === 'social'" x-transition:enter.opacity.duration.200ms x-cloak class="grid gap-5 sm:grid-cols-2">
+            <div id="panel-social" role="tabpanel" aria-labelledby="tab-social" x-show="tab === 'social'" x-transition:enter.opacity.duration.200ms x-cloak class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 @foreach ($platforms as $platform)
                     <x-admin.field :name="'social['.$platform.']'" :id="'f-social-'.$platform" :label="$platform === 'x' ? 'X (Twitter)' : ucfirst($platform)"
                                    type="url" :value="$social[$platform] ?? null" placeholder="https://" />
@@ -150,7 +150,7 @@
                 <p class="form-help sm:col-span-2">{{ __('Leave a field empty to hide that icon on the website.') }}</p>
             </div>
 
-            <div id="panel-seo" role="tabpanel" aria-labelledby="tab-seo" x-show="tab === 'seo'" x-transition:enter.opacity.duration.200ms x-cloak class="grid gap-6 sm:grid-cols-2">
+            <div id="panel-seo" role="tabpanel" aria-labelledby="tab-seo" x-show="tab === 'seo'" x-transition:enter.opacity.duration.200ms x-cloak class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <x-admin.image-field name="share_image" :label="__('Share image')" :current="$values['share_image']"
                                      :help="__('Shown when a page is shared on Facebook, Viber or WhatsApp and the page has no photo of its own. 1200 × 630 px works best.')" />
                 <div class="space-y-5">

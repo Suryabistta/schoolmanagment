@@ -9,7 +9,7 @@
 
 @section('content')
     <x-admin.page-header :title="__('Library Management')" :description="__('Catalog school books, track shelf racks, and monitor circulation & issues.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.library.issues') }}" class="btn btn-secondary">
                 <x-heroicon-o-book-open class="size-4 mr-1.5" />
                 <span>{{ __('Circulation & Issues') }}</span>
@@ -67,7 +67,7 @@
                 <a href="{{ route('admin.library.create') }}" class="btn btn-primary mt-4">{{ __('Add First Book') }}</a>
             </div>
         @else
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="border-b border-border bg-slate-50 text-xs font-semibold text-muted uppercase tracking-wider">
@@ -105,7 +105,7 @@
                                 </td>
                                 <td class="py-3 px-4 text-right">
                                     <a href="{{ route('admin.library.edit', $book) }}" class="text-primary hover:underline text-xs font-medium">{{ __('Edit') }}</a>
-                                    <form method="POST" action="{{ route('admin.library.destroy', $book) }}" class="inline" data-confirm="{{ __('Remove this book from the catalogue?') }}">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Delete') }}</button></form>
+                                    <form method="POST" action="{{ route('admin.library.destroy', $book) }}" class="ml-3 inline" data-confirm="{{ __('Remove this book from the catalogue?') }}">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Delete') }}</button></form>
                                 </td>
                             </tr>
                         @endforeach

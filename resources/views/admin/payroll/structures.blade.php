@@ -17,7 +17,7 @@
         <a href="{{ route('admin.payroll.index') }}" class="btn btn-secondary">{{ __('Back to Payroll') }}</a>
     </x-admin.page-header>
 
-    <div class="card p-6">
+    <div class="card p-6 table-stack relative max-sm:p-0">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm border-collapse">
                 <thead>

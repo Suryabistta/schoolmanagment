@@ -17,7 +17,7 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="panel space-y-5 p-5 sm:p-6">
                 <x-admin.field name="title" :label="__('Album title')" :value="$album->title" required maxlength="255" />
                 <x-admin.textarea name="description" :label="__('Description')" :value="$album->description" rows="3" maxlength="2000" />

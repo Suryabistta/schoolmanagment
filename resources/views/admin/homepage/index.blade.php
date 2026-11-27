@@ -105,10 +105,10 @@
                             </label>
                             <button type="button" @click="open = !open" :aria-expanded="open" class="link-action">{{ __('Edit heading') }}</button>
                         </div>
-                        <div x-show="open" x-collapse x-cloak class="mt-4 grid gap-4 pl-7 sm:grid-cols-2">
+                        <div x-show="open" x-collapse x-cloak class="mt-4 grid grid-cols-1 gap-4 pl-7 sm:grid-cols-2">
                             <x-admin.field :name="'sections['.$key.'][title]'" :id="'f-'.$key.'-title'" :label="__('Heading')" :value="$section?->title" maxlength="255" />
                             <x-admin.field :name="'sections['.$key.'][subtitle]'" :id="'f-'.$key.'-subtitle'" :label="__('Short introduction')" :value="$section?->subtitle" maxlength="500" />
-                            <div class="grid gap-4 sm:col-span-2 sm:grid-cols-2" lang="ne">
+                            <div class="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2" lang="ne">
                                 <x-admin.field :name="'sections['.$key.'][ne_title]'" :id="'f-'.$key.'-ne-title'" :label="__('Heading (नेपाली, optional)')" :value="$section?->translations['ne']['title'] ?? null" maxlength="255" />
                                 <x-admin.field :name="'sections['.$key.'][ne_subtitle]'" :id="'f-'.$key.'-ne-subtitle'" :label="__('Short introduction (नेपाली, optional)')" :value="$section?->translations['ne']['subtitle'] ?? null" maxlength="500" />
                             </div>
@@ -141,7 +141,7 @@
 
             <ol class="mt-5 space-y-4">
                 <template x-for="(item, i) in items" :key="i">
-                    <li class="grid gap-3 rounded-(--radius-control) border border-line p-4 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
+                    <li class="grid grid-cols-1 gap-3 rounded-(--radius-control) border border-line p-4 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
                         <div>
                             <label class="form-label" :for="'reason-icon-' + i">{{ __('Icon') }}</label>
                             <select class="form-input" :id="'reason-icon-' + i" :name="'reasons[' + i + '][icon]'" x-model="item.icon">

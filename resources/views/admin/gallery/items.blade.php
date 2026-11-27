@@ -2,7 +2,7 @@
 <section class="mt-10" aria-labelledby="items-heading">
     <h2 id="items-heading" class="text-lg font-semibold text-ink">{{ __('Photos and videos') }} <span class="text-sm font-normal text-muted">({{ $album->items->count() }})</span></h2>
 
-    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <form method="POST" action="{{ route('admin.gallery.items.photos', $album) }}" enctype="multipart/form-data" class="panel p-5"
               x-data="{ saving: false, count: 0 }" @submit="saving = true">
             @csrf

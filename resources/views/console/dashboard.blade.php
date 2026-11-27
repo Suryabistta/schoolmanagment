@@ -32,7 +32,7 @@
         <div class="panel p-4"><dt class="text-sm text-muted">{{ __('Parents active (30 days)') }}</dt><dd class="mt-1 text-2xl font-semibold tabular-nums text-ink">{{ number_format($a['app']['guardians_active_30d']) }}</dd></div>
     </dl>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <x-admin.chart :title="__('Revenue collected')" :description="__('Paid school invoices per month, in rupees.')" format="rs"
             :empty="array_sum($a['revenue']['values']) == 0 ? __('No invoices paid in the last 12 months.') : false"
             :config="$barCfg($a['revenue']['labels'], $a['revenue']['values'], __('Revenue'), 'var(--viz-series-1)')"

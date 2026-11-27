@@ -168,7 +168,7 @@
             <div class="p-4 border-b border-line bg-surface">
                 <h2 id="h-receipts-list" class="font-semibold text-ink text-sm">{{ __('Cash Receipts on :date', ['date' => \App\Support\NepaliDate::format($date)]) }}</h2>
             </div>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line text-xs font-medium uppercase text-muted">
                         <tr>
@@ -210,7 +210,7 @@
                 <h2 id="h-qr-list" class="font-semibold text-ink text-sm">{{ __('QR / Wallet Receipts on :date', ['date' => \App\Support\NepaliDate::format($date)]) }}</h2>
                 <p class="text-xs text-muted">{{ __('Not cash: paid straight into the school\'s account, so not part of any hand-over. Match the transaction IDs against the merchant statement.') }}</p>
             </div>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line text-xs font-medium uppercase text-muted">
                         <tr>

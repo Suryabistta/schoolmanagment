@@ -12,7 +12,7 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="panel grid max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <div class="panel grid grid-cols-1 max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
             @unless ($editing)
                 <x-admin.select name="academic_year_id" :label="__('Academic year')" :options="$years" :value="$term->academic_year_id" required />
             @endunless

@@ -6,7 +6,7 @@
 @section('content')
     <x-admin.page-header :title="__('Your school\'s data')" :description="__('Download everything the platform holds for your school, for your own records or to move to another system.')" />
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section class="panel p-5 sm:p-6" aria-labelledby="h-exports"
                  @if ($exports->contains->isInProgress()) x-data x-init="setTimeout(() => window.location.reload(), 15000)" @endif>
             <h2 id="h-exports" class="font-semibold text-ink">{{ __('Exports') }}</h2>

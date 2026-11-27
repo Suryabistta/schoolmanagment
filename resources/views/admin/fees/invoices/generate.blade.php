@@ -13,7 +13,7 @@
     <x-admin.page-header :title="__('Generate Fee Invoices')" :description="__('Bulk generate monthly fee invoices from the fee structure, bus fares and hostel room fees of active students.')" />
     @include('admin.fees._nav')
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,36rem)_1fr]">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,36rem)_1fr]">
     <div class="panel p-5 sm:p-6">
         <form method="POST" action="{{ route('admin.fees.invoices.store') }}" class="space-y-4">
             @csrf

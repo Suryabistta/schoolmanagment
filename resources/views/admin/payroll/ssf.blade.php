@@ -39,7 +39,7 @@
             {{ __('Payslips of staff enrolled in SSF appear here once payroll is run for the month. Enrol staff on their salary structure.') }}
         </x-admin.empty>
     @else
-        <div class="card p-6 overflow-x-auto">
+        <div class="card p-6 overflow-x-auto table-stack relative max-sm:p-0">
             <table class="w-full text-left text-sm border-collapse">
                 <thead>
                     <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">

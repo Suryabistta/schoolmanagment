@@ -3,6 +3,7 @@
 @php $editing = $school->exists; @endphp
 
 @section('title', $editing ? __('Edit :name', ['name' => $school->name]) : __('Add a school'))
+@section('breadcrumbs')<x-admin.crumbs :items="$editing ? [['label' => __('Schools'), 'url' => route('console.schools.index')], ['label' => $school->name, 'url' => route('console.schools.show', $school)], ['label' => __('Edit')]] : [['label' => __('Schools'), 'url' => route('console.schools.index')], ['label' => __('Add a school')]]" />@endsection
 
 @section('content')
     <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ $editing ? __('Edit :name', ['name' => $school->name]) : __('Add a school') }}</h1>
@@ -11,7 +12,7 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <section class="panel grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <section class="panel grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
             <h2 class="font-semibold text-ink sm:col-span-2">{{ __('School') }}</h2>
             <x-admin.field name="name" :label="__('School name')" :value="$school->name" required maxlength="150" />
             <div>
@@ -52,7 +53,7 @@
         </section>
 
         @unless ($editing)
-            <section class="panel grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+            <section class="panel grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
                 <div class="sm:col-span-2">
                     <h2 class="font-semibold text-ink">{{ __('First school admin') }}</h2>
                     <p class="mt-1 text-sm text-muted">{{ __('This person manages the school\'s website and its other staff accounts.') }}</p>
@@ -60,7 +61,7 @@
                 <x-admin.field name="admin_name" :label="__('Full name')" required maxlength="100" />
                 <x-admin.field name="admin_email" :label="__('Email')" type="email" required autocomplete="off" />
                 <x-admin.field name="admin_password" :label="__('Temporary password')" type="password" required autocomplete="new-password"
-                               :help="__('At least 10 characters with upper and lower case letters and a number. Share it securely and ask them to change it.')" />
+                               :help="__('At least 6 characters. Share it securely and ask them to change it.')" />
             </section>
         @endunless
 

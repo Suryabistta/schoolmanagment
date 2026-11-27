@@ -18,10 +18,10 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="panel space-y-5 p-5 sm:p-6">
                 <x-admin.field name="title" :label="__('Event name')" :value="$event->title" required maxlength="255" />
-                <div class="grid gap-5 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-admin.date-field name="starts_at" :label="__('Starts')" :time="true" :value="$event->starts_at" required />
                     <x-admin.date-field name="ends_at" :label="__('Ends')" :time="true" :value="$event->ends_at" :help="__('Optional. For events that run over several days.')" />
                 </div>

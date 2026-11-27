@@ -9,7 +9,7 @@
 
 @section('content')
     <x-admin.page-header :title="__('Bus Fleet & Transport')" :description="__('Manage school buses, drivers, transit routes, and student pickup locations.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.transport.routes') }}" class="btn btn-secondary">
                 <x-heroicon-o-map-pin class="size-4 mr-1.5" />
                 <span>{{ __('Routes & Stops') }}</span>
@@ -55,7 +55,7 @@
                 <a href="{{ route('admin.transport.vehicles.create') }}" class="btn btn-primary mt-4">{{ __('Add First Vehicle') }}</a>
             </div>
         @else
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="border-b border-border bg-slate-50 text-xs font-semibold text-muted uppercase tracking-wider">

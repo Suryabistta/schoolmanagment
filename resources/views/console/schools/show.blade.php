@@ -1,6 +1,7 @@
 @extends('layouts.console')
 
 @section('title', $school->name)
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Schools'), 'url' => route('console.schools.index')], ['label' => $school->name]]" />@endsection
 
 @section('content')
     <div class="flex flex-wrap items-start justify-between gap-4">
@@ -154,7 +155,7 @@
         @if ($supportLog->isEmpty())
             <p class="mt-5 text-sm text-muted">{{ __('No support sessions yet.') }}</p>
         @else
-            <div class="mt-5 overflow-x-auto">
+            <div class="table-stack mt-5 overflow-x-auto">
                 <table class="w-full min-w-[36rem] text-left text-sm">
                     <thead class="text-xs text-muted"><tr><th class="py-2 pr-3 font-medium">{{ __('When') }}</th><th class="py-2 pr-3 font-medium">{{ __('Who') }}</th><th class="py-2 pr-3 font-medium">{{ __('What') }}</th></tr></thead>
                     <tbody>
@@ -181,7 +182,7 @@
             <button type="button" class="btn btn-secondary" @click="open = !open">{{ __('New invoice') }}</button>
         </div>
 
-        <form method="POST" action="{{ route('console.schools.invoices.store', $school) }}" x-show="open" x-cloak x-transition:enter.opacity.duration.150ms class="mt-5 grid gap-4 rounded-(--radius-card) bg-surface p-4 sm:grid-cols-2">
+        <form method="POST" action="{{ route('console.schools.invoices.store', $school) }}" x-show="open" x-cloak x-transition:enter.opacity.duration.150ms class="mt-5 grid grid-cols-1 gap-4 rounded-(--radius-card) bg-surface p-4 sm:grid-cols-2">
             @csrf
             <div class="sm:col-span-2"><label class="form-label" for="inv-desc">{{ __('Description') }}</label><input id="inv-desc" name="description" class="form-input" required maxlength="255" value="{{ old('description', $suggestion['description']) }}"></div>
             <x-admin.date-field name="period_start" id="inv-start" :label="__('Period from')" :value="$suggestion['period_start']" required />
@@ -195,7 +196,7 @@
         @if ($invoices->isEmpty())
             <p class="mt-5 text-sm text-muted">{{ __('No invoices yet.') }}</p>
         @else
-            <div class="mt-5 overflow-x-auto">
+            <div class="table-stack mt-5 overflow-x-auto">
                 <table class="w-full min-w-[40rem] text-left text-sm">
                     <thead class="text-xs text-muted"><tr><th class="py-2 pr-3 font-medium">{{ __('Invoice') }}</th><th class="py-2 pr-3 font-medium">{{ __('Period') }}</th><th class="py-2 pr-3 text-right font-medium">{{ __('Amount') }}</th><th class="py-2 pr-3 font-medium">{{ __('Status') }}</th><th class="py-2"></th></tr></thead>
                     <tbody>
@@ -214,7 +215,7 @@
                                     @if ($invoice->status === 'unpaid')
                                         <button type="button" class="ml-3 text-link hover:underline" @click="pay = !pay">{{ __('Mark paid') }}</button>
                                         <form method="POST" action="{{ route('console.schools.invoices.void', [$school, $invoice]) }}" class="inline" data-confirm="{{ __('Void this invoice?') }}">@csrf<button class="ml-3 text-red-700 hover:underline">{{ __('Void') }}</button></form>
-                                        <form method="POST" action="{{ route('console.schools.invoices.pay', [$school, $invoice]) }}" x-show="pay" x-cloak x-transition:enter.opacity.duration.150ms class="mt-3 grid gap-2 text-left sm:grid-cols-3">
+                                        <form method="POST" action="{{ route('console.schools.invoices.pay', [$school, $invoice]) }}" x-show="pay" x-cloak x-transition:enter.opacity.duration.150ms class="mt-3 grid grid-cols-1 gap-2 text-left sm:grid-cols-3">
                                             @csrf
                                             <select name="payment_method" class="form-input" aria-label="{{ __('Method') }}">@foreach (\App\Models\SchoolInvoice::METHODS as $k => $v)<option value="{{ $k }}">{{ __($v) }}</option>@endforeach</select>
                                             <input name="reference" class="form-input" placeholder="{{ __('Reference') }}" maxlength="100" aria-label="{{ __('Reference') }}">
@@ -258,7 +259,7 @@
                 <button type="button" class="btn btn-secondary text-red-700" @click="open = !open" :aria-expanded="open.toString()" aria-controls="close-form">{{ __('Close school…') }}</button>
             </div>
             <form id="close-form" method="POST" action="{{ route('console.schools.close', $school) }}" x-show="open" x-cloak x-transition:enter.opacity.duration.150ms
-                  class="mt-5 grid gap-4 rounded-(--radius-card) bg-red-50 p-4 sm:grid-cols-2">
+                  class="mt-5 grid grid-cols-1 gap-4 rounded-(--radius-card) bg-red-50 p-4 sm:grid-cols-2">
                 @csrf
                 <div class="sm:col-span-2">
                     <label class="form-label" for="close-confirm">{!! __('Type <strong>:name</strong> to confirm', ['name' => e($school->name)]) !!}</label>

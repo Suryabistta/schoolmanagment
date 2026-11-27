@@ -9,7 +9,7 @@
 
 @section('content')
     <x-admin.page-header :title="__('Daily School Expenses')" :description="__('Record and audit operational expenses: office supplies, utilities, fuel, maintenance.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.expenses.summary') }}" class="btn btn-secondary">
                 <x-heroicon-o-chart-pie class="size-4 mr-1.5" />
                 <span>{{ __('Financial Summary') }}</span>
@@ -78,7 +78,7 @@
                 <a href="{{ route('admin.expenses.create') }}" class="btn btn-primary mt-4">{{ __('Record First Expense') }}</a>
             </div>
         @else
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">

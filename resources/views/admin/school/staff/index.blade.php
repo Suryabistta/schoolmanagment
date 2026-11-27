@@ -5,7 +5,7 @@
 
 @section('content')
     <x-admin.page-header :title="__('Staff')" :description="__('Internal staff records. Give a staff member a login from their record so they can sign in and see the sections they teach.')">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.staff.id-cards') }}" class="btn btn-secondary">
                 <x-heroicon-o-identification class="size-4" aria-hidden="true" /> {{ __('Staff ID Cards') }}
             </a>

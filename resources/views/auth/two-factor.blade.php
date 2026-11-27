@@ -1,7 +1,13 @@
 @extends($area === 'console' ? 'layouts.console' : 'layouts.admin')
 
 @section('title', __('Two-factor sign-in'))
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('My account'), 'url' => route('admin.profile.edit')], ['label' => __('Two-factor sign-in')]]" />@endsection
+@section('breadcrumbs')
+    @if ($area === 'console')
+        <x-admin.crumbs :items="[['label' => __('Account security')]]" />
+    @else
+        <x-admin.crumbs :items="[['label' => __('My account'), 'url' => route('admin.profile.edit')], ['label' => __('Two-factor sign-in')]]" />
+    @endif
+@endsection
 
 @section('content')
     <x-admin.page-header :title="__('Two-factor sign-in')"

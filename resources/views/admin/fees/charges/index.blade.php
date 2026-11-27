@@ -9,7 +9,7 @@
     <x-admin.page-header :title="__('One-off Charges')" :description="__('Exam form fee, uniform, tour, fine… for one student or a whole section. Each charge shows in the student\'s dues and is collected like any invoice.')" />
     @include('admin.fees._nav')
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <section class="panel p-5 sm:p-6 self-start" aria-labelledby="h-add-charge">
             <h2 id="h-add-charge" class="mb-4 font-semibold text-ink">{{ __('Add a charge') }}</h2>
             @if (! $hasYear)
@@ -61,7 +61,7 @@
             @if ($charges->isEmpty())
                 <p class="p-5 text-sm text-muted">{{ __('No one-off charges yet.') }}</p>
             @else
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto table-stack relative">
                     <table class="w-full text-left text-sm">
                         <thead class="border-b border-line bg-surface text-xs font-medium uppercase text-muted">
                             <tr>

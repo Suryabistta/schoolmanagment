@@ -8,7 +8,7 @@
     @include('admin.fees._nav')
 
     {{-- Today's Cash & Counter Summary Cards --}}
-    <div class="mb-6 grid gap-4 sm:grid-cols-3">
+    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div class="panel p-4">
             <span class="block text-xs font-medium uppercase tracking-wider text-muted">{{ __('Today\'s Cash Collected') }}</span>
             <span class="mt-1 block text-2xl font-bold text-ink">{{ \App\Services\Fees\Money::format($todayCash) }}</span>
@@ -57,7 +57,7 @@
 
     {{-- Results Table --}}
     @if ($students->isNotEmpty())
-        <div class="panel overflow-hidden">
+        <div class="panel overflow-hidden table-stack relative">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line bg-surface text-xs font-medium uppercase text-muted">

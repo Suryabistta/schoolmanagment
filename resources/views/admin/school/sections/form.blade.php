@@ -12,7 +12,7 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="panel grid max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <div class="panel grid grid-cols-1 max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
             <x-admin.field name="name" :label="__('Section name')" :value="$section->name" required maxlength="20" :placeholder="__('e.g. A')" />
             <x-admin.field name="capacity" type="number" :label="__('Capacity')" :value="$section->capacity" min="1" max="500" :help="__('Optional. Shown next to the student count.')" />
             @if ($staff)

@@ -34,7 +34,7 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="space-y-5">
                 <div class="panel space-y-5 p-5 sm:p-6">
                     <x-admin.field name="title" :label="__('Title')" :value="$page->title" required maxlength="255" />
@@ -44,7 +44,7 @@
                 </div>
 
                 @if ($isPrincipal)
-                    <div class="panel grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+                    <div class="panel grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
                         <h2 class="font-semibold text-ink sm:col-span-2">{{ __('Principal') }}</h2>
                         <x-admin.field name="data[name]" :label="__('Name')" :value="$page->datum('name')" maxlength="150" />
                         <x-admin.field name="data[designation]" :label="__('Designation')" :value="$page->datum('designation')" maxlength="150" :placeholder="__('Principal')" />

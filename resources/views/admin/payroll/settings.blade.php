@@ -16,7 +16,7 @@
         <a href="{{ route('admin.payroll.index') }}" class="btn btn-secondary">{{ __('Back to payroll') }}</a>
     </x-admin.page-header>
 
-    <div class="grid gap-6 lg:grid-cols-2 max-w-5xl">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 max-w-5xl">
         <form method="POST" action="{{ route('admin.payroll.settings.update') }}" class="card p-6 space-y-4 h-fit">
             @csrf
             @method('PUT')

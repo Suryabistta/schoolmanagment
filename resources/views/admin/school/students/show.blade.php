@@ -24,11 +24,11 @@
         </p>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-6">
             <section class="panel p-5 sm:p-6" aria-labelledby="h-profile">
                 <h2 id="h-profile" class="mb-4 font-semibold text-ink">{{ __('Profile') }}</h2>
-                <dl class="grid gap-4 text-sm sm:grid-cols-2">
+                <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                     @if ($student->name_np)
                         <div><dt class="text-muted">{{ __('Name in Nepali') }}</dt><dd class="text-ink" lang="ne">{{ $student->name_np }}</dd></div>
                     @endif
@@ -122,7 +122,7 @@
                 @if ($student->enrollments->isEmpty())
                     <p class="text-sm text-muted">{{ __('Not placed in any class yet.') }}</p>
                 @else
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto table-stack relative">
                     <table class="w-full text-left text-sm">
                         <thead class="text-xs text-muted"><tr><th class="py-2 font-medium">{{ __('Year') }}</th><th class="py-2 font-medium">{{ __('Class') }}</th><th class="py-2 font-medium">{{ __('Roll') }}</th></tr></thead>
                         <tbody class="divide-y divide-line">

@@ -6,7 +6,7 @@
 @section('content')
     <x-admin.page-header :title="__('My account')" :description="__('Signed in as :role.', ['role' => $user->role->label()])" />
 
-    <div class="grid max-w-4xl gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 max-w-4xl gap-6 lg:grid-cols-2">
         <form method="POST" action="{{ route('admin.profile.update') }}" class="panel space-y-5 p-5 sm:p-6">
             @csrf @method('PUT')
             <h2 class="font-semibold text-ink">{{ __('Your details') }}</h2>
@@ -27,7 +27,7 @@
             @csrf @method('PUT')
             <h2 class="font-semibold text-ink">{{ __('Change password') }}</h2>
             <x-admin.field name="current_password" :label="__('Current password')" type="password" required autocomplete="current-password" />
-            <x-admin.field name="password" :label="__('New password')" type="password" required autocomplete="new-password" :help="__('At least 10 characters with upper and lower case letters and a number.')" />
+            <x-admin.field name="password" :label="__('New password')" type="password" required autocomplete="new-password" :help="__('At least 6 characters.')" />
             <x-admin.field name="password_confirmation" :label="__('Confirm new password')" type="password" required autocomplete="new-password" />
             <button type="submit" class="btn btn-primary">{{ __('Change password') }}</button>
         </form>

@@ -80,7 +80,7 @@
     @if ($logs->isEmpty())
         <x-admin.empty :title="__('No SMS logs match criteria')" icon="chat-bubble-left-ellipsis" />
     @else
-        <div class="card overflow-hidden">
+        <div class="card overflow-hidden table-stack relative">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-left text-xs sm:text-sm">
                     <thead>

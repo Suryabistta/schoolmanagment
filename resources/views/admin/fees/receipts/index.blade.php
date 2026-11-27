@@ -18,7 +18,7 @@
                     <p class="mt-1 text-xs text-amber-800">{{ __('A school admin can check these again, settle them or mark them failed.') }}</p>
                 @endcannot
             </div>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack relative">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line text-xs font-medium uppercase text-muted">
                         <tr>
@@ -139,7 +139,7 @@
             {{ __('No fee receipts match your search or filter criteria.') }}
         </x-admin.empty>
     @else
-        <div class="panel overflow-hidden">
+        <div class="panel overflow-hidden table-stack relative">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line bg-surface text-xs font-medium uppercase text-muted">

@@ -19,7 +19,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-3">
             {{-- Opens the print page; the paper chosen is remembered for this collector's own printer (the school's default is in fee settings). --}}
-            <form method="POST" action="{{ route('admin.fees.receipts.paper', $payment) }}" class="flex items-center gap-2" target="_blank">
+            <form method="POST" action="{{ route('admin.fees.receipts.paper', $payment) }}" class="flex flex-wrap items-center gap-2" target="_blank">
                 @csrf
                 <label for="paper" class="text-xs text-muted">{{ __('Paper') }}</label>
                 <select id="paper" name="paper" class="form-input w-auto text-xs">

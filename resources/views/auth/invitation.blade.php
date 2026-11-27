@@ -14,7 +14,7 @@
         {{-- Lets password managers save the right username with the new password. --}}
         <input type="hidden" name="username" value="{{ $user->signInName() }}" autocomplete="username">
         <x-admin.field name="password" :label="__('New password')" type="password" autocomplete="new-password" required autofocus
-                       :help="__('At least 10 characters, with upper and lower case letters and a number.')" />
+                       :help="__('At least 6 characters.')" />
         <x-admin.field name="password_confirmation" :label="__('Type it again')" type="password" autocomplete="new-password" required />
         <button type="submit" class="btn btn-primary w-full">{{ __('Save my password') }}</button>
     </form>

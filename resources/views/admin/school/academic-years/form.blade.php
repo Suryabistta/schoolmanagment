@@ -12,7 +12,7 @@
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <div class="panel grid max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <div class="panel grid grid-cols-1 max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
             <div class="sm:col-span-2">
                 <x-admin.field name="name" :label="__('Year (BS)')" :value="$year->name" required maxlength="20" :placeholder="__('e.g. 2083')" :help="__('Shown everywhere students, classes and results are listed.')" />
             </div>

@@ -18,9 +18,9 @@
         </div>
     @endunless
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="panel p-5 sm:p-6">
-            <dl class="grid gap-5 sm:grid-cols-2">
+            <dl class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 @foreach (array_filter($isAdmission ? [
                     __('Parent / guardian') => $inquiry->guardian_name,
                     __('Student') => $inquiry->student_name,
