@@ -5,7 +5,7 @@ import '../widgets/ui.dart';
 import '../l10n/app_localizations.dart';
 import '../app_state.dart';
 import '../widgets/common.dart';
-import 'home_screen.dart';
+import 'school_logo.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});

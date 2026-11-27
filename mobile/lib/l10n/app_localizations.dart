@@ -104,12 +104,6 @@ abstract class AppLocalizations {
   /// **'School'**
   String get appTitle;
 
-  /// No description provided for @tabHome.
-  ///
-  /// In en, this message translates to:
-  /// **'Home'**
-  String get tabHome;
-
   /// No description provided for @tabNotices.
   ///
   /// In en, this message translates to:
@@ -164,41 +158,11 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
-  /// No description provided for @latestNotices.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest notices'**
-  String get latestNotices;
-
-  /// No description provided for @upcomingEvents.
-  ///
-  /// In en, this message translates to:
-  /// **'Upcoming events'**
-  String get upcomingEvents;
-
-  /// No description provided for @seeAll.
-  ///
-  /// In en, this message translates to:
-  /// **'See all'**
-  String get seeAll;
-
-  /// No description provided for @noCurrentNotices.
-  ///
-  /// In en, this message translates to:
-  /// **'No current notices.'**
-  String get noCurrentNotices;
-
   /// No description provided for @noUpcomingEvents.
   ///
   /// In en, this message translates to:
   /// **'No upcoming events.'**
   String get noUpcomingEvents;
-
-  /// No description provided for @noNewsYet.
-  ///
-  /// In en, this message translates to:
-  /// **'No news yet.'**
-  String get noNewsYet;
 
   /// No description provided for @aboutContact.
   ///
@@ -236,35 +200,11 @@ abstract class AppLocalizations {
   /// **'Office hours'**
   String get officeHours;
 
-  /// No description provided for @changeSchool.
-  ///
-  /// In en, this message translates to:
-  /// **'Change school'**
-  String get changeSchool;
-
-  /// No description provided for @changeSchoolQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Change school?'**
-  String get changeSchoolQuestion;
-
-  /// No description provided for @changeSchoolWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'You will stop getting notifications from this school.'**
-  String get changeSchoolWarning;
-
   /// No description provided for @cancel.
   ///
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
-
-  /// No description provided for @change.
-  ///
-  /// In en, this message translates to:
-  /// **'Change'**
-  String get change;
 
   /// No description provided for @notifications.
   ///
@@ -800,12 +740,6 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get continueLabel;
 
-  /// No description provided for @chooseDifferentSchool.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a different school'**
-  String get chooseDifferentSchool;
-
   /// No description provided for @open.
   ///
   /// In en, this message translates to:
@@ -1070,12 +1004,6 @@ abstract class AppLocalizations {
   /// **'To manage records, use the web admin panel.'**
   String get adminWebHint;
 
-  /// No description provided for @tabPortal.
-  ///
-  /// In en, this message translates to:
-  /// **'Portal'**
-  String get tabPortal;
-
   /// No description provided for @or.
   ///
   /// In en, this message translates to:
@@ -1100,29 +1028,11 @@ abstract class AppLocalizations {
   /// **'Sign in'**
   String get signInTitle;
 
-  /// No description provided for @signInSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Parents: your phone number and app PIN. Students: your admission number and PIN. Staff: your school email and password.'**
-  String get signInSubtitle;
-
-  /// No description provided for @signInLoginLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Phone, admission no. or email'**
-  String get signInLoginLabel;
-
   /// No description provided for @signInLoginHint.
   ///
   /// In en, this message translates to:
   /// **'e.g. 9801234567'**
   String get signInLoginHint;
-
-  /// No description provided for @signInSecretLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'PIN or password'**
-  String get signInSecretLabel;
 
   /// No description provided for @signInLoginRequired.
   ///
@@ -1148,12 +1058,6 @@ abstract class AppLocalizations {
   /// **'No PIN yet? Ask your school office to give you app access.'**
   String get signInHelp;
 
-  /// No description provided for @browseWithoutSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse a school without signing in'**
-  String get browseWithoutSignIn;
-
   /// No description provided for @browseSchoolTitle.
   ///
   /// In en, this message translates to:
@@ -1177,12 +1081,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your details are linked to more than one school. Which one do you want to open?'**
   String get chooseSchoolSubtitle;
-
-  /// No description provided for @switchSchool.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch school'**
-  String get switchSchool;
 
   /// No description provided for @roleGuardian.
   ///
@@ -3463,6 +3361,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove this account'**
   String get removeThisAccount;
+
+  /// No description provided for @signInAsStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get signInAsStaff;
+
+  /// No description provided for @signInShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get signInShowPassword;
+
+  /// No description provided for @signInHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get signInHidePassword;
+
+  /// No description provided for @signInHelpLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Need help signing in?'**
+  String get signInHelpLink;
+
+  /// No description provided for @signInHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to sign in'**
+  String get signInHelpTitle;
+
+  /// No description provided for @signInHelpParent.
+  ///
+  /// In en, this message translates to:
+  /// **'The mobile number you gave the school, and the app PIN the school sent you.'**
+  String get signInHelpParent;
+
+  /// No description provided for @signInHelpStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your admission number and the app PIN the school gave you.'**
+  String get signInHelpStudent;
+
+  /// No description provided for @signInHelpStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school email (or mobile number) and password.'**
+  String get signInHelpStaff;
+
+  /// No description provided for @signInCallOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'Call the school office'**
+  String get signInCallOffice;
+
+  /// No description provided for @signInLoginLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone, email or admission no.'**
+  String get signInLoginLabel;
+
+  /// No description provided for @signInSecretLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN or password'**
+  String get signInSecretLabel;
+
+  /// No description provided for @signInLettersKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Type letters (email)'**
+  String get signInLettersKeyboard;
+
+  /// No description provided for @signInNumbersKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Type numbers (phone)'**
+  String get signInNumbersKeyboard;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as phone'**
+  String get themeSystem;
 }
 
 class _AppLocalizationsDelegate

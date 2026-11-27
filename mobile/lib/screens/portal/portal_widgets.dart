@@ -6,12 +6,13 @@ import 'package:provider/provider.dart';
 import '../../api/models.dart';
 import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import '../notifications_screen.dart';
 import '../settings_screen.dart';
-import '../shell_screen.dart';
+import '../school_pages_screen.dart';
 
 /// One tab of a role shell.
 class PortalTab {
@@ -117,32 +118,30 @@ class GreetingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
     final date = [
       if (data.dayName.isNotEmpty) data.dayName,
       if (data.dateBs.isNotEmpty) bsText(context, data.dateBs),
     ].join(' · ');
+    final app = context.watch<AppState>();
+    final school = app.account?.schoolName ?? app.school?.name ?? '';
+    const onBrand = Colors.white;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: scheme.primary,
-          borderRadius: BorderRadius.circular(20),
-        ),
+      child: BrandPanel(
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 24,
-              // onPrimary, not white: in dark mode the card is light and the letter must stay readable.
-              backgroundColor: scheme.onPrimary,
-              child: Text(
-                user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.primary,
+            ExcludeSemantics(
+              child: CircleAvatar(
+                radius: 24,
+                backgroundColor: onBrand,
+                child: Text(
+                  user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: AppBrand.of(context).deep,
+                  ),
                 ),
               ),
             ),
@@ -151,21 +150,27 @@ class GreetingCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (school.isNotEmpty)
+                    Text(
+                      school,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.labelMedium?.copyWith(
+                        color: onBrand.withValues(alpha: 0.75),
+                      ),
+                    ),
                   Text(
                     l.greeting(user.name),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: t.titleLarge?.copyWith(
-                      color: scheme.onPrimary,
-                      fontSize: 19,
-                    ),
+                    style: t.titleLarge?.copyWith(color: onBrand, fontSize: 19),
                   ),
                   if (date.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       date,
                       style: t.bodyMedium?.copyWith(
-                        color: scheme.onPrimary.withValues(alpha: 0.85),
+                        color: onBrand.withValues(alpha: 0.85),
                       ),
                     ),
                   ],
@@ -173,11 +178,11 @@ class GreetingCard extends StatelessWidget {
               ),
             ),
             // Teacher + parent, or several schools: one tap to the other account.
-            if (context.watch<AppState>().accounts.length > 1)
+            if (app.accounts.length > 1)
               IconButton(
                 key: const Key('greeting-switch'),
                 tooltip: l.accountsTitle,
-                icon: Icon(Icons.swap_horiz, color: scheme.onPrimary),
+                icon: const Icon(Icons.swap_horiz, color: onBrand),
                 onPressed: () => showAccountSwitcher(context),
               ),
           ],
@@ -612,9 +617,8 @@ class QuickActions extends StatelessWidget {
         builder: (context, box) {
           final perRow = box.maxWidth >= 520 ? 6 : 3;
           final width = (box.maxWidth - (perRow - 1) * 8) / perRow;
-          return Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          return _EqualRows(
+            perRow: perRow,
             children: [
               for (final a in shown) _tile(context, a, width),
               if (overflow)
@@ -635,9 +639,8 @@ class QuickActions extends StatelessWidget {
                         child: LayoutBuilder(
                           builder: (ctx, b) {
                             final w = (b.maxWidth - 2 * 8) / 3;
-                            return Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
+                            return _EqualRows(
+                              perRow: 3,
                               children: [
                                 for (final a in rest)
                                   _tile(
@@ -663,6 +666,35 @@ class QuickActions extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tiles [perRow] to a row, each row as tall as its tallest tile (a two-line label
+/// no longer leaves its neighbours short).
+class _EqualRows extends StatelessWidget {
+  const _EqualRows({required this.perRow, required this.children});
+  final int perRow;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (var i = 0; i < children.length; i += perRow)
+        Padding(
+          padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var j = i; j < i + perRow && j < children.length; j++) ...[
+                  if (j > i) const SizedBox(width: 8),
+                  children[j],
+                ],
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
 }
 
 /// Every account saved on this phone (teacher + parent, several schools): tap to switch,

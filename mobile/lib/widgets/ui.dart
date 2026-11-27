@@ -128,6 +128,61 @@ class AppBottomNav extends StatelessWidget {
   }
 }
 
+/// The school's colour as a panel: a deep brand gradient with a faint ring. White text on
+/// it always reads (see [AppTheme.deepBrandFor]), in light and dark mode alike.
+class BrandPanel extends StatelessWidget {
+  const BrandPanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+  });
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = AppBrand.of(context).deep;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [brand, Color.lerp(brand, Colors.black, 0.3)!],
+        ),
+      ),
+      child: Stack(
+        children: [
+          const Positioned(right: -56, top: -64, child: BrandRing(size: 180)),
+          Padding(padding: padding, child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// A faint white ring: depth on brand panels without a picture to load.
+class BrandRing extends StatelessWidget {
+  const BrandRing({super.key, required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.07),
+          width: size * 0.12,
+        ),
+      ),
+    ),
+  );
+}
+
 /// Full-width button. [primary] is the filled brand-colour call to action.
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -240,28 +295,35 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(20, 20, onAction != null ? 8 : 20, 6),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
-        if (onAction != null)
-          Flexible(
-            child: TextButton(
-              onPressed: onAction,
+    // The action sits at the end of the row (at most half of it, for large fonts).
+    child: LayoutBuilder(
+      builder: (context, box) => Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
               child: Text(
-                actionLabel ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                title,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
           ),
-      ],
+          if (onAction != null)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
+              child: TextButton(
+                onPressed: onAction,
+                child: Text(
+                  actionLabel ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
   );
 }
@@ -520,57 +582,7 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final brand = scheme.primary;
-    // In the school's colour: a soft halo for full-page states, a small badge inline.
-    final art = compact
-        ? Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: brand.withValues(alpha: 0.10),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: brand, size: 26),
-          )
-        : SizedBox(
-            width: 128,
-            height: 128,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    color: brand.withValues(alpha: 0.06),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                Container(
-                  width: 92,
-                  height: 92,
-                  decoration: BoxDecoration(
-                    color: brand.withValues(alpha: 0.10),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: scheme.surface,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: brand.withValues(alpha: 0.18),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Icon(icon, color: brand, size: 30),
-                ),
-              ],
-            ),
-          );
+    final art = StateArt(icon, compact: compact);
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: 32,
@@ -598,6 +610,71 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton.tonal(onPressed: onAction, child: Text(actionLabel!)),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The picture of an empty or error state: [icon] on a soft halo (full page) or a small
+/// tinted circle ([compact], inline). Brand colour by default; neutral for errors.
+class StateArt extends StatelessWidget {
+  const StateArt(this.icon, {super.key, this.color, this.compact = false});
+  final IconData icon;
+  final Color? color;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final c = color ?? scheme.primary;
+    if (compact) {
+      return Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: c.withValues(alpha: 0.10),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: c, size: 26),
+      );
+    }
+    return SizedBox(
+      width: 128,
+      height: 128,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: 0.06),
+              shape: BoxShape.circle,
+            ),
+          ),
+          Container(
+            width: 92,
+            height: 92,
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: 0.10),
+              shape: BoxShape.circle,
+            ),
+          ),
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: c.withValues(alpha: 0.18),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Icon(icon, color: c, size: 30),
+          ),
         ],
       ),
     );

@@ -26,19 +26,6 @@ class SettingsStore {
     }
   }
 
-  Future<void> clearSchool() async {
-    await _prefs.remove('school_api_url');
-    await _prefs.remove('school_name');
-    await _prefs.remove('subscribed_topics');
-    await _prefs.remove('browse_as_guest');
-  }
-
-  /// The user chose to browse the school without signing in to the portal.
-  bool get browseAsGuest => _prefs.getBool('browse_as_guest') ?? false;
-  Future<void> setBrowseAsGuest(bool v) => v
-      ? _prefs.setBool('browse_as_guest', true)
-      : _prefs.remove('browse_as_guest');
-
   /// Channels the user switched off (notices / news / events). Announcements can't be.
   Set<String> get disabledChannels =>
       (_prefs.getStringList('push_disabled') ?? const []).toSet();
@@ -73,6 +60,10 @@ class SettingsStore {
   Future<void> setLanguageCode(String? code) => code == null
       ? _prefs.remove('language')
       : _prefs.setString('language', code);
+
+  /// Colour theme: 'light' (the default), 'dark', or 'system' to follow the phone.
+  String get theme => _prefs.getString('theme') ?? 'light';
+  Future<void> setTheme(String v) => _prefs.setString('theme', v);
 
   /// Ask for fingerprint / face / phone PIN when opening the app while signed in.
   bool get appLock => _prefs.getBool('app_lock') ?? false;

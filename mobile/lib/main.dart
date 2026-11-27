@@ -13,8 +13,6 @@ import 'screens/portal/feature_screens.dart' show AttendanceScreen, FeesScreen;
 import 'screens/portal/more_screens.dart' show ChatScreen;
 import 'screens/portal_screen.dart';
 import 'screens/sign_in_screen.dart';
-import 'screens/school_picker_screen.dart';
-import 'screens/shell_screen.dart';
 import 'services/deep_links.dart';
 import 'services/error_reporting.dart';
 import 'services/push_service.dart';
@@ -182,6 +180,7 @@ class _SchoolAppState extends State<SchoolApp> {
         brightness: Brightness.light,
         reduced: app.reduceEffects,
       ),
+      themeMode: app.themeMode,
       darkTheme: AppTheme.build(
         app.school,
         brightness: Brightness.dark,
@@ -209,9 +208,8 @@ class _SchoolAppState extends State<SchoolApp> {
   }
 
   /// Who sees what:
-  /// - signed in → their role's portal (public pages one tap away)
+  /// - signed in → their role's portal (the school's public pages from Profile)
   /// - several schools matched → pick one
-  /// - browsing as guest → school picker (if needed), then the public school pages
   /// - otherwise → central sign-in (no school needed: the account decides it)
   Widget _home(AppState app) {
     // Release build with an http:// server address: say so instead of talking plain http.
@@ -228,17 +226,7 @@ class _SchoolAppState extends State<SchoolApp> {
           ? _schoolError(app)
           : const PortalScreen(isRoot: true);
     }
-    if (!app.browseAsGuest) return const SignInScreen();
-    if (app.apiUrl == null) {
-      return SchoolPickerScreen(
-        search: (q) => app.directory.schools(q),
-        onSelected: (url, name) => app.selectSchool(url, name: name),
-        languageMenu: LanguageMenuButton(app: app),
-        onBack: () => app.setBrowseAsGuest(false),
-      );
-    }
-    if (app.school == null) return _schoolError(app);
-    return const ShellScreen();
+    return const SignInScreen();
   }
 
   Widget _schoolError(AppState app) => Builder(
@@ -254,12 +242,7 @@ class _SchoolAppState extends State<SchoolApp> {
               onRetry: app.loadSchool,
             ),
             if (app.signedIn)
-              TextButton(onPressed: app.signOut, child: Text(l.signOut))
-            else if (!app.isWhiteLabel)
-              TextButton(
-                onPressed: app.switchSchool,
-                child: Text(l.chooseDifferentSchool),
-              ),
+              TextButton(onPressed: app.signOut, child: Text(l.signOut)),
           ],
         ),
       );

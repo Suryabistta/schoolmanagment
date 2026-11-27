@@ -11,6 +11,7 @@ import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../services/link_safety.dart';
 import 'skeleton.dart';
+import 'ui.dart';
 
 /// Opens a link outside the app (browser, PDF viewer, dialer, mail, maps, YouTube).
 /// [inApp] opens an in-app browser tab (e.g. the school's eSewa/Khalti payment page) so the
@@ -175,24 +176,33 @@ class ErrorView extends StatelessWidget {
     final app = closed ? context.read<AppState>() : null;
     final account = app?.account;
     final onRetry = closed ? null : this.onRetry;
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    // Scrolls rather than overflows in a short space at a large font size.
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              offline ? Icons.wifi_off : Icons.error_outline,
-              size: 48,
-              color: Theme.of(context).colorScheme.outline,
+            ExcludeSemantics(
+              child: StateArt(
+                offline ? Icons.wifi_off_rounded : Icons.cloud_off_rounded,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-            const SizedBox(height: 12),
-            Text(errorText(context, error), textAlign: TextAlign.center),
+            const SizedBox(height: 18),
+            Text(
+              errorText(context, error),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             if (onRetry != null) ...[
-              const SizedBox(height: 12),
-              FilledButton.tonal(
+              const SizedBox(height: 16),
+              FilledButton.tonalIcon(
                 onPressed: onRetry,
-                child: Text(AppLocalizations.of(context).tryAgain),
+                icon: const Icon(Icons.refresh),
+                label: Text(l.tryAgain),
               ),
             ],
             if (app != null && account != null) ...[
@@ -203,7 +213,7 @@ class ErrorView extends StatelessWidget {
                   Navigator.of(context).popUntil((r) => r.isFirst);
                   app.removeAccount(account);
                 },
-                child: Text(AppLocalizations.of(context).removeThisAccount),
+                child: Text(l.removeThisAccount),
               ),
             ],
           ],
@@ -218,15 +228,8 @@ class EmptyView extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(32),
-    child: Center(
-      child: Text(
-        text,
-        style: TextStyle(color: Theme.of(context).colorScheme.outline),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      EmptyState(icon: Icons.inbox_outlined, title: text, compact: true);
 }
 
 /// Network image with a light placeholder; decoded at display size to save memory.

@@ -12,9 +12,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'School';
 
   @override
-  String get tabHome => 'Home';
-
-  @override
   String get tabNotices => 'Notices';
 
   @override
@@ -42,22 +39,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
-  String get latestNotices => 'Latest notices';
-
-  @override
-  String get upcomingEvents => 'Upcoming events';
-
-  @override
-  String get seeAll => 'See all';
-
-  @override
-  String get noCurrentNotices => 'No current notices.';
-
-  @override
   String get noUpcomingEvents => 'No upcoming events.';
-
-  @override
-  String get noNewsYet => 'No news yet.';
 
   @override
   String get aboutContact => 'About & contact';
@@ -80,20 +62,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get officeHours => 'Office hours';
 
   @override
-  String get changeSchool => 'Change school';
-
-  @override
-  String get changeSchoolQuestion => 'Change school?';
-
-  @override
-  String get changeSchoolWarning =>
-      'You will stop getting notifications from this school.';
-
-  @override
   String get cancel => 'Cancel';
-
-  @override
-  String get change => 'Change';
 
   @override
   String get notifications => 'Notifications';
@@ -391,9 +360,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueLabel => 'Continue';
 
   @override
-  String get chooseDifferentSchool => 'Choose a different school';
-
-  @override
   String get open => 'Open';
 
   @override
@@ -536,9 +502,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminWebHint => 'To manage records, use the web admin panel.';
 
   @override
-  String get tabPortal => 'Portal';
-
-  @override
   String get or => 'or';
 
   @override
@@ -551,17 +514,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInTitle => 'Sign in';
 
   @override
-  String get signInSubtitle =>
-      'Parents: your phone number and app PIN. Students: your admission number and PIN. Staff: your school email and password.';
-
-  @override
-  String get signInLoginLabel => 'Phone, admission no. or email';
-
-  @override
   String get signInLoginHint => 'e.g. 9801234567';
-
-  @override
-  String get signInSecretLabel => 'PIN or password';
 
   @override
   String get signInLoginRequired =>
@@ -579,9 +532,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'No PIN yet? Ask your school office to give you app access.';
 
   @override
-  String get browseWithoutSignIn => 'Browse a school without signing in';
-
-  @override
   String get browseSchoolTitle => 'Find a school';
 
   @override
@@ -594,9 +544,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chooseSchoolSubtitle =>
       'Your details are linked to more than one school. Which one do you want to open?';
-
-  @override
-  String get switchSchool => 'Switch school';
 
   @override
   String get roleGuardian => 'Parent';
@@ -1970,4 +1917,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeThisAccount => 'Remove this account';
+
+  @override
+  String get signInAsStaff => 'Staff';
+
+  @override
+  String get signInShowPassword => 'Show password';
+
+  @override
+  String get signInHidePassword => 'Hide password';
+
+  @override
+  String get signInHelpLink => 'Need help signing in?';
+
+  @override
+  String get signInHelpTitle => 'How to sign in';
+
+  @override
+  String get signInHelpParent =>
+      'The mobile number you gave the school, and the app PIN the school sent you.';
+
+  @override
+  String get signInHelpStudent =>
+      'Your admission number and the app PIN the school gave you.';
+
+  @override
+  String get signInHelpStaff =>
+      'Your school email (or mobile number) and password.';
+
+  @override
+  String get signInCallOffice => 'Call the school office';
+
+  @override
+  String get signInLoginLabel => 'Phone, email or admission no.';
+
+  @override
+  String get signInSecretLabel => 'PIN or password';
+
+  @override
+  String get signInLettersKeyboard => 'Type letters (email)';
+
+  @override
+  String get signInNumbersKeyboard => 'Type numbers (phone)';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeSystem => 'Same as phone';
 }

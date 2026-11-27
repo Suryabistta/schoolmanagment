@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 
@@ -292,7 +293,6 @@ class AppState extends ChangeNotifier {
     final found = await _centralSignIn(login, secret, school, code);
     accounts = found;
     account = null;
-    await settings.setBrowseAsGuest(false);
     if (found.length == 1) {
       await useAccount(found.first);
     } else {
@@ -468,9 +468,6 @@ class AppState extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Leave sign-in to browse a school's public pages (picks a school first if none is chosen).
-  Future<void> browseWithoutSignIn() => setBrowseAsGuest(true);
-
   Future<void> loadSchool() async {
     final c = client;
     if (c == null) return;
@@ -494,25 +491,6 @@ class AppState extends ChangeNotifier {
     await settings.saveSchool(url, name: name);
     school = null;
     await _open(url);
-  }
-
-  /// Guests see the public school pages; everyone else lands on portal sign-in.
-  bool get browseAsGuest => settings.browseAsGuest;
-  Future<void> setBrowseAsGuest(bool v) async {
-    await settings.setBrowseAsGuest(v);
-    notifyListeners();
-  }
-
-  /// Back to the picker: drops push topics and cached content of the old school.
-  Future<void> switchSchool() async {
-    await push.sync(current: settings.subscribedTopics, wanted: const []);
-    await settings.clearSchool();
-    await cache.clear();
-    apiUrl = null;
-    client = null;
-    school = null;
-    schoolError = null;
-    notifyListeners();
   }
 
   // ---- Push --------------------------------------------------------------
@@ -636,6 +614,19 @@ class AppState extends ChangeNotifier {
   Locale? get locale {
     final code = settings.languageCode;
     return code == null ? null : Locale(code);
+  }
+
+  /// Light unless the user picked Dark or "Same as phone" in Settings: a phone in dark
+  /// mode alone doesn't turn the school app dark.
+  ThemeMode get themeMode => switch (settings.theme) {
+    'dark' => ThemeMode.dark,
+    'system' => ThemeMode.system,
+    _ => ThemeMode.light,
+  };
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    await settings.setTheme(mode.name);
+    notifyListeners();
   }
 
   Future<void> setLanguage(String? code) async {

@@ -51,7 +51,7 @@ void main() {
     (tester) async {
       await _pumpApp(tester);
       expect(find.text('Sign in'), findsWidgets);
-      expect(find.text('Phone, admission no. or email'), findsOneWidget);
+      expect(find.text('Phone, email or admission no.'), findsOneWidget);
       expect(find.textContaining('Default PIN'), findsNothing);
       // No school has to be chosen first.
       expect(find.text('Find a school'), findsNothing);
@@ -97,7 +97,7 @@ void main() {
       expect(find.text('Everest Academy'), findsWidgets);
 
       await _signOut(tester);
-      expect(find.text('Phone, admission no. or email'), findsOneWidget);
+      expect(find.text('Phone, email or admission no.'), findsOneWidget);
       expect(app.signedIn, isFalse);
       expect(api.signedOut, 1);
     },
@@ -160,7 +160,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(app.signedIn, isFalse);
-    expect(find.text('Phone, admission no. or email'), findsOneWidget);
+    expect(find.text('Phone, email or admission no.'), findsOneWidget);
   });
 
   testWidgets(

@@ -29,6 +29,15 @@ Future<void> _submit(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The keyboard type of each new input connection since [TestTextInput.log] was cleared.
+/// Only a new connection makes Android keyboards (Samsung's among them) change layout:
+/// they ignore a changed type sent to the connection already open.
+List<String> _openedKeyboards(WidgetTester tester) => [
+  for (final c in tester.testTextInput.log)
+    if (c.method == 'TextInput.setClient')
+      (((c.arguments as List)[1] as Map)['inputType'] as Map)['name'] as String,
+];
+
 void main() {
   testWidgets(
     'two-factor sign-in asks for the code, says when it is wrong, then signs in',
@@ -119,4 +128,61 @@ void main() {
       expect(find.byKey(const Key('sign-in-open-website')), findsNothing);
     },
   );
+
+  testWidgets('ABC opens the email keyboard, even while typing', (
+    tester,
+  ) async {
+    await _start(tester);
+    // One field for everyone: no Parent / Student / Staff choice to make first.
+    expect(find.byKey(const Key('sign-in-role-staff')), findsNothing);
+    await tester.showKeyboard(find.byKey(const Key('sign-in-login')));
+    expect(_openedKeyboards(tester), ['TextInputType.phone']);
+
+    tester.testTextInput.log.clear();
+    await tester.tap(find.byKey(const Key('sign-in-keyboard')));
+    await tester.pumpAndSettle();
+    expect(_openedKeyboards(tester), ['TextInputType.emailAddress']);
+
+    // "123": the phone pad again.
+    tester.testTextInput.log.clear();
+    await tester.tap(find.byKey(const Key('sign-in-keyboard')));
+    await tester.pumpAndSettle();
+    expect(_openedKeyboards(tester), ['TextInputType.phone']);
+  });
+
+  testWidgets('ABC on the code field opens the letter keyboard', (
+    tester,
+  ) async {
+    await _start(tester);
+    await _type(tester, FakeApi.twoFactorLogin, 'secret');
+    await _submit(tester);
+
+    tester.testTextInput.log.clear();
+    await tester.tap(find.byKey(const Key('sign-in-code-keyboard')));
+    await tester.pumpAndSettle();
+    expect(_openedKeyboards(tester), ['TextInputType.visiblePassword']);
+
+    tester.testTextInput.log.clear();
+    await tester.tap(find.byKey(const Key('sign-in-code-keyboard')));
+    await tester.pumpAndSettle();
+    expect(_openedKeyboards(tester), ['TextInputType.number']);
+  });
+
+  testWidgets('the help sheet says what each person signs in with', (
+    tester,
+  ) async {
+    await _start(tester);
+    expect(
+      find.text('No PIN yet? Ask your school office to give you app access.'),
+      findsNothing,
+    );
+    await tester.ensureVisible(find.byKey(const Key('sign-in-help')));
+    await tester.tap(find.byKey(const Key('sign-in-help')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sign-in-help-sheet')), findsOneWidget);
+    expect(
+      find.text('No PIN yet? Ask your school office to give you app access.'),
+      findsOneWidget,
+    );
+  });
 }

@@ -41,42 +41,6 @@ class SettingsScreen extends StatelessWidget {
             title: l.language,
             children: [LanguageChoices(app: app)],
           ),
-          // Signed-in users get their school from their account; changing it is a sign-out.
-          if (!app.isWhiteLabel && !app.signedIn)
-            AppGroup(
-              title: l.schoolSection,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.swap_horiz),
-                  title: Text(l.changeSchool),
-                  subtitle: Text(app.school?.name ?? app.apiUrl ?? ''),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () async {
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: Text(l.changeSchoolQuestion),
-                        content: Text(l.changeSchoolWarning),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx, false),
-                            child: Text(l.cancel),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(ctx, true),
-                            child: Text(l.change),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (ok == true && context.mounted) {
-                      Navigator.of(context).popUntil((r) => r.isFirst);
-                      await app.switchSchool();
-                    }
-                  },
-                ),
-              ],
-            ),
           if (app.signedIn)
             AppGroup(
               title: l.security,
@@ -166,7 +130,30 @@ class SettingsScreen extends StatelessWidget {
           ),
           AppGroup(
             title: l.appearance,
-            children: [_ReduceEffectsTile(app: app)],
+            children: [
+              for (final (mode, icon, label) in [
+                (ThemeMode.light, Icons.light_mode_outlined, l.themeLight),
+                (ThemeMode.dark, Icons.dark_mode_outlined, l.themeDark),
+                (
+                  ThemeMode.system,
+                  Icons.brightness_auto_outlined,
+                  l.themeSystem,
+                ),
+              ])
+                ListTile(
+                  key: Key('theme-${mode.name}'),
+                  leading: Icon(icon),
+                  title: Text(label),
+                  trailing: app.themeMode == mode
+                      ? Icon(
+                          Icons.check_circle,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () => app.setThemeMode(mode),
+                ),
+              _ReduceEffectsTile(app: app),
+            ],
           ),
           AppGroup(
             title: l.showDatesIn,

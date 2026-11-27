@@ -24,6 +24,12 @@ fun releaseKey(name: String): String =
     keystoreProperties.getProperty(name)?.takeIf { it.isNotBlank() }
         ?: throw GradleException("android/key.properties has no '$name'. See android/key.properties.example.")
 
+// White-label builds: ORG_GRADLE_PROJECT_appName="KESS" ORG_GRADLE_PROJECT_appId=np.edu.kess give one
+// school its own launcher name and package, so its app installs next to the shared app.
+// Unset keeps the shared app ("School", np.edu.schoolapp).
+val appName = (findProperty("appName") as String?)?.takeIf { it.isNotBlank() } ?: "School"
+val appId = (findProperty("appId") as String?)?.takeIf { it.isNotBlank() } ?: "np.edu.schoolapp"
+
 android {
     namespace = "np.edu.schoolapp"
     compileSdk = flutter.compileSdkVersion
@@ -39,7 +45,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "np.edu.schoolapp"
+        applicationId = appId
+        manifestPlaceholders["appLabel"] = appName
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

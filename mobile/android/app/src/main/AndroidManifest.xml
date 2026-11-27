@@ -7,7 +7,7 @@
          holds children's records and sign-in tokens (secure storage) that must not leave
          this device. -->
     <application
-        android:label="School"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:usesCleartextTraffic="false"
         android:allowBackup="false"

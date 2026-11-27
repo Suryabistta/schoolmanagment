@@ -12,9 +12,6 @@ class AppLocalizationsNe extends AppLocalizations {
   String get appTitle => 'विद्यालय';
 
   @override
-  String get tabHome => 'गृहपृष्ठ';
-
-  @override
   String get tabNotices => 'सूचना';
 
   @override
@@ -42,22 +39,7 @@ class AppLocalizationsNe extends AppLocalizations {
   String get settings => 'सेटिङ';
 
   @override
-  String get latestNotices => 'ताजा सूचनाहरू';
-
-  @override
-  String get upcomingEvents => 'आगामी कार्यक्रमहरू';
-
-  @override
-  String get seeAll => 'सबै हेर्नुहोस्';
-
-  @override
-  String get noCurrentNotices => 'हाल कुनै सूचना छैन।';
-
-  @override
   String get noUpcomingEvents => 'कुनै आगामी कार्यक्रम छैन।';
-
-  @override
-  String get noNewsYet => 'अहिलेसम्म कुनै समाचार छैन।';
 
   @override
   String get aboutContact => 'परिचय र सम्पर्क';
@@ -80,20 +62,7 @@ class AppLocalizationsNe extends AppLocalizations {
   String get officeHours => 'कार्यालय समय';
 
   @override
-  String get changeSchool => 'विद्यालय परिवर्तन गर्नुहोस्';
-
-  @override
-  String get changeSchoolQuestion => 'विद्यालय परिवर्तन गर्ने?';
-
-  @override
-  String get changeSchoolWarning =>
-      'तपाईंलाई यो विद्यालयका नोटिफिकेसनहरू आउन बन्द हुनेछ।';
-
-  @override
   String get cancel => 'रद्द गर्नुहोस्';
-
-  @override
-  String get change => 'परिवर्तन गर्नुहोस्';
 
   @override
   String get notifications => 'नोटिफिकेसन';
@@ -391,9 +360,6 @@ class AppLocalizationsNe extends AppLocalizations {
   String get continueLabel => 'अगाडि बढ्नुहोस्';
 
   @override
-  String get chooseDifferentSchool => 'अर्को विद्यालय छान्नुहोस्';
-
-  @override
   String get open => 'खोल्नुहोस्';
 
   @override
@@ -537,9 +503,6 @@ class AppLocalizationsNe extends AppLocalizations {
       'रेकर्ड व्यवस्थापन गर्न वेब एडमिन प्यानल प्रयोग गर्नुहोस्।';
 
   @override
-  String get tabPortal => 'पोर्टल';
-
-  @override
   String get or => 'वा';
 
   @override
@@ -552,17 +515,7 @@ class AppLocalizationsNe extends AppLocalizations {
   String get signInTitle => 'साइन इन गर्नुहोस्';
 
   @override
-  String get signInSubtitle =>
-      'अभिभावक: फोन नम्बर र एप पिन। विद्यार्थी: भर्ना नम्बर र पिन। कर्मचारी: विद्यालयको इमेल र पासवर्ड।';
-
-  @override
-  String get signInLoginLabel => 'फोन, भर्ना नम्बर वा इमेल';
-
-  @override
   String get signInLoginHint => 'जस्तै ९८०१२३४५६७';
-
-  @override
-  String get signInSecretLabel => 'पिन वा पासवर्ड';
 
   @override
   String get signInLoginRequired =>
@@ -579,9 +532,6 @@ class AppLocalizationsNe extends AppLocalizations {
       'पिन छैन? एप प्रयोग गर्न विद्यालय कार्यालयसँग माग्नुहोस्।';
 
   @override
-  String get browseWithoutSignIn => 'साइन इन नगरी विद्यालय हेर्नुहोस्';
-
-  @override
   String get browseSchoolTitle => 'विद्यालय खोज्नुहोस्';
 
   @override
@@ -594,9 +544,6 @@ class AppLocalizationsNe extends AppLocalizations {
   @override
   String get chooseSchoolSubtitle =>
       'तपाईंको विवरण एकभन्दा बढी विद्यालयसँग जोडिएको छ। कुन खोल्ने?';
-
-  @override
-  String get switchSchool => 'विद्यालय बदल्नुहोस्';
 
   @override
   String get roleGuardian => 'अभिभावक';
@@ -1909,4 +1856,54 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get removeThisAccount => 'यो खाता हटाउनुहोस्';
+
+  @override
+  String get signInAsStaff => 'कर्मचारी';
+
+  @override
+  String get signInShowPassword => 'पासवर्ड देखाउनुहोस्';
+
+  @override
+  String get signInHidePassword => 'पासवर्ड लुकाउनुहोस्';
+
+  @override
+  String get signInHelpLink => 'साइन इन गर्न मद्दत चाहियो?';
+
+  @override
+  String get signInHelpTitle => 'कसरी साइन इन गर्ने';
+
+  @override
+  String get signInHelpParent =>
+      'विद्यालयलाई दिएको मोबाइल नम्बर र विद्यालयले पठाएको एप पिन।';
+
+  @override
+  String get signInHelpStudent =>
+      'आफ्नो भर्ना नम्बर र विद्यालयले दिएको एप पिन।';
+
+  @override
+  String get signInHelpStaff => 'विद्यालयको इमेल (वा मोबाइल नम्बर) र पासवर्ड।';
+
+  @override
+  String get signInCallOffice => 'विद्यालय कार्यालयमा फोन गर्नुहोस्';
+
+  @override
+  String get signInLoginLabel => 'फोन, इमेल वा भर्ना नम्बर';
+
+  @override
+  String get signInSecretLabel => 'पिन वा पासवर्ड';
+
+  @override
+  String get signInLettersKeyboard => 'अक्षर टाइप गर्नुहोस् (इमेल)';
+
+  @override
+  String get signInNumbersKeyboard => 'अङ्क टाइप गर्नुहोस् (फोन)';
+
+  @override
+  String get themeLight => 'उज्यालो';
+
+  @override
+  String get themeDark => 'अँध्यारो';
+
+  @override
+  String get themeSystem => 'फोन जस्तै';
 }

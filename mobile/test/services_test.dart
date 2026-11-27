@@ -127,9 +127,8 @@ void main() {
     expect(s.dateMode, DateMode.bsNe);
     await s.saveSchool('https://a.np/api/v1', name: 'A');
     await s.setSubscribedTopics(['t']);
-    await s.clearSchool();
-    expect(s.apiUrl, isNull);
-    expect(s.subscribedTopics, isEmpty);
+    expect(s.apiUrl, 'https://a.np/api/v1');
+    expect(s.subscribedTopics, ['t']);
   });
 
   test(
@@ -162,11 +161,6 @@ void main() {
       expect(push.calls.last, ['s-ann']);
       await app.setChannel('announcements', false);
       expect(app.channelEnabled('announcements'), isTrue);
-
-      await app.switchSchool();
-      expect(push.calls.last, isEmpty);
-      expect(app.apiUrl, isNull);
-      expect(SettingsStore(prefs).apiUrl, isNull);
     },
   );
 }

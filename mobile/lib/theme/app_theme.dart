@@ -38,6 +38,19 @@ class AppTheme {
     return c;
   }
 
+  /// The brand for large coloured panels (the sign-in header) in light and dark mode:
+  /// darkened until white body text on it passes 4.5:1.
+  static Color deepBrandFor(School? school) {
+    var hsl = HSLColor.fromColor(brandFor(school));
+    while (hsl.toColor().computeLuminance() > 0.18 && hsl.lightness > 0.05) {
+      hsl = hsl.withLightness(hsl.lightness - 0.04);
+    }
+    return hsl.toColor();
+  }
+
+  /// The school's accent colour (for small decorations only), or null.
+  static Color? accentFor(School? school) => parseHex(school?.accentColor);
+
   static ThemeData build(
     School? school, {
     Brightness brightness = Brightness.light,
@@ -106,6 +119,11 @@ class AppTheme {
       borderRadius: BorderRadius.circular(12),
     );
     const buttonSize = Size(48, 50);
+    // Component text from the same type scale (and font) as everything else.
+    final buttonText = textTheme.labelLarge?.copyWith(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -114,7 +132,10 @@ class AppTheme {
       textTheme: textTheme,
       scaffoldBackgroundColor: scheme.surfaceContainerLowest,
       canvasColor: scheme.surface,
-      extensions: [AppEffects(reduced: reduced)],
+      extensions: [
+        AppEffects(reduced: reduced),
+        AppBrand(deep: deepBrandFor(school), accent: accentFor(school)),
+      ],
       pageTransitionsTheme: reduced
           ? const PageTransitionsTheme(
               builders: {
@@ -184,7 +205,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           shape: buttonShape,
           minimumSize: buttonSize,
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: buttonText,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -193,13 +214,15 @@ class AppTheme {
           side: border,
           shape: buttonShape,
           minimumSize: buttonSize,
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: scheme.primary,
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          textStyle: textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       // Selected chips are a soft tint, not a solid block: filters and the child picker
@@ -210,11 +233,11 @@ class AppTheme {
           scheme.primary.withValues(alpha: dark ? 0.28 : 0.12),
           scheme.surface,
         ),
-        labelStyle: TextStyle(
+        labelStyle: textTheme.labelLarge?.copyWith(
           color: scheme.onSurface,
           fontWeight: FontWeight.w500,
         ),
-        secondaryLabelStyle: TextStyle(
+        secondaryLabelStyle: textTheme.labelLarge?.copyWith(
           color: scheme.primary,
           fontWeight: FontWeight.w600,
         ),
@@ -228,7 +251,10 @@ class AppTheme {
         unselectedLabelColor: scheme.onSurfaceVariant,
         indicatorColor: scheme.primary,
         dividerColor: scheme.outlineVariant,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+        labelStyle: textTheme.titleSmall,
+        unselectedLabelStyle: textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w500,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,
@@ -243,7 +269,7 @@ class AppTheme {
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
-          (s) => TextStyle(
+          (s) => textTheme.labelMedium?.copyWith(
             fontSize: 12,
             fontWeight: s.contains(WidgetState.selected)
                 ? FontWeight.w700
@@ -260,6 +286,31 @@ class AppTheme {
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
     );
   }
+}
+
+/// The school's colour for brand panels (sign-in header, greeting, home hero): [deep] is
+/// dark enough for white text in light and dark mode; [accent] is for small touches only.
+class AppBrand extends ThemeExtension<AppBrand> {
+  const AppBrand({required this.deep, this.accent});
+
+  final Color deep;
+  final Color? accent;
+
+  static AppBrand of(BuildContext context) =>
+      Theme.of(context).extension<AppBrand>() ??
+      const AppBrand(deep: AppTheme.fallbackBrand);
+
+  @override
+  AppBrand copyWith({Color? deep, Color? accent}) =>
+      AppBrand(deep: deep ?? this.deep, accent: accent ?? this.accent);
+
+  @override
+  AppBrand lerp(AppBrand? other, double t) => other == null
+      ? this
+      : AppBrand(
+          deep: Color.lerp(deep, other.deep, t)!,
+          accent: Color.lerp(accent, other.accent, t),
+        );
 }
 
 /// Visual-effects level, so widgets can drop blur on low-end phones.
