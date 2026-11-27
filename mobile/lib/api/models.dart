@@ -1395,6 +1395,28 @@ class ChildLibrary {
   );
 }
 
+/// One stored line of a payslip, as on its PDF (basic salary, an allowance, PF, TDS …).
+class PayslipLine {
+  const PayslipLine({
+    required this.key,
+    required this.label,
+    required this.isDeduction,
+    required this.formatted,
+  });
+  final String key, label, formatted;
+  final bool isDeduction;
+
+  factory PayslipLine.fromJson(Map<String, dynamic> j) => PayslipLine(
+    key: _str(j['key']) ?? '',
+    label: _str(j['label']) ?? '',
+    isDeduction: j['type'] == 'deduction',
+    formatted:
+        _str(j['amount_formatted']) ??
+        _str(j['formatted']) ??
+        formatPaisa(_int(j['amount'])),
+  );
+}
+
 class Payslip {
   const Payslip({
     required this.month,
@@ -1405,10 +1427,31 @@ class Payslip {
     required this.paid,
     this.paidBs,
     this.pdfUrl,
+    this.gross,
+    this.breakdown = const {},
+    this.lines = const [],
+    this.schoolSsf,
+    this.tdsAdjusted = false,
   });
   final String month, basic, allowances, deductions, net;
   final bool paid;
   final String? paidBs, pdfUrl;
+
+  /// Basic salary plus allowances (null from older servers).
+  final String? gross;
+
+  /// This payslip's own allowance and deduction lines, label → amount ("- …" for a
+  /// deduction). Older servers send only the top-level [MyPayslips.breakdown].
+  final Map<String, String> breakdown;
+
+  /// The same lines with their type, basic salary first (empty from older servers).
+  final List<PayslipLine> lines;
+
+  /// The school's own SSF contribution, when the staff member is enrolled.
+  final String? schoolSsf;
+
+  /// The income tax (TDS) of this month was set by hand at the school.
+  final bool tdsAdjusted;
 
   factory Payslip.fromJson(Map<String, dynamic> j) => Payslip(
     month: _str(j['month']) ?? '',
@@ -1419,6 +1462,15 @@ class Payslip {
     paid: j['status'] == 'paid',
     paidBs: _str(j['paid_bs']),
     pdfUrl: _str(j['pdf_url']),
+    gross: _str(j['gross']),
+    breakdown: {
+      for (final e in _map(j['breakdown']).entries) e.key: '${e.value}',
+    },
+    lines: _list(
+      j['lines'],
+    ).whereType<Map<String, dynamic>>().map(PayslipLine.fromJson).toList(),
+    schoolSsf: _str(j['school_ssf']),
+    tdsAdjusted: _bool(j['tds_adjusted']),
   );
 }
 
@@ -1429,6 +1481,9 @@ class MyPayslips {
     required this.payslips,
   });
   final bool linked;
+
+  /// Older servers: the salary structure, shown under every payslip. Newer ones: the
+  /// latest payslip's lines (each payslip carries its own, see [Payslip.breakdown]).
   final Map<String, String> breakdown;
   final List<Payslip> payslips;
 

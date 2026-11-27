@@ -3433,6 +3433,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the school website'**
   String get openSchoolWebsite;
+
+  /// No description provided for @grossPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross pay'**
+  String get grossPay;
+
+  /// No description provided for @payslipSchoolSsf.
+  ///
+  /// In en, this message translates to:
+  /// **'School\'s SSF contribution'**
+  String get payslipSchoolSsf;
+
+  /// No description provided for @payslipTdsAdjusted.
+  ///
+  /// In en, this message translates to:
+  /// **'The income tax (TDS) on this payslip was set by the school.'**
+  String get payslipTdsAdjusted;
+
+  /// No description provided for @errorSchoolClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This school has closed its account in the app. Contact the school for your records.'**
+  String get errorSchoolClosed;
+
+  /// No description provided for @removeThisAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this account'**
+  String get removeThisAccount;
 }
 
 class _AppLocalizationsDelegate

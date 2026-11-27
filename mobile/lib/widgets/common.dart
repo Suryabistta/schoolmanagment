@@ -95,7 +95,7 @@ String errorText(BuildContext context, Object e) {
       e.retryAfter != null
           ? l.errorRateLimited(e.retryAfter!.inSeconds)
           : l.errorRateLimitedShort,
-    503 => l.errorSuspended,
+    503 => e.schoolClosed ? l.errorSchoolClosed : l.errorSuspended,
     422 => e.serverMessage ?? l.errorGeneric,
     _ => l.errorGeneric,
   };
@@ -169,6 +169,12 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final offline = error is ApiException && (error as ApiException).isOffline;
+    // A closed school won't come back: no "Try again", but the account can go.
+    final closed =
+        error is ApiException && (error as ApiException).schoolClosed;
+    final app = closed ? context.read<AppState>() : null;
+    final account = app?.account;
+    final onRetry = closed ? null : this.onRetry;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -187,6 +193,17 @@ class ErrorView extends StatelessWidget {
               FilledButton.tonal(
                 onPressed: onRetry,
                 child: Text(AppLocalizations.of(context).tryAgain),
+              ),
+            ],
+            if (app != null && account != null) ...[
+              const SizedBox(height: 12),
+              FilledButton.tonal(
+                key: const Key('remove-closed-school'),
+                onPressed: () {
+                  Navigator.of(context).popUntil((r) => r.isFirst);
+                  app.removeAccount(account);
+                },
+                child: Text(AppLocalizations.of(context).removeThisAccount),
               ),
             ],
           ],

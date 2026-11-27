@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:school_app/api/models.dart';
 import 'package:school_app/app_state.dart';
@@ -173,6 +176,50 @@ void main() {
       await tester.tap(find.text('Profile').last);
       await tester.pumpAndSettle();
       expect(find.text('Student'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'a closed school says so (no "Try again") and its account can be removed',
+    (tester) async {
+      final (app, api) = await _pumpApp(tester);
+      http.Response unavailable({bool closed = false}) => http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'message': 'Unavailable.',
+            'school_status': ?(closed ? 'closed' : null),
+          }),
+        ),
+        503,
+        headers: {'content-type': 'application/json'},
+      );
+
+      // Maintenance: the usual message, and it may come back.
+      api.gets['/portal/overview'] = (_) => unavailable();
+      await _signIn(tester, '9801234567', '246810');
+      expect(
+        find.text('This school\'s website is temporarily unavailable.'),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.byKey(const Key('remove-closed-school')), findsNothing);
+
+      // Closed for good.
+      api.gets['/portal/overview'] = (_) => unavailable(closed: true);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'This school has closed its account in the app. Contact the school for your records.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('remove-closed-school')));
+      await tester.pumpAndSettle();
+      expect(app.accounts, isEmpty);
+      expect(find.byKey(const Key('sign-in-submit')), findsOneWidget);
     },
   );
 }

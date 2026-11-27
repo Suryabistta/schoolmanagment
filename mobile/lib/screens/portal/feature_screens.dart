@@ -1649,15 +1649,22 @@ class PayslipsScreen extends StatelessWidget {
                         ),
                       ),
                       children: [
-                        InfoRow(l.basicSalary, p.basic),
-                        InfoRow(l.allowances, p.allowances),
-                        for (final e in data.breakdown.entries)
-                          InfoRow('  ${e.key}', e.value),
-                        InfoRow(l.deductions, '- ${p.deductions}'),
+                        ..._payslipRows(l, p, data.breakdown),
                         const Divider(),
                         InfoRow(l.netPay, p.net),
+                        if (p.schoolSsf != null)
+                          InfoRow(l.payslipSchoolSsf, p.schoolSsf!),
                         if (p.paidBs != null)
                           InfoRow(l.paidOn, bsText(context, p.paidBs)),
+                        if (p.tdsAdjusted)
+                          Padding(
+                            key: Key('payslip-tds-${p.month}'),
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              l.payslipTdsAdjusted,
+                              style: t.bodySmall,
+                            ),
+                          ),
                         if (p.pdfUrl != null) ...[
                           const SizedBox(height: 8),
                           AppButton(
@@ -1682,6 +1689,38 @@ class PayslipsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A payslip's own figures: each allowance under Allowances, each deduction under
+/// Deductions. Older servers send no lines: then the payslip's own breakdown, else the
+/// one breakdown for all ([fallback]).
+List<Widget> _payslipRows(
+  AppLocalizations l,
+  Payslip p,
+  Map<String, String> fallback,
+) {
+  if (p.lines.isNotEmpty) {
+    final earnings = p.lines.where(
+      (x) => !x.isDeduction && x.key != 'basic_salary',
+    );
+    final deductions = p.lines.where((x) => x.isDeduction);
+    return [
+      InfoRow(l.basicSalary, p.basic),
+      InfoRow(l.allowances, p.allowances),
+      for (final x in earnings) InfoRow('  ${x.label}', x.formatted),
+      if (p.gross != null) InfoRow(l.grossPay, p.gross!),
+      InfoRow(l.deductions, '- ${p.deductions}'),
+      for (final x in deductions) InfoRow('  ${x.label}', '- ${x.formatted}'),
+    ];
+  }
+  final breakdown = p.breakdown.isNotEmpty ? p.breakdown : fallback;
+  return [
+    InfoRow(l.basicSalary, p.basic),
+    InfoRow(l.allowances, p.allowances),
+    for (final e in breakdown.entries) InfoRow('  ${e.key}', e.value),
+    if (p.gross != null) InfoRow(l.grossPay, p.gross!),
+    InfoRow(l.deductions, '- ${p.deductions}'),
+  ];
 }
 
 // ---- Assign homework (teachers) -----------------------------------------------

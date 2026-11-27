@@ -284,6 +284,79 @@ void main() {
     expect(find.textContaining('Dearness allowance'), findsOneWidget);
   });
 
+  testWidgets(
+    'each payslip shows its own lines, not the latest one\'s under every month',
+    (tester) async {
+      final (_, api) = await _signedIn(tester, 'teacher@everest.np', 'secret');
+      Map<String, dynamic> line(
+        String key,
+        String label,
+        String type,
+        String f,
+      ) => {'key': key, 'label': label, 'type': type, 'amount_formatted': f};
+      api.gets['/portal/payslips'] = (_) => _ok({
+        'linked': true,
+        'breakdown': {'House rent allowance': 'रु 6,000.00'},
+        'payslips': [
+          {
+            'month': 'Mangsir 2083',
+            'basic': 'रु 40,000.00',
+            'allowances': 'रु 6,000.00',
+            'deductions': 'रु 4,000.00',
+            'net': 'रु 42,000.00',
+            'gross': 'रु 46,000.00',
+            'status': 'pending',
+            'school_ssf': 'रु 8,000.00',
+            'tds_adjusted': true,
+            'lines': [
+              line('basic_salary', 'Basic salary', 'earning', 'रु 40,000.00'),
+              line(
+                'hra_allowance',
+                'House rent allowance',
+                'earning',
+                'रु 6,000.00',
+              ),
+              line('tds', 'Income tax (TDS)', 'deduction', 'रु 4,000.00'),
+            ],
+          },
+          {
+            'month': 'Kartik 2083',
+            'basic': 'रु 38,000.00',
+            'allowances': 'रु 4,500.00',
+            'deductions': 'रु 3,800.00',
+            'net': 'रु 38,700.00',
+            'status': 'paid',
+            // No lines: its own breakdown is used, not the top-level (latest) one.
+            'breakdown': {
+              'Dearness allowance': 'रु 4,500.00',
+              'Provident fund': '- रु 3,800.00',
+            },
+          },
+        ],
+      });
+      await _open(tester, 'Payslips');
+
+      await tester.tap(find.text('Mangsir 2083'));
+      await tester.pumpAndSettle();
+      expect(find.text('  House rent allowance'), findsOneWidget);
+      expect(find.text('  Income tax (TDS)'), findsOneWidget);
+      expect(find.text('- रु 4,000.00'), findsWidgets);
+      expect(find.text('रु 46,000.00'), findsOneWidget); // gross
+      expect(find.text('रु 8,000.00'), findsOneWidget); // the school's SSF
+      expect(find.byKey(const Key('payslip-tds-Mangsir 2083')), findsOneWidget);
+      expect(find.text('  Basic salary'), findsNothing); // its own row, once
+      await tester.tap(find.text('Mangsir 2083'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Kartik 2083'));
+      await tester.pumpAndSettle();
+      expect(find.text('  Dearness allowance'), findsOneWidget);
+      expect(find.text('  Provident fund'), findsOneWidget);
+      expect(find.text('  House rent allowance'), findsNothing);
+      expect(find.byKey(const Key('payslip-tds-Kartik 2083')), findsNothing);
+    },
+  );
+
   testWidgets('a teacher assigns homework from the app', (tester) async {
     final (_, api) = await _signedIn(tester, 'teacher@everest.np', 'secret');
     await tester.tap(find.text('Homework').last);

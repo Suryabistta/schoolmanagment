@@ -1892,4 +1892,21 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get openSchoolWebsite => 'विद्यालयको वेबसाइट खोल्नुहोस्';
+
+  @override
+  String get grossPay => 'कुल तलब';
+
+  @override
+  String get payslipSchoolSsf => 'विद्यालयको SSF योगदान';
+
+  @override
+  String get payslipTdsAdjusted =>
+      'यो तलबपर्चीको आयकर (TDS) विद्यालयले तोकेको हो।';
+
+  @override
+  String get errorSchoolClosed =>
+      'यो विद्यालयले एपमा आफ्नो खाता बन्द गरेको छ। आफ्ना रेकर्डका लागि विद्यालयमा सम्पर्क गर्नुहोस्।';
+
+  @override
+  String get removeThisAccount => 'यो खाता हटाउनुहोस्';
 }

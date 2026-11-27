@@ -1953,4 +1953,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openSchoolWebsite => 'Open the school website';
+
+  @override
+  String get grossPay => 'Gross pay';
+
+  @override
+  String get payslipSchoolSsf => 'School\'s SSF contribution';
+
+  @override
+  String get payslipTdsAdjusted =>
+      'The income tax (TDS) on this payslip was set by the school.';
+
+  @override
+  String get errorSchoolClosed =>
+      'This school has closed its account in the app. Contact the school for your records.';
+
+  @override
+  String get removeThisAccount => 'Remove this account';
 }

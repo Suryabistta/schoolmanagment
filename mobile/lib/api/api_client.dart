@@ -20,6 +20,7 @@ class ApiException implements Exception {
     this.isInsecure = false,
     this.reason,
     this.websiteUrl,
+    this.schoolClosed = false,
   });
 
   /// The address is plain http in a release build: nothing was sent.
@@ -43,6 +44,9 @@ class ApiException implements Exception {
 
   /// A web page the server suggests for fixing it (e.g. the school's set-password page).
   final String? websiteUrl;
+
+  /// 503 with `school_status: closed`: the school left the platform (not maintenance).
+  final bool schoolClosed;
 
   /// Staff sign-in needs the authenticator code (sent again with `code`).
   bool get needsCode => isValidation && fieldError('code') != null;
@@ -302,6 +306,7 @@ class ApiClient {
       websiteUrl: website is String && Uri.tryParse(website)?.scheme == 'https'
           ? website
           : null,
+      schoolClosed: res.statusCode == 503 && json['school_status'] == 'closed',
     );
   }
 

@@ -1142,5 +1142,10 @@
   "signInCodeLabel": "Authenticator code",
   "signInCodeHint": "The 6-digit code from your authenticator app, or a recovery code.",
   "signInCodeRequired": "Enter the 6-digit code from your authenticator app.",
-  "openSchoolWebsite": "Open the school website"
+  "openSchoolWebsite": "Open the school website",
+  "grossPay": "Gross pay",
+  "payslipSchoolSsf": "School's SSF contribution",
+  "payslipTdsAdjusted": "The income tax (TDS) on this payslip was set by the school.",
+  "errorSchoolClosed": "This school has closed its account in the app. Contact the school for your records.",
+  "removeThisAccount": "Remove this account"
 }
