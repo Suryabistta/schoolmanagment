@@ -41,6 +41,7 @@
                     <li>status: {{ implode(', ', array_column(\App\Enums\StaffStatus::cases(), 'value')) }} (blank = active)</li>
                     <li>Dates: AD as YYYY-MM-DD, or BS in joined_on_bs</li>
                     <li>login_email links an existing user account, e.g. a teacher's login</li>
+                    <li>{{ __('login_role makes a new sign-in account (:roles). It signs in with the row\'s email or mobile phone and is sent a link to set its password.', ['roles' => implode(', ', array_map(fn ($r) => $r->value, \App\Enums\Role::schoolRoles()))]) }}</li>
                 @else
                     <li>admission_no, guardian_name and phone are required</li>
                     <li>relation: {{ implode(', ', array_keys(\App\Enums\GuardianRelation::options())) }}</li>

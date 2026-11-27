@@ -1,13 +1,42 @@
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
-import 'trix';
 import { registerCharts } from './charts';
+import { registerStudentPicker } from './student-picker';
 
 // File attachments in the rich-text editor are disabled; images are managed via upload fields.
 document.addEventListener('trix-file-accept', (event) => event.preventDefault());
 
+// The rich-text editor (Trix) is downloaded only on pages that have one; <trix-editor> upgrades once it loads.
+if (document.querySelector('trix-editor')) {
+    import('trix');
+}
+
+// A sidebar group that folds away (config/navigation.php "collapsible"). The choice is remembered in this
+// browser; storage can be unavailable (private mode, blocked), so every access is guarded.
+Alpine.data('navGroup', (key, openByDefault, mustBeOpen) => ({
+    open: openByDefault,
+    init() {
+        if (mustBeOpen) return; // the current page is in this group: always show it
+        try {
+            const saved = window.localStorage.getItem(key);
+            if (saved !== null) this.open = saved === '1';
+        } catch {
+            // keep the default
+        }
+    },
+    toggle() {
+        this.open = !this.open;
+        try {
+            window.localStorage.setItem(key, this.open ? '1' : '0');
+        } catch {
+            // not remembered; still works for this page
+        }
+    },
+}));
+
 Alpine.plugin(collapse);
 registerCharts(Alpine);
+registerStudentPicker(Alpine);
 window.Alpine = Alpine;
 Alpine.start();
 

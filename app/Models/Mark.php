@@ -18,6 +18,12 @@ class Mark extends Model
         return ['theory' => 'float', 'practical' => 'float', 'absent' => 'boolean'];
     }
 
+    /** Absent, or theory (and practical, when the subject has one) entered. Anything else is a missing mark. */
+    public function isCompleteFor(Subject $subject): bool
+    {
+        return $this->absent || ($this->theory !== null && (! $subject->hasPractical() || $this->practical !== null));
+    }
+
     public function examTerm(): BelongsTo
     {
         return $this->belongsTo(ExamTerm::class);

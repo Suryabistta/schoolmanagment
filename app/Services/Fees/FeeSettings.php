@@ -2,6 +2,7 @@
 
 namespace App\Services\Fees;
 
+use App\Enums\Fees\ReceiptPaper;
 use App\Services\SettingsService;
 use Illuminate\Support\Facades\Crypt;
 use Throwable;
@@ -16,6 +17,7 @@ class FeeSettings
 
     public const KEYS = [
         'fees_due_day', 'fees_late_fine', 'fees_fine_grace_days', 'fees_bank_requires_approval',
+        'fees_receipt_paper', 'fees_online_minimum', 'fees_library_fine_per_day',
         'fees_esewa_enabled', 'fees_esewa_mode', 'fees_esewa_merchant_code', 'fees_esewa_secret_key',
         'fees_khalti_enabled', 'fees_khalti_mode', 'fees_khalti_secret_key',
     ];
@@ -48,6 +50,35 @@ class FeeSettings
     public function bankRequiresApproval(): bool
     {
         return $this->get('fees_bank_requires_approval') === '1';
+    }
+
+    /** Paper receipts are printed on (A5 by default); changed in fee settings or from the receipt's print page. */
+    public function receiptPaper(): ReceiptPaper
+    {
+        return ReceiptPaper::tryFrom((string) $this->get('fees_receipt_paper')) ?? ReceiptPaper::A5;
+    }
+
+    /**
+     * Least a parent may pay online in one go, in paisa. 0 (not set): the oldest month's due.
+     * Never more than the dues themselves.
+     */
+    public function onlineMinimum(): int
+    {
+        return max(0, (int) $this->get('fees_online_minimum', 0));
+    }
+
+    /**
+     * Library overdue fine per day in paisa, posted to the student's fees on return. Before this lived in
+     * fee settings the library used "library_fine_per_day" in rupees (Rs 5 if never set); that still applies until it is saved here.
+     */
+    public function libraryFinePerDay(): int
+    {
+        $stored = $this->get('fees_library_fine_per_day');
+        if ($stored !== null && $stored !== '') {
+            return max(0, (int) $stored);
+        }
+
+        return Money::parse((string) $this->get('library_fine_per_day', '5')) ?? 500;
     }
 
     /** Online gateways are off by default; the school switches each one on in fee settings. */

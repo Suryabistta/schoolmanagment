@@ -6,6 +6,7 @@ use App\Tenancy\BelongsToSchool;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A student's place in one academic year: class, section and roll number.
@@ -41,6 +42,12 @@ class Enrollment extends Model
     public function section(): BelongsTo
     {
         return $this->belongsTo(Section::class);
+    }
+
+    /** Elective subjects this student takes this year (compulsory subjects are implied). */
+    public function electiveChoices(): HasMany
+    {
+        return $this->hasMany(ElectiveChoice::class);
     }
 
     public function scopeInYear(Builder $query, AcademicYear|int $year): Builder

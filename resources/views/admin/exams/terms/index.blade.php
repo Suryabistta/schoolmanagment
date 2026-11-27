@@ -50,12 +50,16 @@
                         @endif
                     </td>
                     <td class="px-4 py-3 text-right whitespace-nowrap">
-                        <form method="POST" action="{{ route($term->isPublished() ? 'admin.exams.terms.unpublish' : 'admin.exams.terms.publish', $term) }}" class="inline"
-                              onsubmit="return confirm(@js($term->isPublished() ? 'Unpublish '.$term->name.'? Parents and students will no longer see these results, and teachers can change marks again.' : 'Publish '.$term->name.'? Parents and students will see these results in the app, and marks will be locked.'))">
-                            @csrf
-                            @if ($term->isPublished()) @method('DELETE') @endif
-                            <button type="submit" class="text-sm font-medium text-link hover:underline">{{ $term->isPublished() ? 'Unpublish' : 'Publish' }}</button>
-                        </form>
+                        @if ($term->isPublished())
+                            <form method="POST" action="{{ route('admin.exams.terms.unpublish', $term) }}" class="inline"
+                                  onsubmit="return confirm(@js('Unpublish '.$term->name.'? Parents and students will no longer see these results, and teachers can change marks again.'))">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="text-sm font-medium text-link hover:underline">Unpublish</button>
+                            </form>
+                        @else
+                            {{-- Publishing starts with a check for missing marks. --}}
+                            <a href="{{ route('admin.exams.terms.review', $term) }}" class="text-sm font-medium text-link hover:underline">Publish</a>
+                        @endif
                         <span class="mx-1.5 text-slate-300">|</span>
                         <a href="{{ route('admin.exams.results.index', ['term' => $term->id]) }}" class="text-sm font-medium text-link hover:underline">Results</a>
                         <span class="mx-1.5 text-slate-300">|</span>

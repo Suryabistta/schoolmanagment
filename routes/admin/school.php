@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\School\StudentAppPinController;
 use App\Http\Controllers\Admin\School\StudentController;
 use App\Http\Controllers\Admin\School\StudentIdCardController;
 use App\Http\Controllers\Admin\School\StudentImportController;
+use App\Http\Controllers\Admin\School\StudentSearchController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -65,6 +66,9 @@ Route::middleware('module:students')->group(function () {
         Route::post('students/{student}/certificates', [CertificateController::class, 'store'])->name('students.certificates.store');
         Route::get('certificates/{certificate}', [CertificateController::class, 'show'])->name('certificates.show');
     });
+
+    // Student picker typeahead (x-admin.student-picker). Permission depends on the asking form ("for"); see the controller.
+    Route::get('students/search', StudentSearchController::class)->middleware('throttle:120,1')->name('students.search');
 
     // Index and show are open to teachers/accountants (scoped by StudentPolicy + Roster); the rest is admin-only via the policy.
     Route::get('students/{student}/photo', [PrivateMediaController::class, 'studentPhoto'])->name('students.photo');

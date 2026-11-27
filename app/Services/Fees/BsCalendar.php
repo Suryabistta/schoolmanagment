@@ -57,6 +57,19 @@ final class BsCalendar
         return NepaliDate::toAd(sprintf('%04d-%02d-%02d', $year, $month, $day));
     }
 
+    /**
+     * First and last AD day of a BS month: Mangsir 2083 → 17 Nov 2026 to 15 Dec 2026.
+     *
+     * @return array{0: Carbon, 1: Carbon}|null null outside the supported calendar
+     */
+    public static function monthRange(int $year, int $month): ?array
+    {
+        $start = self::toAd($year, $month, 1);
+        $next = $month === 12 ? self::toAd($year + 1, 1, 1) : self::toAd($year, $month + 1, 1);
+
+        return $start && $next ? [$start, $next->copy()->subDay()] : null;
+    }
+
     /** Nepal's fiscal year starts on 1 Shrawan: 15 Mangsir 2083 → "2083/84", 10 Asar 2083 → "2082/83". */
     public static function fiscalYear(DateTimeInterface $date): string
     {

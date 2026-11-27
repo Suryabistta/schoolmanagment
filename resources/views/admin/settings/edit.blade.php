@@ -11,7 +11,7 @@
     $tabs = ['general' => 'School', 'contact' => 'Contact', 'branding' => 'Branding', 'social' => 'Social media', 'seo' => 'Search & sharing', 'footer' => 'Footer'];
     // Open the first tab that has a validation error.
     $errorTab = collect([
-        'general' => ['school_name', 'school_name_np', 'tagline', 'description', 'established_year', 'date_display', 'site_locale', 'weekly_off_days'],
+        'general' => ['school_name', 'school_name_np', 'tagline', 'description', 'established_year', 'date_display', 'site_locale', 'weekly_off_days', 'attendance_lock_days'],
         'contact' => ['address', 'phone', 'phone_secondary', 'email', 'office_hours', 'map_embed_url', 'admission_phone', 'admission_email', 'notification_email'],
         'branding' => ['logo', 'favicon', 'color_primary', 'color_secondary', 'color_accent'],
         'social' => array_map(fn ($p) => "social.$p", $platforms),
@@ -79,6 +79,11 @@
                     <p class="mt-1 text-xs text-muted">No attendance is taken on these days. Used by attendance, the calendar and the mobile app.</p>
                     @error('weekly_off_days')<p class="form-error">{{ $message }}</p>@enderror
                 </fieldset>
+                @if (module_enabled('attendance'))
+                    <x-admin.field name="attendance_lock_days" type="number" min="0" max="90" inputmode="numeric" :label="__('Lock attendance after (days)')"
+                                   :value="$values['attendance_lock_days'] ?? \App\Services\Attendance\AttendanceService::DEFAULT_LOCK_DAYS"
+                                   :help="__('Teachers can change attendance up to this many days back; older days only school admins can change. 0 = today only.')" />
+                @endif
                 <div class="sm:col-span-2">
                     <x-admin.textarea name="description_np" label="Short description (नेपाली)" :value="$values['description_np'] ?? null" maxlength="1000" lang="ne" />
                     <x-admin.textarea name="description" label="Short description" :value="$values['description']" maxlength="1000"
@@ -121,7 +126,7 @@
                         </div>
                     @endforeach
                 </div>
-                <p class="form-help">Keep the primary colour dark so white text on it stays readable.</p>
+                <p class="form-help">{{ __('White text is shown on the primary colour, and links use the link colour on white. If either is too light to read, it is darkened a little when you save.') }}</p>
             </div>
 
             <div x-show="tab === 'social'" x-cloak class="grid gap-5 sm:grid-cols-2">

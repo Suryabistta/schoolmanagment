@@ -24,11 +24,16 @@ class FeeDiscountController extends Controller
     {
         $years = AcademicYear::latestFirst()->get();
         $year = $years->firstWhere('id', $request->integer('year')) ?? $years->firstWhere('is_current', true) ?? $years->first();
+        $q = mb_substr(trim((string) $request->query('q')), 0, 50);
 
         return view('admin.fees.discounts.index', [
             'years' => $years->pluck('name', 'id')->all(),
             'year' => $year,
-            'discounts' => $year ? FeeDiscount::with(['student', 'feeHead'])->where('academic_year_id', $year->id)->latest('id')->get() : collect(),
+            'q' => $q,
+            'discounts' => $year ? FeeDiscount::with(['student', 'feeHead'])->where('academic_year_id', $year->id)
+                ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->whereHas('student', fn ($s) => $s->search($q))
+                    ->orWhere('reason', 'like', '%'.addcslashes($q, '%_\\').'%')))
+                ->latest('id')->get() : collect(),
             'heads' => FeeHead::ordered()->pluck('name', 'id')->all(),
         ]);
     }

@@ -29,9 +29,9 @@
             {{-- Printable Card --}}
             <div class="rounded-(--radius-card) border border-line bg-white p-6 sm:p-8 shadow-(--shadow-card) print:border-none print:shadow-none print:p-0">
                 <div class="border-b-2 border-line pb-4 text-center">
-                    <h1 class="text-xl font-bold text-ink">{{ current_school()->name }}</h1>
-                    @if (setting('school_address'))
-                        <p class="text-xs text-muted">{{ setting('school_address') }}</p>
+                    <h1 class="text-xl font-bold text-ink">{{ setting('school_name') ?: current_school()->name }}</h1>
+                    @if (setting('address'))
+                        <p class="text-xs text-muted">{{ setting('address') }}</p>
                     @endif
                     <div class="mt-2 inline-block rounded-full bg-emerald-50 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-800">
                         {{ __('OFFICIAL ONLINE PAYMENT RECEIPT') }}
@@ -63,45 +63,47 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-line">
-                            @if ($payment && $payment->allocations->isNotEmpty())
-                                @foreach ($payment->allocations as $alloc)
+                            @php $allocations = $payment->allocations->where('from_advance', false); @endphp
+                            @if ($allocations->isNotEmpty())
+                                @foreach ($allocations as $alloc)
                                     <tr>
                                         <td class="py-2 text-ink">
-                                            {{ __('Invoice') }} #{{ $alloc->invoice?->invoice_no }} ({{ \App\Services\Fees\BsCalendar::monthLabel($alloc->invoice?->bs_year ?? 0, $alloc->invoice?->bs_month ?? 1) }})
+                                            {{ __('Invoice') }} #{{ $alloc->invoice?->invoice_no }} ({{ $alloc->invoice?->periodLabel() }})
                                         </td>
-                                        <td class="py-2 text-right text-ink">Rs {{ \App\Services\Fees\Money::format($alloc->amount - $alloc->fine) }}</td>
-                                        <td class="py-2 text-right text-muted">{{ $alloc->fine > 0 ? 'Rs ' . \App\Services\Fees\Money::format($alloc->fine) : '—' }}</td>
-                                        <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($alloc->amount) }}</td>
+                                        <td class="py-2 text-right text-ink">{{ \App\Services\Fees\Money::format($alloc->amount - $alloc->fine) }}</td>
+                                        <td class="py-2 text-right text-muted">{{ $alloc->fine > 0 ? \App\Services\Fees\Money::format($alloc->fine) : '—' }}</td>
+                                        <td class="py-2 text-right font-medium text-ink">{{ \App\Services\Fees\Money::format($alloc->amount) }}</td>
                                     </tr>
                                 @endforeach
                             @elseif (! $payment->hasExcess())
                                 <tr>
                                     <td class="py-2 text-ink">{{ __('School Fee Online Payment') }}</td>
-                                    <td class="py-2 text-right text-ink">Rs {{ \App\Services\Fees\Money::format($online->amount) }}</td>
+                                    <td class="py-2 text-right text-ink">{{ \App\Services\Fees\Money::format($online->amount) }}</td>
                                     <td class="py-2 text-right text-muted">—</td>
-                                    <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($online->amount) }}</td>
+                                    <td class="py-2 text-right font-medium text-ink">{{ \App\Services\Fees\Money::format($online->amount) }}</td>
                                 </tr>
                             @endif
                         </tbody>
                         <tfoot class="border-t-2 border-line font-bold">
                             @if ($payment->hasExcess())
                                 <tr class="font-normal">
-                                    <td colspan="3" class="py-2 text-right text-amber-800">{{ __('Paid above the dues (the school will refund it or keep it as an advance):') }}</td>
-                                    <td class="py-2 text-right text-amber-800">{{ \App\Services\Fees\Money::format($payment->unallocated) }}</td>
+                                    <td colspan="3" class="py-2 text-right text-violet-800">{{ __('Kept as advance (it pays your next fees):') }}</td>
+                                    <td class="py-2 text-right text-violet-800">{{ \App\Services\Fees\Money::format($payment->unallocated) }}</td>
                                 </tr>
                             @endif
                             <tr>
                                 <td colspan="3" class="py-3 text-right text-ink">{{ __('Total Amount Paid:') }}</td>
-                                <td class="py-3 text-right text-base text-ink">Rs {{ \App\Services\Fees\Money::format($online->amount) }}</td>
+                                <td class="py-3 text-right text-base text-ink">{{ \App\Services\Fees\Money::format($online->amount) }}</td>
                             </tr>
                         </tfoot>
                     </table>
                     </div>
+                    <p class="mt-2 text-xs text-ink"><span class="text-muted">{{ __('Amount in words:') }}</span> {{ \App\Services\Fees\Money::inWords($online->amount) }}</p>
                 </div>
 
                 <div class="mt-6 border-t border-line pt-3 flex justify-between text-xs text-muted">
                     <div>
-                        <p>{{ __('Payment Mode:') }} <strong class="text-ink uppercase">{{ $online->gateway }}</strong></p>
+                        <p>{{ __('Payment Mode:') }} <strong class="text-ink">{{ \App\Enums\Fees\PaymentMethod::tryFrom($online->gateway)?->label() ?? $online->gateway }}</strong></p>
                         @if ($online->gateway_txn)
                             <p>{{ __('Gateway Ref:') }} <strong class="text-ink">{{ $online->gateway_txn }}</strong></p>
                         @endif
@@ -113,7 +115,7 @@
                     </div>
                     <div class="text-right">
                         <p>{{ __('System Generated Electronic Receipt') }}</p>
-                        <p class="mt-4 font-mono text-[10px] text-muted">{{ __('Verified:') }} {{ $online->verified_at?->format('Y-m-d H:i:s') }}</p>
+                        <p class="mt-4 font-mono text-[10px] text-muted">{{ __('Verified:') }} {{ $online->verified_at ? \App\Support\NepaliDate::format($online->verified_at, withTime: true) : '' }}</p>
                     </div>
                 </div>
             </div>

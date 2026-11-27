@@ -14,9 +14,11 @@
         <div>
             <h1 class="text-xl font-bold text-ink">Invoice #{{ $invoice->invoice_no }}</h1>
             <p class="text-sm text-muted">
-                Period: {{ \App\Services\Fees\BsCalendar::monthName($invoice->bs_month) }} {{ $invoice->bs_year }}
-                · Issued on {{ $invoice->issued_on->format('Y-m-d') }}
-                · Due on {{ $invoice->due_on->format('Y-m-d') }}
+                @if ($invoice->isCharge())<span class="mr-1 inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800">One-off charge</span>@endif
+                Period: {{ $invoice->periodLabel() }}
+                · Issued on {{ \App\Support\NepaliDate::format($invoice->issued_on) }}
+                · Due on {{ \App\Support\NepaliDate::format($invoice->due_on) }}
+                @if ($invoice->creator) · Added by {{ $invoice->creator->name }}@endif
             </p>
         </div>
         <div class="flex items-center gap-3">
@@ -49,12 +51,12 @@
                             @foreach ($invoice->items as $item)
                                 <tr>
                                     <td class="py-2.5 font-medium text-ink">{{ $item->description }}</td>
-                                    <td class="py-2.5 text-right text-muted">Rs {{ \App\Services\Fees\Money::format($item->amount) }}</td>
+                                    <td class="py-2.5 text-right text-muted">{{ \App\Services\Fees\Money::format($item->amount) }}</td>
                                     <td class="py-2.5 text-right text-muted">
-                                        {{ $item->discount > 0 ? 'Rs ' . \App\Services\Fees\Money::format($item->discount) : '—' }}
+                                        {{ $item->discount > 0 ? \App\Services\Fees\Money::format($item->discount) : '—' }}
                                     </td>
                                     <td class="py-2.5 text-right font-medium text-ink">
-                                        Rs {{ \App\Services\Fees\Money::format($item->amount - $item->discount) }}
+                                        {{ \App\Services\Fees\Money::format($item->amount - $item->discount) }}
                                     </td>
                                 </tr>
                             @endforeach
@@ -62,32 +64,32 @@
                         <tfoot class="border-t-2 border-line text-sm">
                             <tr>
                                 <td colspan="3" class="py-2 text-right text-muted">Subtotal:</td>
-                                <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($invoice->subtotal) }}</td>
+                                <td class="py-2 text-right font-medium text-ink">{{ \App\Services\Fees\Money::format($invoice->subtotal) }}</td>
                             </tr>
                             @if ($invoice->discount > 0)
                                 <tr>
                                     <td colspan="3" class="py-1 text-right text-muted">Total Discounts Concession:</td>
-                                    <td class="py-1 text-right font-medium text-emerald-700">- Rs {{ \App\Services\Fees\Money::format($invoice->discount) }}</td>
+                                    <td class="py-1 text-right font-medium text-emerald-700">− {{ \App\Services\Fees\Money::format($invoice->discount) }}</td>
                                 </tr>
                             @endif
                             @if ($invoice->fine > 0)
                                 <tr>
                                     <td colspan="3" class="py-1 text-right text-muted">Late Fine Charged:</td>
-                                    <td class="py-1 text-right font-medium text-amber-700">+ Rs {{ \App\Services\Fees\Money::format($invoice->fine) }}</td>
+                                    <td class="py-1 text-right font-medium text-amber-700">+ {{ \App\Services\Fees\Money::format($invoice->fine) }}</td>
                                 </tr>
                             @endif
                             <tr class="font-bold border-t border-line">
                                 <td colspan="3" class="py-2.5 text-right text-ink">Net Payable:</td>
-                                <td class="py-2.5 text-right text-ink">Rs {{ \App\Services\Fees\Money::format($invoice->amount + $invoice->fine) }}</td>
+                                <td class="py-2.5 text-right text-ink">{{ \App\Services\Fees\Money::format($invoice->amount + $invoice->fine) }}</td>
                             </tr>
                             <tr>
                                 <td colspan="3" class="py-1 text-right text-muted">Total Paid:</td>
-                                <td class="py-1 text-right font-bold text-emerald-700">Rs {{ \App\Services\Fees\Money::format($invoice->paid) }}</td>
+                                <td class="py-1 text-right font-bold text-emerald-700">{{ \App\Services\Fees\Money::format($invoice->paid) }}</td>
                             </tr>
                             <tr class="text-base font-bold bg-surface">
                                 <td colspan="3" class="py-2.5 text-right text-ink">Outstanding Balance Due:</td>
                                 <td class="py-2.5 text-right {{ $invoice->balance() > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
-                                    Rs {{ \App\Services\Fees\Money::format($invoice->balance() + $invoice->fine) }}
+                                    {{ \App\Services\Fees\Money::format($invoice->balance()) }}
                                 </td>
                             </tr>
                         </tfoot>
@@ -126,16 +128,19 @@
                                                 @elseif ($alloc->payment->approval === 'rejected')
                                                     <span class="font-sans text-xs text-rose-700">(rejected, not applied)</span>
                                                 @endif
+                                                @if ($alloc->from_advance)
+                                                    <span class="font-sans text-xs text-violet-800">(from advance)</span>
+                                                @endif
                                                 @include('admin.fees.receipts._flags', ['receipt' => $alloc->payment])
                                             @else
                                                 Receipt #{{ $alloc->fee_payment_id }}
                                             @endif
                                         </td>
-                                        <td class="py-2 text-muted">{{ $alloc->payment?->paid_on?->format('Y-m-d') ?? '—' }}</td>
-                                        <td class="py-2 uppercase text-xs text-muted">{{ $alloc->payment?->method ?? '—' }}</td>
-                                        <td class="py-2 text-right text-ink">Rs {{ \App\Services\Fees\Money::format($alloc->amount - $alloc->fine) }}</td>
-                                        <td class="py-2 text-right text-muted">{{ $alloc->fine > 0 ? 'Rs ' . \App\Services\Fees\Money::format($alloc->fine) : '—' }}</td>
-                                        <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($alloc->amount) }}</td>
+                                        <td class="py-2 text-muted">{{ $alloc->payment?->paid_on ? \App\Support\NepaliDate::format($alloc->payment->paid_on) : '—' }}</td>
+                                        <td class="py-2 text-xs text-muted">{{ $alloc->payment?->method?->shortLabel() ?? '—' }}</td>
+                                        <td class="py-2 text-right text-ink">{{ \App\Services\Fees\Money::format($alloc->amount - $alloc->fine) }}</td>
+                                        <td class="py-2 text-right text-muted">{{ $alloc->fine > 0 ? \App\Services\Fees\Money::format($alloc->fine) : '—' }}</td>
+                                        <td class="py-2 text-right font-medium text-ink">{{ \App\Services\Fees\Money::format($alloc->amount) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -159,13 +164,7 @@
                     <p><span class="text-muted">Roll No:</span> <strong class="text-ink">{{ $invoice->enrollment?->roll_no ?? '—' }}</strong></p>
                     <p><span class="text-muted">Academic Year:</span> <strong class="text-ink">{{ $invoice->academicYear?->name }}</strong></p>
                     <p><span class="text-muted">Payment Status:</span>
-                        @if ($invoice->status === 'paid')
-                            <span class="font-bold text-emerald-700">PAID</span>
-                        @elseif ($invoice->status === 'partial')
-                            <span class="font-bold text-amber-700">PARTIAL</span>
-                        @else
-                            <span class="font-bold text-rose-700">UNPAID</span>
-                        @endif
+                        <span class="inline-flex rounded-full px-2 py-0.5 font-bold {{ $invoice->status->badgeClasses() }}">{{ $invoice->status->label() }}</span>
                     </p>
                 </div>
                 <div class="pt-3 border-t border-line">
@@ -173,6 +172,15 @@
                         Collect payment for this student
                     </a>
                 </div>
+                @can('administer-fees')
+                    @if ($invoice->isCharge() && $invoice->paid === 0 && $invoice->allocations->isEmpty())
+                        <form method="POST" action="{{ route('admin.fees.charges.destroy', $invoice) }}" class="pt-3 border-t border-line" onsubmit="return confirm('Remove this charge? It was added by mistake and nothing has been paid against it.')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-secondary w-full text-rose-700">Remove this charge</button>
+                        </form>
+                    @endif
+                @endcan
             </section>
         </div>
     </div>

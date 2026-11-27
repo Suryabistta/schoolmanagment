@@ -10,7 +10,7 @@
     <table>
         <thead><tr><th>Invoice</th><th>Period</th><th class="right">Fee</th><th class="right">Fine</th><th class="right">Total</th></tr></thead>
         <tbody>
-            @foreach ($payment->allocations as $a)
+            @foreach ($payment->allocations->where('from_advance', false) as $a)
                 <tr>
                     <td>{{ $a->invoice?->invoice_no }}</td>
                     <td>{{ $a->invoice?->periodLabel() }}</td>
@@ -20,11 +20,12 @@
                 </tr>
             @endforeach
             @if ($payment->hasExcess())
-                <tr><td colspan="4">Paid above the dues (refund or hold as advance)</td><td class="right">{{ \App\Services\Fees\Money::format($payment->unallocated) }}</td></tr>
+                <tr><td colspan="4">Kept as advance (pays the next fees)</td><td class="right">{{ \App\Services\Fees\Money::format($payment->unallocated) }}</td></tr>
             @endif
             <tr class="total"><td colspan="4">Amount received</td><td class="right">{{ \App\Services\Fees\Money::format($payment->amount) }}</td></tr>
         </tbody>
     </table>
+    <p><b>In words:</b> {{ \App\Services\Fees\Money::inWords($payment->amount) }}</p>
     @if ($payment->isTest())<p><b>TEST PAYMENT:</b> made in the gateway's test mode. No real money was received; this is not a valid fee receipt.</p>@endif
     @if ($payment->isPending())<p><b>Note:</b> this payment is awaiting approval by the school.</p>@endif
     <table class="sign"><tr><td></td><td></td><td><div>Accountant</div></td></tr></table>

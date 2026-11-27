@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\Outpass;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\Concerns\SchoolRules;
 use App\Models\Student;
 use App\Models\StudentOutpass;
 use App\Models\User;
@@ -13,6 +14,8 @@ use Illuminate\View\View;
 
 class OutpassController extends Controller
 {
+    use SchoolRules;
+
     public function index(Request $request): View
     {
         // Teachers see passes of their own sections' students; admins see all.
@@ -51,19 +54,16 @@ class OutpassController extends Controller
         ]);
     }
 
-    public function create(Request $request): View
+    /** The student is searched as you type (x-admin.student-picker, limited to the user's own sections). */
+    public function create(): View
     {
-        $students = $this->roster()->visibleStudents($request->user())->active()->orderBy('first_name')->get();
-
-        return view('admin.outpass.create', [
-            'students' => $students,
-        ]);
+        return view('admin.outpass.create');
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'student_id' => ['required', 'integer'],
+            'student_id' => ['required', 'integer', $this->existsInSchool('students')->whereNull('deleted_at')],
             'pass_type' => ['required', 'in:day_outpass,homepass,medical,emergency'],
             'reason' => ['required', 'string', 'max:255'],
             'departure_at' => ['required', 'date'],
@@ -71,7 +71,7 @@ class OutpassController extends Controller
             'guardian_name' => ['nullable', 'string', 'max:100'],
             'guardian_phone' => ['nullable', 'string', 'max:20'],
             'notes' => ['nullable', 'string', 'max:500'],
-        ]);
+        ], ['student_id.required' => __('Choose a student from the list.')]);
 
         $this->authorizeStudent($request->user(), Student::findOrFail($validated['student_id']));
         $validated['approved_by'] = $request->user()->id;

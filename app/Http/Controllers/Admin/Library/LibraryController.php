@@ -7,7 +7,9 @@ use App\Http\Requests\Admin\Concerns\SchoolRules;
 use App\Models\Book;
 use App\Models\BookIssue;
 use App\Models\StaffMember;
-use App\Models\Student;
+use App\Services\Fees\ChargeService;
+use App\Services\Fees\FeeSettings;
+use App\Services\Fees\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -124,13 +126,12 @@ class LibraryController extends Controller
 
     public function createIssue(): View
     {
+        // Students are searched as you type (x-admin.student-picker), not listed: a school can have thousands.
         $availableBooks = Book::where('available_copies', '>', 0)->orderBy('title')->get();
-        $students = Student::active()->orderBy('first_name')->get();
         $staffMembers = StaffMember::orderBy('name')->get();
 
         return view('admin.library.issue_create', [
             'books' => $availableBooks,
-            'students' => $students,
             'staffMembers' => $staffMembers,
         ]);
     }
@@ -145,7 +146,7 @@ class LibraryController extends Controller
             'issued_at' => ['required', 'date'],
             'due_at' => ['required', 'date', 'after_or_equal:issued_at'],
             'notes' => ['nullable', 'string', 'max:500'],
-        ]);
+        ], ['student_id.required_if' => __('Choose a student from the list.')]);
 
         $book = Book::findOrFail($validated['book_id']);
         if ($book->available_copies < 1) {
@@ -167,33 +168,37 @@ class LibraryController extends Controller
         return redirect()->route('admin.library.issues')->with('status', 'Book issued successfully.');
     }
 
-    public function returnBook(Request $request, BookIssue $issue): RedirectResponse
+    public function returnBook(Request $request, BookIssue $issue, FeeSettings $feeSettings, ChargeService $charges): RedirectResponse
     {
         if ($issue->status === 'returned') {
             return back()->with('status', 'Book was already marked returned.');
         }
 
         $returnedAt = today();
-        $fineAmount = 0;
+        $overdueDays = 0;
+        $fine = 0; // paisa
 
-        // Daily late return fine (e.g. Rs. 5 per day overdue)
+        // Overdue fine per day is set in fee settings (docs/08-FEES.md).
         if ($returnedAt->gt($issue->due_at)) {
             $overdueDays = abs((int) $returnedAt->diffInDays($issue->due_at));
-            $finePerDay = (float) setting('library_fine_per_day', 5.0);
-            $fineAmount = $overdueDays * $finePerDay;
+            $fine = $overdueDays * $feeSettings->libraryFinePerDay();
         }
 
         $issue->update([
             'status' => 'returned',
             'returned_at' => $returnedAt,
-            'fine_amount' => $fineAmount,
+            'fine_amount' => Money::decimal($fine),
         ]);
 
         $issue->book->increment('available_copies');
 
         $msg = 'Book marked returned successfully.';
-        if ($fineAmount > 0) {
-            $msg .= " Overdue fine of Rs. {$fineAmount} assessed.";
+        if ($fine > 0) {
+            // A student's fine goes to their fees as a one-off charge, so it shows in dues and is collected at the counter.
+            $charge = $issue->student && module_enabled('fees')
+                ? $charges->libraryFine($issue->student, $fine, "{$issue->book->title} returned {$overdueDays} days late", $request->user())
+                : null;
+            $msg .= ' Overdue fine of '.Money::format($fine).($charge ? " added to the student's fees ({$charge->invoice_no})." : ' assessed.');
         }
 
         return redirect()->route('admin.library.issues')->with('status', $msg);

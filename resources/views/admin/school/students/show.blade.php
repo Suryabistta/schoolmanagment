@@ -143,6 +143,10 @@
                 @endif
             </div>
 
+            @if (! empty($feeSummary))
+                @include('admin.fees.partials.student-dues', ['summary' => $feeSummary])
+            @endif
+
             @if ($manage && isset($sectionOptions))
                 <form method="POST" action="{{ route('admin.students.enroll', $student) }}" class="panel space-y-4 p-5" x-data="{ saving: false }" @submit="saving = true">
                     @csrf

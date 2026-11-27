@@ -2,19 +2,20 @@
 
 @section('title', 'Compose SMS Broadcast')
 @section('breadcrumbs')
-    <x-admin.crumbs :items="[
-        ['label' => 'SMS & Alerts', 'url' => route('admin.messaging.index')],
-        ['label' => 'Compose SMS']
-    ]" />
+    <x-admin.crumbs :items="$fullAccess
+        ? [['label' => 'SMS & Alerts', 'url' => route('admin.messaging.index')], ['label' => 'Compose SMS']]
+        : [['label' => 'Compose SMS']]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Compose SMS Broadcast" description="Send instant SMS announcements, notices, or alerts to guardians or faculty.">
-        <a href="{{ route('admin.messaging.index') }}" class="btn btn-secondary">Back to SMS overview</a>
+    <x-admin.page-header title="Compose SMS Broadcast" :description="$fullAccess ? 'Send instant SMS announcements, notices, or alerts to guardians or faculty.' : __('Send an SMS to the guardians of the sections where you are the class teacher.')">
+        @if ($fullAccess)
+            <a href="{{ route('admin.messaging.index') }}" class="btn btn-secondary">Back to SMS overview</a>
+        @endif
     </x-admin.page-header>
 
     @if ($errors->any())
-        <div class="mb-6 rounded-lg bg-rose-50 p-4 border border-rose-200">
+        <div class="mb-6 max-w-2xl rounded-lg bg-rose-50 p-4 border border-rose-200">
             <h3 class="text-sm font-semibold text-rose-800 mb-2">Please correct the following:</h3>
             <ul class="list-disc list-inside text-xs text-rose-700 space-y-1">
                 @foreach ($errors->all() as $error)
@@ -27,7 +28,11 @@
     @if (! $gatewayReady)
         <div class="mb-6 max-w-2xl rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
             <p class="font-semibold">No SMS gateway is configured, so no SMS can be sent.</p>
-            <p class="mt-1 text-xs">Add your Sparrow SMS or Aakash SMS details in <a href="{{ route('admin.messaging.settings') }}" class="font-semibold underline">Gateway settings</a> first.</p>
+            @if ($fullAccess)
+                <p class="mt-1 text-xs">Add your Sparrow SMS or Aakash SMS details in <a href="{{ route('admin.messaging.settings') }}" class="font-semibold underline">Gateway settings</a> first.</p>
+            @else
+                <p class="mt-1 text-xs">{{ __('Ask a school admin to set up the SMS gateway.') }}</p>
+            @endif
         </div>
     @elseif ($testMode)
         <div class="mb-6 max-w-2xl rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
@@ -36,10 +41,24 @@
     @endif
 
     <div class="max-w-2xl" x-data="{
-        target: @js(old('target', 'all_guardians')),
+        target: @js(old('target', $fullAccess ? 'all_guardians' : 'sections')),
         message: @js(old('message', $defaultMessage)),
-        get charCount() { return this.message.length; },
-        get smsCredits() { return Math.ceil(this.message.length / 160) || 1; },
+        gsmBasic: @js($gsm7Basic),
+        gsmExtended: @js($gsm7Extended),
+        get sms() {
+            let septets = 0;
+            let gsm = true;
+            for (const character of this.message) {
+                if (this.gsmBasic.includes(character)) { septets += 1; }
+                else if (this.gsmExtended.includes(character)) { septets += 2; }
+                else { gsm = false; break; }
+            }
+            const length = gsm ? septets : this.message.length;
+            const single = gsm ? {{ \App\Services\Sms\SmsSegments::GSM7_SINGLE }} : {{ \App\Services\Sms\SmsSegments::UNICODE_SINGLE }};
+            const part = gsm ? {{ \App\Services\Sms\SmsSegments::GSM7_PART }} : {{ \App\Services\Sms\SmsSegments::UNICODE_PART }};
+            const parts = length === 0 ? 0 : (length <= single ? 1 : Math.ceil(length / part));
+            return { gsm, length, parts, limit: parts > 1 ? parts * part : single };
+        },
         setTemplate(t) {
             if (t === 'closure') {
                 this.message = @js('Urgent Notice: Due to unexpected weather conditions/bandh, the school will remain closed today. Regular classes resume tomorrow. - '.current_school()?->name);
@@ -50,67 +69,88 @@
             }
         }
     }">
-        <form method="POST" action="{{ route('admin.messaging.send') }}" class="card p-6 space-y-6">
+        <form method="POST" action="{{ route('admin.messaging.preview') }}" class="card p-6 space-y-6">
             @csrf
 
-            <div>
-                <label class="form-label required">Select Recipient Target</label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
-                    <label class="flex items-center gap-3 p-3 rounded-lg border border-border cursor-pointer hover:bg-slate-50" :class="{ 'border-primary bg-primary/5': target === 'all_guardians' }">
-                        <input type="radio" name="target" value="all_guardians" x-model="target" class="text-primary">
-                        <div>
-                            <div class="font-semibold text-xs text-ink">All Parents / Guardians</div>
-                            <div class="text-2xs text-muted">Whole school broadcast</div>
-                        </div>
-                    </label>
+            @php($selectedSections = array_map('intval', (array) old('section_ids', [])))
 
-                    <label class="flex items-center gap-3 p-3 rounded-lg border border-border cursor-pointer hover:bg-slate-50" :class="{ 'border-primary bg-primary/5': target === 'section' }">
-                        <input type="radio" name="target" value="section" x-model="target" class="text-primary">
-                        <div>
-                            <div class="font-semibold text-xs text-ink">Specific Class & Section</div>
-                            <div class="text-2xs text-muted">Filtered parents</div>
-                        </div>
-                    </label>
+            @if ($fullAccess)
+                <fieldset>
+                    <legend class="form-label required">Select Recipient Target</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+                        @foreach ([
+                            'all_guardians' => ['All Parents / Guardians', 'Whole school broadcast'],
+                            'class' => [__('A whole class'), __('Guardians in every section of one class')],
+                            'sections' => [__('Selected sections'), __('Guardians of one or more sections')],
+                            'all_staff' => ['Faculty & Staff ('.$staffCount.')', 'Internal staff only'],
+                            'custom' => ['Custom Numbers', 'Manual list of numbers'],
+                        ] as $value => [$label, $hint])
+                            <label class="flex items-center gap-3 p-3 rounded-lg border border-border cursor-pointer hover:bg-slate-50" :class="{ 'border-primary bg-primary/5': target === @js($value) }">
+                                <input type="radio" name="target" value="{{ $value }}" x-model="target" class="text-primary">
+                                <span>
+                                    <span class="block font-semibold text-xs text-ink">{{ $label }}</span>
+                                    <span class="block text-2xs text-muted">{{ $hint }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
 
-                    <label class="flex items-center gap-3 p-3 rounded-lg border border-border cursor-pointer hover:bg-slate-50" :class="{ 'border-primary bg-primary/5': target === 'all_staff' }">
-                        <input type="radio" name="target" value="all_staff" x-model="target" class="text-primary">
-                        <div>
-                            <div class="font-semibold text-xs text-ink">Faculty & Staff ({{ $staffCount }})</div>
-                            <div class="text-2xs text-muted">Internal staff only</div>
-                        </div>
-                    </label>
-
-                    <label class="flex items-center gap-3 p-3 rounded-lg border border-border cursor-pointer hover:bg-slate-50" :class="{ 'border-primary bg-primary/5': target === 'custom' }">
-                        <input type="radio" name="target" value="custom" x-model="target" class="text-primary">
-                        <div>
-                            <div class="font-semibold text-xs text-ink">Custom Numbers</div>
-                            <div class="text-2xs text-muted">Manual list of numbers</div>
-                        </div>
-                    </label>
+                <div x-show="target === 'class'" x-cloak>
+                    <label for="class_id" class="form-label required">{{ __('Class') }}</label>
+                    <select name="class_id" id="class_id" class="form-select w-full">
+                        <option value="">{{ __('— Select class —') }}</option>
+                        @foreach ($classes as $class)
+                            <option value="{{ $class->id }}" @selected((string) old('class_id') === (string) $class->id)>
+                                {{ $class->label() }} ({{ trans_choice(':count section|:count sections', $class->sections->count()) }})
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
-            </div>
 
-            <div x-show="target === 'section'" x-cloak>
-                <label for="section_id" class="form-label required">Select Class & Section</label>
-                <select name="section_id" id="section_id" class="form-select w-full">
-                    <option value="">— Select Section —</option>
-                    @foreach ($classes as $c)
-                        <optgroup label="{{ $c->name }}">
-                            @foreach ($c->sections as $sec)
-                                <option value="{{ $sec->id }}" @selected(old('section_id') == $sec->id)>
-                                    {{ $c->name }} — Section {{ $sec->name }}
-                                </option>
-                            @endforeach
-                        </optgroup>
-                    @endforeach
-                </select>
-            </div>
+                <fieldset x-show="target === 'sections'" x-cloak>
+                    <legend class="form-label required">{{ __('Sections') }}</legend>
+                    <div class="mt-1 max-h-72 space-y-3 overflow-y-auto rounded-lg border border-border p-3">
+                        @forelse ($classes as $class)
+                            @if ($class->sections->isNotEmpty())
+                                <div>
+                                    <p class="text-2xs font-semibold uppercase tracking-wide text-muted">{{ $class->label() }}</p>
+                                    <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                                        @foreach ($class->sections as $section)
+                                            <label class="flex items-center gap-1.5 text-xs text-ink">
+                                                <input type="checkbox" name="section_ids[]" value="{{ $section->id }}" @checked(in_array($section->id, $selectedSections, true)) class="rounded border-slate-300">
+                                                {{ __('Section :name', ['name' => $section->name]) }}
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+                        @empty
+                            <p class="text-xs text-muted">{{ __('No classes yet.') }}</p>
+                        @endforelse
+                    </div>
+                </fieldset>
 
-            <div x-show="target === 'custom'" x-cloak>
-                <label for="custom_numbers" class="form-label required">Mobile Numbers (Comma or Newline Separated)</label>
-                <textarea name="custom_numbers" id="custom_numbers" rows="3" class="form-input w-full font-mono text-xs" placeholder="9841000000, 9800000000">{{ old('custom_numbers') }}</textarea>
-                <p class="text-2xs text-muted mt-1">Accepts standard 10-digit Nepali mobile numbers.</p>
-            </div>
+                <div x-show="target === 'custom'" x-cloak>
+                    <label for="custom_numbers" class="form-label required">Mobile Numbers (Comma or Newline Separated)</label>
+                    <textarea name="custom_numbers" id="custom_numbers" rows="3" class="form-input w-full font-mono text-xs" placeholder="9841000000, 9800000000">{{ old('custom_numbers') }}</textarea>
+                    <p class="text-2xs text-muted mt-1">Accepts standard 10-digit Nepali mobile numbers.</p>
+                </div>
+            @else
+                <input type="hidden" name="target" value="sections">
+                <fieldset>
+                    <legend class="form-label required">{{ __('Guardians of') }}</legend>
+                    <div class="mt-1 flex flex-wrap gap-x-4 gap-y-2 rounded-lg border border-border p-3">
+                        @foreach ($ownSections as $section)
+                            <label class="flex items-center gap-1.5 text-sm text-ink">
+                                <input type="checkbox" name="section_ids[]" value="{{ $section->id }}" @checked($ownSections->count() === 1 || in_array($section->id, $selectedSections, true)) class="rounded border-slate-300">
+                                {{ $section->label() }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <p class="text-2xs text-muted mt-1">{{ __('Each student\'s primary guardian gets the SMS.') }}</p>
+                </fieldset>
+            @endif
 
             <div>
                 <label for="purpose" class="form-label required">Message Purpose / Category</label>
@@ -131,11 +171,13 @@
                         <button type="button" @click="setTemplate('holiday')" class="text-primary hover:underline">Holiday</button>
                     </div>
                 </div>
-                <textarea name="message" id="message" rows="4" x-model="message" class="form-input w-full" placeholder="Type your SMS message here..." required></textarea>
-                <div class="flex items-center justify-between text-2xs text-muted mt-1">
-                    <span>Standard GSM 160 characters per credit. Unicode/Nepali supported.</span>
-                    <span class="font-mono font-medium" :class="{ 'text-amber-600': charCount > 160 }">
-                        <span x-text="charCount"></span> chars (<span x-text="smsCredits"></span> SMS)
+                <textarea name="message" id="message" rows="4" maxlength="500" x-model="message" class="form-input w-full" placeholder="Type your SMS message here..." aria-describedby="message-count" required></textarea>
+                <div class="flex flex-wrap items-start justify-between gap-2 text-2xs text-muted mt-1">
+                    <span x-show="sms.gsm">{{ __('Plain text (GSM-7): 160 characters fit in one SMS, 153 per part when longer.') }}</span>
+                    <span x-show="! sms.gsm" x-cloak class="text-amber-700">{{ __('Nepali or special characters (Unicode): 70 characters fit in one SMS, 67 per part when longer.') }}</span>
+                    <span id="message-count" class="font-mono font-medium" :class="{ 'text-amber-600': sms.parts > 1 }" aria-live="polite">
+                        <span x-text="sms.length"></span>/<span x-text="sms.limit"></span> ·
+                        <span x-text="sms.parts"></span> {{ __('SMS per recipient') }}
                     </span>
                 </div>
             </div>
@@ -143,14 +185,16 @@
             <p class="text-2xs text-muted">
                 Each number gets one copy, even if it belongs to the guardian of several students.
                 Broadcast SMS left today: <span class="font-semibold text-ink">{{ number_format($broadcastsLeft) }}</span> of {{ number_format($dailyLimit) }}.
-                Messages are sent in the background; follow each one in the delivery log.
+                {{ __('The next step shows how many numbers will get the message and the SMS credits it uses, before anything is sent.') }}
             </p>
 
             <div class="pt-4 border-t border-border flex justify-end gap-3">
-                <a href="{{ route('admin.messaging.index') }}" class="btn btn-secondary">Cancel</a>
-                <button type="submit" class="btn btn-primary" @disabled(! $gatewayReady) onclick="return confirm('Are you sure you want to broadcast this SMS message?')">
-                    <x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" />
-                    <span>Send Broadcast</span>
+                @if ($fullAccess)
+                    <a href="{{ route('admin.messaging.index') }}" class="btn btn-secondary">Cancel</a>
+                @endif
+                <button type="submit" class="btn btn-primary" @disabled(! $gatewayReady)>
+                    <x-heroicon-o-eye class="size-4" aria-hidden="true" />
+                    <span>{{ __('Review recipients and credits') }}</span>
                 </button>
             </div>
         </form>

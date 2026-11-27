@@ -31,6 +31,7 @@
         .sign span { border-top: 1px solid #333; padding-top: 4px; min-width: 140px; text-align: center; }
         .scale { margin-top: 14px; font-size: 11px; }
         .toolbar { text-align: center; margin: 12px; }
+        .withheld { font-weight: 600; border: 1px solid #333; padding: 4px 6px; }
         @media print { body { background: #fff; } .sheet { margin: 0; max-width: none; padding: 10mm; } .toolbar { display: none; } }
     </style>
 </head>
@@ -60,6 +61,7 @@
             </thead>
             <tbody>
                 @foreach ($subjects as $subject)
+                    @continue (! $r->takes($subject->id))
                     @php $g = $r->subjects[$subject->id]['grade']; @endphp
                     <tr>
                         <td class="l">{{ $ne && $subject->name_np ? $subject->name_np : $subject->name }}</td>
@@ -74,15 +76,18 @@
             <tfoot>
                 <tr>
                     <td class="l" colspan="4">{{ $t('Grade point average (GPA)', 'ग्रेड बिन्दु औसत (जीपीए)') }}</td>
-                    <td>{{ $r->grade->letter }}</td>
-                    <td>{{ $r->gpa === null ? 'NG' : $n(number_format($r->gpa, 2)) }}</td>
+                    <td>{{ $r->isWithheld() ? '—' : $r->grade->letter }}</td>
+                    <td>{{ $r->isWithheld() ? '—' : ($r->gpa === null ? 'NG' : $n(number_format($r->gpa, 2))) }}</td>
                 </tr>
             </tfoot>
         </table>
+        @if ($r->isWithheld())
+            <p class="withheld">{{ $t('Result withheld: elective subject not chosen yet', 'नतिजा रोकिएको: ऐच्छिक विषय छनोट भइसकेको छैन') }} ({{ implode(', ', array_keys($r->missingElectives)) }}).</p>
+        @endif
         <p>
             {{ $t('Percentage', 'प्रतिशत') }}: {{ $n(number_format($r->percent(), 2)) }}%
             @if ($r->rank) · {{ $t('Rank', 'स्थान') }}: {{ $n($r->rank) }} / {{ $n($count) }} @endif
-            · {{ $t('Remark', 'कैफियत') }}: {{ $ne ? $r->grade->remarkNp : $r->grade->remark }}
+            @unless ($r->isWithheld()) · {{ $t('Remark', 'कैफियत') }}: {{ $ne ? $r->grade->remarkNp : $r->grade->remark }} @endunless
         </p>
         <div class="sign">
             <span>{{ $t('Class teacher', 'कक्षा शिक्षक') }}</span>

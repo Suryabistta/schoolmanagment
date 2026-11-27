@@ -8,6 +8,7 @@ use App\Models\Mark;
 use App\Models\Section;
 use App\Models\Subject;
 use App\Services\AuditLogger;
+use App\Services\Exams\Electives;
 use App\Services\Exams\ExamAccess;
 use App\Services\Exams\MarkEntry;
 use App\Services\SchoolManagement\Roster;
@@ -19,11 +20,12 @@ use Illuminate\View\View;
 /**
  * Marks entry grid: one exam term, one section, one subject; a row per student.
  * Teachers only see and save the subject/section pairs assigned to them.
+ * An elective lists only the students who take it (Electives).
  * Marks of a published term are locked until an admin unpublishes it.
  */
 class MarkController extends Controller
 {
-    public function __construct(private Roster $roster, private ExamAccess $access, private AuditLogger $audit) {}
+    public function __construct(private Roster $roster, private ExamAccess $access, private AuditLogger $audit, private Electives $electives) {}
 
     public function edit(Request $request): View
     {
@@ -45,7 +47,7 @@ class MarkController extends Controller
         $enrollments = collect();
         $marks = collect();
         if ($term && $section && $subject) {
-            $enrollments = $this->roster->enrollmentsIn($section, $year);
+            $enrollments = $this->electives->takers($subject, $this->roster->enrollmentsIn($section, $year));
             $marks = Mark::where('exam_term_id', $term->id)->where('subject_id', $subject->id)
                 ->whereIn('enrollment_id', $enrollments->pluck('id'))->get()->keyBy('enrollment_id');
         }
@@ -54,7 +56,7 @@ class MarkController extends Controller
             'year' => $year,
             'terms' => $terms->mapWithKeys(fn ($t) => [$t->id => $t->name.($t->isPublished() ? ' (published)' : '')])->all(),
             'sections' => $sections->mapWithKeys(fn ($s) => [$s->id => $s->label()])->all(),
-            'subjectOptions' => $subjects->pluck('name', 'id')->all(),
+            'subjectOptions' => $subjects->mapWithKeys(fn (Subject $s) => [$s->id => $s->name.($s->isElective() ? ' ('.__('elective').')' : '')])->all(),
             'term' => $term, 'section' => $section, 'subject' => $subject,
             'enrollments' => $enrollments, 'marks' => $marks,
         ]);

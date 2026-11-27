@@ -26,12 +26,20 @@
         <x-admin.empty title="No subjects assigned to you" icon="clipboard-document-check">Ask an admin to assign you as a subject teacher for this year.</x-admin.empty>
     @elseif (! ($term && $section && $subject))
         <p class="panel px-5 py-4 text-sm text-muted">Pick an exam, a section and a subject to open the marks sheet.</p>
+    @elseif ($enrollments->isEmpty() && $subject->isElective())
+        <x-admin.empty :title="__('Nobody in :section takes :subject yet', ['section' => $section->label(), 'subject' => $subject->name])" icon="identification">
+            {{ __(':subject is an elective. An admin ticks the students who take it under Exams → Electives.', ['subject' => $subject->name]) }}
+            @can('manage-exams') <a href="{{ route('admin.exams.electives.edit', ['section' => $section->id]) }}" class="text-link hover:underline">{{ __('Choose electives') }}</a>@endcan
+        </x-admin.empty>
     @elseif ($enrollments->isEmpty())
         <x-admin.empty title="No students in {{ $section->label() }}" icon="identification" />
     @else
         @php $locked = $term->isPublished(); $pr = $subject->hasPractical(); @endphp
         @if ($locked)
             <p class="mb-4 rounded-(--radius-control) bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">{{ $term->name }} results are published, so marks are locked. An admin can unpublish to make changes.</p>
+        @endif
+        @if ($subject->isElective())
+            <p class="mb-4 text-sm text-muted">{{ __(':subject is an elective: only the :count students who take it are listed.', ['subject' => $subject->name, 'count' => $enrollments->count()]) }}</p>
         @endif
         @error('marks')<p class="form-error mb-4">{{ $message }}</p>@enderror
 

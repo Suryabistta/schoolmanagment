@@ -8,9 +8,15 @@ use App\Models\SalaryStructure;
 use App\Models\StaffMember;
 use App\Services\AuditLogger;
 use App\Services\Fees\BsCalendar;
+use App\Services\Fees\Money;
+use App\Services\Payroll\IncomeTax;
+use App\Services\Payroll\PayslipCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -33,31 +39,62 @@ class PayrollController extends Controller
 
     public const PAYMENT_MODES = ['bank_transfer', 'cash', 'cheque'];
 
-    /** Salary structure fields recorded old -> new in the audit log. */
-    private const STRUCTURE_FIELDS = ['basic_salary', 'dearness_allowance', 'hra_allowance', 'other_allowance', 'pf_deduction', 'cit_deduction', 'tax_deduction', 'status'];
+    /** Salary structure fields recorded old -> new in the audit log (bank details too, so a changed account is traceable). */
+    private const STRUCTURE_FIELDS = ['basic_salary', 'dearness_allowance', 'hra_allowance', 'other_allowance', 'pf_deduction', 'cit_deduction', 'ssf_enrolled', 'tax_assessment', 'bank_name', 'bank_account_no', 'status'];
 
-    public function __construct(private AuditLogger $audit) {}
+    /** Payslip fields recorded old -> new when an unpaid payslip is edited. */
+    private const PAYSLIP_FIELDS = ['dearness_allowance', 'hra_allowance', 'other_allowance', 'pf_deduction', 'cit_deduction', 'other_deduction', 'tds', 'tds_override_reason', 'net_salary', 'notes'];
+
+    private const AMOUNT_RULES = ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999'];
+
+    public function __construct(private AuditLogger $audit, private PayslipCalculator $calculator) {}
+
+    /**
+     * The BS year and month asked for in the query string, or the current month.
+     *
+     * @return array{0: int, 1: int}
+     */
+    public static function selectedMonth(Request $request): array
+    {
+        [$currentYearBs, $currentMonthBs] = BsCalendar::parts(today()) ?? throw new RuntimeException('Today is outside the supported BS calendar range.');
+        $year = $request->integer('year_bs', $currentYearBs);
+        $month = $request->integer('month_bs', $currentMonthBs);
+
+        return [
+            $year >= 2070 && $year <= 2100 ? $year : $currentYearBs,
+            $month >= 1 && $month <= 12 ? $month : $currentMonthBs,
+        ];
+    }
 
     public function index(Request $request): View
     {
-        [$currentYearBs, $currentMonthBs] = BsCalendar::parts(today()) ?? throw new RuntimeException('Today is outside the supported BS calendar range.');
+        [$currentYearBs] = BsCalendar::parts(today()) ?? throw new RuntimeException('Today is outside the supported BS calendar range.');
         // Years that have payroll, plus the current year and the next one.
         $firstYear = min((int) (Payroll::min('year_bs') ?: $currentYearBs), $currentYearBs);
         $years = range($currentYearBs + 1, $firstYear);
 
-        $selectedYear = (int) $request->input('year_bs', $currentYearBs);
-        $selectedMonth = (int) $request->input('month_bs', $currentMonthBs);
+        [$selectedYear, $selectedMonth] = self::selectedMonth($request);
 
         $payrolls = Payroll::with('staff')
             ->where('year_bs', $selectedYear)
             ->where('month_bs', $selectedMonth)
-            ->get();
+            ->get()
+            ->sortBy(fn (Payroll $payroll) => $payroll->staff?->name)
+            ->values();
+
+        $sum = fn (Collection $rows, string ...$columns) => Money::decimal($rows->sum(
+            fn (Payroll $payroll) => array_sum(array_map(fn (string $column) => PayslipCalculator::paisa($payroll->{$column}), $columns)),
+        ));
+        $paid = $payrolls->filter->isPaid();
+        $unpaid = $payrolls->reject->isPaid();
 
         $stats = [
-            'total_disbursed' => (float) $payrolls->where('payment_status', 'paid')->sum('net_salary'),
-            'total_pending' => (float) $payrolls->where('payment_status', 'unpaid')->sum('net_salary'),
-            'paid_count' => $payrolls->where('payment_status', 'paid')->count(),
-            'unpaid_count' => $payrolls->where('payment_status', 'unpaid')->count(),
+            'total_disbursed' => $sum($paid, 'net_salary'),
+            'total_pending' => $sum($unpaid, 'net_salary'),
+            'paid_count' => $paid->count(),
+            'unpaid_count' => $unpaid->count(),
+            'total_tds' => $sum($payrolls, 'tds'),
+            'total_ssf' => $sum($payrolls, 'ssf_employee', 'ssf_employer'),
         ];
 
         return view('admin.payroll.index', [
@@ -70,59 +107,143 @@ class PayrollController extends Controller
         ]);
     }
 
+    /** Creates payslips for active salary structures that have none for the month yet. */
     public function generate(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'year_bs' => ['required', 'integer', 'min:2070', 'max:2100'],
-            'month_bs' => ['required', 'integer', 'min:1', 'max:12'],
-        ]);
+        [$yearBs, $monthBs] = $this->validatedMonth($request);
 
-        $yearBs = (int) $validated['year_bs'];
-        $monthBs = (int) $validated['month_bs'];
+        $structures = SalaryStructure::where('status', 'active')->get();
+        $existing = Payroll::where('year_bs', $yearBs)->where('month_bs', $monthBs)->pluck('staff_id')->all();
 
-        $structures = SalaryStructure::with('staff')->where('status', 'active')->get();
-
-        $generated = 0;
-        $totalNet = 0.0;
-        foreach ($structures as $st) {
-            $existing = Payroll::where('staff_id', $st->staff_id)
-                ->where('year_bs', $yearBs)
-                ->where('month_bs', $monthBs)
-                ->exists();
-
-            if (! $existing) {
-                $totalAllowance = $st->dearness_allowance + $st->hra_allowance + $st->other_allowance;
-                $totalDeduction = $st->pf_deduction + $st->cit_deduction + $st->tax_deduction;
-                $netSalary = max(0, $st->basic_salary + $totalAllowance - $totalDeduction);
-
-                Payroll::create([
-                    'staff_id' => $st->staff_id,
-                    'year_bs' => $yearBs,
-                    'month_bs' => $monthBs,
-                    'basic_salary' => $st->basic_salary,
-                    'total_allowance' => $totalAllowance,
-                    'total_deduction' => $totalDeduction,
-                    'net_salary' => $netSalary,
-                    'payment_mode' => 'bank_transfer',
-                    'payment_status' => 'unpaid',
-                ]);
-
-                $generated++;
-                $totalNet += $netSalary;
-            }
-        }
+        $created = DB::transaction(fn () => $structures
+            ->reject(fn (SalaryStructure $structure) => in_array($structure->staff_id, $existing, true))
+            ->map(fn (SalaryStructure $structure) => $this->createPayslip($structure, $yearBs, $monthBs))
+            ->values());
 
         $this->audit->log('payroll.generated', null, [
             'year_bs' => $yearBs,
             'month_bs' => $monthBs,
-            'payslips' => $generated,
-            'total_net_salary' => number_format($totalNet, 2, '.', ''),
+            'payslips' => $created->count(),
+            'total_net_salary' => Money::decimal($created->sum(fn (Payroll $payroll) => PayslipCalculator::paisa($payroll->net_salary))),
         ]);
 
         return redirect()->route('admin.payroll.index', [
             'year_bs' => $yearBs,
             'month_bs' => $monthBs,
-        ])->with('status', "Generated {$generated} monthly payslips for ".self::MONTHS_BS[$monthBs]." {$yearBs}.");
+        ])->with('status', "Generated {$created->count()} monthly payslips for ".self::MONTHS_BS[$monthBs]." {$yearBs}.");
+    }
+
+    /**
+     * Rebuilds the month's unpaid payslips from the current salary structures (manual edits and TDS overrides
+     * on them are replaced), adds missing ones and removes unpaid ones whose structure is no longer active.
+     * Paid payslips are never touched.
+     */
+    public function regenerate(Request $request): RedirectResponse
+    {
+        [$yearBs, $monthBs] = $this->validatedMonth($request);
+
+        $structures = SalaryStructure::where('status', 'active')->get()->keyBy('staff_id');
+        $payslips = Payroll::where('year_bs', $yearBs)->where('month_bs', $monthBs)->get()->keyBy('staff_id');
+        $unpaid = $payslips->reject->isPaid();
+
+        $result = DB::transaction(function () use ($structures, $payslips, $unpaid, $yearBs, $monthBs) {
+            $rebuilt = $unpaid->filter(fn (Payroll $payroll) => $structures->has($payroll->staff_id))
+                ->each(fn (Payroll $payroll) => $payroll->update($this->calculator->fromStructure($structures[$payroll->staff_id])));
+            $removed = $unpaid->reject(fn (Payroll $payroll) => $structures->has($payroll->staff_id))
+                ->each(fn (Payroll $payroll) => $payroll->delete());
+            $created = $structures->reject(fn (SalaryStructure $structure) => $payslips->has($structure->staff_id))
+                ->map(fn (SalaryStructure $structure) => $this->createPayslip($structure, $yearBs, $monthBs));
+
+            return ['rebuilt' => $rebuilt, 'removed' => $removed, 'created' => $created];
+        });
+
+        $this->audit->log('payroll.regenerated', null, [
+            'year_bs' => $yearBs,
+            'month_bs' => $monthBs,
+            'rebuilt' => $result['rebuilt']->count(),
+            'created' => $result['created']->count(),
+            'removed_staff_ids' => $result['removed']->keys()->values()->all(),
+            'paid_kept' => $payslips->count() - $unpaid->count(),
+            'total_unpaid_net_salary' => Money::decimal($result['rebuilt']->merge($result['created'])->sum(fn (Payroll $payroll) => PayslipCalculator::paisa($payroll->net_salary))),
+        ]);
+
+        return redirect()->route('admin.payroll.index', ['year_bs' => $yearBs, 'month_bs' => $monthBs])->with('status', __(
+            'Regenerated :month :year: :rebuilt rebuilt, :created added, :removed removed. :paid paid payslips were left as they are.',
+            [
+                'month' => self::MONTHS_BS[$monthBs],
+                'year' => $yearBs,
+                'rebuilt' => $result['rebuilt']->count(),
+                'created' => $result['created']->count(),
+                'removed' => $result['removed']->count(),
+                'paid' => $payslips->count() - $unpaid->count(),
+            ],
+        ));
+    }
+
+    public function edit(Payroll $payroll): View|RedirectResponse
+    {
+        if ($payroll->isPaid()) {
+            return $this->lockedPayslip($payroll);
+        }
+
+        return view('admin.payroll.edit', [
+            'payroll' => $payroll->loadMissing('staff'),
+            'monthName' => self::MONTHS_BS[$payroll->month_bs] ?? "Month {$payroll->month_bs}",
+        ]);
+    }
+
+    /** Saves an unpaid payslip's allowances, deductions and TDS override; SSF stays, TDS is worked out again. */
+    public function update(Request $request, Payroll $payroll): RedirectResponse
+    {
+        if ($payroll->isPaid()) {
+            return $this->lockedPayslip($payroll);
+        }
+
+        $validated = $request->validate([
+            ...array_fill_keys([...PayslipCalculator::ALLOWANCES, ...PayslipCalculator::DEDUCTIONS], self::AMOUNT_RULES),
+            'override_tds' => ['nullable', 'boolean'],
+            'tds' => ['exclude_unless:override_tds,1', 'required', ...array_slice(self::AMOUNT_RULES, 1)],
+            'tds_override_reason' => ['exclude_unless:override_tds,1', 'required', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ], [
+            'tds_override_reason.required' => __('Give a reason for changing the computed TDS.'),
+        ]);
+
+        $override = $request->boolean('override_tds')
+            ? ['amount' => $validated['tds'], 'reason' => trim($validated['tds_override_reason'])]
+            : null;
+        $lines = $this->calculator->recalculate(
+            $payroll,
+            array_intersect_key($validated, array_flip([...PayslipCalculator::ALLOWANCES, ...PayslipCalculator::DEDUCTIONS])),
+            $override,
+        );
+
+        $gross = PayslipCalculator::paisa($lines['basic_salary']) + PayslipCalculator::paisa($lines['total_allowance']);
+        if (PayslipCalculator::paisa($lines['total_deduction']) > $gross) {
+            throw ValidationException::withMessages(['other_deduction' => __('The deductions (:deductions) are more than the gross pay (:gross).', [
+                'deductions' => Money::rupees($lines['total_deduction']),
+                'gross' => Money::rupees(Money::decimal($gross)),
+            ])]);
+        }
+
+        $before = $payroll->only(self::PAYSLIP_FIELDS);
+        $payroll->update([...$lines, 'notes' => $validated['notes'] ?? null]);
+
+        $changes = collect($payroll->only(self::PAYSLIP_FIELDS))
+            ->map(fn ($value, string $field) => ['from' => $before[$field], 'to' => $value])
+            ->reject(fn (array $change) => $change['from'] === $change['to']);
+
+        if ($changes->isNotEmpty()) {
+            $this->audit->log('payroll.payslip.updated', $payroll, [
+                'staff_id' => $payroll->staff_id,
+                'year_bs' => $payroll->year_bs,
+                'month_bs' => $payroll->month_bs,
+                ...$changes->all(),
+            ]);
+        }
+
+        return redirect()->route('admin.payroll.index', ['year_bs' => $payroll->year_bs, 'month_bs' => $payroll->month_bs])
+            ->with('status', __('Payslip saved for :name.', ['name' => $payroll->staff?->name]));
     }
 
     public function markPaid(Request $request, Payroll $payroll): RedirectResponse
@@ -131,7 +252,7 @@ class PayrollController extends Controller
             'payment_mode' => ['nullable', Rule::in(self::PAYMENT_MODES)],
         ]);
 
-        if ($payroll->payment_status === 'paid') {
+        if ($payroll->isPaid()) {
             return back()->with('status', 'This payslip is already marked as paid.');
         }
 
@@ -155,11 +276,9 @@ class PayrollController extends Controller
     public function payslip(Payroll $payroll): View
     {
         $payroll->loadMissing('staff');
-        $structure = SalaryStructure::where('staff_id', $payroll->staff_id)->first();
 
         return view('admin.payroll.payslip', [
             'payroll' => $payroll,
-            'structure' => $structure,
             'monthName' => self::MONTHS_BS[$payroll->month_bs] ?? "Month {$payroll->month_bs}",
         ]);
     }
@@ -172,6 +291,8 @@ class PayrollController extends Controller
         return view('admin.payroll.structures', [
             'staffMembers' => $staffMembers,
             'structures' => $structures,
+            // What a payslip from each structure would come to this month (SSF and TDS included).
+            'estimates' => $structures->map(fn (SalaryStructure $structure) => $this->calculator->fromStructure($structure)),
         ]);
     }
 
@@ -184,28 +305,36 @@ class PayrollController extends Controller
             'other_allowance' => 0,
             'pf_deduction' => 0,
             'cit_deduction' => 0,
-            'tax_deduction' => 0,
+            'ssf_enrolled' => false,
+            'tax_assessment' => 'single',
             'status' => 'active',
         ]);
 
         return view('admin.payroll.structure_edit', [
             'staff' => $staff,
             'structure' => $structure,
+            'ssfRates' => $this->calculator->ssfRates(),
         ]);
     }
 
     public function updateStructure(Request $request, StaffMember $staff): RedirectResponse
     {
         $validated = $request->validate([
-            'basic_salary' => ['required', 'numeric', 'min:0'],
-            'dearness_allowance' => ['nullable', 'numeric', 'min:0'],
-            'hra_allowance' => ['nullable', 'numeric', 'min:0'],
-            'other_allowance' => ['nullable', 'numeric', 'min:0'],
-            'pf_deduction' => ['nullable', 'numeric', 'min:0'],
-            'cit_deduction' => ['nullable', 'numeric', 'min:0'],
-            'tax_deduction' => ['nullable', 'numeric', 'min:0'],
+            'basic_salary' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999'],
+            'dearness_allowance' => self::AMOUNT_RULES,
+            'hra_allowance' => self::AMOUNT_RULES,
+            'other_allowance' => self::AMOUNT_RULES,
+            'pf_deduction' => self::AMOUNT_RULES,
+            'cit_deduction' => self::AMOUNT_RULES,
+            'ssf_enrolled' => ['nullable', 'boolean'],
+            'tax_assessment' => ['required', Rule::in(IncomeTax::ASSESSMENTS)],
+            'bank_name' => ['nullable', 'string', 'max:100'],
+            'bank_account_no' => ['nullable', 'string', 'max:50', 'regex:/^[0-9A-Za-z\- ]+$/'],
             'status' => ['required', 'in:active,inactive'],
+        ], [
+            'bank_account_no.regex' => __('Use only letters, digits, spaces and hyphens in the account number.'),
         ]);
+        $validated['ssf_enrolled'] = $request->boolean('ssf_enrolled');
 
         $structure = SalaryStructure::firstOrNew(['staff_id' => $staff->id]);
         $before = $structure->exists ? $structure->only(self::STRUCTURE_FIELDS) : [];
@@ -224,5 +353,34 @@ class PayrollController extends Controller
         }
 
         return redirect()->route('admin.payroll.structures')->with('status', "Salary structure updated for {$staff->name}.");
+    }
+
+    private function createPayslip(SalaryStructure $structure, int $yearBs, int $monthBs): Payroll
+    {
+        return Payroll::create([
+            ...$this->calculator->fromStructure($structure),
+            'staff_id' => $structure->staff_id,
+            'year_bs' => $yearBs,
+            'month_bs' => $monthBs,
+            'payment_mode' => 'bank_transfer',
+            'payment_status' => 'unpaid',
+        ]);
+    }
+
+    /** @return array{0: int, 1: int} */
+    private function validatedMonth(Request $request): array
+    {
+        $validated = $request->validate([
+            'year_bs' => ['required', 'integer', 'min:2070', 'max:2100'],
+            'month_bs' => ['required', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        return [(int) $validated['year_bs'], (int) $validated['month_bs']];
+    }
+
+    private function lockedPayslip(Payroll $payroll): RedirectResponse
+    {
+        return redirect()->route('admin.payroll.index', ['year_bs' => $payroll->year_bs, 'month_bs' => $payroll->month_bs])
+            ->with('error', __('This payslip is already paid, so it is locked and cannot be changed.'));
     }
 }

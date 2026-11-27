@@ -7,8 +7,8 @@
     <label for="admin-q" class="sr-only">{{ $placeholder }}</label>
     <input id="admin-q" type="search" name="q" value="{{ $search }}" placeholder="{{ $placeholder }}" maxlength="100" class="form-input w-full sm:w-64">
     {{ $slot }}
-    <button type="submit" class="btn btn-secondary">Filter</button>
-    @if (request()->hasAny(['q', 'status', 'category']))
-        <a href="{{ url()->current() }}" class="text-sm text-muted hover:text-ink">Clear</a>
+    <button type="submit" class="btn btn-secondary">{{ __('Filter') }}</button>
+    @if (request()->hasAny(['q', 'status', 'category', 'role', 'route', 'building']))
+        <a href="{{ url()->current() }}" class="text-sm text-muted hover:text-ink">{{ __('Clear') }}</a>
     @endif
 </form>

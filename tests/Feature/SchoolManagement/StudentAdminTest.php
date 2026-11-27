@@ -155,6 +155,15 @@ it('lists, filters and searches students', function () {
     $this->get('/admin/students?q=bim')->assertSee('Bimal')->assertDontSee('Asha');
 });
 
+it('lists a section by roll number, students without one last', function () {
+    makeStudent('Asha', $this->s['g5a'], $this->s['year'], 3);
+    makeStudent('Bimal', $this->s['g5a'], $this->s['year']);
+    makeStudent('Chandra', $this->s['g5a'], $this->s['year'], 1);
+
+    $this->get("/admin/students?section={$this->s['g5a']->id}")->assertOk()->assertSeeInOrder(['Chandra', 'Asha', 'Bimal']);
+    $this->get('/admin/students')->assertOk()->assertSeeInOrder(['Asha', 'Bimal', 'Chandra']);
+});
+
 it('archives a student without losing class history', function () {
     $student = makeStudent('Asha', $this->s['g5a'], $this->s['year']);
 

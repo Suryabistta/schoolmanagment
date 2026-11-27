@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin\Exams\AssignmentController;
+use App\Http\Controllers\Admin\Exams\ElectiveController;
 use App\Http\Controllers\Admin\Exams\ExamController;
 use App\Http\Controllers\Admin\Exams\ExamTermController;
 use App\Http\Controllers\Admin\Exams\MarkController;
 use App\Http\Controllers\Admin\Exams\ResultController;
 use App\Http\Controllers\Admin\Exams\RoutineController;
 use App\Http\Controllers\Admin\Exams\SubjectController;
+use App\Http\Controllers\Admin\Exams\SubjectSetupController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,7 +25,19 @@ Route::middleware('module:exams')->prefix('exams')->name('exams.')->group(functi
     });
 
     Route::middleware('can:manage-exams')->group(function () {
+        Route::get('subjects/presets', [SubjectSetupController::class, 'presets'])->name('subjects.presets');
+        Route::post('subjects/presets', [SubjectSetupController::class, 'storePresets'])->name('subjects.presets.store');
+        Route::get('subjects/copy', [SubjectSetupController::class, 'copyForm'])->name('subjects.copy');
+        Route::post('subjects/copy', [SubjectSetupController::class, 'copy'])->name('subjects.copy.store');
+        Route::get('subjects/import', [SubjectSetupController::class, 'importForm'])->name('subjects.import');
+        Route::post('subjects/import', [SubjectSetupController::class, 'import'])->middleware('throttle:10,1')->name('subjects.import.store');
         Route::resource('subjects', SubjectController::class)->except('show');
+        Route::get('electives', [ElectiveController::class, 'edit'])->name('electives.edit');
+        Route::put('electives/{section}', [ElectiveController::class, 'update'])->name('electives.update');
+        Route::get('electives/{section}/export', [ElectiveController::class, 'export'])->name('electives.export');
+        Route::post('electives/{section}/import', [ElectiveController::class, 'import'])->middleware('throttle:10,1')->name('electives.import');
+        Route::post('electives/{section}/copy-previous', [ElectiveController::class, 'copyPrevious'])->name('electives.copy-previous');
+        Route::get('terms/{term}/publish', [ExamTermController::class, 'review'])->name('terms.review');
         Route::post('terms/{term}/publish', [ExamTermController::class, 'publish'])->name('terms.publish');
         Route::delete('terms/{term}/publish', [ExamTermController::class, 'unpublish'])->name('terms.unpublish');
         Route::resource('terms', ExamTermController::class)->except('show');

@@ -159,7 +159,7 @@ class SmsService
      * siblings gets one copy), all under one batch id so the log can show each recipient's status.
      *
      * @param  list<array{phone: ?string, name?: ?string, type?: string}>  $recipients
-     * @return array{queued: int, duplicates: int, invalid: int, batch_id: string}
+     * @return array{queued: int, duplicates: int, invalid: int, batch_id: string, credits: int}
      *
      * @throws ValidationException when no gateway is set up or the school's daily limit would be passed
      */
@@ -171,28 +171,7 @@ class SmsService
             ]);
         }
 
-        $valid = [];
-        $invalid = [];
-        $duplicates = 0;
-        foreach ($recipients as $recipient) {
-            $phone = trim((string) ($recipient['phone'] ?? ''));
-            if ($phone === '') {
-                continue;
-            }
-            $mobile = self::mobileNumber($phone);
-            $key = $mobile ?? 'invalid:'.$phone;
-            if (isset($valid[$key]) || isset($invalid[$key])) {
-                $duplicates++;
-
-                continue;
-            }
-            $row = ['phone' => $mobile ?? $phone, 'name' => $recipient['name'] ?? null, 'type' => $recipient['type'] ?? 'custom'];
-            if ($mobile) {
-                $valid[$key] = $row;
-            } else {
-                $invalid[$key] = $row;
-            }
-        }
+        ['valid' => $valid, 'invalid' => $invalid, 'duplicates' => $duplicates] = $this->partition($recipients);
 
         $schoolId = app(CurrentSchool::class)->getOrFail()->id;
         $batchId = (string) Str::uuid();
@@ -236,8 +215,66 @@ class SmsService
                 $this->dispatchQueued(SmsLog::where('batch_id', $batchId)->where('status', 'queued')->orderBy('id')->pluck('id')->all());
             });
 
-            return ['queued' => count($valid), 'duplicates' => $duplicates, 'invalid' => count($invalid), 'batch_id' => $batchId];
+            return ['queued' => count($valid), 'duplicates' => $duplicates, 'invalid' => count($invalid), 'batch_id' => $batchId, 'credits' => count($valid) * SmsSegments::count($message)];
         });
+    }
+
+    /**
+     * What a broadcast would cost before it is queued: distinct valid numbers (after removing repeats),
+     * repeats and invalid numbers dropped, and SMS credits (each number × the message's SMS parts).
+     *
+     * @param  list<array{phone: ?string, name?: ?string, type?: string}>  $recipients
+     * @return array{recipients: int, duplicates: int, invalid: int, encoding: 'gsm7'|'unicode', length: int, segments: int, credits: int}
+     */
+    public function estimate(array $recipients, string $message): array
+    {
+        ['valid' => $valid, 'invalid' => $invalid, 'duplicates' => $duplicates] = $this->partition($recipients);
+        $text = SmsSegments::analyse($message);
+
+        return [
+            'recipients' => count($valid),
+            'duplicates' => $duplicates,
+            'invalid' => count($invalid),
+            'encoding' => $text['encoding'],
+            'length' => $text['length'],
+            'segments' => $text['segments'],
+            'credits' => count($valid) * $text['segments'],
+        ];
+    }
+
+    /**
+     * Split recipients into distinct valid mobiles and invalid numbers (keyed by number) and count repeats.
+     * The same mobile typed differently ("+977 984-1234567") is a repeat.
+     *
+     * @param  list<array{phone: ?string, name?: ?string, type?: string}>  $recipients
+     * @return array{valid: array<string, array{phone: string, name: ?string, type: string}>, invalid: array<string, array{phone: string, name: ?string, type: string}>, duplicates: int}
+     */
+    public function partition(array $recipients): array
+    {
+        $valid = [];
+        $invalid = [];
+        $duplicates = 0;
+        foreach ($recipients as $recipient) {
+            $phone = trim((string) ($recipient['phone'] ?? ''));
+            if ($phone === '') {
+                continue;
+            }
+            $mobile = self::mobileNumber($phone);
+            $key = $mobile ?? 'invalid:'.$phone;
+            if (isset($valid[$key]) || isset($invalid[$key])) {
+                $duplicates++;
+
+                continue;
+            }
+            $row = ['phone' => $mobile ?? $phone, 'name' => $recipient['name'] ?? null, 'type' => $recipient['type'] ?? 'custom'];
+            if ($mobile) {
+                $valid[$key] = $row;
+            } else {
+                $invalid[$key] = $row;
+            }
+        }
+
+        return ['valid' => $valid, 'invalid' => $invalid, 'duplicates' => $duplicates];
     }
 
     /** Broadcast SMS one school may queue per day (config services.sms.daily_broadcast_limit). */

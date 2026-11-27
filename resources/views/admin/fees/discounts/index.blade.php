@@ -51,11 +51,12 @@
                     <div>
                         <label for="fee_head_id" class="form-label">Target Fee Head</label>
                         <select id="fee_head_id" name="fee_head_id" class="form-input">
-                            <option value="">Whole Invoice (All heads)</option>
+                            <option value="">Whole invoice (class fees)</option>
                             @foreach ($heads as $id => $name)
                                 <option value="{{ $id }}" @selected(old('fee_head_id') == $id)>{{ $name }}</option>
                             @endforeach
                         </select>
+                        <p class="mt-1 text-xs text-muted">Transport and hostel fees get only a discount given for the Transport or Hostel head.</p>
                         @error('fee_head_id') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
@@ -88,10 +89,21 @@
         {{-- Discounts List Table (2 Cols) --}}
         <div class="lg:col-span-2">
             <section class="panel p-5 sm:p-6" aria-labelledby="h-list">
-                <h2 id="h-list" class="font-semibold text-ink mb-4">Active Concessions ({{ $discounts->count() }})</h2>
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="h-list" class="font-semibold text-ink">Active Concessions ({{ $discounts->count() }})</h2>
+                    <form method="GET" action="{{ route('admin.fees.discounts.index') }}" class="flex items-center gap-2" role="search">
+                        @if ($year)<input type="hidden" name="year" value="{{ $year->id }}">@endif
+                        <label for="discount-q" class="sr-only">Search by student name, admission number or reason</label>
+                        <input type="search" id="discount-q" name="q" value="{{ $q }}" maxlength="50" placeholder="Student or reason" class="form-input w-52 text-sm">
+                        <button type="submit" class="btn btn-secondary text-sm">Search</button>
+                        @if ($q !== '')
+                            <a href="{{ route('admin.fees.discounts.index', ['year' => $year?->id]) }}" class="text-sm text-muted hover:text-ink">Clear</a>
+                        @endif
+                    </form>
+                </div>
 
                 @if ($discounts->isEmpty())
-                    <p class="text-sm text-muted">No student discounts or scholarships assigned for {{ $year?->name }}.</p>
+                    <p class="text-sm text-muted">{{ $q !== '' ? 'No concession matches your search.' : 'No student discounts or scholarships assigned for '.$year?->name.'.' }}</p>
                 @else
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
@@ -115,12 +127,12 @@
                                         <td class="py-2.5">
                                             <span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium capitalize text-slate-700">{{ $d->kind }}</span>
                                         </td>
-                                        <td class="py-2.5 text-muted">{{ $d->feeHead?->name ?? 'Whole Invoice' }}</td>
+                                        <td class="py-2.5 text-muted">{{ $d->feeHead?->name ?? 'Whole invoice (class fees)' }}</td>
                                         <td class="py-2.5 text-right font-bold text-ink">
                                             @if ($d->type === 'percent')
                                                 {{ $d->value }}%
                                             @else
-                                                Rs {{ \App\Services\Fees\Money::format($d->value) }}
+                                                {{ \App\Services\Fees\Money::format($d->value) }}
                                             @endif
                                         </td>
                                         <td class="py-2.5 text-xs text-muted">{{ $d->reason ?? '—' }}</td>

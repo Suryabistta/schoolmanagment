@@ -79,7 +79,7 @@ Parents pass `?student={id}` to choose a child (default: the first); another fam
 | GET | `/portal/overview` | all | today (BS date, `is_day_off`), routine, homework; admin `stats`; staff `staff_push_topic` |
 | GET | `/portal/attendance` | family | `?month=2083-08` (BS). Summary counts + `percent`, and each day's status/holiday |
 | GET | `/portal/fees` | family | dues (paisa + formatted, `is_overdue`, fines), recent payments with `pdf_url`, `pay_url` (30-min signed link to the school's eSewa/Khalti page) |
-| GET | `/portal/results` | family | published terms only: GPA, grade, rank, subjects, `pdf_url` (report card) |
+| GET | `/portal/results` | family | published terms only: GPA, grade, rank, subjects (only those the child takes), `withheld` + `missing_electives` (elective not chosen: no GPA, grade `–`), `pdf_url` (report card). See docs/07-EXAMS.md |
 | GET | `/portal/transport` · `/portal/library` · `/portal/hostel` · `/portal/outpasses` | family | bus/stop/driver; borrowed books and fines; bed and warden; gate passes |
 | GET | `/portal/calendar` | all | `?month=` (BS): holidays, weekly days off, events |
 | GET | `/portal/notices` | all | everyone's notices plus those for the child's class/section (staff: their sections) |
@@ -87,7 +87,7 @@ Parents pass `?student={id}` to choose a child (default: the first); another fam
 | GET/POST | `/portal/leave` | parents, staff | list; request `{from_date, to_date, reason}` (Y-m-d). `POST /portal/leave/{id}/cancel`, `POST /portal/leave/{id}/decision {decision: approve\|reject, note}` (class teacher/admin) |
 | GET/POST | `/portal/messages` | parents, teachers | conversations; start `{student, body}` (parent → class teacher) or `{student, guardian, body}` (teacher). `GET/POST /portal/messages/{id}` read/reply |
 | GET/PUT | `/portal/roll-call[/{section}]` | teacher, admin | today's sections; register; save `{date, attendance: {enrollment_id: {status}}}` → `alerted` (parents pushed) |
-| GET/PUT | `/portal/marks` | teacher, admin | `/portal/marks/options`; sheet `?term&section&subject`; save `{term, section, subject, marks: {enrollment_id: {theory, practical, absent}}}` |
+| GET/PUT | `/portal/marks` | teacher, admin | `/portal/marks/options`; sheet `?term&section&subject` (an `elective` lists only the students who take it); save `{term, section, subject, marks: {enrollment_id: {theory, practical, absent}}}` |
 | GET/POST | `/homework` | all (scoped) | list (own classes only); `GET /homework/options` + `POST /homework {section_id, subject_id, title, description, due_on}` for staff |
 | GET | `/timetable` | all (scoped) | `?section_id=` within the user's own sections |
 | GET | `/portal/payslips` | staff | own payslips |

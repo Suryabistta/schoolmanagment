@@ -19,7 +19,7 @@ class PeopleImportController extends Controller
     {
         if ($request->boolean('template')) {
             return Csv::download('staff-import-template.csv', PeopleImporter::STAFF_COLUMNS,
-                fn (callable $write) => $write(['Gita Sharma', 'Mathematics Teacher', 'Science', '9841000000', 'gita@example.com', '', '2080-04-01', 'active', '']));
+                fn (callable $write) => $write(['Gita Sharma', 'Mathematics Teacher', 'Science', '9841000000', 'gita@example.com', '', '2080-04-01', 'active', '', '']));
         }
 
         return view('admin.school.import-people', ['type' => 'staff', 'columns' => PeopleImporter::STAFF_COLUMNS]);
@@ -30,9 +30,19 @@ class PeopleImportController extends Controller
         $request->validate(['file' => self::FILE_RULES], ['file.mimes' => 'Upload a .csv file (in Excel: File → Save As → CSV UTF-8).']);
         $result = $importer->importStaff($request->file('file')->getRealPath());
 
-        return $result['errors']
-            ? back()->with('error', 'Nothing was imported. Fix the rows below and upload the file again.')->with('import_errors', $result['errors'])
-            : redirect()->route('admin.staff.index')->with('success', "Imported {$result['imported']} staff.");
+        if ($result['errors']) {
+            return back()->with('error', 'Nothing was imported. Fix the rows below and upload the file again.')->with('import_errors', $result['errors']);
+        }
+
+        $message = "Imported {$result['imported']} staff.";
+        if ($result['logins']) {
+            $message .= ' '.trans_choice(':count sign-in account was made and sent its sign-in link.|:count sign-in accounts were made and sent their sign-in links.', $result['logins'], ['count' => $result['logins']]);
+        }
+        if ($result['not_sent']) {
+            $message .= ' '.__('For :count of them no link could be sent: open Users and send it again.', ['count' => $result['not_sent']]);
+        }
+
+        return redirect()->route('admin.staff.index')->with('success', $message);
     }
 
     public function guardiansForm(Request $request): View|StreamedResponse

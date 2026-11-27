@@ -9,6 +9,7 @@ use App\Http\Requests\Console\UpdateSchoolRequest;
 use App\Models\AuditLog;
 use App\Models\Plan;
 use App\Models\School;
+use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\ModuleManager;
 use App\Services\Platform\SchoolBilling;
@@ -53,6 +54,9 @@ class SchoolController extends Controller
             ['name' => $data['admin_name'], 'email' => $data['admin_email'], 'password' => $data['admin_password']],
         );
 
+        // The console typed this password: the school's admin chooses their own at first sign-in.
+        User::withoutGlobalScope(UserScope::class)->where('school_id', $school->id)->where('email', $data['admin_email'])
+            ->update(['must_change_password' => true]);
         $audit->log('school.created', $school, ['subdomain' => $school->subdomain, 'admin_email' => $data['admin_email']]);
 
         return redirect()->route('console.schools.show', $school)->with('success', "School created. Its admin can sign in at {$school->url('admin')}.");

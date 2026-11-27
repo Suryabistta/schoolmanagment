@@ -63,6 +63,38 @@
             </div>
         </section>
 
+        {{-- Receipts, online minimum, library fine --}}
+        <section class="panel p-5 sm:p-6" aria-labelledby="h-receipts-online">
+            <h2 id="h-receipts-online" class="font-semibold text-ink mb-4">Receipts, Online Payments & Library Fines</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="fees_receipt_paper" class="form-label">Receipt paper</label>
+                    <select id="fees_receipt_paper" name="fees_receipt_paper" class="form-input w-auto">
+                        @foreach ($papers as $value => $label)
+                            <option value="{{ $value }}" @selected(old('fees_receipt_paper', $receiptPaper) === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-muted">Used when a receipt is printed. Changing the paper on a receipt's print page also changes this.</p>
+                    @error('fees_receipt_paper') <p class="form-error">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="fees_online_minimum" class="form-label">Least amount parents may pay online (Rs)</label>
+                        <input type="text" id="fees_online_minimum" name="fees_online_minimum" value="{{ old('fees_online_minimum', $onlineMinimum) }}" class="form-input" inputmode="decimal" placeholder="Oldest month's due">
+                        <p class="mt-1 text-xs text-muted">Empty: the oldest unpaid month's due. Never more than what is owed.</p>
+                        @error('fees_online_minimum') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="fees_library_fine_per_day" class="form-label">Library overdue fine per day (Rs)</label>
+                        <input type="text" id="fees_library_fine_per_day" name="fees_library_fine_per_day" value="{{ old('fees_library_fine_per_day', $libraryFinePerDay) }}" class="form-input" inputmode="decimal">
+                        <p class="mt-1 text-xs text-muted">Charged when a student returns a book late; it is added to the student's fee dues.</p>
+                        @error('fees_library_fine_per_day') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+            </div>
+        </section>
+
         {{-- eSewa Configuration --}}
         <section class="panel p-5 sm:p-6" aria-labelledby="h-esewa" x-data="{ enabled: {{ old('fees_esewa_enabled', $esewaEnabled) ? 'true' : 'false' }} }">
             <div class="flex items-center justify-between mb-4">

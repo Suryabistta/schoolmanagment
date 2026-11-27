@@ -8,7 +8,7 @@
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-xl font-bold text-ink">Daily Cash Book: {{ $date->format('Y-m-d') }}</h1>
+            <h1 class="text-xl font-bold text-ink">Daily Cash Book: {{ \App\Support\NepaliDate::format($date) }}</h1>
             <p class="text-sm text-muted">Daily cash payments summary per counter collector and end-of-day hand-over records.</p>
         </div>
         <form method="GET" action="{{ route('admin.fees.reports.cash-book') }}" class="flex items-center gap-2">
@@ -22,10 +22,17 @@
     {{-- Total Cash Collected Today --}}
     <div class="panel p-5 mb-6 flex items-center justify-between bg-surface">
         <div>
-            <span class="block text-xs font-semibold uppercase tracking-wider text-muted">Total Counter Cash on {{ $date->format('Y-m-d') }}</span>
+            <span class="block text-xs font-semibold uppercase tracking-wider text-muted">Total Counter Cash on {{ \App\Support\NepaliDate::format($date) }}</span>
             <span class="mt-1 block text-3xl font-extrabold text-ink">{{ \App\Services\Fees\Money::format($totalCash) }}</span>
             <span class="text-xs text-muted">{{ $cashPayments->count() }} cash receipts issued</span>
         </div>
+        @if ($qrPayments->isNotEmpty())
+            <div class="text-right">
+                <span class="block text-xs font-semibold uppercase tracking-wider text-muted">QR / Wallet (not cash)</span>
+                <span class="mt-1 block text-xl font-bold text-ink">{{ \App\Services\Fees\Money::format($qrTotal) }}</span>
+                <span class="text-xs text-muted">{{ $qrPayments->count() }} receipts, paid into the school's account</span>
+            </div>
+        @endif
     </div>
 
     @if ($reopened)
@@ -71,7 +78,7 @@
                                         <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
                                             Handed over to {{ $closing->receiver?->name }}
                                         </span>
-                                        <span class="block text-xs text-muted mt-0.5">{{ $closing->handed_over_at->format('Y-m-d H:i') }}</span>
+                                        <span class="block text-xs text-muted mt-0.5">{{ \App\Support\NepaliDate::format($closing->handed_over_at, withTime: true) }}</span>
                                         @if ($closing->note)
                                             <span class="block text-xs italic text-muted mt-0.5">"{{ $closing->note }}"</span>
                                         @endif
@@ -98,7 +105,7 @@
                                                 <div class="panel max-w-md w-full p-5" @click.outside="open = false">
                                                     <h3 class="font-bold text-ink text-base">Confirm Cash Hand-over</h3>
                                                     <p class="text-xs text-muted mt-1">
-                                                        Confirm that <strong>{{ $user?->name }}</strong>'s cash for {{ $date->format('Y-m-d') }} now totals
+                                                        Confirm that <strong>{{ $user?->name }}</strong>'s cash for {{ \App\Support\NepaliDate::format($date) }} now totals
                                                         <strong>{{ \App\Services\Fees\Money::format($item['total']) }}</strong>
                                                         @if ($closing)
                                                             ({{ $item['difference'] >= 0 ? 'collect' : 'return' }} <strong>{{ \App\Services\Fees\Money::format(abs($item['difference'])) }}</strong> against the earlier hand-over of {{ \App\Services\Fees\Money::format($closing->cash_total) }})
@@ -133,7 +140,7 @@
                                 <summary class="cursor-pointer">Hand-over history ({{ $item['history']->count() }})</summary>
                                 <ul class="mt-1 space-y-0.5">
                                     @foreach ($item['history'] as $entry)
-                                        <li>{{ $entry->handed_over_at->format('Y-m-d H:i') }}: {{ \App\Services\Fees\Money::format($entry->cash_total) }} ({{ $entry->receipt_count }} receipts) to {{ $entry->receiver?->name }}@if ($entry->note) — "{{ $entry->note }}"@endif</li>
+                                        <li>{{ \App\Support\NepaliDate::format($entry->handed_over_at, withTime: true) }}: {{ \App\Services\Fees\Money::format($entry->cash_total) }} ({{ $entry->receipt_count }} receipts) to {{ $entry->receiver?->name }}@if ($entry->note) — "{{ $entry->note }}"@endif</li>
                                     @endforeach
                                 </ul>
                             </details>
@@ -148,7 +155,7 @@
     @if ($cashPayments->isNotEmpty())
         <section class="panel overflow-hidden" aria-labelledby="h-receipts-list">
             <div class="p-4 border-b border-line bg-surface">
-                <h2 id="h-receipts-list" class="font-semibold text-ink text-sm">Cash Receipts on {{ $date->format('Y-m-d') }}</h2>
+                <h2 id="h-receipts-list" class="font-semibold text-ink text-sm">Cash Receipts on {{ \App\Support\NepaliDate::format($date) }}</h2>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
@@ -158,7 +165,7 @@
                             <th scope="col" class="px-4 py-2.5">Student</th>
                             <th scope="col" class="px-4 py-2.5">Admission No</th>
                             <th scope="col" class="px-4 py-2.5">Collector</th>
-                            <th scope="col" class="px-4 py-2.5 text-right">Amount (Rs)</th>
+                            <th scope="col" class="px-4 py-2.5 text-right">Amount</th>
                             <th scope="col" class="px-4 py-2.5 text-right">Action</th>
                         </tr>
                     </thead>
@@ -168,7 +175,7 @@
                                 <td class="px-4 py-2 font-mono font-medium text-ink">
                                     {{ $p->receipt_no }}
                                     @if ($lateEntries->contains('id', $p->id))
-                                        <span class="ml-1 inline-flex rounded-full bg-rose-50 px-2 py-0.5 font-sans text-xs font-medium text-rose-800" title="Entered {{ $p->created_at->format('Y-m-d H:i') }}">Entered after hand-over</span>
+                                        <span class="ml-1 inline-flex rounded-full bg-rose-50 px-2 py-0.5 font-sans text-xs font-medium text-rose-800" title="Entered {{ \App\Support\NepaliDate::format($p->created_at, withTime: true) }}">Entered after hand-over</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-2 font-medium text-ink">{{ $p->student?->fullName() }}</td>
@@ -183,6 +190,56 @@
                     </tbody>
                 </table>
             </div>
+        </section>
+    @endif
+
+    @if ($qrPayments->isNotEmpty())
+        <section class="panel mt-6 overflow-hidden" aria-labelledby="h-qr-list">
+            <div class="p-4 border-b border-line bg-surface">
+                <h2 id="h-qr-list" class="font-semibold text-ink text-sm">QR / Wallet Receipts on {{ \App\Support\NepaliDate::format($date) }}</h2>
+                <p class="text-xs text-muted">Not cash: paid straight into the school's account, so not part of any hand-over. Match the transaction IDs against the merchant statement.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-line text-xs font-medium uppercase text-muted">
+                        <tr>
+                            <th scope="col" class="px-4 py-2.5">Receipt No</th>
+                            <th scope="col" class="px-4 py-2.5">Student</th>
+                            <th scope="col" class="px-4 py-2.5">Transaction ID</th>
+                            <th scope="col" class="px-4 py-2.5">Collector</th>
+                            <th scope="col" class="px-4 py-2.5 text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @foreach ($qrPayments as $p)
+                            <tr>
+                                <td class="px-4 py-2 font-mono font-medium"><a href="{{ route('admin.fees.receipts.show', $p) }}" class="text-link hover:underline">{{ $p->receipt_no }}</a></td>
+                                <td class="px-4 py-2 font-medium text-ink">{{ $p->student?->fullName() }}</td>
+                                <td class="px-4 py-2 font-mono text-xs text-muted">{{ $p->reference }}</td>
+                                <td class="px-4 py-2 text-xs text-muted">{{ $p->receiver?->name }}</td>
+                                <td class="px-4 py-2 text-right font-bold text-ink">{{ \App\Services\Fees\Money::format($p->amount) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
+
+    @if ($cashRefunds->isNotEmpty())
+        <section class="panel mt-6 overflow-hidden" aria-labelledby="h-refunds">
+            <div class="p-4 border-b border-line bg-surface">
+                <h2 id="h-refunds" class="font-semibold text-ink text-sm">Advance refunded in cash on {{ \App\Support\NepaliDate::format($date) }}: {{ \App\Services\Fees\Money::format((int) -$cashRefunds->sum('amount')) }}</h2>
+                <p class="text-xs text-muted">Paid out by a school admin; not taken from the collectors' cash above.</p>
+            </div>
+            <ul class="divide-y divide-line text-sm">
+                @foreach ($cashRefunds as $refund)
+                    <li class="flex flex-wrap justify-between gap-2 px-4 py-2">
+                        <span>{{ $refund->student?->fullName() }} <span class="text-xs text-muted">· {{ $refund->note }} · by {{ $refund->creator?->name }}</span></span>
+                        <strong>{{ \App\Services\Fees\Money::format(abs($refund->amount)) }}</strong>
+                    </li>
+                @endforeach
+            </ul>
         </section>
     @endif
 @endsection

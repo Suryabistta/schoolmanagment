@@ -54,8 +54,9 @@
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
             <form method="GET" action="{{ route('admin.library.index') }}" class="flex flex-1 items-center gap-3 w-full sm:w-auto">
                 <div class="relative flex-1 max-w-sm">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search title, author, accession no..." class="form-input w-full pl-9">
-                    <x-heroicon-o-magnifying-glass class="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                    <label for="library-search" class="sr-only">{{ __('Search title, author or accession no.') }}</label>
+                    <input id="library-search" type="search" name="search" value="{{ request('search') }}" placeholder="Search title, author, accession no..." class="form-input w-full pl-9">
+                    <x-heroicon-o-magnifying-glass class="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
                 </div>
                 <button type="submit" class="btn btn-secondary">Filter</button>
                 @if (request()->hasAny(['search', 'category']))

@@ -41,11 +41,12 @@
                 </td>
             </tr>
         </table>
-        @if ($schedule->isNotEmpty())
+        @php($papers = $card['schedule'] ?? $schedule)
+        @if ($papers->isNotEmpty())
             <table class="sched" style="margin-top: 6px;">
                 <thead><tr><th>Date (BS)</th><th>Day</th><th>Subject</th><th>Time</th><th>Room</th></tr></thead>
                 <tbody>
-                @foreach ($schedule as $p)
+                @foreach ($papers as $p)
                     <tr>
                         <td>{{ \App\Support\NepaliDate::bs($p->exam_date, 'Y-m-d') }}</td>
                         <td>{{ $p->exam_date->format('D') }}</td>

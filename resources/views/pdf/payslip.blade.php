@@ -1,6 +1,23 @@
 @extends('pdf.layout')
 @section('title', 'PAYSLIP · '.mb_strtoupper($monthName).' '.$payroll->year_bs)
-@php($rs = fn ($v) => \App\Services\Fees\Money::format((int) round((float) $v * 100)))
+@php
+    $rs = fn ($v) => \App\Services\Fees\Money::rupees($v);
+    $earnings = array_filter([
+        'Dearness allowance' => $payroll->dearness_allowance,
+        'House rent allowance' => $payroll->hra_allowance,
+        'Other allowances' => $payroll->other_allowance,
+    ], fn ($amount) => (float) $amount > 0);
+    $deductions = array_filter([
+        'Provident fund' => $payroll->pf_deduction,
+        'Citizen Investment Trust' => $payroll->cit_deduction,
+        'SSF (employee share)' => $payroll->ssf_employee,
+        'Income tax (TDS)' => $payroll->tds,
+        'Other deductions' => $payroll->other_deduction,
+    ], fn ($amount) => (float) $amount > 0);
+    $lines = max(count($earnings) + 1, count($deductions), 1);
+    $earningRows = array_pad(array_merge(['Basic salary' => $payroll->basic_salary], $earnings), $lines, null);
+    $deductionRows = array_pad($deductions, $lines, null);
+@endphp
 @section('content')
     <table class="info">
         <tr><td><b>Name</b> {{ $payroll->staff->name }}</td><td class="right"><b>Month</b> {{ $monthName }} {{ $payroll->year_bs }} BS</td></tr>
@@ -11,17 +28,19 @@
     <table>
         <thead><tr><th>Earnings</th><th class="right">Amount</th><th>Deductions</th><th class="right">Amount</th></tr></thead>
         <tbody>
-            <tr><td>Basic salary</td><td class="right">{{ $rs($payroll->basic_salary) }}</td>
-                <td>Provident fund</td><td class="right">{{ $structure && (float) $structure->pf_deduction ? $rs($structure->pf_deduction) : '–' }}</td></tr>
-            @if ($structure)
-                <tr><td>Dearness allowance</td><td class="right">{{ (float) $structure->dearness_allowance ? $rs($structure->dearness_allowance) : '–' }}</td><td></td><td></td></tr>
-                <tr><td>House rent allowance</td><td class="right">{{ (float) $structure->hra_allowance ? $rs($structure->hra_allowance) : '–' }}</td><td></td><td></td></tr>
-                <tr><td>Other allowances</td><td class="right">{{ (float) $structure->other_allowance ? $rs($structure->other_allowance) : '–' }}</td><td></td><td></td></tr>
-            @endif
-            <tr class="total"><td>Gross ({{ $rs($payroll->total_allowance) }} allowances)</td><td class="right">{{ $rs((float) $payroll->basic_salary + (float) $payroll->total_allowance) }}</td>
+            @foreach (array_map(null, array_keys($earningRows), array_values($earningRows), array_keys($deductionRows), array_values($deductionRows)) as [$earningLabel, $earning, $deductionLabel, $deduction])
+                <tr>
+                    <td>{{ $earning === null ? '' : $earningLabel }}</td><td class="right">{{ $earning === null ? '' : $rs($earning) }}</td>
+                    <td>{{ $deduction === null ? '' : $deductionLabel }}</td><td class="right">{{ $deduction === null ? '' : $rs($deduction) }}</td>
+                </tr>
+            @endforeach
+            <tr class="total"><td>Gross</td><td class="right">{{ $rs($payroll->grossSalary()) }}</td>
                 <td>Total deductions</td><td class="right">{{ $rs($payroll->total_deduction) }}</td></tr>
             <tr class="total"><td colspan="3">Net pay</td><td class="right">{{ $rs($payroll->net_salary) }}</td></tr>
         </tbody>
     </table>
+    @if ($payroll->ssf_enrolled)
+        <p class="muted">Employer SSF contribution: {{ $rs($payroll->ssf_employer) }}, paid by the school to the Social Security Fund in addition to salary (not deducted). Total SSF this month: {{ $rs($payroll->ssfTotal()) }}.</p>
+    @endif
     <table class="sign"><tr><td><div>Employee</div></td><td></td><td><div>Accounts</div></td></tr></table>
 @endsection

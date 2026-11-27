@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A receipt. Numbered sequentially per school per Nepali fiscal year (from 1 Shrawan).
  * Receipts are never deleted: a mistake is cancelled with a reason, keeping its number.
+ * unallocated: the part received above the dues at the time (kept as the student's advance, see FeeCreditEntry).
  */
 class FeePayment extends Model
 {
@@ -37,6 +38,12 @@ class FeePayment extends Model
     public function allocations(): HasMany
     {
         return $this->hasMany(FeePaymentAllocation::class);
+    }
+
+    /** Movements of the advance this receipt created (kept, applied, refunded). */
+    public function creditEntries(): HasMany
+    {
+        return $this->hasMany(FeeCreditEntry::class)->orderBy('id');
     }
 
     public function student(): BelongsTo
@@ -98,7 +105,7 @@ class FeePayment extends Model
         return (bool) $this->is_test;
     }
 
-    /** Money received above the dues it could be applied to: refund it or hold it as an advance. */
+    /** Money received above the dues it could be applied to, kept as the student's advance. */
     public function hasExcess(): bool
     {
         return $this->unallocated > 0;

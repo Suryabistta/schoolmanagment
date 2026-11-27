@@ -11,7 +11,7 @@
     <div class="mb-6 grid gap-4 sm:grid-cols-3">
         <div class="panel p-4">
             <span class="block text-xs font-medium uppercase tracking-wider text-muted">Today's Cash Collected</span>
-            <span class="mt-1 block text-2xl font-bold text-ink">Rs {{ \App\Services\Fees\Money::format($todayCash) }}</span>
+            <span class="mt-1 block text-2xl font-bold text-ink">{{ \App\Services\Fees\Money::format($todayCash) }}</span>
             <span class="mt-0.5 block text-xs text-muted">Received by you today</span>
         </div>
         <div class="panel p-4">
@@ -86,7 +86,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-right font-medium">
                                     @if ($due > 0)
-                                        <span class="text-amber-700">Rs {{ \App\Services\Fees\Money::format($due) }}</span>
+                                        <span class="text-amber-700">{{ \App\Services\Fees\Money::format((int) $due) }}</span>
                                     @else
                                         <span class="text-emerald-700">Paid up</span>
                                     @endif

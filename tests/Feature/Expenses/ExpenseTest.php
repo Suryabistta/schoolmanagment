@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Fees\PaymentMethod;
+use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Fees\FeePayment;
@@ -129,9 +130,9 @@ it('compares only counted fee receipts, in rupees, with expenses of the current 
         ->assertViewHas('fiscalYear', '2083/84')
         ->assertViewHas('totalIncome', 500000)
         ->assertViewHas('totalExpense', 825050)
-        ->assertSee('Rs. 5,000.00')
-        ->assertSee('Rs. 8,250.50')
-        ->assertSee('Rs. -3,250.50');
+        ->assertSee('रु 5,000.00')
+        ->assertSee('रु 8,250.50')
+        ->assertSee('रु -3,250.50');
 });
 
 it('shows the fiscal year picked in the selector', function () {
@@ -139,9 +140,9 @@ it('shows the fiscal year picked in the selector', function () {
     summaryLedger();
 
     $this->actingAs(schoolAdmin())->get(route('admin.expenses.summary', ['fiscal_year' => '2082/83']))->assertOk()
-        ->assertSee('Rs. 7,000.00')
-        ->assertSee('Rs. 1,000.00')
-        ->assertSee('Rs. 6,000.00');
+        ->assertSee('रु 7,000.00')
+        ->assertSee('रु 1,000.00')
+        ->assertSee('रु 6,000.00');
 });
 
 it('falls back to the current fiscal year for an unknown selection', function () {
@@ -149,4 +150,106 @@ it('falls back to the current fiscal year for an unknown selection', function ()
 
     $this->actingAs(schoolAdmin())->get(route('admin.expenses.summary', ['fiscal_year' => '1999/00']))->assertOk()
         ->assertViewHas('fiscalYear', '2083/84');
+});
+
+/** A voucher in a new "Maintenance" category. */
+function maintenanceVoucher(array $attributes = []): Expense
+{
+    $category = ExpenseCategory::firstOrCreate(['name' => 'Maintenance']);
+
+    return Expense::create([
+        'voucher_no' => 'EXP-2083-0001', 'date' => '2026-11-20', 'expense_category_id' => $category->id,
+        'amount' => 8000.00, 'payment_mode' => 'cash', 'paid_to' => 'Plumbing Works', ...$attributes,
+    ]);
+}
+
+describe('editing an expense', function () {
+    it('saves the corrected voucher and logs what changed', function () {
+        $expense = maintenanceVoucher();
+        $admin = schoolAdmin();
+
+        $this->actingAs($admin)->put(route('admin.expenses.update', $expense), [
+            'voucher_no' => 'EXP-2083-0001', 'date' => '2026-11-20', 'expense_category_id' => $expense->expense_category_id,
+            'amount' => '8500.50', 'payment_mode' => 'bank_transfer', 'paid_to' => 'Plumbing Works',
+        ])->assertRedirect(route('admin.expenses.index'));
+
+        expect($expense->fresh())->amount->toBe('8500.50')->payment_mode->toBe('bank_transfer');
+        $log = AuditLog::where('action', 'expense.updated')->sole();
+        expect($log->user_id)->toBe($admin->id)
+            ->and($log->changes)->toBe([
+                'voucher_no' => 'EXP-2083-0001',
+                'amount' => ['from' => '8000.00', 'to' => '8500.50'],
+                'payment_mode' => ['from' => 'cash', 'to' => 'bank_transfer'],
+            ]);
+    });
+
+    it('rejects a voucher number already used by another voucher', function () {
+        maintenanceVoucher(['voucher_no' => 'EXP-2083-0002']);
+        $expense = maintenanceVoucher();
+
+        $this->actingAs(schoolAdmin())->put(route('admin.expenses.update', $expense), [
+            'voucher_no' => 'EXP-2083-0002', 'date' => '2026-11-20', 'expense_category_id' => $expense->expense_category_id,
+            'amount' => '8000', 'payment_mode' => 'cash', 'paid_to' => 'Plumbing Works',
+        ])->assertSessionHasErrors(['voucher_no' => 'The voucher no has already been taken.']);
+    });
+
+    it('rejects another school\'s expense category', function () {
+        $other = $this->makeSchool('everest');
+        $this->actAsSchool($other);
+        $foreignCategory = ExpenseCategory::create(['name' => 'Foreign']);
+        $this->actAsSchool($this->school);
+
+        $this->actingAs(schoolAdmin())->post(route('admin.expenses.store'), [
+            'voucher_no' => 'EXP-2083-0009', 'date' => '2026-11-20', 'expense_category_id' => $foreignCategory->id,
+            'amount' => '100', 'payment_mode' => 'cash', 'paid_to' => 'Someone',
+        ])->assertSessionHasErrors(['expense_category_id' => 'The selected expense category id is invalid.']);
+
+        expect(Expense::count())->toBe(0);
+    });
+
+    it('forbids teachers', function () {
+        $expense = maintenanceVoucher();
+
+        $this->actingAs(teacher())->put(route('admin.expenses.update', $expense), ['amount' => '1'])->assertForbidden();
+
+        expect($expense->fresh()->amount)->toBe('8000.00');
+    });
+});
+
+describe('voiding an expense', function () {
+    it('keeps the voucher listed, takes it out of every total and logs the reason', function () {
+        $this->travelTo('2026-11-27 10:00:00');
+        $expense = maintenanceVoucher();
+        maintenanceVoucher(['voucher_no' => 'EXP-2083-0002', 'amount' => 1500.00]);
+        $admin = schoolAdmin();
+
+        $this->actingAs($admin)->post(route('admin.expenses.void', $expense), ['void_reason' => 'Entered twice'])
+            ->assertRedirect(route('admin.expenses.index'));
+
+        expect($expense->fresh())
+            ->isVoided()->toBeTrue()
+            ->voided_by->toBe($admin->id)
+            ->void_reason->toBe('Entered twice');
+        expect(AuditLog::where('action', 'expense.voided')->sole()->changes)
+            ->toBe(['voucher_no' => 'EXP-2083-0001', 'amount' => '8000.00', 'reason' => 'Entered twice']);
+        $this->get(route('admin.expenses.index'))->assertOk()
+            ->assertViewHas('stats', fn (array $stats) => (float) $stats['total_expenses_amount'] === 1500.0 && $stats['total_vouchers'] === 1 && $stats['voided_vouchers'] === 1)
+            ->assertSee('EXP-2083-0001')
+            ->assertSee('Voided 2026-11-27: Entered twice');
+        $this->get(route('admin.expenses.summary'))->assertViewHas('totalExpense', 150000);
+        $this->get(route('admin.expenses.categories'))->assertSee('रु 1,500.00');
+
+        $this->get(route('admin.expenses.edit', $expense))
+            ->assertRedirect(route('admin.expenses.index'))
+            ->assertSessionHas('error', 'This voucher is voided, so it can no longer be edited.');
+    });
+
+    it('requires a reason', function () {
+        $expense = maintenanceVoucher();
+
+        $this->actingAs(schoolAdmin())->post(route('admin.expenses.void', $expense), ['void_reason' => ''])
+            ->assertSessionHasErrors(['void_reason' => 'Say why this voucher is being voided.']);
+
+        expect($expense->fresh()->isVoided())->toBeFalse();
+    });
 });

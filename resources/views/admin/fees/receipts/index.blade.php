@@ -29,13 +29,13 @@
                     <tbody class="divide-y divide-line">
                         @foreach ($onlineToCheck as $online)
                             <tr>
-                                <td class="px-4 py-2 text-xs text-muted">{{ $online->created_at->format('Y-m-d H:i') }}</td>
+                                <td class="px-4 py-2 text-xs text-muted">{{ \App\Support\NepaliDate::format($online->created_at, withTime: true) }}</td>
                                 <td class="px-4 py-2">
                                     <span class="font-medium text-ink">{{ $online->student?->fullName() ?? 'Deleted student' }}</span>
                                     <span class="block text-xs font-mono text-muted">{{ $online->student?->admission_no }}</span>
                                 </td>
                                 <td class="px-4 py-2 text-xs">
-                                    <span class="uppercase font-medium text-ink">{{ $online->gateway }}</span>
+                                    <span class="font-medium text-ink">{{ \App\Enums\Fees\PaymentMethod::tryFrom($online->gateway)?->label() ?? $online->gateway }}</span>
                                     @if ($online->isTest()) <span class="font-bold text-amber-800">TEST</span> @endif
                                     <span class="block font-mono text-muted">{{ $online->transaction_uuid }}</span>
                                     @if ($online->gateway_txn) <span class="block font-mono text-muted">Gateway: {{ $online->gateway_txn }}</span> @endif
@@ -57,10 +57,12 @@
     <div class="panel mb-6 p-4">
         <form method="GET" action="{{ route('admin.fees.receipts.index') }}" class="flex flex-wrap items-center gap-3">
             <div class="min-w-60 flex-1">
-                <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search receipt number or student..." class="form-input w-full">
+                <label for="receipt-q" class="sr-only">Search receipt number or student</label>
+                <input type="search" id="receipt-q" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search receipt number or student..." class="form-input w-full">
             </div>
             <div class="w-auto">
-                <select name="method" class="form-input w-auto">
+                <label for="receipt-method" class="sr-only">Payment method</label>
+                <select id="receipt-method" name="method" class="form-input w-auto">
                     <option value="">All payment methods</option>
                     @foreach (\App\Enums\Fees\PaymentMethod::cases() as $m)
                         <option value="{{ $m->value }}" @selected(($filters['method'] ?? null) === $m->value)>{{ $m->label() }}</option>
@@ -68,7 +70,8 @@
                 </select>
             </div>
             <div class="w-auto">
-                <select name="state" class="form-input w-auto">
+                <label for="receipt-state" class="sr-only">Receipt state</label>
+                <select id="receipt-state" name="state" class="form-input w-auto">
                     <option value="">All states</option>
                     <option value="valid" @selected(($filters['state'] ?? null) === 'valid')>Valid</option>
                     <option value="pending" @selected(($filters['state'] ?? null) === 'pending')>Pending approval (Bank)</option>
@@ -96,7 +99,7 @@
                             <th scope="col" class="px-4 py-3">Student</th>
                             <th scope="col" class="px-4 py-3">Date</th>
                             <th scope="col" class="px-4 py-3">Method</th>
-                            <th scope="col" class="px-4 py-3 text-right">Amount (Rs)</th>
+                            <th scope="col" class="px-4 py-3 text-right">Amount</th>
                             <th scope="col" class="px-4 py-3">Status</th>
                             <th scope="col" class="px-4 py-3 text-right">Action</th>
                         </tr>
@@ -111,9 +114,9 @@
                                     <span class="font-medium text-ink">{{ $receipt->student?->fullName() ?? 'Deleted student' }}</span>
                                     <span class="block text-xs font-mono text-muted">{{ $receipt->student?->admission_no }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-muted">{{ $receipt->paid_on->format('Y-m-d') }}</td>
+                                <td class="px-4 py-3 text-muted">{{ \App\Support\NepaliDate::format($receipt->paid_on) }}</td>
                                 <td class="px-4 py-3">
-                                    <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium uppercase text-slate-700">{{ $receipt->method }}</span>
+                                    <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{{ $receipt->method->shortLabel() }}</span>
                                     @if ($receipt->reference)
                                         <span class="block text-xs text-muted truncate max-w-32">{{ $receipt->reference }}</span>
                                     @endif

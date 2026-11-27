@@ -28,17 +28,7 @@
         <form method="POST" action="{{ route('admin.outpass.store') }}" class="card p-6 space-y-4">
             @csrf
 
-            <div>
-                <label for="student_id" class="form-label required">Select Student</label>
-                <select name="student_id" id="student_id" class="form-select w-full" required>
-                    <option value="">-- Choose Student --</option>
-                    @foreach ($students as $st)
-                        <option value="{{ $st->id }}" {{ old('student_id') == $st->id ? 'selected' : '' }}>
-                            {{ $st->fullName() }} ({{ $st->admission_no }})
-                        </option>
-                    @endforeach
-                </select>
-            </div>
+            <x-admin.student-picker name="student_id" for="outpass" :label="__('Student')" required />
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

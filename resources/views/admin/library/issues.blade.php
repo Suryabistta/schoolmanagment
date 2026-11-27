@@ -97,7 +97,7 @@
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-xs font-mono">
-                                    {{ $issue->fine_amount > 0 ? 'Rs. ' . number_format($issue->fine_amount, 2) : '—' }}
+                                    {{ $issue->fine_amount > 0 ? \App\Services\Fees\Money::rupees($issue->fine_amount) : '—' }}
                                 </td>
                                 <td class="py-3 px-4 text-right">
                                     @if ($issue->status === 'issued')

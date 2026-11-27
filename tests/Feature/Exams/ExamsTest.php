@@ -95,7 +95,7 @@ it('denies accountants and editors', function () {
 
 it('locks marks once a term is published and unlocks on unpublish', function () {
     $this->actingAs(schoolAdmin());
-    $this->post("/admin/exams/terms/{$this->first->id}/publish")->assertRedirect();
+    $this->post("/admin/exams/terms/{$this->first->id}/publish", ['publish_anyway' => 1])->assertRedirect(); // no marks yet
     expect($this->first->fresh()->isPublished())->toBeTrue();
 
     $payload = ['term' => $this->first->id, 'section' => $this->s['g5a']->id, 'subject' => $this->eng->id, 'marks' => [enrollmentOf($this->asha)->id => ['theory' => 50]]];

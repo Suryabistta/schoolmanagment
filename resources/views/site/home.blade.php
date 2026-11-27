@@ -391,7 +391,12 @@
                 <div>
                     <x-site.section-heading :title="$sec('contact', 'title', __('Visit us'))" :subtitle="$sec('contact', 'subtitle', __('Our office is happy to answer your questions or arrange a school visit.'))" />
                     @include('site.partials.contact-details')
-                    <a href="{{ route('contact') }}" class="btn btn-primary mt-8">{{ __('Contact the school') }}</a>
+                    <div class="mt-8 flex flex-wrap gap-3">
+                        <a href="{{ route('contact') }}" class="btn btn-primary">{{ __('Contact the school') }}</a>
+                        @if (module_enabled('fees'))
+                            <a href="{{ route('fees.pay.show') }}" class="btn btn-outline">{{ __('Pay fees online') }}</a>
+                        @endif
+                    </div>
                 </div>
                 @if ($site['map_embed_url'])
                     <iframe src="{{ $site['map_embed_url'] }}" title="{{ __('Map showing the location of :school', ['school' => $site['school_name']]) }}" loading="lazy"

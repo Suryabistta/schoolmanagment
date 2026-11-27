@@ -88,7 +88,7 @@ class TwoFactorService
     /** QR code for the authenticator app to scan (inline SVG). */
     public function qrCode(User $user, string $secret): HtmlString
     {
-        $uri = Totp::provisioningUri($secret, $user->email, config('app.name'));
+        $uri = Totp::provisioningUri($secret, (string) $user->signInName(), config('app.name')); // email, or the mobile number of a phone-only account
 
         return new HtmlString((string) QrCode::format('svg')->size(200)->margin(1)->generate($uri));
     }

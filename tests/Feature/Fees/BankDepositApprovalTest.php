@@ -45,7 +45,7 @@ it('charges the fine once and keeps the excess when a deposit is approved after 
 
     $this->actingAs(schoolAdmin())->post("/admin/fees/receipts/{$deposit->id}/approve")
         ->assertRedirect()
-        ->assertSessionHas('info', "Bank deposit {$deposit->receipt_no} approved. रु 5,100.00 is more than the current dues and was not applied to any invoice: refund it or hold it as an advance.");
+        ->assertSessionHas('info', "Bank deposit {$deposit->receipt_no} approved. रु 5,100.00 is more than the current dues and was kept as the student's advance: it pays their next invoices, or can be refunded from the collect page.");
 
     $invoice = FeeInvoice::sole();
     $deposit->refresh();
@@ -75,7 +75,7 @@ it('applies a deposit on approval against the dues as they are then', function (
         ->and($deposit->unallocated)->toBe(200000);
 });
 
-it('shows the excess on the receipt and on the dues and collection reports', function () {
+it('shows the excess kept as advance on the receipt and on the dues and collection reports', function () {
     $student = overdueStudent();
     $accountant = accountant();
     $admin = schoolAdmin();
@@ -85,10 +85,10 @@ it('shows the excess on the receipt and on the dues and collection reports', fun
     $this->actingAs($admin)->post("/admin/fees/receipts/{$deposit->id}/approve");
 
     $this->actingAs($admin)->get("/admin/fees/receipts/{$deposit->id}")->assertOk()
-        ->assertSee('Excess, not applied to any invoice (refund or hold as advance):');
+        ->assertSee('Kept as advance (pays the next invoices):');
     $this->actingAs($admin)->get('/admin/fees/reports/dues')->assertOk()
-        ->assertViewHas('excessTotal', 510000)
-        ->assertSee('Excess payments: refund or hold as advance');
+        ->assertViewHas('advanceTotal', 510000)
+        ->assertSee('Advance held: रु 5,100.00 for 1 student(s)');
     $this->actingAs($admin)->get('/admin/fees/reports/collection')->assertOk()
         ->assertViewHas('excessTotal', 510000)
         ->assertSee('received above the dues');
@@ -103,11 +103,11 @@ it('warns the counter about a deposit still awaiting approval', function () {
         ->assertSee('1 bank deposit(s) of रु 5,100.00 await admin approval');
 });
 
-it('still refuses a new counter payment above the dues', function () {
+it('refuses a counter payment above the dues until keeping the extra as advance is confirmed', function () {
     $student = overdueStudent();
 
     counterPayment(accountant(), $student, 'cash', '6000')
-        ->assertSessionHasErrors(['amount' => 'The amount is more than the dues (रु 5,100.00).']);
+        ->assertSessionHasErrors(['amount' => 'The amount is रु 900.00 more than the dues (रु 5,100.00). Tick "Keep the extra as advance" to save it.']);
 
     expect(FeePayment::count())->toBe(0);
 });

@@ -13,12 +13,6 @@
         <a href="{{ route('admin.expenses.index') }}" class="btn btn-secondary">Back to Expenses</a>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
-        </div>
-    @endif
-
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="card p-6 h-fit">
             <h3 class="text-sm font-semibold text-slate-800 mb-4">Add Expense Category</h3>
@@ -68,7 +62,7 @@
                                     <td class="py-2.5 px-3 font-mono text-xs text-muted">{{ $cat->code ?? '—' }}</td>
                                     <td class="py-2.5 px-3 text-center text-xs font-mono">{{ $cat->expenses_count }}</td>
                                     <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-800">
-                                        Rs. {{ number_format($cat->expenses_sum_amount ?? 0, 2) }}
+                                        {{ \App\Services\Fees\Money::rupees($cat->expenses_sum_amount) }}
                                     </td>
                                 </tr>
                             @endforeach

@@ -12,6 +12,7 @@ use App\Models\Payroll;
 use App\Models\SalaryStructure;
 use App\Models\Section;
 use App\Services\Documents\PdfRenderer;
+use App\Services\Exams\ExamRoutine;
 use App\Services\Exams\ResultService;
 use App\Services\IdCards\StudentIdLink;
 use Symfony\Component\HttpFoundation\Response;
@@ -63,7 +64,7 @@ class DocumentController extends Controller
         ], 'payslip-'.str($payroll->staff->name)->slug().'-'.$payroll->year_bs.'-'.str_pad((string) $payroll->month_bs, 2, '0', STR_PAD_LEFT));
     }
 
-    public function admitCard(Enrollment $enrollment, ExamTerm $term, PdfRenderer $pdf, StudentIdLink $link): Response
+    public function admitCard(Enrollment $enrollment, ExamTerm $term, PdfRenderer $pdf, StudentIdLink $link, ExamRoutine $routine): Response
     {
         abort_unless($term->routinePublished() && $term->academic_year_id === $enrollment->academic_year_id, 404);
         $enrollment->load(['student', 'section.schoolClass']);
@@ -71,8 +72,9 @@ class DocumentController extends Controller
         return $pdf->download('pdf.admit-card', [
             'term' => $term,
             'cards' => collect([['enrollment' => $enrollment, 'qr' => $link->url($enrollment)]]),
-            'schedule' => ExamSchedule::with('subject')->where('exam_term_id', $term->id)->where('school_class_id', $enrollment->school_class_id)
-                ->orderBy('exam_date')->orderBy('starts_at')->get(),
+            // Only the papers of subjects the student takes (electives they did not choose are left out).
+            'schedule' => $routine->onlyTaken(ExamSchedule::with('subject')->where('exam_term_id', $term->id)->where('school_class_id', $enrollment->school_class_id)
+                ->orderBy('exam_date')->orderBy('starts_at')->get(), $enrollment),
         ], 'admit-card-'.$enrollment->student->admission_no.'-'.str($term->name)->slug());
     }
 }

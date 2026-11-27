@@ -79,8 +79,8 @@
                                 <input type="hidden" name="slots[{{ $slotIndex }}][ends_at]" value="{{ $periodInfo['ends_at'] }}">
 
                                 <div>
-                                    <label class="sr-only">Subject</label>
-                                    <select name="slots[{{ $slotIndex }}][subject_id]" class="form-select w-full text-xs" data-field="subject" data-day="{{ $dayNum }}" data-period="{{ $pNum }}">
+                                    <label for="slot-{{ $slotIndex }}-subject" class="sr-only">{{ __('Subject, :day period :period', ['day' => $dayInfo['en'], 'period' => $pNum]) }}</label>
+                                    <select id="slot-{{ $slotIndex }}-subject" name="slots[{{ $slotIndex }}][subject_id]" class="form-select w-full text-xs" data-field="subject" data-day="{{ $dayNum }}" data-period="{{ $pNum }}">
                                         <option value="">— No Subject —</option>
                                         @foreach ($subjects as $sub)
                                             <option value="{{ $sub->id }}" @selected(old("slots.{$slotIndex}.subject_id", $slot?->subject_id) == $sub->id)>
@@ -91,8 +91,8 @@
                                 </div>
 
                                 <div>
-                                    <label class="sr-only">Teacher</label>
-                                    <select name="slots[{{ $slotIndex }}][staff_id]" class="form-select w-full text-xs" data-field="teacher" data-day="{{ $dayNum }}" data-period="{{ $pNum }}">
+                                    <label for="slot-{{ $slotIndex }}-teacher" class="sr-only">{{ __('Teacher, :day period :period', ['day' => $dayInfo['en'], 'period' => $pNum]) }}</label>
+                                    <select id="slot-{{ $slotIndex }}-teacher" name="slots[{{ $slotIndex }}][staff_id]" class="form-select w-full text-xs" data-field="teacher" data-day="{{ $dayNum }}" data-period="{{ $pNum }}">
                                         <option value="">— No Teacher —</option>
                                         @foreach ($teachers as $t)
                                             <option value="{{ $t->id }}" @selected(old("slots.{$slotIndex}.staff_id", $slot?->staff_id) == $t->id)>
@@ -103,8 +103,8 @@
                                 </div>
 
                                 <div>
-                                    <label class="sr-only">Room No</label>
-                                    <input type="text" name="slots[{{ $slotIndex }}][room_no]" value="{{ old("slots.{$slotIndex}.room_no", $slot?->room_no) }}" placeholder="Room No (e.g. 102)" class="form-input w-full text-xs" data-field="room" data-day="{{ $dayNum }}" data-period="{{ $pNum }}">
+                                    <label for="slot-{{ $slotIndex }}-room" class="sr-only">{{ __('Room, :day period :period', ['day' => $dayInfo['en'], 'period' => $pNum]) }}</label>
+                                    <input id="slot-{{ $slotIndex }}-room" type="text" name="slots[{{ $slotIndex }}][room_no]" value="{{ old("slots.{$slotIndex}.room_no", $slot?->room_no) }}" placeholder="Room No (e.g. 102)" class="form-input w-full text-xs" data-field="room" data-day="{{ $dayNum }}" data-period="{{ $pNum }}">
                                 </div>
                             </div>
                         @endforeach

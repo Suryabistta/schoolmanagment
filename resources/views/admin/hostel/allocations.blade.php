@@ -25,12 +25,32 @@
         </div>
     @endif
 
+    <x-admin.filters :search="$search" :placeholder="__('Search student name or admission no.')">
+        <label for="filter-building" class="sr-only">{{ __('Hostel') }}</label>
+        <select id="filter-building" name="building" class="form-select w-auto">
+            <option value="">{{ __('All hostels') }}</option>
+            @foreach ($buildings as $value => $label)
+                <option value="{{ $value }}" @selected((string) request('building') === (string) $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        <label for="filter-status" class="sr-only">{{ __('Status') }}</label>
+        <select id="filter-status" name="status" class="form-select w-auto">
+            @foreach (['allocated' => __('Living there now'), 'vacated' => __('Left (vacated)'), 'all' => __('Everyone')] as $value => $label)
+                <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+    </x-admin.filters>
+
     <div class="card p-6">
         @if ($allocations->isEmpty())
             <div class="text-center py-12 text-muted">
-                <x-heroicon-o-user-group class="size-12 mx-auto text-slate-300 mb-3" />
-                <p class="font-medium text-slate-700">No students allocated to hostel beds yet.</p>
-                <a href="{{ route('admin.hostel.allocations.create') }}" class="btn btn-primary mt-4">Allocate First Student</a>
+                <x-heroicon-o-user-group class="size-12 mx-auto text-slate-300 mb-3" aria-hidden="true" />
+                @if (request()->hasAny(['q', 'building', 'status']))
+                    <p class="font-medium text-slate-700">{{ __('No bed allocations match these filters.') }}</p>
+                @else
+                    <p class="font-medium text-slate-700">No students allocated to hostel beds yet.</p>
+                    <a href="{{ route('admin.hostel.allocations.create') }}" class="btn btn-primary mt-4">Allocate First Student</a>
+                @endif
             </div>
         @else
             <div class="overflow-x-auto">

@@ -45,6 +45,27 @@ staff           name, designation, department, phone, email, joined_on, status (
 
 Gates are defined in `AppServiceProvider`. `StudentPolicy` combines them with the Roster. All of them require an active user.
 
+## Staff sign-in accounts
+A staff record (`staff`) and a sign-in account (`users`) are separate, but the admin never has to make both by hand:
+
+- **On the staff form**, "Sign-in account" offers *No sign-in for now*, *Give this staff member a login* (pick the role; the account signs in with the record's email and/or mobile number) or *Link an account from Users*. The account and the link are saved in one transaction.
+- **In the staff import**, a `login_role` column (`school_admin`, `editor`, `teacher`, `accountant`) makes a new account for that row from its `email` and/or mobile `phone`. `login_email` still links an existing account; a row cannot use both. Taken emails (platform-wide) and mobile numbers (per school) are rejected before anything is saved, like every other row problem.
+- **Under Users**, an account needs an email or a Nepali mobile number (or both). The mobile number is stored as its 10 digits (`users.phone`, unique per school).
+
+**Signing in.** The admin sign-in box takes an email or a mobile number in any common format (`9841234567`, `+977 984-1234567`); `LoginRequest` normalises it with `SmsService::mobileNumber()`. Failed attempts are counted per normalised number and IP, and the two-factor step works the same way. The mobile app's sign-in is separate and unchanged.
+
+**Getting a password.** By default a new account gets an unknown random password and an invitation (`App\Services\AccountInvitations`): a "set your password" link by email (queued `App\Mail\AccountInvitation`) and, when the school's SMS gateway is set up, by SMS (queued through `SmsService`, purpose `account_invitation`). The link is a signed URL for the school's host, valid for 7 days. It carries a fingerprint of the password hash and `invited_at`, so it works once and a newer invitation ends the older one. An old or used link shows a friendly "This link no longer works" page. Signed links are used instead of password-broker tokens because phone-only accounts have no email for a token and broker tokens last only 60 minutes. Admins can send a fresh link from the user's page ("Send a sign-in link"); for a phone-only account this is also how a forgotten password is reset.
+
+**Temporary passwords.** An admin may instead type a temporary password (new account, or "Set a temporary password" on an existing one), and the console types one for a new school's first admin. Such accounts have `must_change_password` set, and `App\Http\Middleware\RequireOwnPassword` sends them to "Choose your own password" before any other admin page (signing out still works; a read-only platform support session is not stopped). The new password must differ from the temporary one; other sessions and app tokens are signed out.
+
+## Finding students in forms
+Forms that need one student (library issue, hostel bed, bus assignment, gate pass) use `<x-admin.student-picker for="…">` instead of a list of every student. Staff type a name, an admission number or (school admins only) a guardian's phone, and pick from up to 15 matches showing class and section, by keyboard (arrows, Enter, Escape) or touch. It follows the WAI-ARIA combobox pattern and announces the number of matches. The JSON search is `GET /admin/students/search?for=…&q=…` (`StudentSearchController`, active students only, tenant-scoped). `for` decides the permission and the students offered: `library` (`manage-library`), `hostel` (`manage-hostel`) and `transport` (`manage-transport`) offer every student; `outpass` (`manage-outpass`) and the default (`view-students`) offer only the students the Roster lets the user see. The forms still validate the chosen id with school-scoped `exists` rules.
+
+The top bar of the admin panel has a search box for the same people: students by name or admission number (Roster-scoped), and for school admins staff by name or phone and guardians by phone.
+
+## Student list order
+The student list is sorted by name; when it is filtered to one section it follows the register instead (roll number, students without one last).
+
 ## The Roster (for other modules)
 `App\Services\SchoolManagement\Roster` answers the questions other modules keep asking:
 
@@ -86,7 +107,7 @@ Students who already have a place in the target year are skipped. That makes it 
 - Seeders and tests use obviously fake names and `98000000xx` phone numbers only. Never put real student data in fixtures, screenshots or bug reports.
 
 ## Tests
-`tests/Feature/SchoolManagement/` covers structure CRUD, admissions and guardians, roles and Roster scoping, tenancy isolation, module gating, CSV import and export, promotion and BS date input. Shared fixtures live in `tests/Pest.php`: `schoolStructure()`, `makeStudent()`, `teacher()` and `accountant()`.
+`tests/Feature/SchoolManagement/` covers structure CRUD, admissions and guardians, roles and Roster scoping, tenancy isolation, module gating, CSV import and export, promotion, BS date input, staff logins (`StaffLoginTest`) and the student picker search (`StudentSearchTest`). Sign-in with a mobile number, invitations and temporary passwords are covered in `tests/Feature/Admin/AuthenticationTest.php`, `InvitationTest.php` and `TemporaryPasswordTest.php`. Shared fixtures live in `tests/Pest.php`: `schoolStructure()`, `makeStudent()`, `teacher()` and `accountant()`.
 
-## Not built yet
-Attendance, exams/results, fees, timetable, homework, library, transport, messaging and the parent portal. They are listed as unavailable in `config/modules.php`.
+## Modules built on this foundation
+Each has its own document: attendance (docs/06-ATTENDANCE.md), exams and results (docs/07-EXAMS.md), fees (docs/08-FEES.md), timetable (docs/09-TIMETABLE.md), homework (docs/10-HOMEWORK.md), library, transport, hostel and gate pass (docs/11-CAMPUS-SERVICES.md), SMS (docs/13-SMS.md), the parent and staff mobile app (docs/04-API.md), and expenses and payroll (docs/12-PAYROLL-AND-EXPENSES.md). All are normal plan modules in `config/modules.php`.

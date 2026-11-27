@@ -25,23 +25,17 @@
         </div>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
-        </div>
-    @endif
-
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div class="card p-4">
             <p class="text-xs font-medium text-muted">Total Expenses (All Time)</p>
             <p class="text-2xl font-bold text-slate-800 mt-1 font-mono">
-                Rs. {{ number_format($stats['total_expenses_amount'], 2) }}
+                {{ \App\Services\Fees\Money::rupees($stats['total_expenses_amount']) }}
             </p>
         </div>
         <div class="card p-4">
             <p class="text-xs font-medium text-muted">This Month's Outflow</p>
             <p class="text-2xl font-bold text-rose-600 mt-1 font-mono">
-                Rs. {{ number_format($stats['this_month_amount'], 2) }}
+                {{ \App\Services\Fees\Money::rupees($stats['this_month_amount']) }}
             </p>
         </div>
         <div class="card p-4">
@@ -49,6 +43,9 @@
             <p class="text-2xl font-bold text-slate-800 mt-1 font-mono">
                 {{ number_format($stats['total_vouchers']) }}
             </p>
+            @if ($stats['voided_vouchers'] > 0)
+                <p class="text-2xs text-muted mt-1">{{ __(':count voided (not counted)', ['count' => number_format($stats['voided_vouchers'])]) }}</p>
+            @endif
         </div>
     </div>
 
@@ -56,10 +53,12 @@
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
             <form method="GET" action="{{ route('admin.expenses.index') }}" class="flex flex-1 flex-wrap items-center gap-3 w-full sm:w-auto">
                 <div class="relative flex-1 max-w-xs">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search voucher, payee..." class="form-input w-full pl-9">
-                    <x-heroicon-o-magnifying-glass class="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                    <label for="expense-search" class="sr-only">{{ __('Search voucher or payee') }}</label>
+                    <input id="expense-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search voucher, payee..." class="form-input w-full pl-9">
+                    <x-heroicon-o-magnifying-glass class="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
                 </div>
-                <select name="category_id" class="form-select text-xs">
+                <label for="expense-category" class="sr-only">{{ __('Category') }}</label>
+                <select id="expense-category" name="category_id" class="form-select text-xs">
                     <option value="">All Categories</option>
                     @foreach ($categories as $cat)
                         <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
@@ -89,13 +88,17 @@
                             <th class="py-3 px-4">Paid To</th>
                             <th class="py-3 px-4">Mode</th>
                             <th class="py-3 px-4 text-right">Amount (NPR)</th>
+                            <th class="py-3 px-4 text-right"><span class="sr-only">{{ __('Actions') }}</span></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border">
                         @foreach ($expenses as $exp)
-                            <tr class="hover:bg-slate-50/50">
+                            <tr @class(['hover:bg-slate-50/50', 'bg-slate-50 text-muted' => $exp->isVoided()])>
                                 <td class="py-3 px-4 font-mono font-semibold text-xs text-slate-800">
                                     {{ $exp->voucher_no }}
+                                    @if ($exp->isVoided())
+                                        <span class="ml-1 inline-flex items-center rounded bg-rose-50 px-1.5 py-0.5 font-sans text-2xs font-semibold uppercase text-rose-700">{{ __('Void') }}</span>
+                                    @endif
                                 </td>
                                 <td class="py-3 px-4 text-xs font-mono">
                                     {{ $exp->date->format('Y-m-d') }}
@@ -111,12 +114,20 @@
                                     @if ($exp->notes)
                                         <div class="text-xs text-muted truncate max-w-xs">{{ $exp->notes }}</div>
                                     @endif
+                                    @if ($exp->isVoided())
+                                        <div class="text-xs text-rose-700">{{ __('Voided :date: :reason', ['date' => $exp->voided_at->format('Y-m-d'), 'reason' => $exp->void_reason]) }}</div>
+                                    @endif
                                 </td>
                                 <td class="py-3 px-4 text-xs uppercase font-medium text-slate-600">
                                     {{ str_replace('_', ' ', $exp->payment_mode) }}
                                 </td>
-                                <td class="py-3 px-4 text-right font-mono font-bold text-rose-700">
-                                    Rs. {{ number_format($exp->amount, 2) }}
+                                <td @class(['py-3 px-4 text-right font-mono font-bold', 'text-rose-700' => ! $exp->isVoided(), 'line-through text-muted' => $exp->isVoided()])>
+                                    {{ \App\Services\Fees\Money::rupees($exp->amount) }}
+                                </td>
+                                <td class="py-3 px-4 text-right">
+                                    @unless ($exp->isVoided())
+                                        <a href="{{ route('admin.expenses.edit', $exp) }}" class="text-primary hover:underline text-xs font-medium">{{ __('Edit') }}</a>
+                                    @endunless
                                 </td>
                             </tr>
                         @endforeach

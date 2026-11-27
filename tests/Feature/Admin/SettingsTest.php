@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\SocialLink;
+use App\Services\Attendance\AttendanceService;
 use App\Services\SettingsService;
+use App\Support\ColorContrast;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -96,4 +98,29 @@ it('rejects files that are not images', function () {
     ]))->assertSessionHasErrors('logo');
 
     expect(Storage::disk('public')->allFiles())->toBeEmpty();
+});
+
+it('darkens a brand colour too light for white text and says so', function () {
+    $this->actingAs(schoolAdmin())->put('/admin/settings', validSettings(['color_primary' => '#FFD700']))
+        ->assertRedirect('/admin/settings')
+        ->assertSessionHas('warning', fn (string $message) => str_starts_with($message, 'The primary colour #FFD700 was too light to read with white text, so it was darkened to #'));
+
+    $saved = app(SettingsService::class)->get('color_primary');
+    expect($saved)->not->toBe('#FFD700')
+        ->and(ColorContrast::readableWithWhite($saved))->toBeTrue();
+});
+
+it('keeps readable brand colours exactly as chosen', function () {
+    $this->actingAs(schoolAdmin())->put('/admin/settings', validSettings())->assertSessionMissing('warning');
+
+    expect(app(SettingsService::class)->get('color_primary'))->toBe('#15365B');
+});
+
+it('saves how many days back teachers may change attendance', function () {
+    $this->actingAs(schoolAdmin())->get('/admin/settings')->assertSee('Lock attendance after (days)');
+
+    $this->actingAs(schoolAdmin())->put('/admin/settings', validSettings(['attendance_lock_days' => 3]))->assertSessionHasNoErrors();
+
+    expect(app(AttendanceService::class)->lockDays())->toBe(3);
+    $this->actingAs(schoolAdmin())->put('/admin/settings', validSettings(['attendance_lock_days' => 400]))->assertSessionHasErrors('attendance_lock_days');
 });

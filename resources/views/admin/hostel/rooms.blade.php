@@ -90,7 +90,7 @@
                                         <span class="text-muted">/ {{ $rm->total_beds }}</span>
                                     </td>
                                     <td class="py-2.5 px-3 text-right font-mono text-xs font-semibold">
-                                        Rs. {{ number_format($rm->monthly_fee, 2) }}
+                                        {{ \App\Services\Fees\Money::rupees($rm->monthly_fee) }}
                                     </td>
                                     <td class="py-2.5 px-3 text-2xs text-muted">
                                         @forelse ($activeAllocs as $alloc)

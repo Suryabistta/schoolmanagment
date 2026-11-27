@@ -10,5 +10,8 @@
         <x-admin.field name="email" label="Email" type="email" autocomplete="username" required autofocus />
         <button type="submit" class="btn btn-primary w-full">Send reset link</button>
     </form>
+    @if ($area === 'admin')
+        <p class="mt-5 text-sm text-muted">{{ __('No email, or you sign in with your mobile number? Ask your school admin to send you a new sign-in link.') }}</p>
+    @endif
     <p class="mt-5 text-center text-sm"><a href="{{ route($area.'.login') }}" class="text-link hover:underline">Back to sign in</a></p>
 @endsection

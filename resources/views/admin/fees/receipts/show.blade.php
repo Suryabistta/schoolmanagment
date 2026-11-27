@@ -5,45 +5,51 @@
     <x-admin.crumbs :items="[['label' => 'Fees', 'url' => route('admin.fees.index')], ['label' => 'Receipts', 'url' => route('admin.fees.receipts.index')], ['label' => $payment->receipt_no]]" />
 @endsection
 
+@php
+    $money = fn (int $paisa) => \App\Services\Fees\Money::format($paisa);
+    $atReceipt = $payment->allocations->where('from_advance', false);
+    $laterFromAdvance = $payment->allocations->where('from_advance', true);
+@endphp
+
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
             <h1 class="text-xl font-bold text-ink">Receipt #{{ $payment->receipt_no }}</h1>
-            <p class="text-sm text-muted">Issued on {{ $payment->paid_on->format('Y-m-d') }} · Fiscal Year {{ $payment->fiscal_year }}</p>
+            <p class="text-sm text-muted">Issued on {{ \App\Support\NepaliDate::format($payment->paid_on) }} · Fiscal Year {{ $payment->fiscal_year }}</p>
         </div>
-        <div class="flex items-center gap-3">
-            <button type="button" onclick="window.print()" class="btn btn-primary">
-                <x-heroicon-o-printer class="size-4" aria-hidden="true" />
-                <span>Print Receipt</span>
-            </button>
+        <div class="flex flex-wrap items-center gap-3">
+            {{-- Opens the print page; the paper chosen becomes the school's default (fee settings). --}}
+            <form method="POST" action="{{ route('admin.fees.receipts.paper', $payment) }}" class="flex items-center gap-2" target="_blank">
+                @csrf
+                <label for="paper" class="text-xs text-muted">Paper</label>
+                <select id="paper" name="paper" class="form-input w-auto text-xs">
+                    @foreach ($papers as $value => $label)
+                        <option value="{{ $value }}" @selected($paper->value === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="btn btn-primary">
+                    <x-heroicon-o-printer class="size-4" aria-hidden="true" />
+                    <span>Print Receipt</span>
+                </button>
+            </form>
             <a href="{{ route('admin.fees.receipts.index') }}" class="btn btn-secondary">All receipts</a>
         </div>
     </div>
 
-    {{-- Printable Receipt Container --}}
-    <div class="mx-auto max-w-2xl bg-white p-6 sm:p-8 rounded-(--radius-control) border border-line shadow-sm print:border-none print:shadow-none print:p-0">
-        {{-- School Header --}}
+    <div class="mx-auto max-w-2xl rounded-(--radius-control) border border-line bg-white p-6 shadow-sm sm:p-8">
         <div class="border-b-2 border-line pb-4 text-center">
-            <h2 class="text-xl font-bold text-ink">{{ current_school()->name }}</h2>
-            @if (setting('school_address'))
-                <p class="text-xs text-muted">{{ setting('school_address') }}</p>
+            <h2 class="text-xl font-bold text-ink">{{ setting('school_name') ?: current_school()->name }}</h2>
+            @php $contact = collect([setting('address'), filled(setting('phone')) ? 'Tel: '.setting('phone') : null])->filter()->implode(' · '); @endphp
+            @if ($contact !== '')
+                <p class="text-xs text-muted">{{ $contact }}</p>
             @endif
-            @if (setting('school_phone'))
-                <p class="text-xs text-muted">Tel: {{ setting('school_phone') }}</p>
-            @endif
-            <div class="mt-2 inline-block rounded-full bg-surface px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-ink">
-                FEE RECEIPT
-            </div>
+            <div class="mt-2 inline-block rounded-full bg-surface px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-ink">FEE RECEIPT</div>
         </div>
 
-        {{-- Meta details --}}
         <div class="mt-4 grid grid-cols-2 gap-4 text-xs">
             <div>
                 <p><span class="text-muted">Receipt No:</span> <strong class="font-mono text-ink">{{ $payment->receipt_no }}</strong></p>
-                <p><span class="text-muted">Date (AD):</span> <strong class="text-ink">{{ $payment->paid_on->format('Y-m-d') }}</strong></p>
-                @if ($payment->bsDate())
-                    <p><span class="text-muted">Date (BS):</span> <strong class="text-ink">{{ $payment->bsDate() }}</strong></p>
-                @endif
+                <p><span class="text-muted">Date:</span> <strong class="text-ink">{{ \App\Support\NepaliDate::format($payment->paid_on, 'both') }}</strong></p>
             </div>
             <div class="text-right">
                 <p><span class="text-muted">Student:</span> <strong class="text-ink">{{ $payment->student?->fullName() }}</strong></p>
@@ -58,10 +64,9 @@
             </div>
         @endif
 
-        {{-- Status Notice if not valid --}}
         @if ($payment->status === 'cancelled')
             <div class="my-4 rounded border border-rose-300 bg-rose-50 p-3 text-center text-xs font-semibold text-rose-800">
-                CANCELLED on {{ $payment->cancelled_at?->format('Y-m-d H:i') }} by {{ $payment->canceller?->name }}. Reason: {{ $payment->cancel_reason }}
+                CANCELLED on {{ \App\Support\NepaliDate::format($payment->cancelled_at, withTime: true) }} by {{ $payment->canceller?->name }}. Reason: {{ $payment->cancel_reason }}
             </div>
         @elseif ($payment->approval === 'pending')
             <div class="my-4 rounded border border-amber-300 bg-amber-50 p-3 text-center text-xs font-semibold text-amber-800">
@@ -74,66 +79,50 @@
             </div>
         @endif
 
-        {{-- Allocations Table --}}
-        <div class="mt-6">
-            <div class="overflow-x-auto">
+        <div class="mt-6 overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="border-b border-line font-semibold text-muted">
                     <tr>
-                        <th class="py-2">Description / Invoice</th>
-                        <th class="py-2 text-right">Fee Allocated</th>
-                        <th class="py-2 text-right">Fine</th>
-                        <th class="py-2 text-right">Total</th>
+                        <th scope="col" class="py-2">Description / Invoice</th>
+                        <th scope="col" class="py-2 text-right">Fee Allocated</th>
+                        <th scope="col" class="py-2 text-right">Fine</th>
+                        <th scope="col" class="py-2 text-right">Total</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
-                    @forelse ($payment->allocations as $allocation)
+                    @foreach ($atReceipt as $allocation)
                         <tr>
-                            <td class="py-2 text-ink">
-                                {{ $allocation->invoice?->invoice_no }} ({{ \App\Services\Fees\BsCalendar::monthName($allocation->invoice?->bs_month ?? 1) }} {{ $allocation->invoice?->bs_year }})
-                            </td>
-                            <td class="py-2 text-right text-ink">Rs {{ \App\Services\Fees\Money::format($allocation->amount - $allocation->fine) }}</td>
-                            <td class="py-2 text-right text-muted">
-                                {{ $allocation->fine > 0 ? 'Rs ' . \App\Services\Fees\Money::format($allocation->fine) : '—' }}
-                            </td>
-                            <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($allocation->amount) }}</td>
+                            <td class="py-2 text-ink">{{ $allocation->invoice?->invoice_no }} ({{ $allocation->invoice?->periodLabel() }})</td>
+                            <td class="py-2 text-right text-ink">{{ $money($allocation->amount - $allocation->fine) }}</td>
+                            <td class="py-2 text-right text-muted">{{ $allocation->fine > 0 ? $money($allocation->fine) : '—' }}</td>
+                            <td class="py-2 text-right font-medium text-ink">{{ $money($allocation->amount) }}</td>
                         </tr>
-                    @empty
-                        @unless ($payment->hasExcess())
-                            <tr>
-                                <td class="py-2 text-ink">General Fee Payment</td>
-                                <td class="py-2 text-right text-ink">Rs {{ \App\Services\Fees\Money::format($payment->amount) }}</td>
-                                <td class="py-2 text-right text-muted">—</td>
-                                <td class="py-2 text-right font-medium text-ink">Rs {{ \App\Services\Fees\Money::format($payment->amount) }}</td>
-                            </tr>
-                        @endunless
-                    @endforelse
+                    @endforeach
                 </tbody>
                 <tfoot class="border-t-2 border-line font-bold">
                     @if ($payment->hasExcess())
                         <tr>
-                            <td colspan="3" class="py-2 text-right text-violet-800">Excess, not applied to any invoice (refund or hold as advance):</td>
-                            <td class="py-2 text-right text-violet-800">{{ \App\Services\Fees\Money::format($payment->unallocated) }}</td>
+                            <td colspan="3" class="py-2 text-right text-violet-800">Kept as advance (pays the next invoices):</td>
+                            <td class="py-2 text-right text-violet-800">{{ $money($payment->unallocated) }}</td>
                         </tr>
                     @endif
                     <tr>
                         <td colspan="3" class="py-3 text-right text-ink">Total Amount Received:</td>
-                        <td class="py-3 text-right text-base text-ink">Rs {{ \App\Services\Fees\Money::format($payment->amount) }}</td>
+                        <td class="py-3 text-right text-base text-ink">{{ $money($payment->amount) }}</td>
                     </tr>
                 </tfoot>
             </table>
-            </div>
         </div>
+        <p class="mt-2 text-xs text-ink"><span class="text-muted">In words:</span> {{ \App\Services\Fees\Money::inWords($payment->amount) }}</p>
 
-        {{-- Payment Method details --}}
-        <div class="mt-4 border-t border-line pt-3 text-xs text-muted flex justify-between">
+        <div class="mt-4 flex justify-between border-t border-line pt-3 text-xs text-muted">
             <div>
-                <p>Payment Mode: <strong class="text-ink uppercase">{{ $payment->method }}</strong></p>
+                <p>Payment Mode: <strong class="text-ink">{{ $payment->method->label() }}</strong></p>
                 @if ($payment->reference)
                     <p>Reference: <strong class="text-ink">{{ $payment->reference }}</strong></p>
                 @endif
                 @if ($payment->tendered)
-                    <p>Tendered: Rs {{ \App\Services\Fees\Money::format($payment->tendered) }} | Change: Rs {{ \App\Services\Fees\Money::format($payment->change()) }}</p>
+                    <p>Tendered: {{ $money($payment->tendered) }} | Change: {{ $money($payment->change()) }}</p>
                 @endif
             </div>
             <div class="text-right">
@@ -143,13 +132,33 @@
         </div>
     </div>
 
-    {{-- Admin Actions (Cancel / Approve / Reject) --}}
+    @if ($payment->creditEntries->isNotEmpty() || $advanceBalance > 0)
+        <section class="panel mx-auto mt-6 max-w-2xl p-4 text-xs" aria-labelledby="h-receipt-advance">
+            <h2 id="h-receipt-advance" class="mb-2 text-sm font-semibold text-ink">Advance</h2>
+            <p class="text-muted">{{ $payment->student?->fullName() }} holds <strong class="text-violet-800">{{ $money($advanceBalance) }}</strong> as advance now.</p>
+            @if ($payment->creditEntries->isNotEmpty())
+                <ul class="mt-2 space-y-1">
+                    @foreach ($payment->creditEntries as $entry)
+                        <li>
+                            {{ \App\Support\NepaliDate::format($entry->entry_on) }}: {{ $entry->type->label() }}
+                            @if ($entry->invoice) ({{ $entry->invoice->invoice_no }}, {{ $entry->invoice->periodLabel() }})@endif
+                            <strong>{{ $entry->amount > 0 ? '+' : '−' }}{{ $money(abs($entry->amount)) }}</strong>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($laterFromAdvance->isNotEmpty())
+                <p class="mt-2 text-muted">Applied later from this receipt's advance: {{ $laterFromAdvance->map(fn ($a) => $a->invoice?->invoice_no)->filter()->implode(', ') }}.</p>
+            @endif
+        </section>
+    @endif
+
     @can('administer-fees')
-        <div class="mx-auto mt-6 max-w-2xl print:hidden space-y-4">
+        <div class="mx-auto mt-6 max-w-2xl space-y-4">
             @if ($payment->status === 'valid' && $payment->approval === 'pending')
-                <div class="panel p-4 flex items-center justify-between bg-amber-50 border-amber-200">
+                <div class="panel flex items-center justify-between border-amber-200 bg-amber-50 p-4">
                     <div>
-                        <h2 class="font-semibold text-amber-900 text-sm">Review Bank Deposit</h2>
+                        <h2 class="text-sm font-semibold text-amber-900">Review Bank Deposit</h2>
                         <p class="text-xs text-amber-700">Verify voucher reference {{ $payment->reference }} against school bank account.</p>
                     </div>
                     <div class="flex items-center gap-2">
@@ -177,6 +186,7 @@
                                 <label for="reason" class="form-label text-xs">Reason for cancellation <span class="text-red-500">*</span></label>
                                 <input type="text" id="reason" name="reason" class="form-input text-xs" placeholder="e.g. Wrong student selected or duplicate entry" required minlength="5">
                             </div>
+                            <p class="text-xs text-muted">The invoices this receipt paid (also through its advance) become due again, and what is left of its advance is taken back.</p>
                             <div class="flex justify-end gap-2">
                                 <button type="button" @click="open = false" class="btn btn-secondary text-xs">Cancel</button>
                                 <button type="submit" class="btn btn-danger text-xs">Confirm Cancellation</button>
@@ -187,12 +197,4 @@
             @endif
         </div>
     @endcan
-
-    @if (!empty($autoPrint))
-        <script>
-            window.addEventListener('load', function() {
-                setTimeout(function() { window.print(); }, 300);
-            });
-        </script>
-    @endif
 @endsection

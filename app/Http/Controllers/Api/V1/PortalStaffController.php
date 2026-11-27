@@ -15,6 +15,7 @@ use App\Models\StaffMember;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\Attendance\AttendanceService;
+use App\Services\Exams\Electives;
 use App\Services\Exams\ExamAccess;
 use App\Services\Exams\MarkEntry;
 use App\Services\Fees\Money;
@@ -88,12 +89,13 @@ class PortalStaffController extends ApiController
                 'name' => trim($p[0]->schoolClass?->name.' – '.$p[0]->name).' · '.$p[1]->name,
                 'theory_full' => (float) $p[1]->theory_full_marks,
                 'practical_full' => $p[1]->hasPractical() ? (float) $p[1]->practical_full_marks : null,
+                'elective' => $p[1]->isElective(),
             ])->values(),
         ]]);
     }
 
     /** One subject's mark sheet for a section and term. */
-    public function marks(Request $request, Roster $roster, ExamAccess $examAccess): JsonResponse
+    public function marks(Request $request, Roster $roster, ExamAccess $examAccess, Electives $electives): JsonResponse
     {
         $user = $this->marksUser($request);
         $year = $roster->currentYear() ?? abort(422, 'Set up an academic year first.');
@@ -105,7 +107,9 @@ class PortalStaffController extends ApiController
             'locked' => $term->isPublished(),
             'theory_full' => (float) $subject->theory_full_marks,
             'practical_full' => $subject->hasPractical() ? (float) $subject->practical_full_marks : null,
-            'students' => $roster->enrollmentsIn($section, $year)->map(fn ($e) => [
+            'elective' => $subject->isElective(),
+            // An elective lists only the students who take it.
+            'students' => $electives->takers($subject, $roster->enrollmentsIn($section, $year))->map(fn ($e) => [
                 'enrollment_id' => $e->id,
                 'roll_no' => $e->roll_no,
                 'name' => $e->student?->fullName(),

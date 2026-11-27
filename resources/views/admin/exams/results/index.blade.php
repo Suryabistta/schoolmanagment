@@ -35,6 +35,23 @@
         @if ($term && ! $term->isPublished())
             <p class="mb-4 rounded-(--radius-control) bg-slate-100 px-4 py-3 text-sm text-slate-800" role="status">Draft: {{ $term->name }} is not published yet. <a href="{{ route('admin.exams.terms.index', ['year' => $year->id]) }}" class="text-link hover:underline">Publish from Exam terms</a>.</p>
         @endif
+        @if ($missing && $missing['total'] > 0)
+            <div class="mb-4 rounded-(--radius-control) bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+                <p class="font-medium">{{ __('Missing in :section: :count. Missing marks count as 0 (NG) until they are entered; absent students are not counted.', ['section' => $section->label(), 'count' => $missing['total']]) }}</p>
+                <ul class="mt-1 list-disc pl-5">
+                    @foreach ($missing['marks'] as $row)
+                        <li>{{ __(':subject: :missing of :students students', ['subject' => $row['subject']->name, 'missing' => $row['missing'], 'students' => $row['students']]) }}
+                            · <a href="{{ route('admin.exams.marks.edit', ['term' => $term->id, 'section' => $section->id, 'subject' => $row['subject']->id]) }}" class="text-link hover:underline">{{ __('Enter marks') }}</a></li>
+                    @endforeach
+                    @foreach ($missing['electives'] as $row)
+                        <li>{{ __(':group: :students students have not chosen yet', ['group' => $row['group'], 'students' => $row['students']]) }}
+                            · <a href="{{ route('admin.exams.electives.edit', ['section' => $section->id]) }}" class="text-link hover:underline">{{ __('Choose electives') }}</a></li>
+                    @endforeach
+                </ul>
+            </div>
+        @elseif ($missing)
+            <p class="mb-4 rounded-(--radius-control) bg-emerald-50 px-4 py-3 text-sm text-emerald-900" role="status">{{ __('All marks are in for :section.', ['section' => $section->label()]) }}</p>
+        @endif
         @if ($annual && ($data['terms'] ?? collect())->isEmpty())
             <p class="mb-4 rounded-(--radius-control) bg-amber-50 px-4 py-3 text-sm text-amber-900">No exam in this year has a weightage above 0, so there is no annual result.</p>
         @endif
@@ -44,7 +61,11 @@
                     <tr>
                         <th class="px-3 py-3 font-medium">Roll</th>
                         <th class="px-3 py-3 font-medium">Student</th>
-                        @foreach ($data['subjects'] as $subject)<th class="px-3 py-3 font-medium" title="{{ $subject->name }}">{{ $subject->code ?: Str::limit($subject->name, 12) }}</th>@endforeach
+                        @foreach ($data['subjects'] as $subject)
+                            <th class="px-3 py-3 font-medium" title="{{ $subject->name }}{{ $subject->isElective() ? ' ('.__('elective').')' : '' }}">{{ $subject->code ?: Str::limit($subject->name, 12) }}@if ($subject->isElective())<span class="text-muted">*</span>@endif
+                                @if ($missingBySubject->has($subject->id))<span class="block font-normal text-amber-700">{{ __(':count missing', ['count' => $missingBySubject[$subject->id]]) }}</span>@endif
+                            </th>
+                        @endforeach
                         <th class="px-3 py-3 font-medium">%</th>
                         <th class="px-3 py-3 font-medium">GPA</th>
                         <th class="px-3 py-3 font-medium">Rank</th>
@@ -55,13 +76,21 @@
                     @foreach ($data['results'] as $r)
                         <tr class="hover:bg-surface">
                             <td class="px-3 py-2 tabular-nums text-muted">{{ $r->enrollment->roll_no ?? '—' }}</td>
-                            <td class="px-3 py-2 text-ink">{{ $r->enrollment->student->fullName() }} @unless ($r->complete)<span class="text-xs text-amber-700" title="Some marks are missing">(incomplete)</span>@endunless</td>
+                            <td class="px-3 py-2 text-ink">{{ $r->enrollment->student->fullName() }}
+                                @if ($r->isWithheld())
+                                    <a href="{{ route('admin.exams.electives.edit', ['section' => $section->id]) }}" class="block text-xs text-amber-700 hover:underline">{{ __('Elective not chosen: :groups', ['groups' => implode(', ', array_keys($r->missingElectives))]) }}</a>
+                                @elseif (! $r->complete)<span class="text-xs text-amber-700" title="Some marks are missing">(incomplete)</span>@endif
+                            </td>
                             @foreach ($data['subjects'] as $subject)
-                                @php $g = $r->subjects[$subject->id]['grade']->finalGrade; @endphp
-                                <td @class(['px-3 py-2 font-medium', 'text-red-700' => $g->isNotGraded()])>{{ $g->letter }}</td>
+                                @if ($r->takes($subject->id))
+                                    @php $g = $r->subjects[$subject->id]['grade']->finalGrade; @endphp
+                                    <td @class(['px-3 py-2 font-medium', 'text-red-700' => $g->isNotGraded()])>{{ $g->letter }}</td>
+                                @else
+                                    <td class="px-3 py-2 text-slate-300" title="{{ __('Does not take this subject') }}">·</td>
+                                @endif
                             @endforeach
                             <td class="px-3 py-2 tabular-nums">{{ number_format($r->percent(), 2) }}</td>
-                            <td class="px-3 py-2 tabular-nums font-medium">{{ $r->gpa === null ? 'NG' : number_format($r->gpa, 2) }}</td>
+                            <td class="px-3 py-2 tabular-nums font-medium">{{ $r->isWithheld() ? __('Withheld') : ($r->gpa === null ? 'NG' : number_format($r->gpa, 2)) }}</td>
                             <td class="px-3 py-2 tabular-nums">{{ $r->rank ?? '—' }}</td>
                             <td class="px-3 py-2 text-right"><a href="{{ route('admin.exams.results.marksheet', [$r->enrollment, 'term' => $termKey]) }}" target="_blank" class="text-link hover:underline">Marksheet</a></td>
                         </tr>
@@ -69,5 +98,8 @@
                 </tbody>
             </table>
         </div>
+        @if ($data['subjects']->contains(fn ($s) => $s->isElective()))
+            <p class="mt-2 text-xs text-muted">{{ __('* Elective: graded only for the students who take it (· = does not take it).') }}</p>
+        @endif
     @endif
 @endsection

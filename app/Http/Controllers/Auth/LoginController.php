@@ -12,12 +12,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Staff sign-in (console and school admin): email + password, then, when two-factor is on, a code from
+ * Staff sign-in (console and school admin): email or mobile number + password, then, when two-factor is on, a code from
  * the authenticator app or a recovery code. Between the two steps the session only holds a short-lived
  * "password was right" marker; the person is not signed in until the code checks out.
  */
@@ -44,7 +43,7 @@ class LoginController extends Controller
 
     public function store(LoginRequest $request, AuditLogger $audit): RedirectResponse
     {
-        $key = Str::transliterate(Str::lower($request->string('email')).'|'.$request->ip());
+        $key = $request->throttleKey();
 
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
             throw ValidationException::withMessages([
@@ -55,7 +54,7 @@ class LoginController extends Controller
             ]);
         }
 
-        $credentials = $request->only('email', 'password') + ['is_active' => true];
+        $credentials = $request->credentials();
         $guard = Auth::guard('web');
 
         if (! $guard->validate($credentials)) {

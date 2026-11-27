@@ -1,6 +1,9 @@
 <?php
 
+use App\Enums\Role;
 use App\Models\AuditLog;
+use App\Models\User;
+use App\Tenancy\CurrentSchool;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -125,4 +128,48 @@ it('rejects a weak new password', function () {
         'password' => 'short',
         'password_confirmation' => 'short',
     ])->assertSessionHasErrors('password');
+});
+
+it('signs in with the mobile number however it is typed', function (string $typed) {
+    $user = teacher(['email' => null, 'phone' => '9841234567']);
+
+    $this->post('/admin/login', ['email' => $typed, 'password' => 'password'])->assertRedirect('/admin');
+
+    $this->assertAuthenticatedAs($user);
+})->with([
+    'ten digits' => '9841234567',
+    'country code and dashes' => '+977 984-1234567',
+]);
+
+it('does not sign in with another school\'s mobile number', function () {
+    $other = $this->makeSchool('other');
+    app(CurrentSchool::class)->run($other, fn () => teacher(['email' => null, 'phone' => '9841234567']));
+
+    $this->post('/admin/login', ['email' => '9841234567', 'password' => 'password'])->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+});
+
+it('explains what to type when the sign-in name is neither an email nor a mobile number', function () {
+    $this->post('/admin/login', ['email' => '01-5550000', 'password' => 'password'])
+        ->assertSessionHasErrors(['email' => 'Enter your email address or your mobile number, e.g. 9841234567.']);
+});
+
+it('counts failed attempts on a mobile number together, whatever its format', function () {
+    teacher(['email' => null, 'phone' => '9841234567']);
+
+    foreach (['9841234567', '+9779841234567', '984-123-4567', '00977 9841234567', '9841 234 567'] as $typed) {
+        $this->post('/admin/login', ['email' => $typed, 'password' => 'wrong']);
+    }
+
+    $this->post('/admin/login', ['email' => '9841234567', 'password' => 'password'])->assertSessionHasErrors('email');
+    $this->assertGuest();
+});
+
+it('still asks for the two-factor code after signing in with a mobile number', function () {
+    User::factory()->withTwoFactor()->create(['role' => Role::Teacher, 'email' => null, 'phone' => '9841234567']);
+
+    $this->post('/admin/login', ['email' => '9841234567', 'password' => 'password'])->assertRedirect('/admin/two-factor-challenge');
+
+    $this->assertGuest();
 });

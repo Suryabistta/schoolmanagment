@@ -244,3 +244,69 @@ describe('fees:reconcile-online', function () {
             ->and(FeePayment::sole()->amount)->toBe(500000);
     });
 });
+
+/** onlinePayer() plus a newer Rs 3,000 invoice (Poush), so the payer can choose what to pay. */
+function payerWithTwoMonths(): Student
+{
+    $student = onlinePayer();
+    FeeInvoice::create([
+        'student_id' => $student->id, 'enrollment_id' => $student->currentEnrollment->id, 'academic_year_id' => $student->currentEnrollment->academic_year_id,
+        'invoice_no' => 'INV-2', 'bs_year' => 2083, 'bs_month' => 9, 'issued_on' => '2026-12-16', 'due_on' => '2027-02-15',
+        'subtotal' => 300000, 'discount' => 0, 'amount' => 300000, 'fine' => 0, 'paid' => 0, 'status' => InvoiceStatus::Unpaid,
+    ]);
+
+    return $student;
+}
+
+it('starts an online payment for the oldest months the payer ticked', function () {
+    $student = payerWithTwoMonths();
+    enableKhalti('sandbox');
+    fakeKhalti('sandbox');
+    lookUpOnlinePayer($student);
+    $oldest = FeeInvoice::where('invoice_no', 'INV-1')->sole();
+
+    $this->post('/pay-fees/start/khalti', ['pay' => 'months', 'invoices' => [$oldest->id]])->assertRedirect('https://pay.khalti.com/?pidx=PIDX-1');
+
+    expect(FeeOnlinePayment::sole()->amount)->toBe(500000);
+});
+
+it('refuses ticked months that skip an older unpaid month', function () {
+    $student = payerWithTwoMonths();
+    enableKhalti('sandbox');
+    fakeKhalti('sandbox');
+    lookUpOnlinePayer($student);
+    $newer = FeeInvoice::where('invoice_no', 'INV-2')->sole();
+
+    $this->post('/pay-fees/start/khalti', ['pay' => 'months', 'invoices' => [$newer->id]])
+        ->assertSessionHasErrors(['invoices' => 'Choose the months to pay starting from the oldest: fees are always paid oldest first.']);
+
+    expect(FeeOnlinePayment::count())->toBe(0);
+    Http::assertNothingSent();
+});
+
+it('refuses an amount below the oldest month\'s due', function () {
+    $student = payerWithTwoMonths();
+    enableKhalti('sandbox');
+    fakeKhalti('sandbox');
+    lookUpOnlinePayer($student);
+
+    $this->post('/pay-fees/start/khalti', ['pay' => 'amount', 'amount' => '4999'])
+        ->assertSessionHasErrors(['amount' => 'Enter an amount from रु 5,000.00 to रु 8,000.00.']);
+
+    expect(FeeOnlinePayment::count())->toBe(0);
+});
+
+it('accepts an amount from the school\'s own minimum and pays the oldest month first', function () {
+    $student = payerWithTwoMonths();
+    enableKhalti('sandbox');
+    app(FeeSettings::class)->save(['fees_online_minimum' => '100000']);
+    fakeKhalti('sandbox', ['status' => 'Completed', 'total_amount' => 150000]);
+    lookUpOnlinePayer($student);
+
+    $this->post('/pay-fees/start/khalti', ['pay' => 'amount', 'amount' => '1500'])->assertRedirect('https://pay.khalti.com/?pidx=PIDX-1');
+    $this->get('/pay-fees/return/khalti?pidx=PIDX-1')->assertRedirect();
+
+    expect(FeeOnlinePayment::sole()->amount)->toBe(150000)
+        ->and(FeeInvoice::where('invoice_no', 'INV-1')->sole())->paid->toBe(150000)->status->toBe(InvoiceStatus::Partial)
+        ->and(FeeInvoice::where('invoice_no', 'INV-2')->sole()->paid)->toBe(0);
+});

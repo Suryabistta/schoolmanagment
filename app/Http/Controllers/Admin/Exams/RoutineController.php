@@ -10,6 +10,7 @@ use App\Models\Section;
 use App\Models\Subject;
 use App\Services\AuditLogger;
 use App\Services\Documents\PdfRenderer;
+use App\Services\Exams\ExamRoutine;
 use App\Services\IdCards\StudentIdLink;
 use App\Services\SchoolManagement\Roster;
 use App\Support\NepaliDate;
@@ -107,16 +108,18 @@ class RoutineController extends Controller
     }
 
     /** Admit cards for a whole section, two per A4 page, ready to print. */
-    public function admitCards(Request $request, ExamTerm $term, Section $section, PdfRenderer $pdf, StudentIdLink $link): Response
+    public function admitCards(Request $request, ExamTerm $term, Section $section, PdfRenderer $pdf, StudentIdLink $link, ExamRoutine $routine): Response
     {
         $year = $this->roster->currentYear();
         $enrollments = $this->roster->enrollmentsIn($section, $year)->load('student');
         abort_if($enrollments->isEmpty(), 404, 'No students in this section.');
+        $schedule = ExamSchedule::with('subject')->where('exam_term_id', $term->id)->where('school_class_id', $section->school_class_id)->orderBy('exam_date')->orderBy('starts_at')->get();
 
         return $pdf->download('pdf.admit-card', [
             'term' => $term,
-            'cards' => $enrollments->map(fn ($e) => ['enrollment' => $e->setRelation('section', $section->load('schoolClass')), 'qr' => $link->url($e)]),
-            'schedule' => ExamSchedule::with('subject')->where('exam_term_id', $term->id)->where('school_class_id', $section->school_class_id)->orderBy('exam_date')->orderBy('starts_at')->get(),
+            // Each card lists only the papers of the subjects that student takes.
+            'cards' => $enrollments->map(fn ($e) => ['enrollment' => $e->setRelation('section', $section->load('schoolClass')), 'qr' => $link->url($e), 'schedule' => $routine->onlyTaken($schedule, $e)]),
+            'schedule' => $schedule,
         ], 'admit-cards-'.str($term->name)->slug().'-'.str($section->label())->slug());
     }
 }

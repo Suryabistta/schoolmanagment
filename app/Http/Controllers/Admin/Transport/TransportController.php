@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Admin\Transport;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\PickupPoint;
-use App\Models\Student;
 use App\Models\StudentTransport;
 use App\Models\TransportRoute;
 use App\Models\Vehicle;
+use App\Services\Fees\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -86,25 +86,44 @@ class TransportController extends Controller
         return redirect()->route('admin.transport.routes')->with('status', 'Pickup stop added to route.');
     }
 
-    public function assign(): View
+    /** Students on the bus (search by name or admission number, filter by route); the form searches students as you type. */
+    public function assign(Request $request): View
     {
-        $assignments = StudentTransport::with(['student', 'route', 'pickupPoint'])->latest('id')->paginate(20);
-        $students = Student::active()->orderBy('first_name')->get();
-        $routes = TransportRoute::with('pickupPoints')->get();
+        $search = mb_substr(trim((string) $request->query('q')), 0, 100);
+        $routeId = $request->integer('route') ?: null;
+
+        $assignments = StudentTransport::with(['student', 'route', 'pickupPoint'])
+            ->where('status', 'active')
+            ->when($search !== '', fn ($q) => $q->whereHas('student', fn ($s) => $s->search($search)))
+            ->when($routeId, fn ($q) => $q->where('transport_route_id', $routeId))
+            ->latest('id')->paginate(30)->withQueryString();
+        $routes = TransportRoute::with('pickupPoints')->orderBy('name')->get();
 
         return view('admin.transport.assign', [
             'assignments' => $assignments,
-            'students' => $students,
-            'routes' => $routes,
+            'search' => $search,
+            'routeOptions' => $routes->pluck('name', 'id')->all(),
+            'routes' => $routes->map(fn (TransportRoute $r) => [
+                'id' => $r->id,
+                'name' => $r->name,
+                'pickup_points' => $r->pickupPoints->map(fn (PickupPoint $p) => [
+                    'id' => $p->id, 'stop_name' => $p->stop_name, 'fare' => Money::rupees($p->monthly_fare),
+                ])->values(),
+            ])->values(),
         ]);
     }
 
     public function storeAssign(Request $request): RedirectResponse
     {
+        $school = current_school()->id;
         $validated = $request->validate([
-            'student_id' => ['required', 'exists:students,id'],
-            'transport_route_id' => ['required', 'exists:transport_routes,id'],
-            'pickup_point_id' => ['required', 'exists:pickup_points,id'],
+            'student_id' => ['required', 'integer', Rule::exists('students', 'id')->where('school_id', $school)->whereNull('deleted_at')],
+            'transport_route_id' => ['required', 'integer', Rule::exists('transport_routes', 'id')->where('school_id', $school)],
+            // The stop must be on the chosen route.
+            'pickup_point_id' => ['required', 'integer', Rule::exists('pickup_points', 'id')->where('school_id', $school)->where('transport_route_id', $request->integer('transport_route_id'))],
+        ], [
+            'student_id.required' => __('Choose a student from the list.'),
+            'pickup_point_id.exists' => __('Choose a stop on the selected route.'),
         ]);
 
         $currentYear = AcademicYear::current()->first();

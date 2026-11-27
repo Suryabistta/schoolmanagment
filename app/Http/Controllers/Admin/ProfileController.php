@@ -23,7 +23,8 @@ class ProfileController extends Controller
         $user = $request->user();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
+            // Optional for someone who signs in with their mobile number.
+            'email' => [$user->phone ? 'nullable' : 'required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
         ]);
 
         $user->update($data);

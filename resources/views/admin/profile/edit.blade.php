@@ -11,7 +11,10 @@
             @csrf @method('PUT')
             <h2 class="font-semibold text-ink">Your details</h2>
             <x-admin.field name="name" label="Full name" :value="$user->name" required maxlength="100" />
-            <x-admin.field name="email" label="Email" type="email" :value="$user->email" required />
+            <x-admin.field name="email" label="Email" type="email" :value="$user->email" :required="! $user->phone" />
+            @if ($user->phone)
+                <p class="text-sm text-muted">{{ __('You can also sign in with your mobile number :phone. Ask a school admin to change it.', ['phone' => $user->phone]) }}</p>
+            @endif
             <button type="submit" class="btn btn-primary">Save details</button>
         </form>
 

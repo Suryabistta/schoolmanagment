@@ -7,14 +7,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\School\EnrollmentRequest;
 use App\Http\Requests\Admin\School\StudentRequest;
 use App\Models\AcademicYear;
+use App\Models\Enrollment;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
 use App\Services\AuditLogger;
+use App\Services\Fees\PaymentService;
 use App\Services\SchoolManagement\Roster;
 use App\Services\SchoolManagement\StudentService;
 use App\Support\Csv;
 use App\Support\NepaliDate;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -34,8 +37,7 @@ class StudentController extends Controller
         $filters = $this->filters($request);
         $user = $request->user();
 
-        $students = $this->query($request, $filters)
-            ->orderBy('first_name')->orderBy('last_name')
+        $students = $this->sortedForList($this->query($request, $filters), $filters)
             ->paginate(30)->withQueryString();
 
         return view('admin.school.students.index', [
@@ -66,7 +68,7 @@ class StudentController extends Controller
         return redirect()->route('admin.students.show', $student)->with('success', "{$student->fullName()} admitted with admission number {$student->admission_no}.");
     }
 
-    public function show(Request $request, Student $student): View
+    public function show(Request $request, Student $student, PaymentService $fees): View
     {
         $this->authorize('view', $student);
         $details = $request->user()->can('view-student-details');
@@ -82,6 +84,8 @@ class StudentController extends Controller
             'student' => $student,
             'details' => $details,
             'current' => $this->roster->currentYear(),
+            // Dues card (fees module): only for staff who collect fees.
+            'feeSummary' => module_enabled('fees') && $request->user()->can('manage-fees') ? $fees->summary($student) : null,
             ...($request->user()->can('manage-students') ? $this->formOptions() : []),
         ]);
     }
@@ -180,6 +184,18 @@ class StudentController extends Controller
             ->when($f['status'], fn ($q) => $q->where('status', $f['status']))
             ->when($f['search'] !== '', fn ($q) => $q->search($f['search']))
             ->with(['enrollments' => fn ($q) => $q->where('academic_year_id', $yearId)->with(['academicYear', 'section.schoolClass'])]);
+    }
+
+    /** A section's list follows the register (roll number, students without one last); otherwise by name. */
+    private function sortedForList(Builder $query, array $f): Builder
+    {
+        if ($f['sectionId']) {
+            $roll = Enrollment::query()->select('roll_no')->whereColumn('enrollments.student_id', 'students.id')
+                ->where('academic_year_id', $f['year']?->id ?? 0)->where('section_id', $f['sectionId'])->limit(1);
+            $query->orderByRaw('('.$roll->toSql().') is null', $roll->getBindings())->orderBy($roll);
+        }
+
+        return $query->orderBy('first_name')->orderBy('last_name');
     }
 
     private function formOptions(): array

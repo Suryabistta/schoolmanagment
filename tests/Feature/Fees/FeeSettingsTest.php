@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\Fees\ReceiptPaper;
 use App\Models\AuditLog;
 use App\Services\Fees\FeeSettings;
 use App\Services\ModuleManager;
+use App\Services\SettingsService;
 
 beforeEach(function () {
     app(ModuleManager::class)->override($this->school, 'fees', true);
@@ -110,4 +112,33 @@ it('shows no TEST MODE banner when the switched-on gateways are live', function 
     app(FeeSettings::class)->save(['fees_esewa_enabled' => '1', 'fees_esewa_mode' => 'production']);
 
     $this->actingAs(schoolAdmin())->get('/admin/fees/settings')->assertOk()->assertDontSee('TEST MODE');
+});
+
+it('saves the receipt paper, the online minimum and the library fine per day', function () {
+    $this->actingAs(schoolAdmin());
+
+    $this->put('/admin/fees/settings', feeSettingsForm(['fees_receipt_paper' => 'thermal', 'fees_online_minimum' => '1000', 'fees_library_fine_per_day' => '10']))
+        ->assertRedirect(route('admin.fees.settings.edit'))
+        ->assertSessionHasNoErrors();
+
+    $settings = app(FeeSettings::class);
+    expect($settings->receiptPaper())->toBe(ReceiptPaper::Thermal)
+        ->and($settings->onlineMinimum())->toBe(100000)
+        ->and($settings->libraryFinePerDay())->toBe(1000);
+});
+
+it('shows the stored late fine as plain rupees, so saving the form unchanged keeps it', function () {
+    app(FeeSettings::class)->save(['fees_late_fine' => '10000']);
+    $this->actingAs(schoolAdmin());
+
+    $this->get('/admin/fees/settings')->assertOk()->assertSee('value="100.00"', false);
+    $this->put('/admin/fees/settings', feeSettingsForm(['fees_late_fine' => '100.00']))->assertSessionHasNoErrors();
+
+    expect(app(FeeSettings::class)->lateFine())->toBe(10000);
+});
+
+it('keeps the library fine the school set before it moved to fee settings', function () {
+    app(SettingsService::class)->set(['library_fine_per_day' => '7.5']);
+
+    expect(app(FeeSettings::class)->libraryFinePerDay())->toBe(750);
 });

@@ -6,7 +6,12 @@
     <h1 class="text-xl font-semibold text-ink">Sign in</h1>
     <form method="POST" action="{{ route($area.'.login') }}" class="mt-6 space-y-5">
         @csrf
-        <x-admin.field name="email" label="Email" type="email" autocomplete="username" required autofocus />
+        @if ($area === 'admin')
+            <x-admin.field name="email" :label="__('Email or mobile number')" autocomplete="username" required autofocus
+                           :help="__('Use the email or the mobile number your school saved for you.')" />
+        @else
+            <x-admin.field name="email" label="Email" type="email" autocomplete="username" required autofocus />
+        @endif
         <x-admin.field name="password" label="Password" type="password" autocomplete="current-password" required />
         <div class="flex items-center justify-between text-sm">
             <label class="flex items-center gap-2"><input type="checkbox" name="remember" value="1" class="rounded border-slate-300"> Keep me signed in</label>

@@ -71,7 +71,7 @@
                                             <td class="py-2 px-3 font-mono text-slate-600">{{ $stop->pickup_time ?? '—' }}</td>
                                             <td class="py-2 px-3 font-mono text-slate-600">{{ $stop->drop_time ?? '—' }}</td>
                                             <td class="py-2 px-3 text-right font-mono font-semibold text-slate-800">
-                                                Rs. {{ number_format($stop->monthly_fare, 2) }}
+                                                {{ \App\Services\Fees\Money::rupees($stop->monthly_fare) }}
                                                 <form method="POST" action="{{ route('admin.transport.routes.stops.destroy', [$route, $stop]) }}" class="inline" onsubmit="return confirm('Remove this stop?')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Remove</button></form>
                                             </td>
                                         </tr>
@@ -84,16 +84,16 @@
                     <form method="POST" action="{{ route('admin.transport.routes.stops.store', $route) }}" class="bg-slate-50 p-3 rounded-lg border border-border grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
                         @csrf
                         <div class="sm:col-span-2">
-                            <label class="block text-2xs font-semibold text-slate-700 mb-1">Add Stop Name</label>
-                            <input type="text" name="stop_name" placeholder="e.g. Satdobato Chowk" class="form-input w-full text-xs" required>
+                            <label for="stop-name-{{ $route->id }}" class="block text-2xs font-semibold text-slate-700 mb-1">Add Stop Name</label>
+                            <input id="stop-name-{{ $route->id }}" type="text" name="stop_name" placeholder="e.g. Satdobato Chowk" class="form-input w-full text-xs" required>
                         </div>
                         <div>
-                            <label class="block text-2xs font-semibold text-slate-700 mb-1">Pickup Time</label>
-                            <input type="text" name="pickup_time" placeholder="07:45 AM" class="form-input w-full text-xs">
+                            <label for="stop-time-{{ $route->id }}" class="block text-2xs font-semibold text-slate-700 mb-1">Pickup Time</label>
+                            <input id="stop-time-{{ $route->id }}" type="text" name="pickup_time" placeholder="07:45 AM" class="form-input w-full text-xs">
                         </div>
                         <div>
-                            <label class="block text-2xs font-semibold text-slate-700 mb-1">Monthly Fare (NPR)</label>
-                            <input type="number" step="0.01" name="monthly_fare" placeholder="1500" class="form-input w-full text-xs font-mono" required>
+                            <label for="stop-fare-{{ $route->id }}" class="block text-2xs font-semibold text-slate-700 mb-1">Monthly Fare (NPR)</label>
+                            <input id="stop-fare-{{ $route->id }}" type="number" step="0.01" min="0" name="monthly_fare" placeholder="1500" class="form-input w-full text-xs font-mono" required>
                         </div>
                         <div>
                             <button type="submit" class="btn btn-secondary w-full text-xs py-2">

@@ -23,6 +23,78 @@ final class Money
         return ($symbol ? 'रु ' : '').$sign.$rupees.'.'.$fraction;
     }
 
+    /**
+     * Same display as format() for modules that store decimal rupees (payroll, expenses, hostel,
+     * transport, library): "125000.5" → "रु 1,25,000.50". Views must not add their own "Rs " prefix.
+     */
+    public static function rupees(int|float|string|null $rupees, bool $symbol = true): string
+    {
+        $value = is_float($value = $rupees ?? 0) ? number_format($value, 2, '.', '') : trim((string) $value);
+        $negative = str_starts_with($value, '-');
+        $paisa = self::parse(ltrim($value, '-')) ?? 0;
+
+        return self::format($negative ? -$paisa : $paisa, $symbol);
+    }
+
+    private const ONES = [
+        '', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+        'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen',
+    ];
+
+    private const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+    /**
+     * Amount in words for receipts, in Nepali numbering (thousand, lakh, crore):
+     * 12345650 → "Rupees One Lakh Twenty-Three Thousand Four Hundred Fifty-Six and Fifty Paisa Only".
+     */
+    public static function inWords(int $paisa): string
+    {
+        $paisa = abs($paisa);
+        $rupees = intdiv($paisa, 100);
+        $fraction = $paisa % 100;
+
+        if ($rupees === 0 && $fraction > 0) {
+            return self::words($fraction).' Paisa Only';
+        }
+
+        $text = 'Rupees '.($rupees === 0 ? 'Zero' : self::words($rupees));
+        if ($fraction > 0) {
+            $text .= ' and '.self::words($fraction).' Paisa';
+        }
+
+        return $text.' Only';
+    }
+
+    /** A positive whole number in words: crores (any size), then lakhs, thousands and hundreds below 100 each. */
+    private static function words(int $number): string
+    {
+        $parts = [];
+        if ($number >= 10000000) {
+            $parts[] = self::words(intdiv($number, 10000000)).' Crore';
+            $number %= 10000000;
+        }
+        foreach ([100000 => 'Lakh', 1000 => 'Thousand', 100 => 'Hundred'] as $unit => $name) {
+            if ($number >= $unit) {
+                $parts[] = self::belowHundred(intdiv($number, $unit)).' '.$name;
+                $number %= $unit;
+            }
+        }
+        if ($number > 0) {
+            $parts[] = self::belowHundred($number);
+        }
+
+        return implode(' ', $parts);
+    }
+
+    private static function belowHundred(int $number): string
+    {
+        if ($number < 20) {
+            return self::ONES[$number];
+        }
+
+        return self::TENS[intdiv($number, 10)].($number % 10 ? '-'.self::ONES[$number % 10] : '');
+    }
+
     /** Plain decimal rupees for gateways and CSV, e.g. 12345650 → "123456.50". */
     public static function decimal(int $paisa): string
     {

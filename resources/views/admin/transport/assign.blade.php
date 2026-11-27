@@ -25,7 +25,7 @@
 
             <form method="POST" action="{{ route('admin.transport.assign.store') }}" class="space-y-4" x-data="{
                 routes: {{ Js::from($routes) }},
-                selectedRouteId: '',
+                selectedRouteId: @js((string) old('transport_route_id', '')),
                 get stops() {
                     let r = this.routes.find(x => x.id == this.selectedRouteId);
                     return r ? r.pickup_points : [];
@@ -33,15 +33,7 @@
             }">
                 @csrf
 
-                <div>
-                    <label for="student_id" class="form-label required">Select Student</label>
-                    <select name="student_id" id="student_id" class="form-select w-full" required>
-                        <option value="">-- Choose Student --</option>
-                        @foreach ($students as $st)
-                            <option value="{{ $st->id }}">{{ $st->fullName() }} ({{ $st->admission_no }})</option>
-                        @endforeach
-                    </select>
-                </div>
+                <x-admin.student-picker name="student_id" for="transport" :label="__('Student')" required />
 
                 <div>
                     <label for="transport_route_id" class="form-label required">Select Route</label>
@@ -58,7 +50,7 @@
                     <select name="pickup_point_id" id="pickup_point_id" class="form-select w-full" required :disabled="!selectedRouteId">
                         <option value="">-- Choose Stop --</option>
                         <template x-for="s in stops" :key="s.id">
-                            <option :value="s.id" x-text="s.stop_name + ' (Rs. ' + s.monthly_fare + '/mo)'"></option>
+                            <option :value="s.id" x-text="s.stop_name + ' (' + s.fare + '/mo)'"></option>
                         </template>
                     </select>
                 </div>
@@ -72,10 +64,20 @@
         <div class="lg:col-span-2 card p-6">
             <h3 class="text-sm font-semibold text-slate-800 mb-4">Active Bus Subscriptions</h3>
 
+            <x-admin.filters :search="$search" :placeholder="__('Search student name or admission no.')">
+                <label for="filter-route" class="sr-only">{{ __('Route') }}</label>
+                <select id="filter-route" name="route" class="form-select w-auto">
+                    <option value="">{{ __('All routes') }}</option>
+                    @foreach ($routeOptions as $value => $label)
+                        <option value="{{ $value }}" @selected((string) request('route') === (string) $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </x-admin.filters>
+
             @if ($assignments->isEmpty())
                 <div class="text-center py-12 text-muted">
-                    <x-heroicon-o-user-group class="size-12 mx-auto text-slate-300 mb-3" />
-                    <p class="font-medium text-slate-700">No students currently assigned to school bus routes.</p>
+                    <x-heroicon-o-user-group class="size-12 mx-auto text-slate-300 mb-3" aria-hidden="true" />
+                    <p class="font-medium text-slate-700">{{ request()->hasAny(['q', 'route']) ? __('No students match these filters.') : __('No students currently assigned to school bus routes.') }}</p>
                 </div>
             @else
                 <div class="overflow-x-auto">
@@ -103,7 +105,7 @@
                                         <div class="text-2xs text-muted">Time: {{ $a->pickupPoint?->pickup_time ?? 'N/A' }}</div>
                                     </td>
                                     <td class="py-3 px-4 text-right font-mono font-semibold text-slate-800">
-                                        Rs. {{ number_format($a->pickupPoint?->monthly_fare ?? 0, 2) }}
+                                        {{ \App\Services\Fees\Money::rupees($a->pickupPoint?->monthly_fare) }}
                                         <div><form method="POST" action="{{ route('admin.transport.assign.destroy', $a) }}" class="inline" onsubmit="return confirm('Take this student off the bus?')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Remove</button></form></div>
                                     </td>
                                 </tr>

@@ -3,28 +3,42 @@
 namespace App\Http\Controllers\Admin\Messaging;
 
 use App\Http\Controllers\Controller;
-use App\Models\Enrollment;
-use App\Models\Guardian;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\SmsLog;
 use App\Models\StaffMember;
+use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\SchoolManagement\Roster;
+use App\Services\Sms\SmsRecipients;
+use App\Services\Sms\SmsSegments;
 use App\Services\Sms\SmsService;
 use App\Services\Sms\SmsSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/**
+ * SMS broadcasts (docs/13-SMS.md). School admins reach any group; class teachers (gate send-sms) reach
+ * the guardians of their own sections only. Compose -> review (recipients after removing repeated numbers,
+ * SMS parts and credits) -> send; the queue worker delivers.
+ */
 class MessagingController extends Controller
 {
+    public const PURPOSES = ['emergency', 'announcement', 'fee_due', 'custom'];
+
+    /** Recipient groups for school admins; class teachers only get "sections". */
+    public const TARGETS = ['all_guardians', 'class', 'sections', 'all_staff', 'custom'];
+
     public function __construct(
         protected SmsService $smsService,
         protected Roster $roster,
         protected SmsSettings $smsSettings,
         protected AuditLogger $audit,
+        protected SmsRecipients $smsRecipients,
     ) {}
 
     public function index(): View
@@ -46,39 +60,77 @@ class MessagingController extends Controller
 
     public function compose(Request $request): View
     {
-        $classes = SchoolClass::with('sections')->orderBy('sort_order')->get();
-        $staffCount = StaffMember::active()->whereNotNull('phone')->count();
+        $fullAccess = $this->hasFullAccess($request->user());
 
-        $defaultMessage = $request->query('template') === 'emergency'
+        $defaultMessage = $fullAccess && $request->query('template') === 'emergency'
             ? 'Urgent Notice: Due to unexpected circumstances, the school will remain closed tomorrow. Regular classes will resume thereafter. - '.current_school()?->name
             : '';
 
         return view('admin.messaging.compose', [
-            'classes' => $classes,
-            'staffCount' => $staffCount,
+            'fullAccess' => $fullAccess,
+            'classes' => $fullAccess ? SchoolClass::with('sections')->ordered()->get() : collect(),
+            'ownSections' => $fullAccess ? collect() : $this->ownSections($request->user()),
+            'staffCount' => $fullAccess ? StaffMember::active()->whereNotNull('phone')->count() : 0,
             'defaultMessage' => $defaultMessage,
             'gatewayReady' => $this->smsService->isConfigured(),
             'testMode' => $this->smsService->isTestMode(),
             'broadcastsLeft' => $this->smsService->broadcastsLeftToday(),
             'dailyLimit' => $this->smsService->dailyBroadcastLimit(),
+            'gsm7Basic' => SmsSegments::GSM7_BASIC,
+            'gsm7Extended' => SmsSegments::GSM7_EXTENDED,
+        ]);
+    }
+
+    /** The review step: who will get the message and what it costs, before anything is queued. */
+    public function preview(Request $request): View|RedirectResponse
+    {
+        $validated = $this->validated($request);
+        $recipients = $this->recipients($validated);
+
+        if (empty($recipients)) {
+            return redirect()->route('admin.messaging.compose')
+                ->withErrors(['target' => __('No valid mobile numbers found for the selected recipient group.')])
+                ->withInput();
+        }
+
+        // "Back and edit" on the review page returns to the composer with everything filled in.
+        $request->flash();
+
+        return view('admin.messaging.confirm', [
+            'input' => $validated,
+            'estimate' => $this->smsService->estimate($recipients, $validated['message']),
+            'targetLabel' => $this->targetLabel($validated),
+            'broadcastsLeft' => $this->smsService->broadcastsLeftToday(),
+            'dailyLimit' => $this->smsService->dailyBroadcastLimit(),
+            'gatewayReady' => $this->smsService->isConfigured(),
+            'testMode' => $this->smsService->isTestMode(),
         ]);
     }
 
     /** Queues the broadcast and returns straight away; the queue worker sends it (see App\Jobs\SendQueuedSms). */
     public function send(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'target' => ['required', 'in:all_guardians,section,all_staff,custom'],
-            'section_id' => ['required_if:target,section', 'nullable', 'exists:sections,id'],
-            'custom_numbers' => ['required_if:target,custom', 'nullable', 'string'],
-            'message' => ['required', 'string', 'max:500'],
-            'purpose' => ['required', 'in:emergency,announcement,fee_due,custom'],
+        $validated = $this->validated($request, [
+            'expected_recipients' => ['nullable', 'integer', 'min:0'],
+            'expected_credits' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $recipients = $this->recipients($validated);
 
         if (empty($recipients)) {
-            return back()->withErrors(['target' => 'No valid mobile numbers found for the selected recipient group.'])->withInput();
+            return redirect()->route('admin.messaging.compose')
+                ->withErrors(['target' => __('No valid mobile numbers found for the selected recipient group.')])
+                ->withInput();
+        }
+
+        // The review page stated a number of recipients and credits; if the group changed since, review again.
+        $estimate = $this->smsService->estimate($recipients, $validated['message']);
+        if (isset($validated['expected_recipients'], $validated['expected_credits'])
+            && ((int) $validated['expected_recipients'] !== $estimate['recipients'] || (int) $validated['expected_credits'] !== $estimate['credits'])) {
+            return redirect()->route('admin.messaging.compose')->withInput()->withErrors(['target' => __(
+                'The recipients changed after you reviewed them: it is now :recipients SMS using :credits credits. Review the message again before sending.',
+                ['recipients' => number_format($estimate['recipients']), 'credits' => number_format($estimate['credits'])],
+            )]);
         }
 
         $result = $this->smsService->queueBroadcast(
@@ -90,7 +142,11 @@ class MessagingController extends Controller
         $this->audit->log('sms.broadcast_queued', null, [
             'batch_id' => $result['batch_id'],
             'target' => $validated['target'],
+            'class_id' => $validated['class_id'] ?? null,
+            'section_ids' => $validated['section_ids'] ?? null,
             'queued' => $result['queued'],
+            'segments' => $estimate['segments'],
+            'credits' => $result['credits'],
         ]);
 
         $status = 'Queued '.number_format($result['queued']).' '.Str::plural('message', $result['queued']).'.';
@@ -99,6 +155,12 @@ class MessagingController extends Controller
         }
         if ($result['invalid'] > 0) {
             $status .= ' '.number_format($result['invalid']).' invalid '.Str::plural('number', $result['invalid']).' skipped.';
+        }
+
+        // Class teachers cannot open the delivery log (it lists every broadcast), so they go back to the composer.
+        if (! $this->hasFullAccess($request->user())) {
+            return redirect()->route('admin.messaging.compose')
+                ->with('status', $status.' '.__('SMS credits: :credits. They are sent in the background.', ['credits' => number_format($result['credits'])]));
         }
 
         return redirect()
@@ -180,8 +242,38 @@ class MessagingController extends Controller
     }
 
     /**
-     * Phone numbers for the chosen group. Broadcasts reach each student's primary guardian
-     * (or first guardian when none is marked primary); SmsService removes repeated numbers.
+     * Validates a broadcast. Line breaks are normalised to "\n" first, so the length and SMS parts counted
+     * here match the live count in the browser.
+     *
+     * @param  array<string, list<mixed>>  $extraRules
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request, array $extraRules = []): array
+    {
+        $request->merge(['message' => str_replace(["\r\n", "\r"], "\n", (string) $request->input('message'))]);
+
+        $fullAccess = $this->hasFullAccess($request->user());
+        $schoolId = current_school()->id;
+
+        return $request->validate([
+            'target' => ['required', Rule::in($fullAccess ? self::TARGETS : ['sections'])],
+            'class_id' => ['exclude_unless:target,class', 'required', 'integer', Rule::exists('school_classes', 'id')->where('school_id', $schoolId)],
+            'section_ids' => ['exclude_unless:target,sections', 'required', 'array', 'max:200'],
+            'section_ids.*' => ['integer', 'distinct', $fullAccess
+                ? Rule::exists('sections', 'id')->where('school_id', $schoolId)
+                : Rule::in($this->smsRecipients->classTeacherSectionIds($request->user()))],
+            'custom_numbers' => ['exclude_unless:target,custom', 'required', 'string', 'max:20000'],
+            'message' => ['required', 'string', 'max:500'],
+            'purpose' => ['required', Rule::in(self::PURPOSES)],
+            ...$extraRules,
+        ], [
+            'section_ids.required' => __('Choose at least one section.'),
+            'section_ids.*.in' => __('You can only message the guardians of sections where you are the class teacher.'),
+        ]);
+    }
+
+    /**
+     * Phone numbers for the chosen group; SmsService removes repeated numbers.
      *
      * @param  array<string, mixed>  $validated
      * @return list<array{phone: string, name: ?string, type: string}>
@@ -189,39 +281,38 @@ class MessagingController extends Controller
     private function recipients(array $validated): array
     {
         return match ($validated['target']) {
-            'all_guardians' => $this->guardianRecipients(),
-            'section' => $this->guardianRecipients(Section::findOrFail($validated['section_id'])),
-            'all_staff' => StaffMember::active()->whereNotNull('phone')->get()
-                ->map(fn (StaffMember $staff) => ['phone' => $staff->phone, 'name' => $staff->name, 'type' => 'staff'])
-                ->all(),
-            'custom' => collect(preg_split('/[\r\n,]+/', (string) $validated['custom_numbers']))
-                ->map(fn (string $number) => trim($number))
-                ->filter()
-                ->map(fn (string $number) => ['phone' => $number, 'name' => null, 'type' => 'custom'])
-                ->values()
-                ->all(),
+            'all_guardians' => $this->smsRecipients->guardians(),
+            'class' => $this->smsRecipients->guardians(classId: (int) $validated['class_id']),
+            'sections' => $this->smsRecipients->guardians(sectionIds: array_map('intval', $validated['section_ids'])),
+            'all_staff' => $this->smsRecipients->staff(),
+            'custom' => $this->smsRecipients->custom((string) $validated['custom_numbers']),
         };
     }
 
-    /**
-     * @return list<array{phone: string, name: ?string, type: string}>
-     */
-    private function guardianRecipients(?Section $section = null): array
+    /** @param  array<string, mixed>  $validated */
+    private function targetLabel(array $validated): string
     {
-        $year = $this->roster->currentYear();
-        if (! $year) {
-            return [];
-        }
+        return match ($validated['target']) {
+            'all_guardians' => __('All parents / guardians'),
+            'class' => __('Guardians of :class (all sections)', ['class' => SchoolClass::find($validated['class_id'])?->label()]),
+            'sections' => __('Guardians of :sections', ['sections' => Section::with('schoolClass')->whereIn('id', $validated['section_ids'])->get()
+                ->map(fn (Section $section) => $section->label())->sort()->implode(', ')]),
+            'all_staff' => __('Faculty & staff'),
+            'custom' => __('Custom numbers'),
+        };
+    }
 
-        return Enrollment::inYear($year)
-            ->when($section, fn ($query) => $query->where('section_id', $section->id))
-            ->whereHas('student', fn ($query) => $query->active())
-            ->with('student.guardians') // ordered primary guardian first
-            ->get()
-            ->map(fn (Enrollment $enrollment) => $enrollment->student->guardians->first())
-            ->filter(fn (?Guardian $guardian) => $guardian !== null && filled($guardian->phone))
-            ->map(fn (Guardian $guardian) => ['phone' => $guardian->phone, 'name' => $guardian->name, 'type' => 'guardian'])
-            ->values()
-            ->all();
+    /** School admins reach every group; everyone else allowed in (class teachers) only their own sections. */
+    private function hasFullAccess(User $user): bool
+    {
+        return $user->can('manage-settings');
+    }
+
+    /** @return Collection<int, Section> */
+    private function ownSections(User $user): Collection
+    {
+        $ids = $this->smsRecipients->classTeacherSectionIds($user);
+
+        return $this->roster->sectionsFor($user)->whereIn('id', $ids)->values();
     }
 }

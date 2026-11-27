@@ -25,7 +25,7 @@
     <div class="panel p-5 mb-6 flex flex-wrap items-center justify-between gap-4 bg-amber-50/50 border-amber-200">
         <div>
             <span class="block text-xs font-semibold uppercase tracking-wider text-amber-800">Total Outstanding Balance</span>
-            <span class="mt-1 block text-3xl font-extrabold text-amber-900">Rs {{ \App\Services\Fees\Money::format($totalDue) }}</span>
+            <span class="mt-1 block text-3xl font-extrabold text-amber-900">{{ \App\Services\Fees\Money::format((int) $totalDue) }}</span>
             <span class="text-xs text-amber-700">Across active unpaid invoices</span>
         </div>
         <div class="text-right">
@@ -33,34 +33,32 @@
         </div>
     </div>
 
-    @if ($excessPayments->isNotEmpty())
-        <section class="panel mb-6 overflow-hidden border-violet-200" aria-labelledby="h-excess">
+    @if ($advanceStudents->isNotEmpty())
+        <section class="panel mb-6 overflow-hidden border-violet-200" aria-labelledby="h-advance">
             <div class="border-b border-line bg-violet-50 p-4">
-                <h2 id="h-excess" class="font-semibold text-violet-900 text-sm">Excess payments: refund or hold as advance ({{ \App\Services\Fees\Money::format($excessTotal) }})</h2>
-                <p class="text-xs text-violet-800">Money received above the dues it could pay (for example a bank deposit approved after the dues were paid another way). It is not applied to any invoice.</p>
+                <h2 id="h-advance" class="font-semibold text-violet-900 text-sm">Advance held: {{ \App\Services\Fees\Money::format($advanceTotal) }} for {{ $advanceBalances->count() }} student(s)</h2>
+                <p class="text-xs text-violet-800">Money received above the dues, kept per student. It pays their next invoices automatically when they are generated, or is refunded from the student's collect page.</p>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line text-xs font-medium uppercase text-muted">
                         <tr>
-                            <th scope="col" class="px-4 py-2.5">Receipt No</th>
                             <th scope="col" class="px-4 py-2.5">Student</th>
-                            <th scope="col" class="px-4 py-2.5">Date</th>
-                            <th scope="col" class="px-4 py-2.5 text-right">Receipt amount</th>
-                            <th scope="col" class="px-4 py-2.5 text-right">Excess</th>
+                            <th scope="col" class="px-4 py-2.5">Class</th>
+                            <th scope="col" class="px-4 py-2.5 text-right">Advance held</th>
+                            <th scope="col" class="px-4 py-2.5 text-right">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
-                        @foreach ($excessPayments as $payment)
+                        @foreach ($advanceStudents as $holder)
                             <tr>
-                                <td class="px-4 py-2 font-mono text-xs"><a href="{{ route('admin.fees.receipts.show', $payment) }}" class="text-link hover:underline">{{ $payment->receipt_no }}</a></td>
                                 <td class="px-4 py-2">
-                                    <span class="font-medium text-ink">{{ $payment->student?->fullName() }}</span>
-                                    <span class="block text-xs font-mono text-muted">{{ $payment->student?->admission_no }}</span>
+                                    <span class="font-medium text-ink">{{ $holder->fullName() }}</span>
+                                    <span class="block text-xs font-mono text-muted">{{ $holder->admission_no }}</span>
                                 </td>
-                                <td class="px-4 py-2 text-xs text-muted">{{ $payment->paid_on->format('Y-m-d') }}</td>
-                                <td class="px-4 py-2 text-right text-muted">{{ \App\Services\Fees\Money::format($payment->amount) }}</td>
-                                <td class="px-4 py-2 text-right font-bold text-violet-800">{{ \App\Services\Fees\Money::format($payment->unallocated) }}</td>
+                                <td class="px-4 py-2 text-xs text-muted">{{ $holder->currentEnrollment?->section?->label() ?? '—' }}</td>
+                                <td class="px-4 py-2 text-right font-bold text-violet-800">{{ \App\Services\Fees\Money::format($advanceBalances[$holder->id]) }}</td>
+                                <td class="px-4 py-2 text-right"><a href="{{ route('admin.fees.collect', $holder) }}" class="text-link hover:underline text-xs">Open</a></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -73,10 +71,12 @@
     <div class="panel mb-6 p-4">
         <form method="GET" action="{{ route('admin.fees.reports.dues') }}" class="flex flex-wrap items-center gap-3">
             <div class="min-w-60 flex-1">
-                <input type="search" name="q" value="{{ $q }}" placeholder="Search student name or admission number..." class="form-input w-full">
+                <label for="dues-q" class="sr-only">Search student name, admission number or invoice number</label>
+                <input type="search" id="dues-q" name="q" value="{{ $q }}" placeholder="Search student name or admission number..." class="form-input w-full">
             </div>
             <div class="w-auto">
-                <select name="class" class="form-input w-auto">
+                <label for="dues-class" class="sr-only">Class</label>
+                <select id="dues-class" name="class" class="form-input w-auto">
                     <option value="">All classes</option>
                     @foreach ($classes as $id => $label)
                         <option value="{{ $id }}" @selected($classId == $id)>{{ $label }}</option>
@@ -105,9 +105,9 @@
                             <th scope="col" class="px-4 py-3">Class</th>
                             <th scope="col" class="px-4 py-3">Invoice No</th>
                             <th scope="col" class="px-4 py-3">Due Date</th>
-                            <th scope="col" class="px-4 py-3 text-right">Fee (Rs)</th>
-                            <th scope="col" class="px-4 py-3 text-right">Fine (Rs)</th>
-                            <th scope="col" class="px-4 py-3 text-right">Paid (Rs)</th>
+                            <th scope="col" class="px-4 py-3 text-right">Fee</th>
+                            <th scope="col" class="px-4 py-3 text-right">Fine</th>
+                            <th scope="col" class="px-4 py-3 text-right">Paid</th>
                             <th scope="col" class="px-4 py-3 text-right">Due Balance</th>
                             <th scope="col" class="px-4 py-3 text-right">Action</th>
                         </tr>
@@ -120,8 +120,9 @@
                                 <td class="px-4 py-3 text-muted">{{ $inv->enrollment?->section?->label() ?? '—' }}</td>
                                 <td class="px-4 py-3 font-mono text-xs">
                                     <a href="{{ route('admin.fees.invoices.show', $inv) }}" class="text-link hover:underline">{{ $inv->invoice_no }}</a>
+                                    <span class="block font-sans text-muted">{{ $inv->periodLabel() }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-xs text-muted">{{ $inv->due_on->format('Y-m-d') }}</td>
+                                <td class="px-4 py-3 text-xs text-muted">{{ \App\Support\NepaliDate::format($inv->due_on) }}</td>
                                 <td class="px-4 py-3 text-right text-muted">{{ \App\Services\Fees\Money::format($inv->amount) }}</td>
                                 <td class="px-4 py-3 text-right text-muted">
                                     {{ $inv->fine > 0 ? \App\Services\Fees\Money::format($inv->fine) : '—' }}

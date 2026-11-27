@@ -7,12 +7,17 @@ use App\Http\Requests\Admin\Exams\ExamTermRequest;
 use App\Models\AcademicYear;
 use App\Models\ExamTerm;
 use App\Services\AuditLogger;
+use App\Services\Exams\MissingMarks;
 use App\Services\SchoolManagement\Roster;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Exam terms of a year (first terminal … final), their weightage, and publishing. */
+/**
+ * Exam terms of a year (first terminal … final), their weightage, and publishing.
+ * Publishing first shows what is missing (MissingMarks); with anything missing it needs an
+ * explicit "Publish anyway", which is audit-logged with the missing counts.
+ */
 class ExamTermController extends Controller
 {
     /** Suggested terms for a new year (names and weightage can be changed). */
@@ -23,7 +28,7 @@ class ExamTermController extends Controller
         ['Final', 'वार्षिक', 40],
     ];
 
-    public function __construct(private AuditLogger $audit, private Roster $roster) {}
+    public function __construct(private AuditLogger $audit, private Roster $roster, private MissingMarks $missing) {}
 
     public function index(Request $request): View
     {
@@ -82,12 +87,31 @@ class ExamTermController extends Controller
         return redirect()->route('admin.exams.terms.index', ['year' => $term->academic_year_id])->with('success', 'Exam deleted.');
     }
 
-    public function publish(ExamTerm $term): RedirectResponse
+    /** Before publishing: missing marks per section and subject, and missing elective choices. */
+    public function review(ExamTerm $term): View
     {
-        $term->forceFill(['published_at' => now()])->save();
-        $this->audit->log('exam_term.published', $term, ['name' => $term->name]);
+        return view('admin.exams.terms.publish', ['term' => $term, 'missing' => $this->missing->forTerm($term)]);
+    }
 
-        return back()->with('success', "{$term->name} results published. Marks are now locked.");
+    public function publish(Request $request, ExamTerm $term): RedirectResponse
+    {
+        if ($term->isPublished()) {
+            return redirect()->route('admin.exams.terms.index', ['year' => $term->academic_year_id])->with('success', __(':term is already published.', ['term' => $term->name]));
+        }
+        $missing = $this->missing->forTerm($term);
+        if ($missing['total'] > 0 && ! $request->boolean('publish_anyway')) {
+            return redirect()->route('admin.exams.terms.review', $term)
+                ->with('error', __(':count marks or elective choices are still missing. Fill them in, or tick "Publish anyway" to publish as it is.', ['count' => $missing['total']]));
+        }
+
+        $term->forceFill(['published_at' => now()])->save();
+        $this->audit->log($missing['total'] > 0 ? 'exam_term.published_with_missing' : 'exam_term.published', $term, array_filter([
+            'name' => $term->name,
+            'missing_total' => $missing['total'] ?: null,
+            'missing' => MissingMarks::summary($missing) ?: null,
+        ]));
+
+        return redirect()->route('admin.exams.terms.index', ['year' => $term->academic_year_id])->with('success', "{$term->name} results published. Marks are now locked.");
     }
 
     public function unpublish(ExamTerm $term): RedirectResponse

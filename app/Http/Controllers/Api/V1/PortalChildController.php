@@ -13,7 +13,6 @@ use App\Models\Student;
 use App\Models\StudentAttendance;
 use App\Models\StudentOutpass;
 use App\Models\StudentTransport;
-use App\Models\Subject;
 use App\Services\Attendance\AttendanceService;
 use App\Services\Exams\ExamRoutine;
 use App\Services\Exams\ResultService;
@@ -181,7 +180,7 @@ class PortalChildController extends ApiController
         ]]);
     }
 
-    /** Published exam results of the current year, one entry per term, with subject grades. */
+    /** Published exam results of the current year, one entry per term, with grades for the subjects the child takes. */
     public function results(Request $request, ResultService $results): JsonResponse
     {
         $this->access->requireModule('exams');
@@ -206,8 +205,11 @@ class PortalChildController extends ApiController
                 'pdf_url' => URL::temporarySignedRoute('documents.report-card', now()->addMinutes(30), ['enrollment' => $enrollment->id, 'term' => $term->id]),
                 'result_on' => $term->result_on?->toDateString(),
                 'gpa' => $r->gpa,
-                'grade' => $r->grade->letter,
-                'remark' => $r->grade->remark,
+                // Withheld: an elective choice is still missing, so there is no overall grade yet (not NG).
+                'grade' => $r->isWithheld() ? '–' : $r->grade->letter,
+                'remark' => $r->isWithheld() ? 'Result withheld: elective subject not chosen yet' : $r->grade->remark,
+                'withheld' => $r->isWithheld(),
+                'missing_electives' => array_keys($r->missingElectives),
                 'percent' => $r->percent(),
                 'obtained' => $r->obtained,
                 'full' => $r->full,

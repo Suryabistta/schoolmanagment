@@ -339,5 +339,22 @@
     ":gateway has not confirmed this payment yet. This usually takes a few minutes. Please do not pay again: we keep checking, and the receipt appears here once it is confirmed.": ":gateway ले यो भुक्तानी अझै पुष्टि गरेको छैन। यसमा सामान्यतया केही मिनेट लाग्छ। कृपया फेरि नतिर्नुहोस्: हामी जाँच गरिरहन्छौं, र पुष्टि भएपछि रसिद यहीँ देखिन्छ।",
     "Amount:": "रकम:",
     "Check again": "फेरि जाँच गर्नुहोस्",
-    "Keep this reference. If money was deducted and no receipt appears within a day, contact the school office with it.": "यो सन्दर्भ नम्बर राख्नुहोस्। रकम काटिएर एक दिनभित्र रसिद नआएमा, यसैसहित विद्यालय कार्यालयमा सम्पर्क गर्नुहोस्।"
+    "Keep this reference. If money was deducted and no receipt appears within a day, contact the school office with it.": "यो सन्दर्भ नम्बर राख्नुहोस्। रकम काटिएर एक दिनभित्र रसिद नआएमा, यसैसहित विद्यालय कार्यालयमा सम्पर्क गर्नुहोस्।",
+    "Pay fees": "शुल्क तिर्नुहोस्",
+    "Pay fees online": "शुल्क अनलाइन तिर्नुहोस्",
+    "Months to pay": "तिर्ने महिना",
+    "Pay": "तिर्ने",
+    "How much to pay": "कति तिर्ने",
+    "The months ticked above": "माथि छानिएका महिना",
+    "An amount": "कुनै रकम",
+    "Fees are paid oldest first: ticking a month also ticks the months before it.": "शुल्क सबैभन्दा पुरानो महिनाबाट तिरिन्छ: कुनै महिना छान्दा त्योभन्दा अघिका महिना पनि छानिन्छन्।",
+    "Amount to pay (Rs)": "तिर्ने रकम (रु.)",
+    "From :min up to :max. It pays the oldest months first.": ":min देखि :max सम्म। यसले सबैभन्दा पुराना महिना पहिले तिर्छ।",
+    "You will pay": "तपाईंले तिर्ने रकम",
+    "Pay via :gateway": ":gateway मार्फत तिर्नुहोस्",
+    "The amount is checked against your dues before you are sent to :gateway.": ":gateway मा पठाउनुअघि रकम तपाईंको बाँकी शुल्कसँग जाँचिन्छ।",
+    "Choose the months to pay starting from the oldest: fees are always paid oldest first.": "सबैभन्दा पुरानो महिनाबाट सुरु गरी तिर्ने महिना छान्नुहोस्: शुल्क सधैं पुरानो महिनाबाट तिरिन्छ।",
+    "Enter an amount from :min to :max.": ":min देखि :max सम्मको रकम लेख्नुहोस्।",
+    "Kept as advance (it pays your next fees):": "अग्रिमको रूपमा राखिएको (यसले अर्को शुल्क तिर्छ):",
+    "Amount in words:": "अक्षरमा रकम:"
 }

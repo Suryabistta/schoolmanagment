@@ -56,15 +56,7 @@
             </div>
 
             <div x-show="borrowerType === 'student'">
-                <label for="student_id" class="form-label required">Select Student</label>
-                <select name="student_id" id="student_id" class="form-select w-full">
-                    <option value="">-- Choose Student --</option>
-                    @foreach ($students as $st)
-                        <option value="{{ $st->id }}" {{ old('student_id') == $st->id ? 'selected' : '' }}>
-                            {{ $st->fullName() }} ({{ $st->admission_no }})
-                        </option>
-                    @endforeach
-                </select>
+                <x-admin.student-picker name="student_id" for="library" :label="__('Student')" />
             </div>
 
             <div x-show="borrowerType === 'staff'" x-cloak>

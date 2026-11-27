@@ -70,6 +70,7 @@
                                                    name="amounts[{{ $class->id }}][{{ $head->id }}]"
                                                    value="{{ old('amounts.'.$class->id.'.'.$head->id, $display) }}"
                                                    class="form-input text-right text-xs w-24 ml-auto py-1 px-2"
+                                                   aria-label="{{ $class->label() }}: {{ $head->name }} (Rs)"
                                                    placeholder="0.00">
                                         </td>
                                     @endforeach
@@ -79,7 +80,7 @@
                     </table>
                 </div>
                 <div class="border-t border-line bg-surface p-4 flex items-center justify-between">
-                    <p class="text-xs text-muted">Leave empty or 0 if a fee head does not apply to that class.</p>
+                    <p class="text-xs text-muted">Leave empty or 0 if a fee head does not apply to that class. Transport and Hostel are billed from each student's bus stop fare and hostel room fee; an amount entered here for them is charged to the whole class instead.</p>
                     <button type="submit" class="btn btn-primary">Save Fee Structure</button>
                 </div>
             </div>

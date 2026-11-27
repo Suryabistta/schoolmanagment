@@ -152,3 +152,16 @@ it('shows a module-aware dashboard', function () {
     app(ModuleManager::class)->override($this->school, 'notices', false);
     $this->get('/admin')->assertOk()->assertDontSee('Post a notice')->assertDontSee('Active notices');
 });
+
+it('finds users by name, email or mobile, and by role', function () {
+    teacher(['name' => 'Gita Sharma', 'email' => 'gita@example.com', 'phone' => '9841234567']);
+    accountant(['name' => 'Hari Thapa']);
+
+    $this->get('/admin/users?q=984-1234567')->assertOk()->assertSee('Gita Sharma')->assertDontSee('Hari Thapa');
+    $this->get('/admin/users?role=accountant')->assertOk()->assertSee('Hari Thapa')->assertDontSee('Gita Sharma');
+});
+
+it('needs an email or a mobile number for an account', function () {
+    $this->post('/admin/users', ['name' => 'No Contact', 'role' => 'teacher', 'password_setup' => 'temporary', 'password' => 'StrongPass123'])
+        ->assertSessionHasErrors(['email' => 'Enter an email or a mobile number, so the person can sign in.']);
+});

@@ -1,14 +1,16 @@
 @php
     $user = auth()->user();
     // Unread counts shown as badges in the sidebar.
-    $badges = [
+    $badges = $user->can('manage-content') ? [
         'admin.admission-inquiries.index' => module_enabled('admissions') ? \App\Models\AdmissionInquiry::where('status', 'new')->count() : 0,
         'admin.contact-inquiries.index' => \App\Models\ContactInquiry::where('status', 'new')->count(),
-    ];
+    ] : [];
     $groups = collect(config('navigation.admin'))
         ->map(fn ($g) => [...$g, 'items' => array_values(array_filter($g['items'], fn ($i) =>
             \App\Support\Navigation::visible($i) && (! isset($i['can']) || $user->can($i['can']))))])
         ->filter(fn ($g) => $g['items']);
+    // The top-bar search box appears only for users who can search something (see GlobalSearchController).
+    $searchScopes = \App\Http\Controllers\Admin\GlobalSearchController::scopesFor($user, app(\App\Services\ModuleManager::class));
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -21,6 +23,7 @@
     @vite(['resources/css/admin.css', 'resources/js/admin.js'])
 </head>
 <body x-data="{ sidebar: false }" @keydown.escape.window="sidebar = false" class="min-h-screen">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-(--radius-control) focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-(--shadow-card)">{{ __('Skip to content') }}</a>
     {{-- Sidebar --}}
     <div x-show="sidebar" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-brand-900/40 lg:hidden" @click="sidebar = false"></div>
     <aside :class="sidebar ? 'translate-x-0' : '-translate-x-full'"
@@ -31,10 +34,30 @@
         </div>
         <nav aria-label="Admin" class="flex-1 overflow-y-auto px-3 py-4">
             @foreach ($groups as $group)
-                @if ($group['group'])
-                    <p class="mt-5 mb-1.5 px-3 text-xs font-medium text-white/45">{{ $group['group'] }}</p>
+                @php
+                    $collapsible = $group['collapsible'] ?? false;
+                    $groupId = 'nav-'.\Illuminate\Support\Str::slug($group['group'] ?? 'main');
+                    $groupActive = collect($group['items'])->contains(fn ($i) => request()->routeIs($i['match']));
+                    // Folded by default for staff who rarely need it; open when you are on one of its pages, and for content editors.
+                    $groupOpen = $groupActive || $user->role === \App\Enums\Role::Editor;
+                    $groupBadge = collect($group['items'])->sum(fn ($i) => $badges[$i['route']] ?? 0);
+                @endphp
+                @if ($collapsible)
+                    <div x-data="navGroup(@js('admin-nav:'.$groupId), @js($groupOpen), @js($groupActive))">
+                    <button type="button" @click="toggle()" :aria-expanded="open.toString()" aria-controls="{{ $groupId }}"
+                            class="mt-5 mb-1.5 flex w-full items-center justify-between gap-2 rounded-(--radius-control) px-3 py-1 text-xs font-medium text-white/60 hover:text-white">
+                        <span>{{ __($group['group']) }}</span>
+                        <span class="flex items-center gap-2">
+                            @if ($groupBadge)
+                                <span x-show="! open" class="rounded-full bg-gold px-1.5 text-xs font-semibold text-brand-900 tabular-nums">{{ $groupBadge }}<span class="sr-only"> {{ __('new') }}</span></span>
+                            @endif
+                            <x-heroicon-o-chevron-down class="size-4 transition-transform" ::class="open ? 'rotate-180' : ''" aria-hidden="true" />
+                        </span>
+                    </button>
+                @elseif ($group['group'])
+                    <p class="mt-5 mb-1.5 px-3 text-xs font-medium text-white/60">{{ __($group['group']) }}</p>
                 @endif
-                <ul class="space-y-0.5">
+                <ul id="{{ $groupId }}" class="space-y-0.5" @if ($collapsible) x-show="open" x-collapse @unless ($groupOpen) x-cloak @endunless @endif>
                     @foreach ($group['items'] as $item)
                         @php $active = request()->routeIs($item['match']); @endphp
                         <li>
@@ -45,7 +68,7 @@
                                    'hover:bg-white/5 hover:text-white' => ! $active,
                                ])>
                                 <x-dynamic-component :component="'heroicon-o-'.$item['icon']" @class(['size-5 shrink-0', 'text-gold' => $active]) aria-hidden="true" />
-                                <span class="flex-1">{{ $item['label'] }}</span>
+                                <span class="flex-1">{{ __($item['label']) }}</span>
                                 @if ($badges[$item['route']] ?? 0)
                                     <span class="rounded-full bg-gold px-1.5 text-xs font-semibold text-brand-900 tabular-nums" aria-label="{{ $badges[$item['route']] }} new">{{ $badges[$item['route']] }}</span>
                                 @endif
@@ -53,11 +76,12 @@
                         </li>
                     @endforeach
                 </ul>
+                @if ($collapsible)</div>@endif
             @endforeach
         </nav>
         <div class="border-t border-white/10 p-3">
             <a href="{{ route('home') }}" target="_blank" class="flex items-center gap-3 rounded-(--radius-control) px-3 py-2 text-sm hover:bg-white/5 hover:text-white">
-                <x-heroicon-o-arrow-top-right-on-square class="size-5" aria-hidden="true" /> View website
+                <x-heroicon-o-arrow-top-right-on-square class="size-5" aria-hidden="true" /> {{ __('View website') }}
             </a>
         </div>
     </aside>
@@ -76,6 +100,19 @@
                     @endif
                 </ol>
             </nav>
+            @if ($searchScopes)
+                <form method="GET" action="{{ route('admin.search') }}" role="search" class="hidden md:block">
+                    <label for="admin-global-search" class="sr-only">{{ __('Search students and staff') }}</label>
+                    <div class="relative">
+                        <x-heroicon-o-magnifying-glass class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+                        <input id="admin-global-search" type="search" name="q" maxlength="50" value="{{ request()->routeIs('admin.search') ? request('q') : '' }}"
+                               placeholder="{{ in_array('staff', $searchScopes, true) ? __('Search students, staff…') : __('Search students…') }}" class="form-input w-56 pl-8 lg:w-72">
+                    </div>
+                </form>
+                <a href="{{ route('admin.search') }}" class="grid size-10 place-items-center rounded-(--radius-control) hover:bg-surface md:hidden" aria-label="{{ __('Search') }}">
+                    <x-heroicon-o-magnifying-glass class="size-5" aria-hidden="true" />
+                </a>
+            @endif
             <div x-data="{ open: false }" class="relative" @click.outside="open = false">
                 <button type="button" @click="open = !open" :aria-expanded="open" class="flex items-center gap-2 rounded-(--radius-control) px-2 py-1.5 text-sm hover:bg-surface">
                     <span class="grid size-8 place-items-center rounded-full bg-brand-50 font-semibold text-brand" aria-hidden="true">{{ mb_substr($user->name, 0, 1) }}</span>
@@ -99,7 +136,7 @@
             </div>
         </header>
 
-        <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <main id="main" tabindex="-1" class="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8">
             @php($supportSession = app(\App\Services\Platform\SupportSession::class))
             @if ($support = $supportSession->current())
                 <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-control) border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="status">

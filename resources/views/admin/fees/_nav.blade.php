@@ -4,6 +4,7 @@
         ['Counter collect', 'admin.fees.index', 'manage-fees'],
         ['Receipts', 'admin.fees.receipts.index', 'manage-fees'],
         ['Invoices', 'admin.fees.invoices.index', 'manage-fees'],
+        ['One-off charges', 'admin.fees.charges.index', 'manage-fees'],
         ['Fee structure', 'admin.fees.structures.edit', 'manage-fees'],
         ['Discounts', 'admin.fees.discounts.index', 'manage-fees'],
         ['Fee heads', 'admin.fees.heads.index', 'manage-fees'],
@@ -19,7 +20,7 @@
             @php
                 $active = request()->routeIs($route) || (
                     request()->routeIs(str_replace(['.index', '.edit'], '.*', $route)) &&
-                    ! in_array($route, ['admin.fees.index', 'admin.fees.receipts.index', 'admin.fees.invoices.index'], true)
+                    ! in_array($route, ['admin.fees.index', 'admin.fees.receipts.index', 'admin.fees.invoices.index', 'admin.fees.charges.index'], true)
                 );
                 if ($route === 'admin.fees.index' && request()->routeIs('admin.fees.collect*')) {
                     $active = true;

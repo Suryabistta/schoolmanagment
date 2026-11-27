@@ -36,20 +36,12 @@
         <form method="POST" action="{{ route('admin.hostel.allocations.store') }}" class="card p-6 space-y-4">
             @csrf
 
-            <div>
-                <label for="student_id" class="form-label required">Select Boarding Student</label>
-                <select name="student_id" id="student_id" class="form-select w-full" required>
-                    <option value="">-- Choose Student --</option>
-                    @foreach ($students as $st)
-                        <option value="{{ $st->id }}">{{ $st->fullName() }} ({{ $st->admission_no }})</option>
-                    @endforeach
-                </select>
-            </div>
+            <x-admin.student-picker name="student_id" for="hostel" :label="__('Boarding student')" required />
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="form-label required">Select Hostel Building</label>
-                    <select x-model="selectedBuildingId" class="form-select w-full" required>
+                    <label for="building_id" class="form-label required">Select Hostel Building</label>
+                    <select id="building_id" x-model="selectedBuildingId" class="form-select w-full" required>
                         <option value="">-- Choose Building --</option>
                         <template x-for="b in buildings" :key="b.id">
                             <option :value="b.id" x-text="b.name + ' (' + b.type + ')'"></option>
@@ -61,7 +53,7 @@
                     <select name="hostel_room_id" id="hostel_room_id" class="form-select w-full" required :disabled="!selectedBuildingId">
                         <option value="">-- Choose Room --</option>
                         <template x-for="r in rooms" :key="r.id">
-                            <option :value="r.id" x-text="'Room ' + r.room_no + ' (' + r.total_beds + ' beds, Rs. ' + r.monthly_fee + '/mo)'"></option>
+                            <option :value="r.id" x-text="'Room ' + r.room_no + ' (' + r.total_beds + ' beds, ' + r.fee + '/mo)'"></option>
                         </template>
                     </select>
                 </div>
@@ -70,7 +62,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label for="bed_no" class="form-label required">Bed Number / Label</label>
-                    <input type="text" name="bed_no" id="bed_no" placeholder="e.g. Bed-A or 1" class="form-input w-full font-mono font-semibold" required>
+                    <input type="text" name="bed_no" id="bed_no" value="{{ old('bed_no') }}" placeholder="e.g. Bed-A or 1" class="form-input w-full font-mono font-semibold" required>
                 </div>
                 <div>
                     <label for="allocated_at" class="form-label required">Allocation Date (AD)</label>

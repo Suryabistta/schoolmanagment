@@ -18,8 +18,8 @@
                             {{ $p->payment_status === 'paid' ? 'Paid' : 'Pending' }}
                         </span>
                     </div>
-                    <p class="mt-2 text-2xl font-semibold tabular-nums text-ink">Rs. {{ number_format((float) $p->net_salary, 2) }}</p>
-                    <p class="mt-1 text-xs text-muted">Net pay · basic Rs. {{ number_format((float) $p->basic_salary, 2) }}</p>
+                    <p class="mt-2 text-2xl font-semibold tabular-nums text-ink">{{ \App\Services\Fees\Money::rupees($p->net_salary) }}</p>
+                    <p class="mt-1 text-xs text-muted">Net pay · basic {{ \App\Services\Fees\Money::rupees($p->basic_salary) }}</p>
                 </a>
             @endforeach
         </div>

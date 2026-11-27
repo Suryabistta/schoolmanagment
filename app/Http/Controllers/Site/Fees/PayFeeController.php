@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Site\Fees;
 
 use App\Http\Controllers\Controller;
+use App\Models\Fees\FeeInvoice;
 use App\Models\Fees\FeeOnlinePayment;
 use App\Models\Fees\FeePayment;
 use App\Models\Student;
@@ -11,12 +12,14 @@ use App\Services\Fees\FeeSettings;
 use App\Services\Fees\Gateways\GatewayException;
 use App\Services\Fees\Gateways\GatewayManager;
 use App\Services\Fees\Gateways\PaymentGateway;
+use App\Services\Fees\Money;
 use App\Services\Fees\OnlinePaymentVerifier;
 use App\Services\Fees\PaymentService;
 use App\Support\NepaliDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +28,8 @@ use Illuminate\View\View;
 /**
  * Public "pay your fee" pages (docs/08-FEES.md). A payer proves who they are with admission no + date of
  * birth or guardian phone; the looked-up student stays in the session while it is used (30 minutes idle).
+ * The payer may pay everything, the oldest months they tick, or an amount from a minimum up to the dues;
+ * the amount is always worked out here from the current dues and paid oldest first.
  */
 class PayFeeController extends Controller
 {
@@ -115,6 +120,7 @@ class PayFeeController extends Controller
             'dues' => $dues,
             'total' => $dues->sum('due'),
             'fines' => $dues->sum('pending_fine'),
+            'minimum' => $this->minimumPayment($dues, $settings),
             'gateways' => $gateways->available(),
             'testGateways' => $this->testModeLabels($gateways, $settings),
         ]);
@@ -135,18 +141,20 @@ class PayFeeController extends Controller
         }
 
         $dues = $payments->dues($student, lock: true);
-        $total = $dues->sum('due');
-        if ($total <= 0) {
+        if ($dues->sum('due') <= 0) {
             return redirect()->route('fees.pay.dues')->with('info', __('No dues are currently outstanding.'));
         }
+
+        $amount = $this->chosenAmount($request, $dues, $settings);
+        [$plan] = $payments->plan($dues, $amount);
 
         $online = FeeOnlinePayment::create([
             'student_id' => $student->id,
             'gateway' => $gateway,
             'mode' => $settings->mode($gateway),
             'transaction_uuid' => (string) Str::uuid(),
-            'amount' => $total,
-            'fine' => $dues->sum('pending_fine'),
+            'amount' => $amount,
+            'fine' => array_sum(array_column($plan, 'fine')),
             'status' => 'pending',
         ]);
 
@@ -234,6 +242,60 @@ class PayFeeController extends Controller
         $this->forgetStudent($request);
 
         return redirect()->route('fees.pay.show');
+    }
+
+    /**
+     * The amount to pay, from the payer's choice checked against the dues as they are now: everything
+     * (the default), the oldest months ticked (they must start from the oldest, as money pays the oldest
+     * dues first), or an amount from the minimum up to the dues. The page never sends amounts per invoice.
+     *
+     * @param  Collection<int, FeeInvoice>  $dues
+     */
+    private function chosenAmount(Request $request, Collection $dues, FeeSettings $settings): int
+    {
+        $data = $request->validate([
+            'pay' => ['nullable', 'in:all,months,amount'],
+            'invoices' => ['nullable', 'array', 'max:60'],
+            'invoices.*' => ['integer'],
+            'amount' => ['nullable', 'string', 'max:20'],
+        ]);
+        $total = (int) $dues->sum('due');
+
+        if (($data['pay'] ?? 'all') === 'months') {
+            $chosen = collect($data['invoices'] ?? [])->map(fn ($id) => (int) $id)->unique()->sort()->values();
+            $oldest = $dues->take($chosen->count());
+            if ($chosen->isEmpty() || $chosen->all() !== $oldest->pluck('id')->sort()->values()->all()) {
+                throw ValidationException::withMessages(['invoices' => __('Choose the months to pay starting from the oldest: fees are always paid oldest first.')]);
+            }
+
+            return (int) $oldest->sum('due');
+        }
+
+        if (($data['pay'] ?? 'all') === 'amount') {
+            $minimum = $this->minimumPayment($dues, $settings);
+            $amount = Money::parse($data['amount'] ?? '');
+            if ($amount === null || $amount < $minimum || $amount > $total) {
+                throw ValidationException::withMessages(['amount' => __('Enter an amount from :min to :max.', ['min' => Money::format($minimum), 'max' => Money::format($total)])]);
+            }
+
+            return $amount;
+        }
+
+        return $total;
+    }
+
+    /**
+     * Least that can be paid online now: the school's minimum if it set one, otherwise the oldest month's due;
+     * never more than the dues.
+     *
+     * @param  Collection<int, FeeInvoice>  $dues
+     */
+    private function minimumPayment(Collection $dues, FeeSettings $settings): int
+    {
+        $total = (int) $dues->sum('due');
+        $minimum = $settings->onlineMinimum() ?: (int) ($dues->first()?->due ?? 0);
+
+        return min($minimum, $total);
     }
 
     /** @param  array{date_of_birth?: ?string, date_of_birth_bs?: ?string, phone?: ?string}  $data */

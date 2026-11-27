@@ -28,7 +28,7 @@
         <div class="card p-6 border-l-4 border-l-emerald-500">
             <p class="text-xs font-semibold uppercase tracking-wider text-muted">Total Fee Collections (Inflow)</p>
             <p class="text-3xl font-extrabold text-emerald-700 mt-2 font-mono">
-                Rs. {{ \App\Services\Fees\Money::format($totalIncome, false) }}
+                {{ \App\Services\Fees\Money::format($totalIncome) }}
             </p>
             <p class="text-2xs text-muted mt-1">Approved fee receipts in {{ $fiscalYear }} (not cancelled, pending, rejected or test)</p>
         </div>
@@ -36,15 +36,15 @@
         <div class="card p-6 border-l-4 border-l-rose-500">
             <p class="text-xs font-semibold uppercase tracking-wider text-muted">Total Expenses (Outflow)</p>
             <p class="text-3xl font-extrabold text-rose-700 mt-2 font-mono">
-                Rs. {{ \App\Services\Fees\Money::format($totalExpense, false) }}
+                {{ \App\Services\Fees\Money::format($totalExpense) }}
             </p>
-            <p class="text-2xs text-muted mt-1">Recorded operational vouchers in {{ $fiscalYear }}</p>
+            <p class="text-2xs text-muted mt-1">{{ __('Expense vouchers dated in :year (voided vouchers left out)', ['year' => $fiscalYear]) }}</p>
         </div>
 
         <div class="card p-6 border-l-4 {{ $netBalance >= 0 ? 'border-l-sky-500' : 'border-l-amber-500' }}">
             <p class="text-xs font-semibold uppercase tracking-wider text-muted">Net Cash Balance (Surplus)</p>
             <p class="text-3xl font-extrabold font-mono mt-2 {{ $netBalance >= 0 ? 'text-sky-700' : 'text-amber-700' }}">
-                Rs. {{ \App\Services\Fees\Money::format($netBalance, false) }}
+                {{ \App\Services\Fees\Money::format($netBalance) }}
             </p>
             <p class="text-2xs text-muted mt-1">Inflow minus outflow</p>
         </div>
@@ -64,7 +64,7 @@
                     <div>
                         <div class="flex items-center justify-between text-xs font-medium text-slate-800 mb-1">
                             <span>{{ $cat['name'] }}</span>
-                            <span class="font-mono">Rs. {{ \App\Services\Fees\Money::format($cat['amount'], false) }} ({{ $percent }}%)</span>
+                            <span class="font-mono">{{ \App\Services\Fees\Money::format($cat['amount']) }} ({{ $percent }}%)</span>
                         </div>
                         <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                             <div class="bg-primary h-2 rounded-full" style="width: {{ $percent }}%"></div>

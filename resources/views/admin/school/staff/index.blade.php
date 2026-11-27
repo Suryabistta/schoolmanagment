@@ -4,7 +4,7 @@
 @section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Staff']]" />@endsection
 
 @section('content')
-    <x-admin.page-header title="Staff" description="Internal staff records. Link a sign-in account so a teacher can see the sections they are class teacher of.">
+    <x-admin.page-header title="Staff" :description="__('Internal staff records. Give a staff member a login from their record so they can sign in and see the sections they teach.')">
         <div class="flex items-center gap-2">
             <a href="{{ route('admin.staff.id-cards') }}" class="btn btn-secondary">
                 <x-heroicon-o-identification class="size-4" aria-hidden="true" /> Staff ID Cards
@@ -14,7 +14,7 @@
         <a href="{{ route('admin.staff.import') }}" class="btn btn-secondary"><x-heroicon-o-arrow-up-tray class="size-4" aria-hidden="true" /> Import</a>
     </x-admin.page-header>
 
-    <x-admin.filters :search="$search" placeholder="Search name, designation, department">
+    <x-admin.filters :search="$search" :placeholder="__('Search name, phone, designation, department')">
         <label for="filter-status" class="sr-only">Status</label>
         <select id="filter-status" name="status" class="form-input w-auto">
             <option value="">Any status</option>

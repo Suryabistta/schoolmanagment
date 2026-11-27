@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin\Payroll;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payroll;
-use App\Models\SalaryStructure;
 use App\Models\StaffMember;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -31,7 +30,6 @@ class MyPayslipController extends Controller
 
         return view('admin.payroll.payslip', [
             'payroll' => $payroll,
-            'structure' => SalaryStructure::where('staff_id', $staff->id)->first(),
             'monthName' => PayrollController::MONTHS_BS[$payroll->month_bs] ?? "Month {$payroll->month_bs}",
         ]);
     }

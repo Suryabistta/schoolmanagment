@@ -2,7 +2,9 @@
 
 namespace App\Services\Fees;
 
+use App\Enums\Fees\CreditEntryType;
 use App\Enums\Fees\PaymentMethod;
+use App\Models\Fees\FeeCreditEntry;
 use App\Models\Fees\FeeDayClosing;
 use App\Models\Fees\FeeInvoice;
 use App\Models\Fees\FeeOnlinePayment;
@@ -23,16 +25,21 @@ use InvalidArgumentException;
 /**
  * Records, approves, cancels and numbers receipts. A receipt belongs to a student and is
  * allocated to their dues oldest first (each invoice's late fine before its fee); money above
- * the dues is kept on the receipt as "unallocated" (refund or hold as advance), never absorbed.
+ * the dues is kept as the student's advance (credit ledger, FeeCreditEntry), never absorbed.
+ * The advance pays later invoices (applyAdvance) or is refunded (refundAdvance).
  * All changes to invoices' paid/fine totals go through here.
  */
 class PaymentService
 {
     public function __construct(private FeeSettings $settings, private AuditLogger $audit) {}
 
-    /** Late fine due if the invoice were paid on $date (flat, charged once per invoice). */
+    /** Late fine due if the invoice were paid on $date (flat, charged once per monthly invoice; one-off charges have none). */
     public function pendingFine(FeeInvoice $invoice, ?DateTimeInterface $date = null): int
     {
+        if ($invoice->isCharge()) {
+            return 0;
+        }
+
         $date = Carbon::instance($date ?? today())->startOfDay();
         $late = $date->gt($invoice->due_on->copy()->addDays($this->settings->graceDays()));
 
@@ -56,14 +63,35 @@ class PaymentService
             ->filter(fn ($i) => $i->due > 0)->values();
     }
 
+    /** The student's advance (credit) held now, in paisa. */
+    public function advance(Student $student): int
+    {
+        return FeeCreditEntry::balanceFor($student->id);
+    }
+
     /**
-     * Record money received. Counter payments may not exceed the dues (partial is fine);
-     * a verified online payment is always recorded, any excess is kept as unallocated.
+     * At a glance, for the student's profile: dues now (with late fines), advance held, last receipt that counts.
+     *
+     * @return array{due: int, advance: int, last_payment: ?FeePayment}
+     */
+    public function summary(Student $student): array
+    {
+        return [
+            'due' => (int) $this->dues($student)->sum('due'),
+            'advance' => $this->advance($student),
+            'last_payment' => FeePayment::where('student_id', $student->id)->settled()->latest('paid_on')->latest('id')->first(),
+        ];
+    }
+
+    /**
+     * Record money received. A counter payment above the dues needs $keepAdvance (the collector confirmed
+     * keeping the extra as advance); a verified online payment is always recorded. Any excess becomes the
+     * student's advance once the receipt counts (a pending bank deposit: on approval).
      * Collectors other than school admins cannot add cash to a day already handed over.
      */
-    public function record(Student $student, int $amount, PaymentMethod $method, Carbon $paidOn, ?string $reference = null, ?User $by = null, ?int $tendered = null, bool $waiveFine = false, ?FeeOnlinePayment $online = null): FeePayment
+    public function record(Student $student, int $amount, PaymentMethod $method, Carbon $paidOn, ?string $reference = null, ?User $by = null, ?int $tendered = null, bool $waiveFine = false, ?FeeOnlinePayment $online = null, bool $keepAdvance = false): FeePayment
     {
-        return DB::transaction(function () use ($student, $amount, $method, $paidOn, $reference, $by, $tendered, $waiveFine, $online) {
+        return DB::transaction(function () use ($student, $amount, $method, $paidOn, $reference, $by, $tendered, $waiveFine, $online, $keepAdvance) {
             if ($method === PaymentMethod::Cash && $by && ! $by->isSchoolAdmin() && $this->isHandedOver($by, $paidOn)) {
                 throw new CashDayClosedException('Cash for '.$paidOn->format('Y-m-d').' ('.NepaliDate::bs($paidOn, 'Y-m-d').' BS) has already been handed over. Ask a school admin to record this receipt.');
             }
@@ -73,8 +101,8 @@ class PaymentService
             if ($amount <= 0) {
                 throw new InvalidArgumentException('The amount must be more than zero.');
             }
-            if (! $online && $amount > $total) {
-                throw new InvalidArgumentException('The amount is more than the dues ('.Money::format($total).').');
+            if (! $online && $amount > $total && ! $keepAdvance) {
+                throw new ExcessNotConfirmedException($amount - $total, $total);
             }
             if ($tendered !== null && $tendered < $amount) {
                 throw new InvalidArgumentException('The cash received is less than the amount being paid.');
@@ -100,6 +128,7 @@ class PaymentService
             }
             if (! $pending) {
                 $this->apply($payment, 1);
+                $this->keepAsAdvance($payment, $by);
             }
 
             $this->audit->log('fee.payment.recorded', $payment, array_filter([
@@ -115,7 +144,7 @@ class PaymentService
     /**
      * Admin decision on a pending bank deposit. On approval the allocation is planned again against
      * the dues as they are now (other payments may have come in meanwhile), so a fine is charged once
-     * and anything above the current dues is kept as unallocated instead of overpaying invoices.
+     * and anything above the current dues is kept as the student's advance instead of overpaying invoices.
      */
     public function decide(FeePayment $payment, bool $approve, User $by): void
     {
@@ -138,6 +167,7 @@ class PaymentService
             $payment->forceFill(['approval' => $approve ? 'approved' : 'rejected', 'approved_by' => $by->id, 'approved_at' => now()])->save();
             if ($approve) {
                 $this->apply($payment, 1);
+                $this->keepAsAdvance($payment, $by);
             }
             $this->audit->log($approve ? 'fee.payment.approved' : 'fee.payment.rejected', $payment, array_filter([
                 'receipt_no' => $payment->receipt_no,
@@ -146,7 +176,11 @@ class PaymentService
         });
     }
 
-    /** Cancel a receipt (it keeps its number) and take its amounts back off the invoices. */
+    /**
+     * Cancel a receipt (it keeps its number) and take its amounts back off the invoices, including what its
+     * advance paid later. What is left of its advance is taken back. A receipt whose advance was partly
+     * refunded cannot be cancelled: that money has already gone back to the payer.
+     */
     public function cancel(FeePayment $payment, string $reason, User $by): void
     {
         DB::transaction(function () use ($payment, $reason, $by) {
@@ -154,14 +188,114 @@ class PaymentService
             if ($payment->isCancelled()) {
                 return;
             }
+
+            $entries = FeeCreditEntry::where('fee_payment_id', $payment->id)->lockForUpdate()->get();
+            $refunded = -(int) $entries->where('type', CreditEntryType::Refund)->sum('amount');
+            if ($refunded > 0) {
+                throw new InvalidArgumentException(Money::format($refunded)." of this receipt's advance has been refunded, so the receipt cannot be cancelled.");
+            }
+
             if ($payment->approval === 'approved') {
                 $this->apply($payment, -1);
             }
+            $left = (int) $entries->sum('amount');
+            if ($left > 0) {
+                FeeCreditEntry::create([
+                    'student_id' => $payment->student_id, 'fee_payment_id' => $payment->id, 'type' => CreditEntryType::Cancelled,
+                    'amount' => -$left, 'entry_on' => today(), 'note' => $reason, 'created_by' => $by->id,
+                ]);
+            }
             $payment->forceFill(['status' => 'cancelled', 'cancelled_at' => now(), 'cancelled_by' => $by->id, 'cancel_reason' => $reason])->save();
 
-            $this->audit->log('fee.receipt.cancelled', $payment, [
+            $this->audit->log('fee.receipt.cancelled', $payment, array_filter([
                 'receipt_no' => $payment->receipt_no, 'amount' => $payment->amount, 'reason' => $reason,
-            ]);
+                'advance_taken_back' => $left > 0 ? $left : null,
+            ], fn ($value) => $value !== null));
+        });
+    }
+
+    /**
+     * Pay the student's dues from their advance, oldest dues first (late fines as on $date), drawing on the
+     * oldest receipts' advance first. Each part is an allocation of the receipt the money came from
+     * (from_advance), so cancelling that receipt reverses it too. Returns the paisa applied.
+     */
+    public function applyAdvance(Student $student, ?User $by = null, ?DateTimeInterface $date = null): int
+    {
+        return DB::transaction(function () use ($student, $by, $date) {
+            $sources = $this->advanceSources($student);
+            if ($sources === []) {
+                return 0;
+            }
+
+            $date = Carbon::instance($date ?? today())->startOfDay();
+            [$plan] = $this->plan($this->dues($student, $date, lock: true), array_sum($sources));
+            $applied = 0;
+            foreach ($plan as $row) {
+                $amountLeft = $row['amount'];
+                $fineLeft = $row['fine'];
+                while ($amountLeft > 0) {
+                    $paymentId = array_key_first($sources);
+                    $take = min($amountLeft, $sources[$paymentId]);
+                    $fine = min($take, $fineLeft);
+
+                    $allocation = FeePaymentAllocation::create([
+                        'fee_payment_id' => $paymentId, 'fee_invoice_id' => $row['fee_invoice_id'], 'amount' => $take, 'fine' => $fine, 'from_advance' => true,
+                    ]);
+                    $this->applyAllocation($allocation, 1);
+                    FeeCreditEntry::create([
+                        'student_id' => $student->id, 'fee_payment_id' => $paymentId, 'fee_invoice_id' => $row['fee_invoice_id'],
+                        'type' => CreditEntryType::Applied, 'amount' => -$take, 'entry_on' => $date, 'created_by' => $by?->id,
+                    ]);
+
+                    $sources[$paymentId] -= $take;
+                    if ($sources[$paymentId] <= 0) {
+                        unset($sources[$paymentId]);
+                    }
+                    $amountLeft -= $take;
+                    $fineLeft -= $fine;
+                    $applied += $take;
+                }
+            }
+
+            if ($applied > 0) {
+                $this->audit->log('fee.advance.applied', $student, [
+                    'amount' => $applied, 'invoices' => array_values(array_unique(array_column($plan, 'fee_invoice_id'))),
+                ]);
+            }
+
+            return $applied;
+        });
+    }
+
+    /** Give advance back to the payer (cash, bank transfer, cheque or wallet), oldest receipts' advance first. */
+    public function refundAdvance(Student $student, int $amount, PaymentMethod $method, ?string $reference, ?string $note, User $by, ?Carbon $refundedOn = null): void
+    {
+        DB::transaction(function () use ($student, $amount, $method, $reference, $note, $by, $refundedOn) {
+            $sources = $this->advanceSources($student);
+            $held = array_sum($sources);
+            if ($amount <= 0) {
+                throw new InvalidArgumentException('The refund must be more than zero.');
+            }
+            if ($amount > $held) {
+                throw new InvalidArgumentException('The refund is more than the advance held ('.Money::format($held).').');
+            }
+
+            $left = $amount;
+            foreach ($sources as $paymentId => $available) {
+                if ($left <= 0) {
+                    break;
+                }
+                $take = min($left, $available);
+                FeeCreditEntry::create([
+                    'student_id' => $student->id, 'fee_payment_id' => $paymentId, 'type' => CreditEntryType::Refund, 'amount' => -$take,
+                    'method' => $method, 'reference' => $reference, 'note' => $note, 'entry_on' => $refundedOn ?? today(), 'created_by' => $by->id,
+                ]);
+                $left -= $take;
+            }
+
+            $this->audit->log('fee.advance.refunded', $student, array_filter([
+                'amount' => $amount, 'method' => $method->value, 'reference' => $reference, 'note' => $note,
+            ], fn ($value) => $value !== null));
         });
     }
 
@@ -217,7 +351,7 @@ class PaymentService
      * @param  Collection<int, FeeInvoice>  $dues  from dues()
      * @return array{0: list<array{fee_invoice_id: int, amount: int, fine: int}>, 1: int} [allocation rows, amount left over]
      */
-    private function plan(Collection $dues, int $amount): array
+    public function plan(Collection $dues, int $amount): array
     {
         $plan = [];
         $left = $amount;
@@ -233,22 +367,57 @@ class PaymentService
         return [$plan, $left];
     }
 
+    /** Keep a receipt's excess as the student's advance (once it counts). */
+    private function keepAsAdvance(FeePayment $payment, ?User $by): void
+    {
+        if ($payment->unallocated <= 0) {
+            return;
+        }
+
+        FeeCreditEntry::create([
+            'student_id' => $payment->student_id, 'fee_payment_id' => $payment->id, 'type' => CreditEntryType::Advance,
+            'amount' => $payment->unallocated, 'entry_on' => $payment->paid_on, 'created_by' => $by?->id,
+        ]);
+    }
+
+    /**
+     * Advance left per receipt, oldest receipt first (locked: call inside a transaction).
+     *
+     * @return array<int, int> fee_payment_id => paisa
+     */
+    private function advanceSources(Student $student): array
+    {
+        $sources = FeeCreditEntry::where('student_id', $student->id)->lockForUpdate()->get(['fee_payment_id', 'amount'])
+            ->groupBy('fee_payment_id')
+            ->map(fn (Collection $entries) => (int) $entries->sum('amount'))
+            ->filter(fn (int $left) => $left > 0)
+            ->all();
+        ksort($sources);
+
+        return $sources;
+    }
+
     /** The collector's cash for that day was already handed over to an admin. */
     private function isHandedOver(User $collector, DateTimeInterface $date): bool
     {
         return FeeDayClosing::where('user_id', $collector->id)->whereDate('closed_on', $date->format('Y-m-d'))->exists();
     }
 
-    /** Add (+1) or remove (-1) a receipt's allocations on its invoices. */
+    /** Add (+1) or remove (-1) a receipt's allocations (including those applied later from its advance) on its invoices. */
     private function apply(FeePayment $payment, int $direction): void
     {
         foreach (FeePaymentAllocation::where('fee_payment_id', $payment->id)->get() as $allocation) {
-            $invoice = FeeInvoice::whereKey($allocation->fee_invoice_id)->lockForUpdate()->firstOrFail();
-            $invoice->paid = max(0, $invoice->paid + $direction * $allocation->amount);
-            $invoice->fine = max(0, $invoice->fine + $direction * $allocation->fine);
-            $invoice->syncStatus();
-            $invoice->save();
+            $this->applyAllocation($allocation, $direction);
         }
+    }
+
+    private function applyAllocation(FeePaymentAllocation $allocation, int $direction): void
+    {
+        $invoice = FeeInvoice::whereKey($allocation->fee_invoice_id)->lockForUpdate()->firstOrFail();
+        $invoice->paid = max(0, $invoice->paid + $direction * $allocation->amount);
+        $invoice->fine = max(0, $invoice->fine + $direction * $allocation->fine);
+        $invoice->syncStatus();
+        $invoice->save();
     }
 
     /** @return array{0: string, 1: int} [fiscal year, sequence]; call inside a transaction. */

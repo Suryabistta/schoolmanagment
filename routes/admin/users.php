@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,7 +19,12 @@ Route::delete('profile/two-factor', [TwoFactorController::class, 'destroy'])->mi
 // School admins only.
 Route::middleware('can:manage-users')->group(function () {
     Route::post('users/{user}/send-reset', [UserController::class, 'sendReset'])->name('users.send-reset');
+    Route::post('users/{user}/invite', [UserController::class, 'invite'])->middleware('throttle:10,1')->name('users.invite');
     Route::resource('users', UserController::class)->except(['show', 'destroy']);
 });
 
 Route::get('activity', AuditLogController::class)->middleware('can:view-audit-log')->name('audit-logs.index');
+
+// First sign-in with a temporary password: choose your own (see App\Http\Middleware\RequireOwnPassword).
+Route::get('password/change', [NewPasswordController::class, 'edit'])->name('password.change');
+Route::put('password/change', [NewPasswordController::class, 'update'])->middleware('throttle:10,1')->name('password.change.update');

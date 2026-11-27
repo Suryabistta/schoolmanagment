@@ -11,6 +11,14 @@
 @source '../views/components/admin/**/*.blade.php';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
+/* Names used by module views (library, hostel, transport …), mapped onto the shared tokens. */
+@theme {
+    --color-border: #e2e8f0; /* same as --color-line */
+    --color-primary: var(--brand-primary, #15365b);
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
+}
+
 @layer components {
     .btn {
         @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-(--radius-control) px-4 text-sm font-semibold transition-colors disabled:opacity-60;
@@ -19,11 +27,19 @@
     .btn-secondary { @apply border border-line bg-white text-ink hover:bg-surface; }
     .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
 
-    .form-input {
-        @apply block w-full rounded-(--radius-control) border border-slate-300 bg-white px-3 py-2 text-sm text-ink shadow-xs
-            placeholder:text-slate-400 focus:border-link focus:ring-2 focus:ring-link/20 focus:outline-none;
+    /* .form-select and .form-textarea are the same box as .form-input (many module views use them).
+       A .form-select keeps its natural width unless the view adds w-full, so filter rows stay on one line. */
+    .form-input, .form-select, .form-textarea {
+        @apply block rounded-(--radius-control) border border-slate-300 bg-white px-3 py-2 text-sm text-ink shadow-xs
+            placeholder:text-slate-400 focus:border-link focus:ring-2 focus:ring-link/20 focus:outline-none
+            disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted;
     }
+    .form-input, .form-textarea { @apply w-full; }
+    .form-select { @apply max-w-full; }
+    .form-textarea { @apply min-h-20; }
     .form-label { @apply mb-1.5 block text-sm font-medium text-ink; }
+    /* <label class="form-label required">: the same red asterisk as the Blade form components. */
+    .form-label.required::after { content: ' *'; @apply text-red-600; }
     .form-help { @apply mt-1 text-xs text-muted; }
     .form-error { @apply mt-1 text-xs font-medium text-red-600; }
     /* One card style everywhere: .card and .panel are the same box. */

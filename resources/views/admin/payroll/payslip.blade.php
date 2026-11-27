@@ -20,6 +20,7 @@
         .salary-table td { padding: 8px 12px; border: 1px solid #cbd5e1; vertical-align: top; }
         .amount-col { text-align: right; font-family: monospace; font-size: 13px; }
         .total-row { font-weight: 700; background: #f8fafc; }
+        .info-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #166534; margin-bottom: 16px; }
         .net-pay-box { background: #eff6ff; border: 2px solid #3b82f6; border-radius: 6px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
         .net-pay-amount { font-size: 18px; font-weight: 800; color: #1e40af; font-family: monospace; }
         .sign-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; text-align: center; margin-top: 40px; }
@@ -41,7 +42,9 @@
     <div class="payslip-container">
         <div class="header">
             <h1 class="school-name">{{ setting('school_name') ?: current_school()?->name }}</h1>
-            @php($contactLine = collect([setting('address'), filled(setting('phone')) ? 'Tel: '.setting('phone') : null])->filter()->implode(' | '))
+            @php
+                $contactLine = collect([setting('address'), filled(setting('phone')) ? 'Tel: '.setting('phone') : null])->filter()->implode(' | ');
+            @endphp
             @if ($contactLine !== '')
                 <div class="school-address">{{ $contactLine }}</div>
             @endif
@@ -61,76 +64,87 @@
             </div>
         </div>
 
+        @php
+            $rupees = fn ($amount) => \App\Services\Fees\Money::rupees($amount);
+            $earnings = array_filter([
+                __('Basic Salary') => $payroll->basic_salary,
+                __('Dearness Allowance') => $payroll->dearness_allowance,
+                __('House Rent Allowance (HRA)') => $payroll->hra_allowance,
+                __('Other Allowances') => $payroll->other_allowance,
+            ], fn ($amount) => (float) $amount > 0);
+            $deductions = array_filter([
+                __('Provident Fund (PF)') => $payroll->pf_deduction,
+                __('Citizen Inv. Trust (CIT)') => $payroll->cit_deduction,
+                __('Social Security Fund (SSF), employee share') => $payroll->ssf_employee,
+                __('Income Tax / TDS') => $payroll->tds,
+                __('Other Deductions') => $payroll->other_deduction,
+            ], fn ($amount) => (float) $amount > 0);
+        @endphp
         <table class="salary-table">
             <thead>
                 <tr>
-                    <th style="width: 50%;">Earnings</th>
-                    <th style="width: 50%;">Deductions</th>
+                    <th style="width: 50%;">{{ __('Earnings') }}</th>
+                    <th style="width: 50%;">{{ __('Deductions') }}</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
                     <td style="padding: 0;">
                         <table style="width: 100%; border-collapse: collapse;">
-                            <tr><td style="border:none; padding: 6px 12px;">Basic Salary</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($payroll->basic_salary, 2) }}</td></tr>
-                            @if ($structure)
-                                @if ($structure->dearness_allowance > 0)
-                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">Dearness Allowance</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->dearness_allowance, 2) }}</td></tr>
-                                @endif
-                                @if ($structure->hra_allowance > 0)
-                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">House Rent Allowance (HRA)</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->hra_allowance, 2) }}</td></tr>
-                                @endif
-                                @if ($structure->other_allowance > 0)
-                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">Other Allowances</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->other_allowance, 2) }}</td></tr>
-                                @endif
-                            @endif
+                            @forelse ($earnings as $label => $amount)
+                                <tr><td style="border:none; padding: 6px 12px; {{ $loop->first ? '' : 'color: #64748b;' }}">{{ $label }}</td><td class="amount-col" style="border:none; padding: 6px 12px;">{{ $rupees($amount) }}</td></tr>
+                            @empty
+                                <tr><td style="border:none; padding: 6px 12px;">{{ __('Basic Salary') }}</td><td class="amount-col" style="border:none; padding: 6px 12px;">{{ $rupees($payroll->basic_salary) }}</td></tr>
+                            @endforelse
                         </table>
                     </td>
                     <td style="padding: 0;">
                         <table style="width: 100%; border-collapse: collapse;">
-                            @if ($structure)
-                                @if ($structure->pf_deduction > 0)
-                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">Provident Fund (PF)</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->pf_deduction, 2) }}</td></tr>
-                                @endif
-                                @if ($structure->cit_deduction > 0)
-                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">Citizen Inv. Trust (CIT)</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->cit_deduction, 2) }}</td></tr>
-                                @endif
-                                @if ($structure->tax_deduction > 0)
-                                    <tr><td style="border:none; padding: 6px 12px; color: #64748b;">Income Tax / TDS</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. {{ number_format($structure->tax_deduction, 2) }}</td></tr>
-                                @endif
-                            @endif
-                            @if (!$structure || ($structure->pf_deduction == 0 && $structure->cit_deduction == 0 && $structure->tax_deduction == 0))
-                                <tr><td style="border:none; padding: 6px 12px; color: #94a3b8; font-style: italic;">No deductions recorded</td><td class="amount-col" style="border:none; padding: 6px 12px;">Rs. 0.00</td></tr>
-                            @endif
+                            @forelse ($deductions as $label => $amount)
+                                <tr><td style="border:none; padding: 6px 12px; color: #64748b;">{{ $label }}</td><td class="amount-col" style="border:none; padding: 6px 12px;">{{ $rupees($amount) }}</td></tr>
+                            @empty
+                                <tr><td style="border:none; padding: 6px 12px; color: #94a3b8; font-style: italic;">{{ __('No deductions recorded') }}</td><td class="amount-col" style="border:none; padding: 6px 12px;">{{ $rupees(0) }}</td></tr>
+                            @endforelse
                         </table>
                     </td>
                 </tr>
                 <tr class="total-row">
                     <td>
                         <div style="display: flex; justify-content: space-between;">
-                            <span>Total Gross Earnings:</span>
-                            <span class="amount-col">Rs. {{ number_format($payroll->basic_salary + $payroll->total_allowance, 2) }}</span>
+                            <span>{{ __('Total Gross Earnings') }}:</span>
+                            <span class="amount-col">{{ $rupees($payroll->grossSalary()) }}</span>
                         </div>
                     </td>
                     <td>
                         <div style="display: flex; justify-content: space-between;">
-                            <span>Total Deductions:</span>
-                            <span class="amount-col">Rs. {{ number_format($payroll->total_deduction, 2) }}</span>
+                            <span>{{ __('Total Deductions') }}:</span>
+                            <span class="amount-col">{{ $rupees($payroll->total_deduction) }}</span>
                         </div>
                     </td>
                 </tr>
             </tbody>
         </table>
 
+        @if ($payroll->ssf_enrolled)
+            <div class="info-box">
+                <strong>{{ __('Employer SSF contribution') }}: {{ $rupees($payroll->ssf_employer) }}</strong>
+                &middot; {{ __('paid by the school to the Social Security Fund in addition to your salary (not deducted from it). Total SSF this month: :total.', ['total' => $rupees($payroll->ssfTotal())]) }}
+            </div>
+        @endif
+
         <div class="net-pay-box">
             <div>
-                <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #1e3a8a;">Net Salary Disbursed / Payable</div>
-                <div style="font-size: 12px; color: #475569; margin-top: 2px;">Paid via {{ strtoupper(str_replace('_', ' ', $payroll->payment_mode)) }}</div>
+                <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #1e3a8a;">{{ __('Net Salary Disbursed / Payable') }}</div>
+                <div style="font-size: 12px; color: #475569; margin-top: 2px;">{{ __('Paid via :mode', ['mode' => strtoupper(str_replace('_', ' ', $payroll->payment_mode))]) }}</div>
             </div>
             <div class="net-pay-amount">
-                Rs. {{ number_format($payroll->net_salary, 2) }}
+                {{ $rupees($payroll->net_salary) }}
             </div>
         </div>
+
+        @if (filled($payroll->notes))
+            <p style="font-size: 12px; color: #475569; margin: -18px 0 24px;">{{ __('Notes') }}: {{ $payroll->notes }}</p>
+        @endif
 
         <div class="sign-grid">
             <div class="sign-line">Prepared By (Accountant)</div>

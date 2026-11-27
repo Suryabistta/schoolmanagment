@@ -288,3 +288,13 @@ it('handles public fee lookup, dues viewing, and session forget', function () {
     $this->post('/pay-fees/forget')->assertRedirect(route('fees.pay.show'));
     expect(session('fee_student_id'))->toBeNull();
 });
+
+it('searches the discount list by student or reason', function () {
+    foreach ([[$this->asha, 'Two siblings enrolled'], [$this->bimal, 'District topper']] as [$student, $reason]) {
+        FeeDiscount::create(['student_id' => $student->id, 'academic_year_id' => $this->s['year']->id, 'kind' => 'discount', 'type' => 'percent', 'value' => 10, 'reason' => $reason]);
+    }
+    $this->actingAs(accountant());
+
+    $this->get('/admin/fees/discounts?q=Bimal')->assertOk()->assertSee('District topper')->assertDontSee('Two siblings enrolled');
+    $this->get('/admin/fees/discounts?q=siblings')->assertOk()->assertSee('Two siblings enrolled')->assertDontSee('District topper');
+});

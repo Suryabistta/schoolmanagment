@@ -35,6 +35,7 @@ use App\Policies\StudentPolicy;
 use App\Services\ModuleManager;
 use App\Services\SchoolManagement\Roster;
 use App\Services\SettingsService;
+use App\Services\Sms\SmsRecipients;
 use App\Tenancy\CurrentSchool;
 use App\View\Composers\SiteComposer;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -114,6 +115,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-payroll', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Accountant));
         Gate::define('manage-hostel', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
         Gate::define('manage-outpass', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher));
+        // SMS broadcasts: school admins to anyone; class teachers to the guardians of their own sections (docs/13-SMS.md).
+        Gate::define('send-sms', fn (User $user) => $user->is_active && ($user->isSchoolAdmin() || app(SmsRecipients::class)->classTeacherSectionIds($user) !== []));
         // Platform console.
         Gate::define('manage-platform', fn (User $user) => $user->isPlatformUser());
 

@@ -46,10 +46,12 @@
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
             <form method="GET" action="{{ route('admin.outpass.index') }}" class="flex flex-1 items-center gap-3 w-full sm:w-auto">
                 <div class="relative flex-1 max-w-sm">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search student name or admission no..." class="form-input w-full pl-9">
-                    <x-heroicon-o-magnifying-glass class="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                    <label for="outpass-search" class="sr-only">{{ __('Search student name or admission no.') }}</label>
+                    <input id="outpass-search" type="search" name="search" value="{{ request('search') }}" placeholder="Search student name or admission no..." class="form-input w-full pl-9">
+                    <x-heroicon-o-magnifying-glass class="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
                 </div>
-                <select name="status" class="form-select text-xs">
+                <label for="outpass-status" class="sr-only">{{ __('Status') }}</label>
+                <select id="outpass-status" name="status" class="form-select text-xs">
                     <option value="">All Statuses</option>
                     <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Approved / Ready</option>
                     <option value="departed" {{ request('status') === 'departed' ? 'selected' : '' }}>Departed Campus</option>

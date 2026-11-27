@@ -10,10 +10,11 @@
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Generate Fee Invoices" description="Bulk generate monthly fee invoices based on fee structures and active student enrollments." />
+    <x-admin.page-header title="Generate Fee Invoices" description="Bulk generate monthly fee invoices from the fee structure, bus fares and hostel room fees of active students." />
     @include('admin.fees._nav')
 
-    <div class="max-w-xl panel p-5 sm:p-6">
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,36rem)_1fr]">
+    <div class="panel p-5 sm:p-6">
         <form method="POST" action="{{ route('admin.fees.invoices.store') }}" class="space-y-4">
             @csrf
 
@@ -63,6 +64,12 @@
                 @error('due_day') <p class="form-error">{{ $message }}</p> @enderror
             </div>
 
+            <p class="text-xs text-muted">
+                Each student's bill has the class fee structure, plus the monthly fare of a bus assignment and the room fee of a hostel bed held at any time in the month.
+                Running it again is safe: existing invoices only get the lines they are missing (for example a bus assignment made since).
+                Large batches run in the background and show their progress.
+            </p>
+
             <div class="pt-4 border-t border-line flex items-center justify-between">
                 <a href="{{ route('admin.fees.invoices.index') }}" class="btn btn-secondary">Cancel</a>
                 <button type="submit" class="btn btn-primary" onclick="return confirm('Generate invoices for this billing period?')">
@@ -70,5 +77,25 @@
                 </button>
             </div>
         </form>
+    </div>
+
+    <section class="panel p-5 sm:p-6 self-start" aria-labelledby="h-runs">
+        <h2 id="h-runs" class="mb-3 font-semibold text-ink">Recent generations</h2>
+        @if ($runs->isEmpty())
+            <p class="text-sm text-muted">None yet.</p>
+        @else
+            <ul class="divide-y divide-line text-sm">
+                @foreach ($runs as $run)
+                    <li class="py-2.5">
+                        <a href="{{ route('admin.fees.invoices.runs.show', $run) }}" class="font-medium text-link hover:underline">{{ $run->periodLabel() }} · {{ $run->schoolClass?->label() ?? 'Whole school' }}</a>
+                        <span class="block text-xs text-muted">
+                            @include('admin.fees.invoices._run-status', ['run' => $run])
+                            · {{ \App\Support\NepaliDate::format($run->created_at, withTime: true) }}@if ($run->starter) · {{ $run->starter->name }}@endif
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
     </div>
 @endsection

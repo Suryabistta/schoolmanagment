@@ -30,6 +30,7 @@ class UpdateSettingsRequest extends FormRequest
             'site_locale' => ['sometimes', 'in:en,ne'],
             'weekly_off_days' => ['sometimes', 'array', 'min:1', 'max:3'],
             'weekly_off_days.*' => ['integer', 'between:0,6'],
+            'attendance_lock_days' => ['sometimes', 'integer', 'between:0,90'],
 
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
@@ -64,7 +65,7 @@ class UpdateSettingsRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['map_embed_url' => 'Google Maps embed URL', 'share_image' => 'share image', 'google_site_verification' => 'verification code'];
+        return ['map_embed_url' => 'Google Maps embed URL', 'share_image' => 'share image', 'google_site_verification' => 'verification code', 'attendance_lock_days' => 'attendance lock'];
     }
 
     public function socialLinks(): array

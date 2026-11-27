@@ -15,19 +15,22 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['school_id', 'name', 'email', 'password', 'role', 'is_active'])]
+#[Fillable(['school_id', 'name', 'email', 'phone', 'password', 'role', 'is_active'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
-    /** Two-factor starts off; mirrored here so a just-created account can be asked about it before a reload. */
+    /** Defaults mirrored here so a just-created account can be asked about them before a reload. */
     protected $attributes = [
+        'phone' => null,
         'two_factor_secret' => null,
         'two_factor_recovery_codes' => null,
         'two_factor_confirmed_at' => null,
         'two_factor_last_used_step' => null,
+        'must_change_password' => false,
+        'invited_at' => null,
     ];
 
     protected static function booted(): void
@@ -46,9 +49,11 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'invited_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
@@ -74,6 +79,12 @@ class User extends Authenticatable
     public function hasTwoFactorEnabled(): bool
     {
         return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null;
+    }
+
+    /** What the person types to sign in: their email, or their mobile number when they have no email. */
+    public function signInName(): ?string
+    {
+        return $this->email ?? $this->phone;
     }
 
     public function hasRole(Role ...$roles): bool
