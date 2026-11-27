@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
+import { registerDomHooks } from './dom-hooks';
 import { registerCharts } from './charts';
 import { registerStudentPicker } from './student-picker';
 import { registerBsDate } from './bs-date';
@@ -41,6 +42,10 @@ registerStudentPicker(Alpine);
 registerBsDate(Alpine);
 window.Alpine = Alpine;
 Alpine.start();
+
+// Inline event handlers are blocked by the script policy: data-auto-submit, data-confirm, data-print … (see dom-hooks.js).
+// Registered before the double-submit guard below, so a cancelled confirmation never disables the buttons.
+registerDomHooks();
 
 // Stop double submissions (e.g. paying a fee twice): disable the form's submit buttons after the
 // first submit and show "Saving…". Opt out with data-allow-resubmit; GET forms are left alone.

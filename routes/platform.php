@@ -5,7 +5,9 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Console\AnnouncementController;
 use App\Http\Controllers\Console\DashboardController;
+use App\Http\Controllers\Console\SchoolClosureController;
 use App\Http\Controllers\Console\SchoolController;
+use App\Http\Controllers\Console\SchoolDataExportController;
 use App\Http\Controllers\Console\SchoolDomainController;
 use App\Http\Controllers\Console\SchoolInvoiceController;
 use App\Http\Controllers\Console\SchoolModuleController;
@@ -58,4 +60,12 @@ Route::middleware(['auth', 'active', 'platform', 'two-factor', SetUserLocale::cl
     Route::post('schools/{school}/domains/{domain}/verify', [SchoolDomainController::class, 'verify'])->name('schools.domains.verify')->scopeBindings();
     Route::post('schools/{school}/domains/{domain}/primary', [SchoolDomainController::class, 'primary'])->name('schools.domains.primary')->scopeBindings();
     Route::delete('schools/{school}/domains/{domain}', [SchoolDomainController::class, 'destroy'])->name('schools.domains.destroy')->scopeBindings();
+
+    // Data lifecycle (docs/03-SAAS-ARCHITECTURE.md §11): whole-school export, closing and reopening.
+    Route::post('schools/{school}/exports', [SchoolDataExportController::class, 'store'])->middleware('throttle:5,1')->name('schools.exports.store');
+    // Short-lived signed link made on the school's page; only the platform user who asked may use it.
+    Route::get('schools/{school}/exports/{export}/download', [SchoolDataExportController::class, 'download'])
+        ->whereNumber('export')->middleware(['signed:relative', 'throttle:20,1'])->name('schools.exports.download');
+    Route::post('schools/{school}/close', [SchoolClosureController::class, 'store'])->middleware('throttle:10,1')->name('schools.close');
+    Route::delete('schools/{school}/close', [SchoolClosureController::class, 'destroy'])->name('schools.reopen');
 });

@@ -15,7 +15,7 @@
 
     <form method="GET" action="{{ route('admin.expenses.summary') }}" class="mb-6 flex flex-wrap items-center gap-2">
         <label for="fiscal_year" class="text-xs text-muted">{{ __('Fiscal year:') }}</label>
-        <select id="fiscal_year" name="fiscal_year" class="form-input w-auto text-xs" onchange="this.form.submit()">
+        <select id="fiscal_year" name="fiscal_year" class="form-input w-auto text-xs" data-auto-submit>
             @foreach ($fiscalYears as $fy)
                 <option value="{{ $fy }}" @selected($fy === $fiscalYear)>{{ $fy }}</option>
             @endforeach
@@ -30,7 +30,17 @@
             <p class="text-3xl font-extrabold text-emerald-700 mt-2 font-mono">
                 {{ \App\Services\Fees\Money::format($totalIncome) }}
             </p>
-            <p class="text-2xs text-muted mt-1">{{ __('Approved fee receipts in :year (not cancelled, pending, rejected or test)', ['year' => $fiscalYear]) }}</p>
+            <dl class="mt-2 space-y-0.5 text-xs">
+                <div class="flex justify-between gap-2">
+                    <dt class="text-muted">{{ __('Fee receipts') }}</dt>
+                    <dd class="font-mono text-ink">{{ \App\Services\Fees\Money::format($feeReceipts) }}</dd>
+                </div>
+                <div class="flex justify-between gap-2">
+                    <dt class="text-muted">{{ __('Refunds') }}</dt>
+                    <dd class="font-mono text-rose-700">− {{ \App\Services\Fees\Money::format($refunds) }}</dd>
+                </div>
+            </dl>
+            <p class="text-2xs text-muted mt-1">{{ __('Approved fee receipts in :year (not cancelled, pending, rejected or test), less advance refunded to payers in the year', ['year' => $fiscalYear]) }}</p>
         </div>
 
         <div class="card p-6 border-l-4 border-l-rose-500">

@@ -174,7 +174,7 @@
                 </div>
                 @can('administer-fees')
                     @if ($invoice->isCharge() && $invoice->paid === 0 && $invoice->allocations->isEmpty())
-                        <form method="POST" action="{{ route('admin.fees.charges.destroy', $invoice) }}" class="pt-3 border-t border-line" onsubmit="return confirm(@js(__('Remove this charge? It was added by mistake and nothing has been paid against it.')))">
+                        <form method="POST" action="{{ route('admin.fees.charges.destroy', $invoice) }}" class="pt-3 border-t border-line" data-confirm="{{ __('Remove this charge? It was added by mistake and nothing has been paid against it.') }}">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-secondary w-full text-rose-700">{{ __('Remove this charge') }}</button>

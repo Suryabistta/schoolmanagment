@@ -6,6 +6,7 @@ use App\Jobs\SendQueuedSms;
 use App\Models\Fees\FeeInvoice;
 use App\Models\SmsLog;
 use App\Models\Student;
+use App\Models\User;
 use App\Rules\NepalPhone;
 use App\Support\NepaliDate;
 use App\Tenancy\CurrentSchool;
@@ -158,13 +159,14 @@ class SmsService
     /**
      * Queue an announcement to many people: one SMS per distinct mobile number (a guardian of three
      * siblings gets one copy), all under one batch id so the log can show each recipient's status.
+     * The sender is recorded on each row; a sender who is not a school admin also has their own daily limit.
      *
      * @param  list<array{phone: ?string, name?: ?string, type?: string}>  $recipients
      * @return array{queued: int, duplicates: int, invalid: int, batch_id: string, credits: int}
      *
-     * @throws ValidationException when no gateway is set up or the school's daily limit would be passed
+     * @throws ValidationException when no gateway is set up, or the school's or the sender's daily limit would be passed
      */
-    public function queueBroadcast(array $recipients, string $message, string $purpose = 'emergency'): array
+    public function queueBroadcast(array $recipients, string $message, string $purpose = 'emergency', ?User $sender = null): array
     {
         if (! $this->isConfigured()) {
             throw ValidationException::withMessages([
@@ -178,7 +180,7 @@ class SmsService
         $batchId = (string) Str::uuid();
 
         // One broadcast at a time per school, so two admins sending together cannot pass the daily limit.
-        return Cache::lock("school:{$schoolId}:sms-broadcast", 30)->block(10, function () use ($valid, $invalid, $duplicates, $message, $purpose, $schoolId, $batchId) {
+        return Cache::lock("school:{$schoolId}:sms-broadcast", 30)->block(10, function () use ($valid, $invalid, $duplicates, $message, $purpose, $schoolId, $batchId, $sender) {
             $left = $this->broadcastsLeftToday();
             if (count($valid) > $left) {
                 throw ValidationException::withMessages(['message' => sprintf(
@@ -187,7 +189,17 @@ class SmsService
                 )]);
             }
 
-            DB::transaction(function () use ($valid, $invalid, $message, $purpose, $schoolId, $batchId) {
+            if ($sender !== null && $this->limitsSender($sender)) {
+                $senderLeft = $this->senderBroadcastsLeftToday($sender);
+                if (count($valid) > $senderLeft) {
+                    throw ValidationException::withMessages(['message' => __(
+                        'This broadcast needs :needed SMS, but you have only :left of your :limit broadcast SMS left today. Send to fewer sections or try again tomorrow.',
+                        ['needed' => number_format(count($valid)), 'left' => number_format($senderLeft), 'limit' => number_format($this->dailySenderLimit())],
+                    )]);
+                }
+            }
+
+            DB::transaction(function () use ($valid, $invalid, $message, $purpose, $schoolId, $batchId, $sender) {
                 $gateway = $this->gateway();
                 $now = now();
                 $row = fn (array $r, string $status, ?string $error) => [
@@ -201,6 +213,7 @@ class SmsService
                     'purpose' => $purpose,
                     'error_message' => $error,
                     'batch_id' => $batchId,
+                    'sent_by' => $sender?->id,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];
@@ -296,6 +309,54 @@ class SmsService
     public function broadcastsLeftToday(): int
     {
         return max(0, $this->dailyBroadcastLimit() - $this->broadcastsToday());
+    }
+
+    /**
+     * Whether this sender has a daily limit of their own. Class teachers do, so one of them cannot use up
+     * the school's limit; school admins have only the school's.
+     */
+    public function limitsSender(User $sender): bool
+    {
+        return ! $sender->isSchoolAdmin();
+    }
+
+    /** Broadcast SMS one class teacher may queue per day (config services.sms.daily_sender_limit). */
+    public function dailySenderLimit(): int
+    {
+        return max(0, (int) config('services.sms.daily_sender_limit', 300));
+    }
+
+    /** Broadcast SMS this person queued or sent today (same counting as broadcastsToday()). */
+    public function broadcastsTodayBy(User $sender): int
+    {
+        return SmsLog::whereNotNull('batch_id')
+            ->where('sent_by', $sender->id)
+            ->whereIn('status', ['queued', 'sending', 'sent'])
+            ->where('created_at', '>=', now()->startOfDay())
+            ->count();
+    }
+
+    public function senderBroadcastsLeftToday(User $sender): int
+    {
+        return max(0, $this->dailySenderLimit() - $this->broadcastsTodayBy($sender));
+    }
+
+    /**
+     * What this person may still send today, for the composer and the review page: the school's allowance,
+     * and for a class teacher the smaller of that and their own.
+     *
+     * @return array{left: int, limit: int}
+     */
+    public function allowanceFor(User $sender): array
+    {
+        if (! $this->limitsSender($sender)) {
+            return ['left' => $this->broadcastsLeftToday(), 'limit' => $this->dailyBroadcastLimit()];
+        }
+
+        return [
+            'left' => min($this->broadcastsLeftToday(), $this->senderBroadcastsLeftToday($sender)),
+            'limit' => $this->dailySenderLimit(),
+        ];
     }
 
     /**

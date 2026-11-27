@@ -42,7 +42,7 @@
             @endif
             <div class="w-full sm:w-44">
                 <label for="status" class="form-label">{{ __('Status') }}</label>
-                <select name="status" id="status" class="form-select w-full" onchange="this.form.submit()">
+                <select name="status" id="status" class="form-select w-full" data-auto-submit>
                     <option value="">{{ __('All Statuses') }}</option>
                     <option value="queued" @selected(request('status') === 'queued')>{{ __('Queued') }}</option>
                     <option value="sent" @selected(request('status') === 'sent')>{{ __('Sent') }}</option>
@@ -53,7 +53,7 @@
 
             <div class="w-full sm:w-44">
                 <label for="purpose" class="form-label">{{ __('Purpose') }}</label>
-                <select name="purpose" id="purpose" class="form-select w-full" onchange="this.form.submit()">
+                <select name="purpose" id="purpose" class="form-select w-full" data-auto-submit>
                     <option value="">{{ __('All Categories') }}</option>
                     <option value="absence_alert" @selected(request('purpose') === 'absence_alert')>{{ __('Absence Alert') }}</option>
                     <option value="fee_due" @selected(request('purpose') === 'fee_due')>{{ __('Fee Due') }}</option>

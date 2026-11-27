@@ -5,6 +5,9 @@ use App\Models\Payroll;
 use App\Models\SalaryStructure;
 use App\Models\StaffMember;
 use App\Services\ModuleManager;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 beforeEach(function () {
     $this->s = schoolStructure();
@@ -374,5 +377,57 @@ describe('regenerating a month', function () {
             'paid_kept' => 1,
             'total_unpaid_net_salary' => '108900.00', // 59,400 rebuilt + 49,500 new
         ]);
+    });
+});
+
+/**
+ * Someone else marks the payslip paid (by cheque) just as this request opens its transaction, after it has read
+ * the payslip but before it can lock the row.
+ */
+function paidByAnotherRequestMeanwhile(Payroll $payroll): void
+{
+    $done = false;
+    Event::listen(TransactionBeginning::class, function () use (&$done, $payroll) {
+        if (! $done) {
+            $done = true;
+            DB::table('payrolls')->where('id', $payroll->id)->update(['payment_status' => 'paid', 'paid_at' => today(), 'payment_mode' => 'cheque']);
+        }
+    });
+}
+
+describe('a payslip marked paid meanwhile', function () {
+    it('is not changed by an edit that started while it was unpaid', function () {
+        $payroll = generatedPayslip(payrollStructure('Sita Dahal'));
+        paidByAnotherRequestMeanwhile($payroll);
+
+        $this->put(route('admin.payroll.update', $payroll), ['other_allowance' => '10000', 'override_tds' => '0'])
+            ->assertRedirect(route('admin.payroll.index', ['year_bs' => 2083, 'month_bs' => 8]))
+            ->assertSessionHas('error', 'This payslip is already paid, so it is locked and cannot be changed.');
+
+        expect($payroll->fresh())->other_allowance->toBe('0.00')->net_salary->toBe('49500.00')
+            ->and(AuditLog::where('action', 'payroll.payslip.updated')->exists())->toBeFalse();
+    });
+
+    it('is marked paid, and audited, only once', function () {
+        $payroll = generatedPayslip(payrollStructure('Sita Dahal'));
+        paidByAnotherRequestMeanwhile($payroll);
+
+        $this->post(route('admin.payroll.pay', $payroll), ['payment_mode' => 'cash'])
+            ->assertSessionHas('status', 'This payslip is already marked as paid.');
+
+        expect($payroll->fresh()->payment_mode)->toBe('cheque')
+            ->and(AuditLog::where('action', 'payroll.marked_paid')->exists())->toBeFalse();
+    });
+
+    it('is left alone when the month is regenerated', function () {
+        $structure = payrollStructure('Sita Dahal');
+        $payroll = generatedPayslip($structure);
+        $structure->update(['basic_salary' => 60000]);
+        paidByAnotherRequestMeanwhile($payroll);
+
+        $this->post(route('admin.payroll.regenerate'), ['year_bs' => 2083, 'month_bs' => 8])
+            ->assertSessionHas('status', 'Regenerated Mangsir 2083: 0 rebuilt, 0 added, 0 removed. 1 paid payslips were left as they are.');
+
+        expect($payroll->fresh())->basic_salary->toBe('50000.00')->payment_status->toBe('paid');
     });
 });

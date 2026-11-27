@@ -44,7 +44,7 @@
                     <x-admin.date-field name="due_on" :label="__('Due date')" :help="__('Optional: by default the month\'s due day (not before today).')" />
                     <x-admin.field name="note" :label="__('Note')" maxlength="100" :placeholder="__('e.g. Pokhara educational tour')" />
 
-                    <button type="submit" class="btn btn-primary w-full" onclick="return confirm(@js(__('Add this charge?')))">{{ __('Add charge') }}</button>
+                    <button type="submit" class="btn btn-primary w-full" data-confirm="{{ __('Add this charge?') }}">{{ __('Add charge') }}</button>
                 </form>
             @endif
         </section>

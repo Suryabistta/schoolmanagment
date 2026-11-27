@@ -174,3 +174,34 @@ it('rejects issuing a book to another school\'s borrower or from its catalogue',
     'staff' => ['staff', 'staff_id', 'The selected staff member is invalid.'],
     'book' => ['student', 'book_id', 'The selected book id is invalid.'],
 ]);
+
+it('refuses issue and return dates that would let a late return post an outsized fine', function (Closure $dates, string $field, string $message) {
+    $book = Book::create(['accession_no' => 'LIB-3001', 'title' => 'Muna Madan', 'author' => 'Laxmi Prasad Devkota', 'category' => 'Nepali Literature', 'total_copies' => 1, 'available_copies' => 1]);
+    $student = makeStudent('Asha', $this->s['g5a'], $this->s['year']);
+
+    $this->actingAs(teacher())->post(route('admin.library.issues.store'), [
+        'book_id' => $book->id, 'borrower_type' => 'student', 'student_id' => $student->id, ...$dates(),
+    ])->assertSessionHasErrors([$field => $message]);
+
+    expect(BookIssue::count())->toBe(0)
+        ->and($book->fresh()->available_copies)->toBe(1);
+})->with([
+    'backdated years (the review probe)' => [fn () => ['issued_at' => '2000-01-01', 'due_at' => '2000-01-01'], 'issued_at', 'The issue date cannot be more than 180 days ago.'],
+    'issued 181 days ago' => [fn () => ['issued_at' => today()->subDays(181)->toDateString(), 'due_at' => today()->toDateString()], 'issued_at', 'The issue date cannot be more than 180 days ago.'],
+    'issued tomorrow' => [fn () => ['issued_at' => today()->addDay()->toDateString(), 'due_at' => today()->addDays(14)->toDateString()], 'issued_at', 'The issue date cannot be in the future.'],
+    'due before it was issued' => [fn () => ['issued_at' => today()->toDateString(), 'due_at' => today()->subDay()->toDateString()], 'due_at', 'The return date cannot be before the issue date.'],
+    'due more than a year after it was issued' => [fn () => ['issued_at' => today()->toDateString(), 'due_at' => today()->addYear()->addDay()->toDateString()], 'due_at', 'The return date must be within a year of the issue date.'],
+]);
+
+it('accepts an issue dated 180 days back and due a year after it was issued', function () {
+    $book = Book::create(['accession_no' => 'LIB-3002', 'title' => 'Muna Madan', 'author' => 'Laxmi Prasad Devkota', 'category' => 'Nepali Literature', 'total_copies' => 1, 'available_copies' => 1]);
+    $student = makeStudent('Asha', $this->s['g5a'], $this->s['year']);
+    $issuedAt = today()->subDays(180);
+
+    $this->actingAs(teacher())->post(route('admin.library.issues.store'), [
+        'book_id' => $book->id, 'borrower_type' => 'student', 'student_id' => $student->id,
+        'issued_at' => $issuedAt->toDateString(), 'due_at' => $issuedAt->copy()->addYear()->toDateString(),
+    ])->assertRedirect(route('admin.library.issues'))->assertSessionHasNoErrors();
+
+    expect(BookIssue::sole()->due_at->toDateString())->toBe($issuedAt->copy()->addYear()->toDateString());
+});

@@ -14,11 +14,11 @@
     @else
         <form method="GET" class="mb-4 flex flex-wrap items-center gap-2">
             <label for="f-term" class="sr-only">{{ __('Exam') }}</label>
-            <select id="f-term" name="term" class="form-input w-full sm:w-56" onchange="this.form.submit()">
+            <select id="f-term" name="term" class="form-input w-full sm:w-56" data-auto-submit>
                 @foreach ($terms as $t)<option value="{{ $t->id }}" @selected($term?->id === $t->id)>{{ $t->name }}</option>@endforeach
             </select>
             <label for="f-class" class="sr-only">{{ __('Class') }}</label>
-            <select id="f-class" name="class" class="form-input w-full sm:w-56" onchange="this.form.submit()">
+            <select id="f-class" name="class" class="form-input w-full sm:w-56" data-auto-submit>
                 <option value="">{{ __('Choose a class') }}</option>
                 @foreach ($classes as $c)<option value="{{ $c->id }}" @selected($class?->id === $c->id)>{{ $c->label() }}</option>@endforeach
             </select>

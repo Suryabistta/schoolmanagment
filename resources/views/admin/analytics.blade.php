@@ -15,13 +15,13 @@
     <form method="GET" class="mb-6 flex flex-wrap items-end gap-3" aria-label="{{ __('Filters') }}">
         @if ($classes)
             <div><label for="f-class" class="form-label">{{ __('Class') }}</label>
-                <select id="f-class" name="class" class="form-input" onchange="this.form.submit()">
+                <select id="f-class" name="class" class="form-input" data-auto-submit>
                     <option value="">{{ __('Whole school') }}</option>
                     @foreach ($classes as $id => $name)<option value="{{ $id }}" @selected($classId === $id)>{{ $name }}</option>@endforeach
                 </select></div>
         @endif
         <div><label for="f-days" class="form-label">{{ __('Period') }}</label>
-            <select id="f-days" name="days" class="form-input" onchange="this.form.submit()">
+            <select id="f-days" name="days" class="form-input" data-auto-submit>
                 @foreach ([30 => __('Last 30 days'), 90 => __('Last 3 months'), 180 => __('Last 6 months')] as $d => $l)<option value="{{ $d }}" @selected($days === $d)>{{ $l }}</option>@endforeach
             </select></div>
         <noscript><button class="btn btn-secondary">{{ __('Apply') }}</button></noscript>

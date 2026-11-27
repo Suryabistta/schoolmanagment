@@ -48,7 +48,7 @@
                                 <td class="px-4 py-3 text-right">
                                     <div class="inline-flex items-center gap-2">
                                         <a href="{{ route('admin.fees.heads.edit', $head) }}" class="text-link hover:underline text-xs">{{ __('Edit') }}</a>
-                                        <form method="POST" action="{{ route('admin.fees.heads.destroy', $head) }}" onsubmit="return confirm(@js(__('Delete this fee head?')))">
+                                        <form method="POST" action="{{ route('admin.fees.heads.destroy', $head) }}" data-confirm="{{ __('Delete this fee head?') }}">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-rose-600 hover:text-rose-800 text-xs">{{ __('Delete') }}</button>

@@ -36,7 +36,7 @@
     </style>
 </head>
 <body>
-<div class="toolbar"><button type="button" onclick="window.print()">{{ $t('Print', 'प्रिन्ट गर्नुहोस्') }}</button></div>
+<div class="toolbar"><button type="button" data-print>{{ $t('Print', 'प्रिन्ट गर्नुहोस्') }}</button></div>
 @foreach ($results as $r)
     @php $student = $r->enrollment->student; @endphp
     <div class="sheet">
@@ -102,5 +102,6 @@
         </div>
     </div>
 @endforeach
+<x-page-hooks />
 </body>
 </html>

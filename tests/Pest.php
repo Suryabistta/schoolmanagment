@@ -14,6 +14,7 @@ use App\Tenancy\CurrentSchool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
+use Symfony\Component\Mailer\SentMessage;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -100,6 +101,24 @@ function makeStudent(string $first, Section $section, AcademicYear $year, ?int $
     );
 }
 
+/**
+ * Every entry of a ZIP file (data exports), by name.
+ *
+ * @return array<string, string> entry name => contents
+ */
+function zipEntries(string $path): array
+{
+    $zip = new ZipArchive;
+    expect($zip->open($path))->toBeTrue();
+    $entries = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $entries[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
+    }
+    $zip->close();
+
+    return $entries;
+}
+
 /** Records pushes instead of calling Firebase. Bind with app()->instance(FcmClient::class, $fake). */
 class FakeFcm extends FcmClient
 {
@@ -115,6 +134,20 @@ class FakeFcm extends FcmClient
     {
         $this->sent[] = ['topic' => $topic, 'title' => $title, 'body' => $body, 'data' => $data, 'image' => $imageUrl];
     }
+}
+
+/**
+ * Subjects of the emails really sent so far (the array mailer of phpunit.xml), oldest first. With the sync
+ * queue of the tests, a queued email is serialised and sent the way the worker sends it, so this shows the
+ * language it really goes out in.
+ *
+ * @return list<string>
+ */
+function sentMailSubjects(): array
+{
+    return collect(app('mailer')->getSymfonyTransport()->messages())
+        ->map(fn (SentMessage $sent) => $sent->getOriginalMessage()->getSubject())
+        ->values()->all();
 }
 
 /**

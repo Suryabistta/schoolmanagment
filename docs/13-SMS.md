@@ -7,7 +7,7 @@ SMS to Nepali mobiles through the school's gateway (Sparrow SMS or Aakash SMS): 
 
 | Route | Ability | Who |
 |---|---|---|
-| `compose`, `preview` (review), `send` | `send-sms` | School admins; teachers who are the class teacher of at least one section |
+| `compose`, `preview` (review), `send` | `send-sms` | School admins; teachers who are the class teacher of at least one section. `preview` and `send` together: 20 requests a minute per person (`throttle:20,1,sms-broadcast`, its own counter) |
 | Overview, delivery log, gateway settings | `manage-settings` | School admins |
 
 The `send-sms` gate is defined in `AppServiceProvider` and uses `App\Services\Sms\SmsRecipients::classTeacherSectionIds()`: sections whose class teacher is the user's linked staff record (staff who have left do not count; subject teachers do not count).
@@ -19,7 +19,7 @@ The `send-sms` gate is defined in `AppServiceProvider` and uses `App\Services\Sm
 | Guardians of their own sections | ✓ | ✓ | |
 | Delivery log, overview, gateway settings | ✓ | | |
 
-A class teacher's composer shows only their own sections. The server refuses any other section ("You can only message the guardians of sections where you are the class teacher.") and any other group. After sending, a class teacher returns to the composer with a status message (the delivery log lists every broadcast of the school, so it stays with admins). Class teachers share the school's daily SMS limit.
+A class teacher's composer shows only their own sections. The server refuses any other section ("You can only message the guardians of sections where you are the class teacher.") and any other group. After sending, a class teacher returns to the composer with a status message (the delivery log lists every broadcast of the school, so it stays with admins). Class teachers count against the school's daily SMS limit and also have a daily limit of their own (below), so one class teacher cannot use up the school's.
 
 ## Composing a broadcast
 Messaging → Compose SMS.
@@ -48,6 +48,7 @@ Gateways bill per part, so credits = distinct numbers × parts. A rare edge case
 - Rows are saved as `queued` under one `batch_id`, and `App\Jobs\SendQueuedSms` (tenant-aware, 100 per job, time-budgeted) sends them from the queue worker. Statuses: queued → sending → sent | failed; skipped = no gateway configured.
 - One broadcast at a time per school (cache lock), so two senders cannot pass the limit together.
 - **Daily limit**: `services.sms.daily_broadcast_limit` (`SMS_DAILY_BROADCAST_LIMIT`, default 5,000) broadcast **messages** per school per day, counting queued, sending and sent broadcast rows since midnight. Automatic alerts (absence, fee reminders) do not count. A broadcast that would pass it is refused whole ("This broadcast needs N SMS, but only M of today's L broadcast SMS are left…"). The limit counts messages, not credits.
+- **Class teacher's own daily limit**: `services.sms.daily_sender_limit` (`SMS_DAILY_SENDER_LIMIT`, default 300) broadcast messages per class teacher per day, counted the same way from `sms_logs.sent_by` (who queued each broadcast row). School admins have only the school's limit. A broadcast that would pass it is refused whole ("This broadcast needs N SMS, but you have only M of your L broadcast SMS left today…"). A class teacher's composer and review page show their own allowance (the smaller of theirs and the school's).
 - Admins follow each message's status in the delivery log (`/admin/messaging/logs?batch=…`).
 
 ## Gateway settings
@@ -57,10 +58,10 @@ Absence alerts (`sms_absence_enabled`) and fee due reminders (`sms_fee_due_enabl
 
 ## Tests
 - `tests/Unit/SmsSegmentsTest.php`: GSM-7 and Unicode part boundaries, extension characters, emoji.
-- `tests/Feature/Messaging/SmsComposerTest.php`: the review step (counts after removing repeats, credits, nothing queued), line-break counting, refusing a changed recipient list, credits in the audit log, whole-class and multi-section targets, cross-school sections, class teachers (own sections only, other groups refused, daily limit, no delivery log) and the `send-sms` gate matrix.
+- `tests/Feature/Messaging/SmsComposerTest.php`: the review step (counts after removing repeats, credits, nothing queued), line-break counting, refusing a changed recipient list, credits in the audit log, whole-class and multi-section targets, cross-school sections, class teachers (own sections only, other groups refused, the school's and their own daily limit, no delivery log), the per-person rate limit on review and send, admins without a per-person limit, and the `send-sms` gate matrix.
 - `tests/Feature/Messaging/SmsBroadcastTest.php`, `SendQueuedSmsTest.php`, `MessagingTest.php`, `SmsGatewaySettingsTest.php`: queueing, repeats, invalid numbers, the daily limit, the queue job, gateway settings.
 
 ## Not built yet
 - A sidebar link to the composer for class teachers (the "SMS & Alerts" entry in `config/navigation.php` is shown to school admins only). Until it is added, class teachers open `/admin/messaging/compose` directly.
-- Per-user or per-role daily limits (everyone shares the school's limit).
+- Per-school settings for the class teacher's limit (it is one platform-wide value).
 - Storing the SMS parts on each `sms_logs` row (credits are in the audit log entry of each broadcast).

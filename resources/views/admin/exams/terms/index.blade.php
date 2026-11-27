@@ -12,7 +12,7 @@
     @if ($years)
         <form method="GET" class="mb-4">
             <label for="f-year" class="sr-only">{{ __('Academic year') }}</label>
-            <select id="f-year" name="year" class="form-input w-full sm:w-40" onchange="this.form.submit()">
+            <select id="f-year" name="year" class="form-input w-full sm:w-40" data-auto-submit>
                 @foreach ($years as $id => $name)<option value="{{ $id }}" @selected($year?->id === $id)>{{ $name }}</option>@endforeach
             </select>
         </form>
@@ -52,7 +52,7 @@
                     <td class="px-4 py-3 text-right whitespace-nowrap">
                         @if ($term->isPublished())
                             <form method="POST" action="{{ route('admin.exams.terms.unpublish', $term) }}" class="inline"
-                                  onsubmit="return confirm(@js(__('Unpublish :term? Parents and students will no longer see these results, and teachers can change marks again.', ['term' => $term->name])))">
+                                  data-confirm="{{ __('Unpublish :term? Parents and students will no longer see these results, and teachers can change marks again.', ['term' => $term->name]) }}">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="link-action">{{ __('Unpublish') }}</button>
                             </form>

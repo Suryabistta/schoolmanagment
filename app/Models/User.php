@@ -33,6 +33,7 @@ class User extends Authenticatable implements HasLocalePreference
         'must_change_password' => false,
         'invited_at' => null,
         'locale' => null,
+        'push_topic_version' => 0,
     ];
 
     protected static function booted(): void

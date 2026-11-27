@@ -241,7 +241,7 @@ class FeeReportController extends Controller
         $previous = FeeDayClosing::where('user_id', $data['user_id'])->whereDate('closed_on', $closedOn)
             ->latest('handed_over_at')->latest('id')->first();
         if ($previous && $previous->cash_total === $cashTotal && $previous->receipt_count === $receiptCount) {
-            return back()->with('info', "{$collector?->name}'s cash for {$closedOn->format('Y-m-d')} is already handed over; nothing has changed since.");
+            return back()->with('info', __(':name\'s cash for :date is already handed over; nothing has changed since.', ['name' => $collector?->name, 'date' => $closedOn->format('Y-m-d')]));
         }
 
         $closing = FeeDayClosing::create([
@@ -261,9 +261,9 @@ class FeeReportController extends Controller
             'previous_cash_total' => $previous?->cash_total,
         ], fn ($value) => $value !== null));
 
-        $message = 'Cash hand-over of '.Money::format($cashTotal)." from {$collector?->name} recorded.";
+        $message = __('Cash hand-over of :amount from :name recorded.', ['amount' => Money::format($cashTotal), 'name' => $collector?->name]);
         if ($previous) {
-            $message .= ' Change since the previous hand-over: '.Money::format($cashTotal - $previous->cash_total).'.';
+            $message .= ' '.__('Change since the previous hand-over: :amount.', ['amount' => Money::format($cashTotal - $previous->cash_total)]);
         }
 
         return back()->with('success', $message);

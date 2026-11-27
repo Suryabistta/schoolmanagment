@@ -92,7 +92,7 @@
                                             <div>&bull; {{ __('Bed :bed: :name', ['bed' => $alloc->bed_no, 'name' => $alloc->student?->fullName()]) }}</div>
                                         @empty
                                             <span class="text-emerald-600 font-medium">{{ __('All beds vacant') }}</span>
-                                            <div><form method="POST" action="{{ route('admin.hostel.rooms.destroy', [$building, $rm]) }}" class="inline" onsubmit="return confirm(@js(__('Remove this room?')))">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Remove room') }}</button></form></div>
+                                            <div><form method="POST" action="{{ route('admin.hostel.rooms.destroy', [$building, $rm]) }}" class="inline" data-confirm="{{ __('Remove this room?') }}">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Remove room') }}</button></form></div>
                                         @endforelse
                                     </td>
                                 </tr>

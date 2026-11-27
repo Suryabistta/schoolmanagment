@@ -104,7 +104,7 @@
                                     @endif
                                     <div class="mt-2 flex gap-3">
                                         <a href="{{ route('admin.transport.vehicles.edit', $vehicle) }}" class="text-xs font-medium text-link hover:underline">{{ __('Edit') }}</a>
-                                        <form method="POST" action="{{ route('admin.transport.vehicles.destroy', $vehicle) }}" class="inline" onsubmit="return confirm(@js(__('Remove this vehicle? Its routes stay, without a bus.')))">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Delete') }}</button></form>
+                                        <form method="POST" action="{{ route('admin.transport.vehicles.destroy', $vehicle) }}" class="inline" data-confirm="{{ __('Remove this vehicle? Its routes stay, without a bus.') }}">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Delete') }}</button></form>
                                     </div>
                                 </td>
                             </tr>

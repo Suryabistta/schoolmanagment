@@ -67,6 +67,10 @@ jobs:
       - run: composer install --no-interaction --no-progress --prefer-dist
       - run: php artisan key:generate
 
+      # Code style (Laravel Pint): fails on any file that isn't formatted; fix locally with `vendor/bin/pint`.
+      - name: Code style
+        run: vendor/bin/pint --test
+
       - uses: actions/download-artifact@v4
         with:
           name: vite-build

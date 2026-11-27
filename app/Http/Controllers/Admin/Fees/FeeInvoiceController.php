@@ -87,7 +87,7 @@ class FeeInvoiceController extends Controller
             'due_day' => ['required', 'integer', 'between:1,32'],
         ]);
         $dueOn = BsCalendar::toAd($data['bs_year'], $data['bs_month'], $data['due_day'])
-            ?? throw ValidationException::withMessages(['due_day' => 'That BS date does not exist.']);
+            ?? throw ValidationException::withMessages(['due_day' => __('That BS date does not exist.')]);
         $yearId = (int) $data['academic_year_id'];
         $classId = isset($data['school_class_id']) ? (int) $data['school_class_id'] : null;
 
@@ -123,7 +123,9 @@ class FeeInvoiceController extends Controller
         $run->refresh();
 
         return redirect()->route('admin.fees.invoices.index', ['month' => $data['bs_month']])
-            ->with('success', "{$run->periodLabel()}: {$run->created_count} invoices created, {$run->updated_count} updated with new lines, {$run->skipped_count} skipped (already billed or nothing to bill).");
+            ->with('success', __(':period: :created invoices created, :updated updated with new lines, :skipped skipped (already billed or nothing to bill).', [
+                'period' => $run->periodLabel(), 'created' => $run->created_count, 'updated' => $run->updated_count, 'skipped' => $run->skipped_count,
+            ]));
     }
 
     /** Progress of a generation run ("Generating… 640 of 2,000"); the page refreshes itself until the run ends. */

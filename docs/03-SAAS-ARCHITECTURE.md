@@ -36,6 +36,7 @@ Request host
 - `IdentifyTenant` middleware: looks up the host, caches the result for 10 minutes, then binds `CurrentSchool` in the container.
   - An unknown host returns a neutral 404 page.
   - A suspended school returns a "temporarily unavailable" page.
+  - A closed school (offboarded, see §11) returns a "closed" page (410; the API answers 503 with `school_status: closed`).
 - **Primary domain and SEO:** if a school has a verified custom domain, its subdomain URLs **301-redirect** to that domain. Canonical URLs, the sitemap and Open Graph tags always use the primary domain, which avoids duplicate URLs.
 
 ### Enforcing isolation (the most important security property)
@@ -67,8 +68,9 @@ Request host
 | School | Content editor | One school | As in the brief: content and inquiries; no users or security settings |
 | School (school management system) | Teacher, accountant, parent, student | One school | Added with the school management system modules; parents and students sign in through the app or a portal |
 
-- **Support access** ("Open admin as support" in the console): a one-time, 2-minute link signs the platform owner in to the school's admin as its first active school admin. The session is read-only (only page views; saving anything is refused), ends by itself after 30 minutes, and every activity-log entry written meanwhile names the platform user (`audit_logs.support_user_id`, shown as "via platform support (name)" to the school and in the console), including the start and the end.
+- **Support access** ("Open admin as support" in the console): a one-time, 2-minute link signs the platform owner in to the school's admin as its first active school admin. The session is read-only (only page views; saving anything is refused), ends by itself after 30 minutes, and every activity-log entry written meanwhile names the platform user (`audit_logs.support_user_id`, shown as "via platform support (name)" to the school and in the console), including the start and the end. Each support session also has a row in `support_sessions` (school, school admin, platform user, Laravel session id, start, limit, end and reason). When the browser is simply closed, the scheduled `support:end-expired` (every five minutes) writes the "expired" end entry and destroys the session, so the end is in the log within five minutes of the limit; whichever ends a session first (the button, Sign out, the browser's next request or the command) records the end, once.
 - **Two-factor sign-in** (TOTP authenticator app, with 8 single-use recovery codes): required for platform users, optional for school users (My account).
+- **Lost authenticator and recovery codes** (above all the platform owner's: nobody can turn theirs off in the console): the only recovery is on the server, with shell access: `php artisan two-factor:reset {email}`. It shows the account, asks for confirmation (`--force` skips the question, for scripts; without `--force` a non-interactive run changes nothing), turns two-factor sign-in off, ends every sign-in (browser sessions, "remember me", app tokens) and writes `two_factor.reset` to the audit log (the school's for a school account, the platform's for a platform user). A platform user must set two-factor up again at their next console sign-in. Check who is asking before running it: anyone who can make you run it can take over the account.
 - The same email address can belong to different schools: `unique(school_id, email)`.
 - A login is tied to the school being visited: signing in at school A's admin never authenticates you at school B.
 - Permissions are module-aware. A user can do X only if their role allows it **and** the module is enabled for the school.
@@ -79,7 +81,7 @@ Request host
 ```
 modules          (key PK, name, group, is_core, depends_on json)       — defined in code, synced on deploy
 plans            (id, name, price_npr, billing_cycle, modules json)
-schools          (id, name, subdomain unique, status[active|suspended|trial], plan_id, trial_ends_at, …)
+schools          (id, name, subdomain unique, status[active|suspended|trial|closed], plan_id, trial_ends_at, closed_at, closed_by, purge_after, …)
 school_domains   (id, school_id, domain unique, is_primary, verified_at)
 school_modules   (school_id, module_key, enabled, enabled_at, enabled_by)  — overrides the plan
 ```
@@ -194,7 +196,7 @@ After this phase, the rest of the plan resumes: Phase 3 (school admin CMS), Phas
 - **Server:** VPS with 2 vCPU and 4 GB RAM to start (Hetzner, DigitalOcean or Vultr). Ubuntu 24.04 LTS, Nginx, PHP 8.4-FPM, MySQL 8.
 - **Running the app:** Supervisor runs `queue:work`; cron runs `schedule:run` every minute.
 - **Domains and SSL:** a wildcard certificate for subdomains; on-demand TLS for custom domains, restricted to verified domains.
-- **Backups:** nightly MySQL dumps and `storage/` sent to off-site object storage (Backblaze B2 or S3), kept for 30 days, encrypted with `BACKUP_ENCRYPTION_KEY` before they leave the server (production never copies an unencrypted backup offsite; restore with `php artisan backup:decrypt`, see 02-SETUP). Per-school export on request.
+- **Backups:** nightly MySQL dumps and `storage/` sent to off-site object storage (Backblaze B2 or S3), kept for 30 days, encrypted with `BACKUP_ENCRYPTION_KEY` before they leave the server (production never copies an unencrypted backup offsite; restore with `php artisan backup:decrypt`, see 02-SETUP). Per-school export on request (§11).
 - **Releases:** zero-downtime deploys through Forge, Ploi or Envoyer. `migrate --force` runs once per release, because all schools share the database.
 - **Monitoring:** uptime checks, error tracking (Sentry or Flare), disk and queue alerts.
 
@@ -235,3 +237,31 @@ After this phase, the rest of the plan resumes: Phase 3 (school admin CMS), Phas
 **Local URLs** (with `php artisan serve` on port 8000)
 - Console: http://admin.localhost:8000
 - Schools: http://hvs.localhost:8000 (Premium, demo content) and http://everest.localhost:8000 (Basic, trial)
+
+## 11. Data lifecycle: exports, closing a school, privacy requests
+
+Nepal's Individual Privacy Act 2075 applies, and most of the people in a school's data are minors. Three features cover a school's data from "give us everything" to "delete everything". Code: `app/Services/Privacy/*`, settings in `config/privacy.php`.
+
+### Whole-school export ("Export all our data")
+- **Who:** the school's admins (Website settings → *Your school's data*, after typing their password again) and platform staff (console → school → *Data export*). A read-only support session can neither ask for nor download one.
+- **What:** one ZIP per request, built by the queued job `BuildSchoolDataExport` (runs `SchoolDataExporter::build()` as the school):
+  - `tables/{table}.csv`: one CSV per school-owned table. The tables are discovered, not listed: every model using `BelongsToSchool`, plus the school_id tables without such a model (`SchoolTables::ALSO_EXPORTED`: `guardian_student`, `users`, `audit_logs`, `school_domains`, `school_modules`, `school_invoices`). `SchoolTablesTest` fails when a table with a `school_id` column is neither exported nor in `SchoolTables::NOT_EXPORTED` (with a reason), so a new module's table cannot be forgotten. CSVs come from `App\Support\Csv` (UTF-8 BOM, formula-injection safe) and are streamed with `lazyById`, so a big school is never loaded into memory.
+  - `files/public/…` and `files/private/…`: everything under `schools/{id}/` on the public and private disks.
+  - `manifest.json` (`generated_at`, school, requester, app version (`APP_VERSION`) and schema version (last migration), row counts per table, file counts and bytes, what is left out, and a description of every file) and `README.txt` (the same, in plain text).
+- **Never included:** password and PIN hashes, two-factor secrets and recovery codes, remember-me and API tokens (any column matching `SchoolTables::SECRET_COLUMN_PATTERN`), gateway, SMS and mail credentials in `settings` (the `SECRET_KEYS` of `SmsSettings` and `FeeSettings` plus any key matching `SECRET_SETTING_PATTERN`), sessions and `support_sessions`, earlier exports.
+- **Storage:** private disk, `exports/{school_id}/{id}-{random}.zip`, encrypted with `BACKUP_ENCRYPTION_KEY` (`BackupEncryptor`, `.zip.enc`) when the key is set, and decrypted on the fly for the download. Bookkeeping in `data_exports` (status pending → running → ready / failed → expired).
+- **Download:** only by the person who asked, through a signed link that lasts `privacy.export_link_minutes` (15) and is made fresh each time the page is shown (`signed:relative`, so it works on every host of the school). The requester gets an email (`DataExportReady`, in their language) with a link to the page, never the file. The page refreshes itself while an export is being made. One export per school at a time.
+- **Deleted** `DATA_EXPORT_KEEP_DAYS` (7) days after it is ready by `data:prune-exports` (daily 03:30), which also marks stuck exports failed and clears leftovers in `exports/tmp`.
+- **Audit:** `school.data_export.requested` and `school.data_export.downloaded`: in the school's activity log when a school admin acts, in the platform log (school_id null) when platform staff do.
+- **Big schools:** the job may run `DATA_EXPORT_TIMEOUT` (3600) seconds, longer than the default worker's 75. In production it runs on the `exports` queue connection (`DATA_EXPORT_QUEUE_CONNECTION=exports`, retry_after 3900) with its own worker (02-SETUP). An overlap lock drops a duplicate attempt.
+
+### Closing a school (offboarding)
+- **Console → school → Close school:** type the school's name exactly, choose the grace period (default `SCHOOL_CLOSE_GRACE_DAYS` = 30, 1–365) and an optional reason. `SchoolOffboarding::close()`:
+  - sets `status = closed`, `closed_at`, `closed_by`, `close_reason`, `purge_after`;
+  - the website, admin panel and API stop at once (`IdentifyTenant`: 410 "closed" page, API 503 with `school_status: closed`); the school disappears from the app's school directory; scheduled jobs skip it (`School::isAccessible()` is false);
+  - signs everyone out: app tokens of staff, parents and students, staff browser sessions and remember-me tokens;
+  - queues a final whole-school export for the person who closed it (kept 7 days like any export; platform staff can make another one during the grace period).
+- The edit form cannot set or clear "closed". **Reopen school** (any time before the purge) sets the school active again and cancels the purge; people sign in again.
+- **Purge:** `schools:purge-closed` (daily 04:00, `--dry-run` lists what would go, `--school=` limits it to one school and with `--dry-run` previews it even before its date) deletes, for each closed school whose `purge_after` has passed (`SchoolPurger`): every row with its `school_id`, children before parents (`SchoolTables::deletionOrder()`, worked out from the foreign keys, so `restrict` keys such as enrollments → sections never stop it), in chunks; its users with their app tokens, sessions and password-reset rows; domains, module overrides, platform invoices and exports; cached settings, modules, hosts and other `school:{id}:` keys; its folders on both disks; then the school row itself. It is safe to run again after an interruption.
+- **What survives:** a `purged_schools` row (former id, name, subdomain, closed_at, closed_by, reason, purged_at, rows deleted per table, files per disk) and a platform audit entry `school.purged` with counts only. Platform audit entries about the school (school_id null) are kept.
+

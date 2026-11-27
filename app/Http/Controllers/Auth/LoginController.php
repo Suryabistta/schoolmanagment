@@ -115,7 +115,7 @@ class LoginController extends Controller
         if (! $twoFactor->verify($user, $request->string('code')->toString())) {
             RateLimiter::hit($key, self::CODE_DECAY_SECONDS);
 
-            throw ValidationException::withMessages(['code' => 'That code did not work. Use the current code from your authenticator app, or a recovery code.']);
+            throw ValidationException::withMessages(['code' => __('That code did not work. Use the current code from your authenticator app, or a recovery code.')]);
         }
 
         RateLimiter::clear($key);

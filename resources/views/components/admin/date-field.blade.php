@@ -56,7 +56,7 @@
             ],
         ];
     @endphp
-    <script type="application/json" id="bs-calendar">@json($calendarData)</script>
+    <script type="application/json" id="bs-calendar" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">@json($calendarData)</script>
 @endonce
 <div x-data="bsDate(@js(['ad' => $ad, 'time' => $clock, 'withTime' => (bool) $time, 'required' => (bool) $required, 'submit' => (bool) $submit, 'mode' => $startMode, 'posts' => $posts]))"
      @admin-date-mode.window="mode = $event.detail; error = ''; $refs.text?.setCustomValidity('')"

@@ -72,18 +72,18 @@
 </head>
 <body class="paper-{{ $paper->value }}">
     <div class="toolbar">
-        @if (session('success'))<p class="flash" role="status">{{ session('success') }}</p>@endif
+        @if (session('success'))<p class="flash" role="status">{{ __(session('success')) }}</p>@endif
         <form method="POST" action="{{ route('admin.fees.receipts.paper', $payment) }}">
             @csrf
             <label for="paper">{{ __('Paper') }}</label>
-            <select id="paper" name="paper" onchange="this.form.submit()">
+            <select id="paper" name="paper" data-auto-submit>
                 @foreach ($papers as $value => $label)
                     <option value="{{ $value }}" @selected($paper->value === $value)>{{ $label }}</option>
                 @endforeach
             </select>
             <noscript><button type="submit">{{ __('Use this paper') }}</button></noscript>
         </form>
-        <button type="button" class="primary" onclick="window.print()">{{ __('Print') }}</button>
+        <button type="button" class="primary" data-print>{{ __('Print') }}</button>
         <span class="spacer"></span>
         <a href="{{ route('admin.fees.receipts.show', $payment) }}">{{ __('Receipt details') }}</a>
         @if ($student)<a href="{{ route('admin.fees.collect', $student) }}">{{ __('Back to :name', ['name' => $student->first_name]) }}</a>@endif
@@ -169,8 +169,9 @@
         @endforeach
     </main>
 
+    <x-page-hooks />
     @if ($autoPrint)
-        <script>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
         </script>
     @endif

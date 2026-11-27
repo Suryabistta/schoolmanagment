@@ -31,7 +31,7 @@ class FeeHeadController extends Controller
         $head = FeeHead::create($this->validated($request));
         $this->audit->log('fee.head.created', $head, ['name' => $head->name]);
 
-        return redirect()->route('admin.fees.heads.index')->with('success', "Fee head \"{$head->name}\" added.");
+        return redirect()->route('admin.fees.heads.index')->with('success', __('Fee head ":name" added.', ['name' => $head->name]));
     }
 
     public function edit(FeeHead $feeHead): View

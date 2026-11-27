@@ -12,7 +12,7 @@
             <p class="text-sm text-muted">{{ __('Formatted for standard A4 sheet printing (10 cards per A4 page in 2×5 portrait or 5×2 landscape) with dashed crop lines.') }}</p>
         </div>
         <div class="flex items-center gap-3">
-            <button type="button" onclick="window.print()" class="btn btn-primary">
+            <button type="button" data-print class="btn btn-primary">
                 <x-heroicon-o-printer class="size-4" aria-hidden="true" />
                 <span>{{ __('Print 10-Card Sheet') }}</span>
             </button>
@@ -43,7 +43,7 @@
             </div>
             <div class="w-auto">
                 <label for="class-select" class="form-label text-xs">{{ __('Class') }}</label>
-                <select id="class-select" name="class" onchange="this.form.submit()" class="form-select text-xs w-auto">
+                <select id="class-select" name="class" data-auto-submit class="form-select text-xs w-auto">
                     @foreach ($classes as $c)
                         <option value="{{ $c->id }}" @selected($classId == $c->id)>{{ $c->label() }}</option>
                     @endforeach
@@ -51,7 +51,7 @@
             </div>
             <div class="w-auto">
                 <label for="section-select" class="form-label text-xs">{{ __('Section') }}</label>
-                <select id="section-select" name="section" onchange="this.form.submit()" class="form-select text-xs w-auto">
+                <select id="section-select" name="section" data-auto-submit class="form-select text-xs w-auto">
                     @if ($classes->firstWhere('id', $classId))
                         @foreach ($classes->firstWhere('id', $classId)->sections as $s)
                             <option value="{{ $s->id }}" @selected($sectionId == $s->id)>{{ $s->name }}</option>
@@ -61,14 +61,14 @@
             </div>
             <div class="w-auto">
                 <label for="layout-select" class="form-label text-xs">{{ __('Orientation') }}</label>
-                <select id="layout-select" name="layout" onchange="this.form.submit()" class="form-select text-xs w-auto">
+                <select id="layout-select" name="layout" data-auto-submit class="form-select text-xs w-auto">
                     <option value="portrait" @selected($layout === 'portrait')>{{ __('Portrait (2 × 5 Grid = 10 Cards)') }}</option>
                     <option value="landscape" @selected($layout === 'landscape')>{{ __('Landscape (5 × 2 Grid = 10 Cards)') }}</option>
                 </select>
             </div>
             <div class="w-auto">
                 <label for="side-select" class="form-label text-xs">{{ __('Card Side') }}</label>
-                <select id="side-select" name="side" onchange="this.form.submit()" class="form-select text-xs w-auto">
+                <select id="side-select" name="side" data-auto-submit class="form-select text-xs w-auto">
                     <option value="front" @selected($side === 'front')>{{ __('Front Side (Photo & Info)') }}</option>
                     <option value="back" @selected($side === 'back')>{{ __('Back Side (Rules & Emergency)') }}</option>
                     <option value="both" @selected($side === 'both')>{{ __('Both (Front & Back)') }}</option>

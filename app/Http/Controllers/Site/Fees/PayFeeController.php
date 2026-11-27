@@ -33,8 +33,15 @@ use Illuminate\View\View;
  */
 class PayFeeController extends Controller
 {
-    /** Failed look-ups allowed per admission number (from any IP) before it is locked for an hour. */
+    /** Failed look-ups allowed per admission number from one IP before that IP is locked out of it for an hour. */
     public const MAX_FAILED_LOOKUPS = 10;
+
+    /**
+     * Failed look-ups allowed per admission number from all IPs together before it is locked for an hour. Much
+     * higher than the per-IP limit, so a stranger cannot lock a family out with a few wrong tries, while guessing
+     * a date of birth from many IPs stays slow.
+     */
+    public const MAX_FAILED_LOOKUPS_ALL_IPS = 60;
 
     public const LOOKUP_LOCK_SECONDS = 3600;
 
@@ -65,9 +72,11 @@ class PayFeeController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
-        // Counted per school and admission number across all IPs, whether or not the number exists.
-        $limiterKey = 'fee-lookup-student|'.current_school()->id.'|'.Str::upper((string) preg_replace('/\s+/', '', $data['admission_no']));
-        if (RateLimiter::tooManyAttempts($limiterKey, self::MAX_FAILED_LOOKUPS)) {
+        // Failures are counted per school and admission number (whether or not the number exists): from this IP,
+        // and from all IPs together with a much higher limit. The per-IP route limit (fee-lookup) also applies.
+        $studentKey = 'fee-lookup-student|'.current_school()->id.'|'.Str::upper((string) preg_replace('/\s+/', '', $data['admission_no']));
+        $studentAndIpKey = $studentKey.'|'.$request->ip();
+        if (RateLimiter::tooManyAttempts($studentAndIpKey, self::MAX_FAILED_LOOKUPS) || RateLimiter::tooManyAttempts($studentKey, self::MAX_FAILED_LOOKUPS_ALL_IPS)) {
             throw ValidationException::withMessages([
                 'admission_no' => __('Too many attempts. Please try again later or contact the school office.'),
             ]);
@@ -75,7 +84,8 @@ class PayFeeController extends Controller
 
         $student = Student::where('admission_no', trim($data['admission_no']))->first();
         if (! $student || ! $this->identityMatches($student, $data)) {
-            RateLimiter::hit($limiterKey, self::LOOKUP_LOCK_SECONDS);
+            RateLimiter::hit($studentAndIpKey, self::LOOKUP_LOCK_SECONDS);
+            RateLimiter::hit($studentKey, self::LOOKUP_LOCK_SECONDS);
 
             // One message for every failure, so the form does not reveal which admission numbers exist.
             throw ValidationException::withMessages([
@@ -83,7 +93,8 @@ class PayFeeController extends Controller
             ]);
         }
 
-        RateLimiter::clear($limiterKey);
+        // The all-IPs count is not reset by one success: it is the ceiling for guessing from many IPs.
+        RateLimiter::clear($studentAndIpKey);
         $request->session()->regenerate();
         $this->rememberStudent($request, $student);
 

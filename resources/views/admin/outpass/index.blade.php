@@ -116,14 +116,14 @@
                                     <a href="{{ route('admin.outpass.slip', $pass) }}" target="_blank" class="link-action text-xs">{{ __('Slip') }}</a>
 
                                     @if ($pass->status === 'approved')
-                                        <form method="POST" action="{{ route('admin.outpass.depart', $pass) }}" class="inline" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Confirm student has exited gate?')) }})">
+                                        <form method="POST" action="{{ route('admin.outpass.depart', $pass) }}" class="inline" data-confirm="{{ __('Confirm student has exited gate?') }}">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-secondary text-rose-700 border-rose-200 hover:bg-rose-50">
                                                 {{ __('Mark Exit') }}
                                             </button>
                                         </form>
                                     @elseif ($pass->status === 'departed')
-                                        <form method="POST" action="{{ route('admin.outpass.return', $pass) }}" class="inline" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Confirm student has returned to campus?')) }})">
+                                        <form method="POST" action="{{ route('admin.outpass.return', $pass) }}" class="inline" data-confirm="{{ __('Confirm student has returned to campus?') }}">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-secondary text-emerald-700 border-emerald-200 hover:bg-emerald-50">
                                                 {{ __('Mark Return') }}

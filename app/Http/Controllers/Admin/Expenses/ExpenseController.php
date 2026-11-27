@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Admin\Expenses;
 
+use App\Enums\Fees\CreditEntryType;
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\Fees\FeeCreditEntry;
 use App\Models\Fees\FeePayment;
 use App\Services\AuditLogger;
 use App\Services\Fees\BsCalendar;
@@ -183,7 +185,13 @@ class ExpenseController extends Controller
         $countedInPeriod = fn ($query) => $query->counted()->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString());
 
         // Only money really received: no cancelled, pending, rejected or TEST (sandbox) receipts.
-        $totalIncome = (int) FeePayment::counted()->where('fiscal_year', $fiscalYear)->sum('amount');
+        $feeReceipts = (int) FeePayment::counted()->where('fiscal_year', $fiscalYear)->sum('amount');
+        // Advance given back to payers in the year (refund entries are negative), except from TEST receipts.
+        $refunds = -(int) FeeCreditEntry::where('type', CreditEntryType::Refund->value)
+            ->whereDate('entry_on', '>=', $from->toDateString())->whereDate('entry_on', '<=', $to->toDateString())
+            ->whereHas('payment', fn ($payment) => $payment->where('is_test', false))
+            ->sum('amount');
+        $totalIncome = $feeReceipts - $refunds;
         $totalExpense = $this->paisa(Expense::where($countedInPeriod)->sum('amount'));
 
         $categoryBreakdown = ExpenseCategory::withSum(['expenses' => $countedInPeriod], 'amount')
@@ -198,6 +206,8 @@ class ExpenseController extends Controller
             'fiscalYears' => $fiscalYears,
             'from' => $from,
             'to' => $to,
+            'feeReceipts' => $feeReceipts,
+            'refunds' => $refunds,
             'totalIncome' => $totalIncome,
             'totalExpense' => $totalExpense,
             'netBalance' => $totalIncome - $totalExpense,

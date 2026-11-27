@@ -16,7 +16,7 @@
             <p class="text-sm text-muted">{{ __('Front and Back cards ready for PVC lanyard printing.') }}</p>
         </div>
         <div class="flex items-center gap-3">
-            <button type="button" onclick="window.print()" class="btn btn-primary">
+            <button type="button" data-print class="btn btn-primary">
                 <x-heroicon-o-printer class="size-4" aria-hidden="true" />
                 <span>{{ __('Print ID Card') }}</span>
             </button>

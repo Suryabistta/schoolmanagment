@@ -20,13 +20,13 @@
             <span class="mt-0.5 block text-xs text-muted">{{ __('Total valid receipts today') }}</span>
         </div>
         <div class="panel p-4">
-            <span class="block text-xs font-medium uppercase tracking-wider text-muted">{{ __('Pending Bank Deposits') }}</span>
+            <span class="block text-xs font-medium uppercase tracking-wider text-muted">{{ __('Receipts Awaiting Approval') }}</span>
             <span class="mt-1 block text-2xl font-bold text-ink {{ $pendingApprovals > 0 ? 'text-amber-600' : '' }}">{{ $pendingApprovals }}</span>
             <span class="mt-0.5 block text-xs text-muted">
                 @if ($pendingApprovals > 0)
-                    <a href="{{ route('admin.fees.receipts.index', ['state' => 'pending']) }}" class="text-link hover:underline">{{ __('Review pending deposits') }}</a>
+                    <a href="{{ route('admin.fees.receipts.index', ['state' => 'pending']) }}" class="text-link hover:underline">{{ __('Review pending receipts') }}</a>
                 @else
-                    {{ __('All deposits approved') }}
+                    {{ __('Nothing awaiting approval') }}
                 @endif
             </span>
         </div>

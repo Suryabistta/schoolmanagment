@@ -82,6 +82,21 @@ class PushService
     }
 
     /**
+     * Staff accounts that were switched off, changed role or left: a new name for their private topic
+     * (new parent messages, see ConversationService::userTopic()), so a phone that kept the old name stops
+     * getting them. A phone still signed in gets the new name from /portal/overview when the app next loads it.
+     *
+     * @param  iterable<int>  $userIds
+     */
+    public static function rotateUserTopics(iterable $userIds): void
+    {
+        $ids = collect($userIds)->filter()->unique()->values();
+        if ($ids->isNotEmpty()) {
+            User::whereKey($ids)->increment('push_topic_version');
+        }
+    }
+
+    /**
      * The keyed hash in a private topic name. Version 0 keeps the names phones subscribed to before
      * topics had versions.
      */
@@ -152,18 +167,10 @@ class PushService
     }
 
     /**
-     * A message written by school staff, e.g. "School closed tomorrow due to heavy rain".
-     * Optional: a link opened on tap, an image shown in the notification, and one class or section
-     * as the audience (default: everyone with the app).
-     */
-    public function sendAnnouncement(string $title, string $body, User $sender, ?string $link = null, ?string $image = null, ?SchoolClass $class = null, ?Section $section = null): PushMessage
-    {
-        return $this->deliverAnnouncement($this->createAnnouncement($title, $body, $sender, $link, $image, $class, $section));
-    }
-
-    /**
-     * Same as sendAnnouncement(), but the queue worker delivers it: the message is returned "pending"
-     * straight away, so the sender's request never waits on Firebase.
+     * A message written by school staff, e.g. "School closed tomorrow due to heavy rain". Optional: a link
+     * opened on tap, an image shown in the notification, and one class or section as the audience (default:
+     * everyone with the app). The queue worker delivers it (DeliverPushAnnouncement): the message is returned
+     * "pending" straight away, so the sender's request never waits on Firebase.
      */
     public function queueAnnouncement(string $title, string $body, User $sender, ?string $link = null, ?string $image = null, ?SchoolClass $class = null, ?Section $section = null): PushMessage
     {

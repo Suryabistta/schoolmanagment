@@ -168,12 +168,12 @@ class InvoiceGenerator
                 $this->addLines($invoice, $lines);
             }
 
-            // Money the students already left with the school pays the new bills.
+            // Money the students already left with the school pays the new bills (library fines wait for the counter).
             $billed = [...array_map(fn (array $row) => $row[0]->student_id, $new), ...array_map(fn (array $row) => $row[0]->student_id, $topUps)];
             if ($billed !== []) {
                 $holding = FeeCreditEntry::whereIn('student_id', $billed)->balances()->pluck('student_id');
                 foreach (Student::withTrashed()->whereIn('id', $holding)->get() as $student) {
-                    $this->payments->applyAdvance($student);
+                    $this->payments->applyAdvance($student, includeLibraryFines: false);
                 }
             }
         });

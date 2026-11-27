@@ -71,12 +71,15 @@ Payroll → pick a BS year and month.
 - **Edit** (unpaid only): allowances, PF, CIT, other deduction (for example an advance being recovered), the TDS override and notes. Basic salary, SSF and assessment stay as generated; TDS is worked out again from the new amounts. Deductions larger than the gross pay are refused. Audit: `payroll.payslip.updated` with each changed field old → new.
 - **Regenerate unpaid** rebuilds every unpaid payslip of the month from the current salary structures (edits and TDS overrides on them are replaced), adds payslips for new active structures and removes unpaid payslips whose structure is no longer active. Paid payslips are never touched. Audit: `payroll.regenerated` with counts, the removed staff ids and the unpaid total.
 - **Mark Paid** locks the payslip (`payroll.marked_paid`). A paid payslip cannot be edited or regenerated; the edit page redirects with "This payslip is already paid, so it is locked".
+- **Concurrency**: Edit, Regenerate unpaid and Mark Paid each lock the payslip rows (`lockForUpdate`) inside their transaction and check the paid status again there, so a payslip marked paid by someone else meanwhile is never changed, rebuilt or removed, and a double click marks it paid (and audits it) once.
 - **Bank sheet (CSV)** (`/admin/payroll/bank-sheet/export?year_bs=&month_bs=`): the month's **unpaid** payslips (the salaries still to transfer), ordered by name: `staff_name, designation, bank_name, account_number, net_pay` (plain decimal rupees, UTF-8 with BOM and formula-injection protection from `App\Support\Csv`). A blank account means the person is paid another way. Audit: `payroll.bank_sheet_exported` with row count and total.
 
 Salary structure changes are audited as `payroll.salary_structure.created` / `.updated` with each changed field old → new, including SSF enrolment, assessment and the bank account, so a changed salary account is traceable.
 
 ## Payslips
 The printable payslip (`/admin/payroll/{id}/payslip`, "My payslips" on the web, and the app's PDF in `resources/views/pdf/payslip.blade.php`) lists earnings (basic, dearness, HRA, other) and deductions (PF, CIT, SSF employee share, income tax/TDS, other), the totals, net pay and, for SSF members, the school's SSF contribution as information.
+
+The app's payslip list (`GET /api/v1/portal/payslips`, `PortalStaffController::payslips`) takes every figure from the payslip's own stored lines, never from the current salary structure, so it matches the PDF. Each payslip has `basic`, `allowances`, `deductions`, `net` (as before) and, added: `gross`, `breakdown` (label → amount, deductions as "- रु …", lines of zero left out), `lines` (`key`, `label`, `type` earning/deduction, `amount` in paisa, `amount_formatted`, in PDF order), `school_ssf` (SSF members) and `tds_adjusted`. The top-level `breakdown` (shown by older app versions under every payslip) is now the latest payslip's lines.
 
 ## Expenses
 ```
@@ -88,19 +91,19 @@ expenses            voucher_no (unique per school), date (AD), expense_category_
 - **Record** a voucher (`expense.created` audit). The category must belong to the school; the voucher number must be unique in the school.
 - **Edit** a voucher that is not voided (`expense.updated` with each changed field old → new).
 - **Void** a voucher with a required reason, from its edit page (`expense.voided` with voucher, amount and reason). A voided voucher stays in the list, struck through and marked "Void" with the date and reason, cannot be edited again, and leaves **every** total: the list's totals and voucher count, the category totals and the income and expense summary (`Expense::counted()`). Vouchers are never deleted.
-- **Income & expense summary** (`/admin/expenses/summary`): counted fee receipts against counted expenses for one Nepali fiscal year (1 Shrawan to the end of Asar; the current one by default, selector for the last five), both worked in paisa. See docs/08-FEES.md for which receipts count.
+- **Income & expense summary** (`/admin/expenses/summary`): counted fee receipts, less the advance refunded to payers in the year (its own "Refunds" line), against counted expenses for one Nepali fiscal year (1 Shrawan to the end of Asar; the current one by default, selector for the last five), all worked in paisa. See docs/08-FEES.md for which receipts and refunds count.
 
 ## Tests
 - `tests/Unit/IncomeTaxTest.php`: slab arithmetic, the SSF waiver of the 1% slab, couple tables.
 - `tests/Feature/Payroll/PayslipCalculatorTest.php`: SSF, TDS, retirement deduction and its cap, PF/CIT, school SSF rates, couple assessment.
-- `tests/Feature/Payroll/PayrollTest.php`: structures, generation, mark paid, editing (TDS recalculation, override with reason, locked paid payslips, deductions over gross, tenancy, roles), regenerating, audit entries.
+- `tests/Feature/Payroll/PayrollTest.php`: structures, generation, mark paid, editing (TDS recalculation, override with reason, locked paid payslips, deductions over gross, tenancy, roles), regenerating, audit entries, a payslip marked paid meanwhile (edit, mark paid, regenerate).
 - `tests/Feature/Payroll/PayrollReportTest.php`: bank sheet and SSF summary (CSV contents, formula injection, roles).
-- `tests/Feature/Payroll/PayrollSettingsTest.php`, `tests/Feature/Payroll/MyPayslipTest.php`.
-- `tests/Feature/Expenses/ExpenseTest.php`: categories, recording, editing, voiding, totals and the fiscal-year summary without voided vouchers, tenancy.
+- `tests/Feature/Payroll/PayrollSettingsTest.php`, `tests/Feature/Payroll/MyPayslipTest.php` (web and app, the app's lines from the payslip).
+- `tests/Feature/Expenses/ExpenseTest.php`: categories, recording, editing, voiding, totals and the fiscal-year summary without voided vouchers and with refunds deducted, tenancy.
 
 ## Not built yet
 - Insurance premium deductions, the female taxpayer rebate, remote-area allowances, festival-allowance months and year-to-date tax balancing (use the TDS override).
 - Employer PF contributions (only the employee's PF deduction is recorded).
 - Per-school tax slabs (the slabs are platform-wide in `config/payroll.php`).
 - Expense receipt uploads (`receipt_path` exists but there is no upload field yet) and an expense CSV export.
-- The app's payslip list (`PortalStaffController::payslips`) still shows a short breakdown from the salary structure; the PDF it links to shows the full payslip.
+- The app (mobile/) still shows the top-level `breakdown` under every payslip; it should switch to each payslip's own `breakdown` or `lines`.

@@ -27,7 +27,7 @@
                     <x-heroicon-o-pencil-square class="size-4" aria-hidden="true" />
                     <span>{{ __('Edit') }}</span>
                 </a>
-                <form method="POST" action="{{ route('admin.homework.destroy', $homework) }}" onsubmit="return confirm(@js(__('Are you sure you want to delete this homework assignment?')))">
+                <form method="POST" action="{{ route('admin.homework.destroy', $homework) }}" data-confirm="{{ __('Are you sure you want to delete this homework assignment?') }}">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-ghost text-rose-600 hover:bg-rose-50" aria-label="{{ __('Delete') }}">

@@ -51,7 +51,7 @@ class FeeStructureController extends Controller
                 $value = trim((string) $value);
                 $paisa = $value === '' ? null : Money::parse($value);
                 if ($value !== '' && $paisa === null) {
-                    $errors["amounts.{$classId}.{$headId}"] = 'Enter amounts in rupees, e.g. 2500 or 2500.50.';
+                    $errors["amounts.{$classId}.{$headId}"] = __('Enter amounts in rupees, e.g. 2500 or 2500.50.');
                 }
                 $rows[] = [(int) $classId, (int) $headId, $paisa];
             }
@@ -66,6 +66,6 @@ class FeeStructureController extends Controller
         }
         $this->audit->log('fee.structure.updated', $year, ['year' => $year->name]);
 
-        return redirect()->route('admin.fees.structures.edit', ['year' => $year->id])->with('success', "Fee structure for {$year->name} saved.");
+        return redirect()->route('admin.fees.structures.edit', ['year' => $year->id])->with('success', __('Fee structure for :year saved.', ['year' => $year->name]));
     }
 }

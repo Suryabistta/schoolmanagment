@@ -86,7 +86,7 @@
                                 </td>
                                 <td class="py-3 px-4 text-right">
                                     @if ($a->status === 'allocated')
-                                        <form method="POST" action="{{ route('admin.hostel.allocations.vacate', $a) }}" class="inline" onsubmit="return confirm(@js(__('Mark this bed vacated by the student?')))">
+                                        <form method="POST" action="{{ route('admin.hostel.allocations.vacate', $a) }}" class="inline" data-confirm="{{ __('Mark this bed vacated by the student?') }}">
                                             @csrf
                                             <button type="submit" class="btn btn-secondary text-2xs py-1 px-2.5 text-rose-700 border-rose-200 hover:bg-rose-50">
                                                 {{ __('Vacate Bed') }}

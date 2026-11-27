@@ -14,6 +14,9 @@
             <div class="border-b border-line bg-amber-50 p-4">
                 <h2 id="h-online-check" class="font-semibold text-amber-900 text-sm">{{ __('Online payments to check (:count)', ['count' => $onlineToCheck->count()]) }}</h2>
                 <p class="text-xs text-amber-800">{{ __('No receipt was issued for these. "Review": the gateway confirmed a different amount than expected, so nothing was settled; check the transaction with the gateway before refunding or recording it. "Unconfirmed": still not confirmed after a day.') }}</p>
+                @cannot('administer-fees')
+                    <p class="mt-1 text-xs text-amber-800">{{ __('A school admin can check these again, settle them or mark them failed.') }}</p>
+                @endcannot
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
@@ -24,6 +27,9 @@
                             <th scope="col" class="px-4 py-2.5">{{ __('Gateway / Reference') }}</th>
                             <th scope="col" class="px-4 py-2.5 text-right">{{ __('Expected') }}</th>
                             <th scope="col" class="px-4 py-2.5">{{ __('State') }}</th>
+                            @can('administer-fees')
+                                <th scope="col" class="px-4 py-2.5">{{ __('Action') }}</th>
+                            @endcan
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -45,6 +51,49 @@
                                     <span class="badge bg-amber-50 text-amber-800">{{ $online->status === 'review' ? __('Review') : __('Unconfirmed') }}</span>
                                     @if ($online->status_note) <span class="block mt-1 text-muted">{{ $online->status_note }}</span> @endif
                                 </td>
+                                @can('administer-fees')
+                                    @php $rowErrors = $errors->getBag(\App\Http\Controllers\Admin\Fees\OnlinePaymentController::errorBag($online)); @endphp
+                                    <td class="px-4 py-2 text-xs align-top" x-data="{ open: @js($rowErrors->any() ? (old('action') === 'fail' ? 'fail' : 'settle') : null) }">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <form method="POST" action="{{ route('admin.fees.online.recheck', $online) }}">
+                                                @csrf
+                                                <button type="submit" class="btn btn-secondary btn-sm">{{ __('Check again now') }}</button>
+                                            </form>
+                                            @if ($online->status === 'review')
+                                                <button type="button" class="btn btn-secondary btn-sm" @click="open = open === 'settle' ? null : 'settle'" :aria-expanded="open === 'settle'">{{ __('Settle…') }}</button>
+                                            @endif
+                                            <button type="button" class="btn btn-secondary btn-sm text-rose-700" @click="open = open === 'fail' ? null : 'fail'" :aria-expanded="open === 'fail'">{{ __('Mark failed…') }}</button>
+                                        </div>
+                                        @if ($online->status === 'review')
+                                            <form method="POST" action="{{ route('admin.fees.online.settle', $online) }}" class="mt-3 space-y-2 border-t border-line pt-3" x-show="open === 'settle'" x-cloak>
+                                                @csrf
+                                                <input type="hidden" name="action" value="settle">
+                                                <p class="text-muted">{{ __('The gateway is asked again first. The receipt is for the amount it confirms; anything above the dues is kept as advance.') }}</p>
+                                                <div>
+                                                    <label for="confirmed-{{ $online->id }}" class="form-label text-xs">{{ __('Amount the gateway confirmed (Rs)') }} <span class="text-red-500">*</span></label>
+                                                    <input type="text" id="confirmed-{{ $online->id }}" name="confirmed_amount" value="{{ old('action') === 'settle' ? old('confirmed_amount') : '' }}" class="form-input text-xs" inputmode="decimal" required>
+                                                    @if ($rowErrors->has('confirmed_amount')) <p class="form-error">{{ $rowErrors->first('confirmed_amount') }}</p> @endif
+                                                </div>
+                                                <div>
+                                                    <label for="settle-note-{{ $online->id }}" class="form-label text-xs">{{ __('What you checked') }} <span class="text-red-500">*</span></label>
+                                                    <input type="text" id="settle-note-{{ $online->id }}" name="note" value="{{ old('action') === 'settle' ? old('note') : '' }}" class="form-input text-xs" placeholder="{{ __('e.g. Seen in the merchant account') }}" required minlength="5" maxlength="200">
+                                                    @if ($rowErrors->has('note') && old('action') === 'settle') <p class="form-error">{{ $rowErrors->first('note') }}</p> @endif
+                                                </div>
+                                                <button type="submit" class="btn btn-primary btn-sm">{{ __('Issue receipt') }}</button>
+                                            </form>
+                                        @endif
+                                        <form method="POST" action="{{ route('admin.fees.online.fail', $online) }}" class="mt-3 space-y-2 border-t border-line pt-3" x-show="open === 'fail'" x-cloak>
+                                            @csrf
+                                            <input type="hidden" name="action" value="fail">
+                                            <div>
+                                                <label for="fail-note-{{ $online->id }}" class="form-label text-xs">{{ __('Reason') }} <span class="text-red-500">*</span></label>
+                                                <input type="text" id="fail-note-{{ $online->id }}" name="note" value="{{ old('action') === 'fail' ? old('note') : '' }}" class="form-input text-xs" placeholder="{{ __('e.g. Payer cancelled; no money reached the school') }}" required minlength="5" maxlength="200">
+                                                @if ($rowErrors->has('note') && old('action') === 'fail') <p class="form-error">{{ $rowErrors->first('note') }}</p> @endif
+                                            </div>
+                                            <button type="submit" class="btn btn-danger btn-sm">{{ __('Mark failed') }}</button>
+                                        </form>
+                                    </td>
+                                @endcan
                             </tr>
                         @endforeach
                     </tbody>
@@ -74,7 +123,7 @@
                 <select id="receipt-state" name="state" class="form-input w-auto">
                     <option value="">{{ __('All states') }}</option>
                     <option value="valid" @selected(($filters['state'] ?? null) === 'valid')>{{ __('Valid') }}</option>
-                    <option value="pending" @selected(($filters['state'] ?? null) === 'pending')>{{ __('Pending approval (Bank)') }}</option>
+                    <option value="pending" @selected(($filters['state'] ?? null) === 'pending')>{{ __('Pending approval') }}</option>
                     <option value="cancelled" @selected(($filters['state'] ?? null) === 'cancelled')>{{ __('Cancelled') }}</option>
                 </select>
             </div>

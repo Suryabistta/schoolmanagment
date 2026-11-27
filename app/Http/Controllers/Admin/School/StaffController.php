@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Rules\NepalPhone;
 use App\Services\AccountInvitations;
 use App\Services\AuditLogger;
+use App\Services\Push\PushService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,10 @@ class StaffController extends Controller
         $login = DB::transaction(function () use ($request, $staffMember) {
             $staffMember->update($request->staffData());
             $this->audit->log('staff.updated', $staffMember, array_values(array_diff(array_keys($staffMember->getChanges()), ['updated_at'])));
+            // Someone who left stops getting parents' messages on a phone that kept their topic.
+            if ($staffMember->wasChanged('status') && $staffMember->status === StaffStatus::Left) {
+                PushService::rotateUserTopics([$staffMember->user_id]);
+            }
 
             return $this->giveLogin($request, $staffMember);
         });
@@ -78,6 +83,7 @@ class StaffController extends Controller
     {
         $staffMember->delete(); // class-teacher links are cleared by the foreign key (nullOnDelete)
         $this->audit->log('staff.deleted', $staffMember, ['name' => $staffMember->name]);
+        PushService::rotateUserTopics([$staffMember->user_id]);
 
         return redirect()->route('admin.staff.index')->with('success', 'Staff record deleted.');
     }

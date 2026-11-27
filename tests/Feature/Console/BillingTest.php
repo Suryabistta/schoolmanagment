@@ -3,6 +3,7 @@
 use App\Enums\SchoolStatus;
 use App\Mail\SchoolAccountNotice;
 use App\Models\SchoolInvoice;
+use App\Services\SettingsService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 
@@ -15,7 +16,8 @@ it('reminds before a trial ends, then suspends after the grace period, and payin
     schoolAdmin(['email' => 'head@test.np']);
 
     $this->artisan('schools:check-trials')->assertSuccessful();
-    Mail::assertSent(SchoolAccountNotice::class, fn ($m) => $m->kind === 'trial_ending' && $m->daysLeft === 7 && $m->hasTo('head@test.np') && $m->hasTo('office@test.np'));
+    Mail::assertSent(SchoolAccountNotice::class, fn ($m) => $m->kind === 'trial_ending' && $m->daysLeft === 7 && $m->hasTo('head@test.np'));
+    Mail::assertSent(SchoolAccountNotice::class, fn ($m) => $m->kind === 'trial_ending' && $m->hasTo('office@test.np'));
     expect($this->school->fresh()->isAccessible())->toBeTrue();
 
     Carbon::setTestNow('2026-12-05'); // trial over, still in grace
@@ -41,6 +43,28 @@ it('reminds before a trial ends, then suspends after the grace period, and payin
     expect($school->fresh()->status)->toBe(SchoolStatus::Active)->and($invoice->fresh()->status)->toBe('paid');
 
     $this->actingAs($owner)->get("/schools/{$school->id}/invoices/{$invoice->id}/pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+});
+
+it('sends trial notices to each admin in their own language and to the school\'s address in its default language', function () {
+    Mail::fake();
+    Carbon::setTestNow('2026-11-23');
+    $this->school->update(['status' => SchoolStatus::Trial, 'trial_ends_at' => '2026-11-30', 'contact_email' => 'office@test.np']);
+    app(SettingsService::class)->set(['site_locale' => 'ne']);
+    schoolAdmin(['email' => 'head@test.np', 'locale' => 'en']);
+    schoolAdmin(['email' => 'office@test.np', 'locale' => 'en']); // the contact address is also an admin's: one email
+
+    $this->artisan('schools:check-trials')->assertSuccessful();
+
+    Mail::assertSent(SchoolAccountNotice::class, 2);
+    Mail::assertSent(SchoolAccountNotice::class, fn ($m) => $m->hasTo('head@test.np') && $m->locale === 'en');
+    Mail::assertSent(SchoolAccountNotice::class, fn ($m) => $m->hasTo('office@test.np') && $m->locale === 'en');
+
+    $this->school->update(['contact_email' => 'accounts@test.np']);
+    Carbon::setTestNow('2026-11-29');
+    Mail::fake();
+    $this->artisan('schools:check-trials')->assertSuccessful();
+
+    Mail::assertSent(SchoolAccountNotice::class, fn ($m) => $m->hasTo('accounts@test.np') && $m->locale === 'ne' && ! $m->hasTo('head@test.np'));
 });
 
 it('shows a school admin their trial and invoices, but not other schools\' invoices', function () {

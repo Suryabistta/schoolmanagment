@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -10,9 +11,10 @@ use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * School → new staff account: "set your password" link (App\Services\AccountInvitations).
- * Plain values only, so the queue worker can send it without knowing the school.
+ * Plain values only, so the queue worker can send it without knowing the school. Encrypted in the queue:
+ * the link sets the account's password.
  */
-class AccountInvitation extends Mailable implements ShouldQueue
+class AccountInvitation extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

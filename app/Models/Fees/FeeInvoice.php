@@ -5,6 +5,7 @@ namespace App\Models\Fees;
 use App\Enums\Fees\InvoiceKind;
 use App\Enums\Fees\InvoiceStatus;
 use App\Models\AcademicYear;
+use App\Models\BookIssue;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\User;
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Kind "monthly": the generator's bill for one BS month (one per student and month).
  * Kind "charge": a one-off charge (exam form, uniform, tour, library fine) dated in a BS month;
  * charge_no numbers a student's charges within the month. Charges never get a late fine.
+ * book_issue_id: a library fine, posted when a book came back late. It is never paid automatically from the
+ * student's advance; it waits for the counter.
  */
 class FeeInvoice extends Model
 {
@@ -27,7 +30,7 @@ class FeeInvoice extends Model
 
     protected $fillable = [
         'student_id', 'enrollment_id', 'academic_year_id', 'kind', 'invoice_no', 'bs_year', 'bs_month', 'charge_no', 'description',
-        'issued_on', 'due_on', 'subtotal', 'discount', 'amount', 'fine', 'paid', 'status', 'created_by',
+        'issued_on', 'due_on', 'subtotal', 'discount', 'amount', 'fine', 'paid', 'status', 'created_by', 'book_issue_id',
     ];
 
     protected $attributes = [
@@ -64,6 +67,12 @@ class FeeInvoice extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** The late book return a library fine was posted for. */
+    public function bookIssue(): BelongsTo
+    {
+        return $this->belongsTo(BookIssue::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(FeeInvoiceItem::class);
@@ -92,6 +101,12 @@ class FeeInvoice extends Model
     public function isCharge(): bool
     {
         return $this->kind === InvoiceKind::Charge;
+    }
+
+    /** A library fine posted by a late book return (waits for the counter: the advance never pays it automatically). */
+    public function isLibraryFine(): bool
+    {
+        return ($this->attributes['book_issue_id'] ?? null) !== null;
     }
 
     public function balance(): int

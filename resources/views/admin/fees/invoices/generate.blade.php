@@ -72,7 +72,7 @@
 
             <div class="pt-4 border-t border-line flex items-center justify-between">
                 <a href="{{ route('admin.fees.invoices.index') }}" class="btn btn-secondary">{{ __('Cancel') }}</a>
-                <button type="submit" class="btn btn-primary" onclick="return confirm(@js(__('Generate invoices for this billing period?')))">
+                <button type="submit" class="btn btn-primary" data-confirm="{{ __('Generate invoices for this billing period?') }}">
                     <span>{{ __('Generate Invoices Now') }}</span>
                 </button>
             </div>

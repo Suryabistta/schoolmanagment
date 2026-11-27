@@ -20,7 +20,7 @@ class StoreSchoolRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'],
             'subdomain' => self::subdomainRules(),
             'plan_id' => ['required', 'exists:plans,id'],
-            'status' => ['required', Rule::enum(SchoolStatus::class)],
+            'status' => ['required', Rule::enum(SchoolStatus::class)->only(SchoolStatus::selectable())],
             'trial_ends_at' => ['nullable', 'date', 'required_if:status,trial'],
             'contact_email' => ['nullable', 'email', 'max:150'],
             'contact_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],

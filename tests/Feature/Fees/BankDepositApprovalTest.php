@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\Fees\InvoiceStatus;
+use App\Models\AuditLog;
+use App\Models\Fees\FeeCreditEntry;
 use App\Models\Fees\FeeInvoice;
 use App\Models\Fees\FeePayment;
 use App\Models\Student;
@@ -100,7 +102,7 @@ it('warns the counter about a deposit still awaiting approval', function () {
     counterPayment($accountant, $student, 'bank', '5100');
 
     $this->actingAs($accountant)->get("/admin/fees/collect/{$student->id}")->assertOk()
-        ->assertSee('1 bank deposit(s) of रु 5,100.00 await admin approval');
+        ->assertSee('1 receipt(s) of रु 5,100.00 await admin approval');
 });
 
 it('refuses a counter payment above the dues until keeping the extra as advance is confirmed', function () {
@@ -110,4 +112,73 @@ it('refuses a counter payment above the dues until keeping the extra as advance 
         ->assertSessionHasErrors(['amount' => 'The amount is रु 900.00 more than the dues (रु 5,100.00). Tick "Keep the extra as advance" to save it.']);
 
     expect(FeePayment::count())->toBe(0);
+});
+
+describe('cheque and QR / wallet approvals', function () {
+    it('keeps a cheque taken by an accountant pending and out of the totals until a school admin approves it', function () {
+        $student = overdueStudent();
+
+        counterPayment(accountant(), $student, 'cheque', '5100')
+            ->assertSessionHas('success', 'Receipt 2083/84-00001 saved. It waits for a school admin\'s approval and counts once approved.');
+
+        $cheque = FeePayment::sole();
+        expect($cheque->approval)->toBe('pending')
+            ->and(FeeInvoice::sole()->paid)->toBe(0);
+        $this->actingAs(schoolAdmin())->get('/admin/fees/reports/collection')->assertViewHas('totalCollected', 0);
+        $this->get("/admin/fees/receipts/{$cheque->id}")->assertOk()
+            ->assertSee('PENDING APPROVAL (Cheque awaiting verification by a school admin)')
+            ->assertSee("Approve cheque V-1 once it has cleared into the school's bank account.");
+
+        $this->post("/admin/fees/receipts/{$cheque->id}/approve")->assertSessionHas('success', "Cheque {$cheque->receipt_no} approved.");
+
+        expect($cheque->fresh()->approval)->toBe('approved')
+            ->and(FeeInvoice::sole()->status)->toBe(InvoiceStatus::Paid)
+            ->and(AuditLog::where('action', 'fee.payment.approved')->sole()->auditable_id)->toBe($cheque->id);
+        $this->get('/admin/fees/reports/collection')->assertViewHas('totalCollected', 510000);
+    });
+
+    it('counts a cheque at once when a school admin takes it or cheque approval is switched off', function (Closure $collector, array $settings) {
+        app(FeeSettings::class)->save($settings);
+
+        counterPayment($collector(), overdueStudent(), 'cheque', '5100')->assertRedirect();
+
+        expect(FeePayment::sole()->approval)->toBe('approved')
+            ->and(FeeInvoice::sole()->status)->toBe(InvoiceStatus::Paid);
+    })->with([
+        'school admin' => [fn () => schoolAdmin(), []],
+        'approval switched off' => [fn () => accountant(), ['fees_cheque_requires_approval' => '0']],
+    ]);
+
+    it('counts a QR payment at once unless QR approval is switched on', function () {
+        counterPayment(accountant(), overdueStudent(), 'qr', '5100');
+
+        expect(FeePayment::sole()->approval)->toBe('approved');
+    });
+
+    it('keeps a QR payment pending while QR approval is on, and reopens nothing when an admin rejects it', function () {
+        app(FeeSettings::class)->save(['fees_qr_requires_approval' => '1']);
+        $student = overdueStudent();
+        counterPayment(accountant(), $student, 'qr', '5100');
+        $qr = FeePayment::sole();
+
+        $this->actingAs(schoolAdmin())->post("/admin/fees/receipts/{$qr->id}/reject")->assertSessionHas('success', "QR / wallet {$qr->receipt_no} rejected.");
+
+        expect($qr->fresh()->approval)->toBe('rejected')
+            ->and(FeeInvoice::sole()->paid)->toBe(0)
+            ->and(AuditLog::where('action', 'fee.payment.rejected')->sole()->auditable_id)->toBe($qr->id);
+    });
+
+    it('keeps the extra of a pending cheque as advance only once it is approved', function () {
+        $student = overdueStudent();
+        $this->actingAs(accountant())->post("/admin/fees/collect/{$student->id}", [
+            'amount' => '6000', 'method' => 'cheque', 'reference' => 'CHQ-1', 'paid_on' => '2026-11-27', 'keep_advance' => '1',
+        ])->assertRedirect();
+        $cheque = FeePayment::sole();
+
+        expect(FeeCreditEntry::count())->toBe(0);
+
+        $this->actingAs(schoolAdmin())->post("/admin/fees/receipts/{$cheque->id}/approve");
+
+        expect(FeeCreditEntry::balanceFor($student->id))->toBe(90000);
+    });
 });

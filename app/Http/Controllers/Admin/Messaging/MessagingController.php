@@ -17,7 +17,6 @@ use App\Services\Sms\SmsSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -74,8 +73,7 @@ class MessagingController extends Controller
             'defaultMessage' => $defaultMessage,
             'gatewayReady' => $this->smsService->isConfigured(),
             'testMode' => $this->smsService->isTestMode(),
-            'broadcastsLeft' => $this->smsService->broadcastsLeftToday(),
-            'dailyLimit' => $this->smsService->dailyBroadcastLimit(),
+            ...$this->allowance($request->user()),
             'gsm7Basic' => SmsSegments::GSM7_BASIC,
             'gsm7Extended' => SmsSegments::GSM7_EXTENDED,
         ]);
@@ -100,8 +98,7 @@ class MessagingController extends Controller
             'input' => $validated,
             'estimate' => $this->smsService->estimate($recipients, $validated['message']),
             'targetLabel' => $this->targetLabel($validated),
-            'broadcastsLeft' => $this->smsService->broadcastsLeftToday(),
-            'dailyLimit' => $this->smsService->dailyBroadcastLimit(),
+            ...$this->allowance($request->user()),
             'gatewayReady' => $this->smsService->isConfigured(),
             'testMode' => $this->smsService->isTestMode(),
         ]);
@@ -137,6 +134,7 @@ class MessagingController extends Controller
             recipients: $recipients,
             message: $validated['message'],
             purpose: $validated['purpose'],
+            sender: $request->user(),
         );
 
         $this->audit->log('sms.broadcast_queued', null, [
@@ -149,12 +147,12 @@ class MessagingController extends Controller
             'credits' => $result['credits'],
         ]);
 
-        $status = 'Queued '.number_format($result['queued']).' '.Str::plural('message', $result['queued']).'.';
+        $status = trans_choice('Queued :count message.|Queued :count messages.', $result['queued'], ['count' => number_format($result['queued'])]);
         if ($result['duplicates'] > 0) {
-            $status .= ' '.number_format($result['duplicates']).' repeated '.Str::plural('number', $result['duplicates']).' will get only one copy.';
+            $status .= ' '.trans_choice(':count repeated number will get only one copy.|:count repeated numbers will get only one copy.', $result['duplicates'], ['count' => number_format($result['duplicates'])]);
         }
         if ($result['invalid'] > 0) {
-            $status .= ' '.number_format($result['invalid']).' invalid '.Str::plural('number', $result['invalid']).' skipped.';
+            $status .= ' '.trans_choice(':count invalid number skipped.|:count invalid numbers skipped.', $result['invalid'], ['count' => number_format($result['invalid'])]);
         }
 
         // Class teachers cannot open the delivery log (it lists every broadcast), so they go back to the composer.
@@ -165,7 +163,7 @@ class MessagingController extends Controller
 
         return redirect()
             ->route('admin.messaging.logs', ['batch' => $result['batch_id']])
-            ->with('status', $status.' Each message\'s status below updates as it is sent.');
+            ->with('status', $status.' '.__('Each message\'s status below updates as it is sent.'));
     }
 
     public function logs(Request $request): View
@@ -300,6 +298,19 @@ class MessagingController extends Controller
             'all_staff' => __('Faculty & staff'),
             'custom' => __('Custom numbers'),
         };
+    }
+
+    /**
+     * Broadcast SMS left today and the limit they come from, as the composer and review page show them:
+     * the school's for admins, the class teacher's own for class teachers (SmsService::allowanceFor()).
+     *
+     * @return array{broadcastsLeft: int, dailyLimit: int}
+     */
+    private function allowance(User $user): array
+    {
+        ['left' => $left, 'limit' => $limit] = $this->smsService->allowanceFor($user);
+
+        return ['broadcastsLeft' => $left, 'dailyLimit' => $limit];
     }
 
     /** School admins reach every group; everyone else allowed in (class teachers) only their own sections. */

@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Guardian;
+use App\Models\StaffMember;
 use App\Models\Student;
+use App\Models\User;
 use App\Services\Messaging\ConversationService;
 use App\Services\Push\PushService;
 use App\Services\SchoolManagement\PromotionService;
@@ -21,6 +23,14 @@ function appPushTopics(Guardian $guardian): array
     Sanctum::actingAs($guardian->fresh(), ['portal']);
 
     return collect(test()->getJson('/api/v1/me')->assertOk()->json('data.children'))->pluck('push_topic', 'id')->all();
+}
+
+/** The message topic the app gets from /portal/overview when signed in as this staff member. */
+function staffAppTopic(User $user): string
+{
+    Sanctum::actingAs($user->fresh(), ['portal']);
+
+    return test()->getJson('/api/v1/portal/overview')->assertOk()->json('data.staff_push_topic');
 }
 
 beforeEach(function () {
@@ -113,4 +123,59 @@ it('renames the topics of students who graduate', function () {
 
     expect($this->child->fresh()->status->value)->toBe('graduated')
         ->and(($this->topicOf)($this->child))->not->toBe($before);
+});
+
+describe('staff', function () {
+    beforeEach(function () {
+        $this->teacherUser = teacher(['name' => 'Gita Miss', 'email' => 'gita@school.test']);
+        $this->staffRecord = StaffMember::create(['name' => 'Gita Miss', 'user_id' => $this->teacherUser->id, 'status' => 'active']);
+    });
+
+    it('keeps the topic name staff phones already subscribe to while nothing has changed', function () {
+        $legacy = 'school-'.$this->school->id.'-user-'.$this->teacherUser->id.'-'
+            .substr(hash_hmac('sha256', 'user-topic|'.$this->school->id.'|'.$this->teacherUser->id, (string) config('app.key')), 0, 20);
+
+        expect(staffAppTopic($this->teacherUser))->toBe($legacy);
+    });
+
+    it('renames a staff member\'s topic when an admin switches them off or changes their role', function (array $change) {
+        $before = ConversationService::userTopic($this->teacherUser->fresh());
+
+        $this->actingAs(schoolAdmin())->put(route('admin.users.update', $this->teacherUser), [
+            'name' => 'Gita Miss', 'email' => 'gita@school.test', 'role' => 'teacher', 'is_active' => 1, ...$change,
+        ])->assertRedirect(route('admin.users.index'));
+
+        expect(ConversationService::userTopic($this->teacherUser->fresh()))->not->toBe($before);
+    })->with([
+        'switched off' => [['is_active' => 0]],
+        'new role' => [['role' => 'accountant']],
+    ]);
+
+    it('keeps a staff member\'s topic when only their name is corrected', function () {
+        $before = staffAppTopic($this->teacherUser);
+
+        $this->actingAs(schoolAdmin())->put(route('admin.users.update', $this->teacherUser), [
+            'name' => 'Gita Sharma', 'email' => 'gita@school.test', 'role' => 'teacher', 'is_active' => 1,
+        ])->assertRedirect(route('admin.users.index'));
+
+        expect(staffAppTopic($this->teacherUser))->toBe($before);
+    });
+
+    it('renames a staff member\'s topic when their staff record says they left', function () {
+        $before = ConversationService::userTopic($this->teacherUser->fresh());
+
+        $this->actingAs(schoolAdmin())->put(route('admin.staff.update', $this->staffRecord), [
+            'name' => 'Gita Miss', 'status' => 'left', 'login' => 'existing', 'user_id' => $this->teacherUser->id,
+        ])->assertRedirect(route('admin.staff.index'));
+
+        expect(ConversationService::userTopic($this->teacherUser->fresh()))->not->toBe($before);
+    });
+
+    it('renames a staff member\'s topic when their staff record is deleted', function () {
+        $before = ConversationService::userTopic($this->teacherUser->fresh());
+
+        $this->actingAs(schoolAdmin())->delete(route('admin.staff.destroy', $this->staffRecord))->assertRedirect(route('admin.staff.index'));
+
+        expect(ConversationService::userTopic($this->teacherUser->fresh()))->not->toBe($before);
+    });
 });

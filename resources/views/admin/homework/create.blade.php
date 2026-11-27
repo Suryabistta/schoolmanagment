@@ -31,7 +31,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label for="section_id" class="form-label required">{{ __('Target Class & Section') }}</label>
-                    <select name="section_id" id="section_id" class="form-select w-full" required onchange="filterSubjects(this)">
+                    <select name="section_id" id="section_id" class="form-select w-full" required data-filter-options="#subject_id">
                         <option value="">{{ __('— Select Section —') }}</option>
                         @foreach ($classes as $c)
                             <optgroup label="{{ $c->name }}">
@@ -91,18 +91,4 @@
         </form>
     </div>
 
-    <script>
-        function filterSubjects(sectionSelect) {
-            const selectedOpt = sectionSelect.options[sectionSelect.selectedIndex];
-            const classId = selectedOpt.getAttribute('data-class-id');
-            const subjectSelect = document.getElementById('subject_id');
-
-            for (let i = 0; i < subjectSelect.options.length; i++) {
-                const opt = subjectSelect.options[i];
-                if (!opt.value) continue;
-                const optClassId = opt.getAttribute('data-class-id');
-                opt.style.display = (!classId || optClassId === classId) ? '' : 'none';
-            }
-        }
-    </script>
 @endsection

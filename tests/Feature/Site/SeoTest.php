@@ -6,9 +6,13 @@ use App\Models\Notice;
 use App\Models\Page;
 use App\Models\SchoolDomain;
 use App\Services\ContentService;
+use App\Services\MediaService;
 use App\Services\ModuleManager;
 use App\Services\SettingsService;
+use App\Services\SitemapBuilder;
 use App\Tenancy\HostResolver;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(fn () => config(['seo.indexable' => true]));
 
@@ -74,7 +78,7 @@ it('adds School structured data on the homepage', function () {
     app(SettingsService::class)->set(['phone' => '01-5550000', 'address' => 'Kathmandu-10', 'established_year' => 1998]);
 
     $html = $this->get('/')->assertOk()->getContent();
-    preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $html, $m);
+    preg_match('#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $html, $m);
     $data = json_decode($m[1], true);
 
     expect($data['@type'])->toBe('School')
@@ -117,7 +121,7 @@ it('lists only published content of enabled modules in the sitemap', function ()
         ->assertDontSee('hidden-draft');
 
     app(ModuleManager::class)->override($this->school, 'news', false);
-    app(\App\Services\SitemapBuilder::class)::forget();
+    app(SitemapBuilder::class)::forget();
 
     $this->get('/sitemap.xml')->assertDontSee('/news')->assertSee('/notices/listed-notice');
 });
@@ -145,13 +149,13 @@ it('never lets search engines index the platform console', function () {
 });
 
 it('saves a share image and a Search Console code from the settings page', function () {
-    \Illuminate\Support\Facades\Storage::fake('public');
+    Storage::fake('public');
     $this->actingAs(schoolAdmin());
     $values = app(SettingsService::class)->all();
 
     $this->put(route('admin.settings.update'), [
         ...array_intersect_key($values, array_flip(['school_name', 'date_display', 'color_primary', 'color_secondary', 'color_accent'])),
-        'share_image' => \Illuminate\Http\UploadedFile::fake()->image('share.jpg', 1200, 630),
+        'share_image' => UploadedFile::fake()->image('share.jpg', 1200, 630),
         'google_site_verification' => '<meta name="google-site-verification" content="abc_DEF-123" />',
     ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -161,5 +165,5 @@ it('saves a share image and a Search Console code from the settings page', funct
 });
 
 it('serves uploads from whichever domain the school is viewed on', function () {
-    expect(\App\Services\MediaService::url('schools/1/x.webp'))->toBe('/storage/schools/1/x.webp');
+    expect(MediaService::url('schools/1/x.webp'))->toBe('/storage/schools/1/x.webp');
 });

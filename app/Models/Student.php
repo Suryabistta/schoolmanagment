@@ -60,7 +60,14 @@ class Student extends Model implements AuthenticatableContract
             'status' => StudentStatus::class,
             'date_of_birth' => 'date',
             'admitted_on' => 'date',
+            'erased_at' => 'datetime',
         ];
+    }
+
+    /** Personal data erased (App\Services\Privacy\StudentEraser); only the school's records remain. */
+    public function isErased(): bool
+    {
+        return $this->erased_at !== null;
     }
 
     public function enrollments(): HasMany

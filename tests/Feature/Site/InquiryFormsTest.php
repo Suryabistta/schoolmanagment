@@ -101,6 +101,29 @@ it('rate limits repeated submissions', function () {
     expect(AdmissionInquiry::count())->toBe(3);
 });
 
+it('acknowledges the visitor in the language of the form, and tells the school in its default language', function (string $schoolLanguage, string $visitorLanguage) {
+    app(SettingsService::class)->set(['site_locale' => $schoolLanguage]);
+
+    $this->post('/admissions/inquiry?lang='.$visitorLanguage, admissionPayload())->assertRedirect();
+
+    Mail::assertSent(InquiryAcknowledgement::class, fn ($m) => $m->hasTo('ram@example.com') && $m->locale === $visitorLanguage);
+    Mail::assertSent(NewInquiryNotification::class, fn ($m) => $m->hasTo('office@school.edu.np') && $m->locale === $schoolLanguage);
+})->with([
+    'Nepali visitor, English school' => ['en', 'ne'],
+    'English visitor, Nepali school' => ['ne', 'en'],
+]);
+
+it('resends the emails in the school\'s default language, whatever the admin\'s own', function () {
+    app(SettingsService::class)->set(['site_locale' => 'ne']);
+    $inquiry = app(InquiryService::class)->submit(AdmissionInquiry::class, collect(admissionPayload())->only(['guardian_name', 'student_name', 'phone', 'email', 'applying_grade'])->all(), request());
+    Mail::fake();
+
+    $this->actingAs(schoolAdmin(['locale' => 'en']))->post(route('admin.admission-inquiries.resend', $inquiry->reference))->assertSessionHas('success');
+
+    Mail::assertSent(NewInquiryNotification::class, fn ($m) => $m->locale === 'ne');
+    Mail::assertSent(InquiryAcknowledgement::class, fn ($m) => $m->locale === 'ne');
+});
+
 it('keeps the inquiry when email fails', function () {
     Mail::shouldReceive('to')->andThrow(new RuntimeException('SMTP down'));
 

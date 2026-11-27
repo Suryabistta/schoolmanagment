@@ -21,11 +21,6 @@
         </div>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
-        </div>
-    @endif
 
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         <div class="card p-4">
@@ -110,7 +105,7 @@
                                 </td>
                                 <td class="py-3 px-4 text-right">
                                     <a href="{{ route('admin.library.edit', $book) }}" class="text-primary hover:underline text-xs font-medium">{{ __('Edit') }}</a>
-                                    <form method="POST" action="{{ route('admin.library.destroy', $book) }}" class="inline" onsubmit="return confirm(@js(__('Remove this book from the catalogue?')))">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Delete') }}</button></form>
+                                    <form method="POST" action="{{ route('admin.library.destroy', $book) }}" class="inline" data-confirm="{{ __('Remove this book from the catalogue?') }}">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Delete') }}</button></form>
                                 </td>
                             </tr>
                         @endforeach

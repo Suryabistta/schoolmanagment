@@ -53,9 +53,9 @@ Additional `.env` keys: `CENTRAL_DOMAIN` (e.g. `yourplatform.com`), `CONSOLE_SUB
 **Production `.env`:** copy `.env.production.example` (every key the app reads, with production-safe values) and replace each `CHANGE_ME`. In production the app **refuses to start** when `APP_DEBUG=true` or `APP_KEY` is empty (`AppServiceProvider`); `key:generate`, `config:clear` and `config:cache` still run so the mistake can be fixed on the server.
 
 ## Queue worker and scheduler (required on the server)
-SMS broadcasts, absence alerts (push and SMS), app notifications for newly published notices, news and events, and class notices sent from the app are all sent by a **queue worker**, not inside the web request. Without a running worker they stay "Queued" in the SMS log (or "pending" in the app-notification history) and nobody is told. Every job carries its school's id and sets that school itself (`App\Jobs\Concerns\RunsForSchool`).
+SMS broadcasts, absence alerts (push and SMS), app notifications for newly published notices, news and events, announcements from the admin's App notifications page, class notices sent from the app, parent–teacher message and leave-decision pushes, and the invitation, password-reset and email-changed emails are all sent by a **queue worker**, not inside the web request. Without a running worker they stay "Queued" in the SMS log and the app-notification history, and nobody is told. Queued emails go out in the recipient's own language (My account → Language). Every job carries its school's id and sets that school itself (`App\Jobs\Concerns\RunsForSchool`).
 
-1. `.env`: `QUEUE_CONNECTION=database` (the `jobs` and `failed_jobs` tables come with the migrations). Optional: `SMS_DAILY_BROADCAST_LIMIT` (default `5000`), the most broadcast SMS one school may queue per day; automatic alerts don't count.
+1. `.env`: `QUEUE_CONNECTION=database` (the `jobs` and `failed_jobs` tables come with the migrations). Optional: `SMS_DAILY_BROADCAST_LIMIT` (default `5000`), the most broadcast SMS one school may queue per day; automatic alerts don't count. `SMS_DAILY_SENDER_LIMIT` (default `300`), the most of those one class teacher may send per day.
 2. Supervisor, e.g. `/etc/supervisor/conf.d/school-worker.conf`:
    ```ini
    [program:school-worker]
@@ -76,8 +76,36 @@ SMS broadcasts, absence alerts (push and SMS), app notifications for newly publi
    - `--timeout=75` must stay below the queue's `retry_after` (90 seconds, `DB_QUEUE_RETRY_AFTER`), so a slow job is never handed to a second worker. The SMS and absence-alert jobs stop starting new messages after 45 seconds and pass the rest to a follow-up job, so they fit.
    - `--tries=3`: the jobs set the same tries plus a backoff. A job that still fails goes to `failed_jobs` (`php artisan queue:failed`, `php artisan queue:retry all`); an SMS job that gives up marks its messages "Failed" in the SMS log.
    - Raise `numprocs` to 2 or 3 if big broadcasts should go out faster. Each SMS is claimed before it is sent, so two workers never send the same message.
+   - **Whole-school data exports** (Website settings → Your school's data, and the console) can run for many minutes, so they have their own queue: set `DATA_EXPORT_QUEUE_CONNECTION=exports` and add a second program (its `--timeout` must stay below the `exports` connection's `retry_after`, 3900 seconds, `DATA_EXPORT_QUEUE_RETRY_AFTER`):
+     ```ini
+     [program:school-exports]
+     command=php /var/www/school/artisan queue:work exports --queue=exports --sleep=10 --tries=2 --timeout=3600 --max-time=7200
+     directory=/var/www/school
+     user=www-data
+     numprocs=1
+     autostart=true
+     autorestart=true
+     stopasgroup=true
+     killasgroup=true
+     stopwaitsecs=3610
+     redirect_stderr=true
+     stdout_logfile=/var/www/school/storage/logs/exports-worker.log
+     ```
+     Without it (`DATA_EXPORT_QUEUE_CONNECTION` empty) exports run on the default worker, which is fine for small schools but holds up SMS and alerts while a big export is built. An export needs free disk space of about twice the school's uploads while it is made (the ZIP, plus a decrypted copy during a download).
 3. **On every deploy**, after `php artisan migrate --force`, run `php artisan queue:restart`. Workers finish their current job and Supervisor starts them again on the new code. Without it they keep running the old code.
-4. **Cron (required):** `* * * * * cd /var/www/school && php artisan schedule:run >> /dev/null 2>&1`. It runs scheduled push for notices that go live later, fee reminders, trial checks, backups, online-payment reconciliation and the daily clean-up of expired app sign-in tokens (`sanctum:prune-expired`). `php artisan schedule:list` shows them all.
+4. **Cron (required):** `* * * * * cd /var/www/school && php artisan schedule:run >> /dev/null 2>&1`. It runs scheduled push for notices that go live later, fee reminders, trial checks, backups, online-payment reconciliation, the daily clean-up of expired app sign-in tokens (`sanctum:prune-expired`) and, every five minutes, the end of platform support sessions whose browser was closed (`support:end-expired`), plus the data-lifecycle commands below. `php artisan schedule:list` shows them all.
+
+## Data lifecycle (exports, closing schools, erasure)
+See docs/03-SAAS-ARCHITECTURE.md §11 and docs/05-SCHOOL-MANAGEMENT.md (Privacy requests). Settings live in `config/privacy.php`.
+
+| Command | When | What |
+|---|---|---|
+| `data:prune-exports` | daily 03:30 | Deletes whole-school export archives `DATA_EXPORT_KEEP_DAYS` (7) days after they are ready, marks stuck exports failed, clears `storage/app/private/exports/tmp` |
+| `schools:purge-closed` | daily 04:00 | Permanently deletes schools closed in the console whose grace period (`SCHOOL_CLOSE_GRACE_DAYS`, 30, or the number chosen when closing) is over. `--dry-run` shows what would be deleted; `--school=subdomain --dry-run` previews one school even before its date. A school is never purged early, and reopening it in the console cancels the purge |
+| `students:purge-deleted` | daily 04:30 | Off until `DELETED_STUDENT_RETENTION_DAYS` is set: erases the personal data of students deleted (removed) longer ago than that. `--days=N` for one run, `--dry-run` to count |
+
+- Exports are encrypted with `BACKUP_ENCRYPTION_KEY` when it is set (the same key as backups); without it they are stored as plain ZIPs on the private disk.
+- A purge cannot be undone except from a backup made before it. Nightly backups still hold the school's rows for `BACKUP_KEEP` days after a purge; restoring one school out of a whole-database backup is a manual job.
 
 ## Backups (encrypted)
 `backup:database` (01:30) and `backup:files` (02:00) run from the scheduler and write to `storage/app/backups`, plus an offsite copy on `BACKUP_DISK` (e.g. `s3`); `BACKUP_KEEP` (default 14) of each kind are kept.

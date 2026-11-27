@@ -2,7 +2,7 @@
 
 use App\Models\Certificate;
 use App\Models\Guardian;
-use App\Services\ModuleManager;
+use App\Models\StaffMember;
 
 beforeEach(function () {
     $this->s = schoolStructure();
@@ -122,7 +122,7 @@ it('restricts certificate creation and ID cards to users with manage-students', 
 it('renders faculty and staff ID cards with QR codes and department filter', function () {
     $this->actingAs(schoolAdmin());
 
-    $staff1 = \App\Models\StaffMember::create([
+    $staff1 = StaffMember::create([
         'name' => 'Narayan Pradhan',
         'designation' => 'Senior Mathematics Teacher',
         'department' => 'Mathematics',
@@ -130,7 +130,7 @@ it('renders faculty and staff ID cards with QR codes and department filter', fun
         'status' => 'active',
     ]);
 
-    $staff2 = \App\Models\StaffMember::create([
+    $staff2 = StaffMember::create([
         'name' => 'Sunita Rai',
         'designation' => 'Science Teacher',
         'department' => 'Science',

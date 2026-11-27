@@ -7,12 +7,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Console\StoreSchoolRequest;
 use App\Http\Requests\Console\UpdateSchoolRequest;
 use App\Models\AuditLog;
+use App\Models\DataExport;
 use App\Models\Plan;
 use App\Models\School;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\ModuleManager;
 use App\Services\Platform\SchoolBilling;
+use App\Services\Privacy\SchoolDataExporter;
 use App\Services\SchoolProvisioner;
 use App\Tenancy\HostResolver;
 use App\Tenancy\UserScope;
@@ -62,12 +64,17 @@ class SchoolController extends Controller
         return redirect()->route('console.schools.show', $school)->with('success', __('School created. Its admin can sign in at :url.', ['url' => $school->url('admin')]));
     }
 
-    public function show(School $school, ModuleManager $modules): View
+    public function show(Request $request, School $school, ModuleManager $modules, SchoolDataExporter $exporter): View
     {
-        $school->load('plan', 'domains', 'moduleOverrides');
+        $school->load('plan', 'domains', 'moduleOverrides', 'closer:id,name');
+        $exports = $school->dataExports()->with('requester:id,name')->latest('id')->limit(10)->get();
 
         return view('console.schools.show', [
             'school' => $school,
+            'exports' => $exports,
+            // Fresh short-lived links, only for the exports this platform user asked for.
+            'downloadUrls' => $exports->filter(fn (DataExport $export) => $export->isReady() && $export->isRequestedBy($request->user()))
+                ->mapWithKeys(fn (DataExport $export) => [$export->id => $exporter->downloadUrl($export, console: true)]),
             'invoices' => $school->invoices()->latest('issued_on')->latest('id')->get(),
             'suggestion' => app(SchoolBilling::class)->suggestion($school),
             'catalogue' => collect($modules->catalogue())->groupBy(fn ($m) => $m['group'], preserveKeys: true),

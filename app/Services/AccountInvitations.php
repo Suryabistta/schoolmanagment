@@ -82,7 +82,8 @@ class AccountInvitations
         $sent = [];
 
         if ($user->email) {
-            Mail::to($user->email)->queue(new AccountInvitation($schoolName, $user->name, (string) $user->signInName(), $link, self::VALID_DAYS));
+            // Addressed to the account, so the email is in their language (User::preferredLocale()), also from the queue.
+            Mail::to($user)->queue(new AccountInvitation($schoolName, $user->name, (string) $user->signInName(), $link, self::VALID_DAYS));
             $sent[] = 'email';
         }
 

@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\Role;
+use App\Mail\SignInEmailChanged;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Notifications\ResetPasswordLink;
 use App\Services\ModuleManager;
 use App\Tenancy\CurrentSchool;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -76,12 +78,44 @@ it('protects the last active school admin and the current user', function () {
         ->assertSessionHasNoErrors(); // another admin remains (me)
 });
 
-it('sends a reset link', function () {
+it('sends a reset link, queued with the link made on the school\'s host', function () {
     Notification::fake();
     $editor = editor();
 
     $this->post("/admin/users/{$editor->id}/send-reset")->assertSessionHas('success');
-    Notification::assertSentTo($editor, ResetPassword::class);
+    Notification::assertSentTo($editor, ResetPasswordLink::class, fn (ResetPasswordLink $notification) => str_starts_with($notification->url, 'http://test.localhost/admin/reset-password/'));
+});
+
+it('tells the old address when an admin changes someone\'s sign-in email, in that person\'s language', function () {
+    Mail::fake();
+    $teacher = teacher(['name' => 'Gita Sharma', 'email' => 'old@example.com', 'locale' => 'ne']);
+
+    $this->put("/admin/users/{$teacher->id}", ['name' => 'Gita Sharma', 'email' => 'new@example.com', 'role' => 'teacher', 'is_active' => 1])
+        ->assertRedirect(route('admin.users.index'));
+
+    Mail::assertQueued(SignInEmailChanged::class, fn (SignInEmailChanged $mail) => $mail->hasTo('old@example.com')
+        && ! $mail->hasTo('new@example.com')
+        && $mail->locale === 'ne'
+        && $mail->changedByAdmin
+        && $mail->personName === 'Gita Sharma');
+});
+
+it('sends no email-changed notice when the email stays the same or the account had none', function () {
+    Mail::fake();
+    $teacher = teacher(['email' => 'same@example.com']);
+    $phoneOnly = teacher(['email' => null, 'phone' => '9841234567']);
+
+    $this->put("/admin/users/{$teacher->id}", ['name' => 'Renamed', 'email' => 'same@example.com', 'role' => 'teacher', 'is_active' => 1])->assertSessionHasNoErrors();
+    $this->put("/admin/users/{$phoneOnly->id}", ['name' => $phoneOnly->name, 'email' => 'first@example.com', 'phone' => '9841234567', 'role' => 'teacher', 'is_active' => 1])->assertSessionHasNoErrors();
+
+    Mail::assertNotQueued(SignInEmailChanged::class);
+});
+
+it('says in the email-changed notice that a school admin made the change', function () {
+    $html = (new SignInEmailChanged('Test School', 'Gita Sharma', changedByAdmin: true))->render();
+
+    expect($html)->toContain('A school admin made this change.')
+        ->not->toContain('If you made this change, you can ignore this email.');
 });
 
 it('forbids editors from managing users or reading the activity log', function () {

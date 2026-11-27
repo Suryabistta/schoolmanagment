@@ -2,7 +2,7 @@
 
 namespace App\Enums\Fees;
 
-/** Paper a receipt is printed on; the school's choice is remembered in fee settings. */
+/** Paper a receipt is printed on: the school's default in fee settings, or a collector's own choice (users.receipt_paper). */
 enum ReceiptPaper: string
 {
     case A5 = 'a5';

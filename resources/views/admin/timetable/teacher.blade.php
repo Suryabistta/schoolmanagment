@@ -29,7 +29,7 @@
         <form method="GET" action="{{ route('admin.timetable.teacher') }}" class="flex flex-wrap items-end gap-4">
             <div class="w-full sm:w-64">
                 <label for="staff_id" class="form-label">{{ __('Select Teacher') }}</label>
-                <select name="staff_id" id="staff_id" class="form-select w-full" onchange="this.form.submit()">
+                <select name="staff_id" id="staff_id" class="form-select w-full" data-auto-submit>
                     @foreach ($teachers as $t)
                         <option value="{{ $t->id }}" @selected($selectedTeacher?->id === $t->id)>
                             {{ $t->name }} ({{ $t->designation ?? __('Teacher') }})
@@ -40,7 +40,7 @@
 
             <div class="w-full sm:w-48">
                 <label for="academic_year_id" class="form-label">{{ __('Academic Year') }}</label>
-                <select name="academic_year_id" id="academic_year_id" class="form-select w-full" onchange="this.form.submit()">
+                <select name="academic_year_id" id="academic_year_id" class="form-select w-full" data-auto-submit>
                     @foreach ($academicYears as $y)
                         <option value="{{ $y->id }}" @selected($selectedYear?->id === $y->id)>
                             {{ $y->name }} {{ $y->is_current ? __('(Current)') : '' }}

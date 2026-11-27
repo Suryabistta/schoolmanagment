@@ -17,7 +17,7 @@
             <p class="text-sm text-muted">{{ __($certificate->typeLabel()) }} · {{ __('Issued on :bs BS (:ad AD)', ['bs' => $certificate->bs_date, 'ad' => $certificate->issued_on->format('Y-m-d')]) }}</p>
         </div>
         <div class="flex items-center gap-3">
-            <button type="button" onclick="window.print()" class="btn btn-primary">
+            <button type="button" data-print class="btn btn-primary">
                 <x-heroicon-o-printer class="size-4" aria-hidden="true" />
                 <span>{{ __('Print Certificate') }}</span>
             </button>

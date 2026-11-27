@@ -18,6 +18,12 @@
         @endif
     </x-admin.page-header>
 
+    @if ($student->isErased())
+        <p class="mb-6 rounded-(--radius-card) border border-line bg-surface p-4 text-sm text-ink" role="status">
+            {{ __('This student\'s personal data was erased on :date. Fees, attendance and results are kept under the admission number.', ['date' => \App\Support\NepaliDate::format($student->erased_at)]) }}
+        </p>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-6">
             <section class="panel p-5 sm:p-6" aria-labelledby="h-profile">
@@ -46,12 +52,12 @@
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         <span class="text-sm {{ $student->hasAppAccess() ? 'text-green-700' : 'text-muted' }}">{{ $student->hasAppAccess() ? __('App access on') : __('No app access') }}</span>
                         <form method="POST" action="{{ route('admin.students.app-pin', $student) }}"
-                              onsubmit="return confirm(@js($student->hasAppAccess() ? __('Reset the PIN? The student will be signed out on every phone.') : __('Create an app PIN for this student?')))">
+                              data-confirm="{{ $student->hasAppAccess() ? __('Reset the PIN? The student will be signed out on every phone.') : __('Create an app PIN for this student?') }}">
                             @csrf
                             <button type="submit" class="btn btn-secondary">{{ $student->hasAppAccess() ? __('Reset PIN') : __('Give app access') }}</button>
                         </form>
                         @if ($student->hasAppAccess())
-                            <form method="POST" action="{{ route('admin.students.app-pin.destroy', $student) }}" onsubmit="return confirm(@js(__('Remove app access for this student?')))">
+                            <form method="POST" action="{{ route('admin.students.app-pin.destroy', $student) }}" data-confirm="{{ __('Remove app access for this student?') }}">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="link-action text-red-700">{{ __('Remove access') }}</button>
@@ -81,13 +87,13 @@
                                             {{ $guardian->hasAppAccess() ? __('App access on') : __('No app access') }}
                                         </span>
                                         <form method="POST" action="{{ route('admin.guardians.app-pin', [$student, $guardian]) }}"
-                                              onsubmit="return confirm(@js($guardian->hasAppAccess() ? __('Reset the app PIN? They will be signed out on every phone.') : __('Create an app PIN for this parent?')))">
+                                              data-confirm="{{ $guardian->hasAppAccess() ? __('Reset the app PIN? They will be signed out on every phone.') : __('Create an app PIN for this parent?') }}">
                                             @csrf
                                             <button type="submit" class="text-xs font-medium text-link hover:underline">{{ $guardian->hasAppAccess() ? __('Reset app PIN') : __('Give app access') }}</button>
                                         </form>
                                         @if ($guardian->hasAppAccess())
                                             <form method="POST" action="{{ route('admin.guardians.app-pin.destroy', [$student, $guardian]) }}"
-                                                  onsubmit="return confirm(@js(__('Remove app access for this parent?')))">
+                                                  data-confirm="{{ __('Remove app access for this parent?') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="text-xs font-medium text-red-700 hover:underline">{{ __('Remove access') }}</button>
@@ -163,6 +169,39 @@
                         <p class="text-sm text-muted">{{ __('Add an academic year and classes first.') }}</p>
                     @endif
                 </form>
+
+                @can('exportData', $student)
+                    <section class="panel space-y-4 p-5 text-sm" aria-labelledby="h-privacy" x-data="{ erase: {{ $errors->erase->any() ? 'true' : 'false' }} }">
+                        <div>
+                            <h2 id="h-privacy" class="font-semibold text-ink">{{ __('Privacy requests') }}</h2>
+                            <p class="mt-1 text-muted">{{ __('Under the Individual Privacy Act, a student or their guardian may ask for the data the school holds, or ask for it to be erased once the student has left.') }}</p>
+                        </div>
+                        <form method="POST" action="{{ route('admin.students.data-export', $student) }}">
+                            @csrf
+                            <button type="submit" class="btn btn-secondary w-full"><x-heroicon-o-arrow-down-tray class="size-4" aria-hidden="true" /> {{ __('Download this student\'s data') }}</button>
+                            <p class="form-help">{{ __('A ZIP with a readable summary, the same data as JSON, and the photos. The download is recorded in the activity log.') }}</p>
+                        </form>
+                        @if (! $student->isErased() && $student->status !== \App\Enums\StudentStatus::Active)
+                            <div class="border-t border-line pt-4">
+                                <button type="button" class="link-action text-red-700" @click="erase = !erase" :aria-expanded="erase.toString()" aria-controls="erase-form">{{ __('Erase personal data…') }}</button>
+                                <form id="erase-form" method="POST" action="{{ route('admin.students.erase', $student) }}" x-show="erase" x-cloak x-transition:enter.opacity.duration.150ms class="mt-3 space-y-3 rounded-(--radius-control) bg-red-50 p-3"
+                                      data-confirm="{{ __('Erase this student\'s personal data? This cannot be undone.') }}">
+                                    @csrf
+                                    <p class="text-red-900">{{ __('Removes the name, date of birth, address, photo, ID numbers, app access, chats, leave requests and gate passes, and guardians who have no other child here. Fees, attendance, results and certificates stay under the admission number so accounts and registers still add up.') }}</p>
+                                    <div>
+                                        <label for="f-confirm_admission_no" class="form-label">{!! __('Type the admission number <span class="font-mono">:number</span> to confirm', ['number' => e($student->admission_no)]) !!}</label>
+                                        <input id="f-confirm_admission_no" name="confirm_admission_no" class="form-input font-mono" required autocomplete="off"
+                                               @error('confirm_admission_no', 'erase') aria-invalid="true" aria-describedby="f-confirm_admission_no-error" @enderror>
+                                        @error('confirm_admission_no', 'erase')<p id="f-confirm_admission_no-error" class="form-error">{{ $message }}</p>@enderror
+                                    </div>
+                                    <button type="submit" class="btn btn-danger w-full">{{ __('Erase personal data') }}</button>
+                                </form>
+                            </div>
+                        @elseif ($student->status === \App\Enums\StudentStatus::Active)
+                            <p class="border-t border-line pt-4 text-xs text-muted">{{ __('Erasing personal data is possible once the student has left, graduated or transferred.') }}</p>
+                        @endif
+                    </section>
+                @endcan
 
                 <div class="panel p-5 text-sm">
                     <x-admin.delete-button :action="route('admin.students.destroy', $student)" :label="__('Remove student')" what="{{ $student->fullName() }}" :confirm="__('The record is archived (class history is kept for reports) and disappears from lists. To record that the student left, change the status instead.')" />

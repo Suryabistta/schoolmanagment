@@ -64,36 +64,36 @@ class ChargeController extends Controller
             'due_on_bs' => ['nullable', 'string', 'max:10'],
             'note' => ['nullable', 'string', 'max:100'],
         ], [
-            'charge_amount.required' => 'Enter the amount to charge.',
-            'admission_no.required_if' => 'Enter the student\'s admission number.',
-            'section_id.required_if' => 'Choose the section to charge.',
+            'charge_amount.required' => __('Enter the amount to charge.'),
+            'admission_no.required_if' => __('Enter the student\'s admission number.'),
+            'section_id.required_if' => __('Choose the section to charge.'),
         ]);
 
         $amount = Money::parse($data['charge_amount']);
         if (! $amount) {
-            throw ValidationException::withMessages(['charge_amount' => 'Enter the amount in rupees, e.g. 500 or 1250.50.']);
+            throw ValidationException::withMessages(['charge_amount' => __('Enter the amount in rupees, e.g. 500 or 1250.50.')]);
         }
         $dueOn = match (true) {
-            filled($data['due_on_bs'] ?? null) => NepaliDate::toAd($data['due_on_bs']) ?? throw ValidationException::withMessages(['due_on' => 'Enter a valid BS date (YYYY-MM-DD).']),
+            filled($data['due_on_bs'] ?? null) => NepaliDate::toAd($data['due_on_bs']) ?? throw ValidationException::withMessages(['due_on' => __('Enter a valid BS date (YYYY-MM-DD).')]),
             filled($data['due_on'] ?? null) => Carbon::parse($data['due_on'])->startOfDay(),
             default => null,
         };
-        $year = AcademicYear::current()->first() ?? throw ValidationException::withMessages(['target' => 'Set the current academic year first.']);
+        $year = AcademicYear::current()->first() ?? throw ValidationException::withMessages(['target' => __('Set the current academic year first.')]);
 
         $section = null;
         if ($data['target'] === 'student') {
             $student = Student::where('admission_no', trim($data['admission_no']))->first()
-                ?? throw ValidationException::withMessages(['admission_no' => 'No student has this admission number.']);
+                ?? throw ValidationException::withMessages(['admission_no' => __('No student has this admission number.')]);
             $enrollments = Enrollment::inYear($year)->where('student_id', $student->id)->get();
             if ($enrollments->isEmpty()) {
-                throw ValidationException::withMessages(['admission_no' => $student->fullName().' is not placed in a class this academic year.']);
+                throw ValidationException::withMessages(['admission_no' => __(':name is not placed in a class this academic year.', ['name' => $student->fullName()])]);
             }
         } else {
             $section = Section::findOrFail($data['section_id']);
             $enrollments = Enrollment::inYear($year)->where('section_id', $section->id)
                 ->whereHas('student', fn ($q) => $q->where('status', StudentStatus::Active->value))->orderBy('id')->get();
             if ($enrollments->isEmpty()) {
-                throw ValidationException::withMessages(['section_id' => 'No active students are in this section this academic year.']);
+                throw ValidationException::withMessages(['section_id' => __('No active students are in this section this academic year.')]);
             }
         }
 
@@ -104,9 +104,11 @@ class ChargeController extends Controller
             throw ValidationException::withMessages(['charge_amount' => $e->getMessage()]);
         }
 
-        $who = $section ? $created->count().' students of '.$section->label() : $created->first()->student?->fullName();
+        $message = $section
+            ? __(':head of :amount charged to :count students of :section.', ['head' => $head->name, 'amount' => Money::format($amount), 'count' => $created->count(), 'section' => $section->label()])
+            : __(':head of :amount charged to :name.', ['head' => $head->name, 'amount' => Money::format($amount), 'name' => $created->first()->student?->fullName()]);
 
-        return back()->with('success', $head->name.' of '.Money::format($amount)." charged to {$who}.");
+        return back()->with('success', $message);
     }
 
     public function destroy(FeeInvoice $invoice): RedirectResponse
@@ -117,6 +119,6 @@ class ChargeController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Charge {$invoice->invoice_no} removed.");
+        return back()->with('success', __('Charge :number removed.', ['number' => $invoice->invoice_no]));
     }
 }

@@ -29,12 +29,17 @@
             </div>
             <div>
                 <label for="f-status" class="form-label">{{ __('Status') }}</label>
-                <select id="f-status" name="status" x-model="status" class="form-input">
-                    @foreach (\App\Enums\SchoolStatus::cases() as $case)
-                        <option value="{{ $case->value }}">{{ $case->label() }}</option>
-                    @endforeach
-                </select>
-                <p class="form-help">{{ __('Suspended schools show a "temporarily unavailable" page. Their data is kept.') }}</p>
+                @if ($school->isClosed())
+                    <p id="f-status" class="form-input bg-surface">{{ $school->status->label() }}</p>
+                    <p class="form-help">{{ __('Closed schools are reopened from the school\'s page.') }}</p>
+                @else
+                    <select id="f-status" name="status" x-model="status" class="form-input">
+                        @foreach (\App\Enums\SchoolStatus::selectable() as $case)
+                            <option value="{{ $case->value }}">{{ $case->label() }}</option>
+                        @endforeach
+                    </select>
+                    <p class="form-help">{{ __('Suspended schools show a "temporarily unavailable" page. Their data is kept.') }}</p>
+                @endif
             </div>
             <div x-show="status === 'trial'" x-cloak x-transition:enter.opacity.duration.150ms>
                 <x-admin.date-field name="trial_ends_at" :label="__('Trial ends')" :value="$school->trial_ends_at" />

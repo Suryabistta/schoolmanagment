@@ -51,7 +51,7 @@ class TwoFactorController extends Controller
         $secret = $this->setupSecret($request);
         $step = Totp::verify($secret, $request->string('code')->toString());
         if ($step === null) {
-            throw ValidationException::withMessages(['code' => 'That code did not match. Check the time on your phone and type the code that is showing now.']);
+            throw ValidationException::withMessages(['code' => __('That code did not match. Check the time on your phone and type the code that is showing now.')]);
         }
 
         $recoveryCodes = $twoFactor->enable($user, $secret, $step);
@@ -71,7 +71,7 @@ class TwoFactorController extends Controller
         $user = $request->user();
 
         if (! $twoFactor->verify($user, $request->string('code')->toString())) {
-            throw ValidationException::withMessages(['code' => 'That code did not work. Use the current code from your authenticator app, or a recovery code.']);
+            throw ValidationException::withMessages(['code' => __('That code did not work. Use the current code from your authenticator app, or a recovery code.')]);
         }
 
         $twoFactor->disable($user);

@@ -19,7 +19,7 @@ school_classes  name ("Nursery" … "Grade 12"), stream (Grade 11–12: science|
 sections        school_class_id, name ("A"), class_teacher_id → staff, capacity
 students        admission_no (unique per school), admission_year/sequence, first/last name, name_np,
                 gender, date_of_birth, photo, address, status (active|left|graduated|transferred),
-                admitted_on, soft deletes
+                admitted_on, soft deletes, erased_at (personal data erased, see Privacy requests)
 enrollments     student_id, academic_year_id, school_class_id, section_id, roll_no
                 unique (student, year); unique (section, year, roll_no)
 guardians       name, phone (normalised by NepalPhone), email, occupation
@@ -29,7 +29,10 @@ staff           name, designation, department, phone, email, joined_on, status (
 ```
 
 - **Enrollment is the student's place in a year.** Attendance, marks and fee invoices should reference `enrollment_id` (or `student_id` + `academic_year_id`). A student's class history is the list of their enrollments.
-- **Admission numbers** look like `2083-0001`: the BS year of admission plus a per-school sequence. `StudentService` generates them inside a locked transaction and retries on a unique clash. Numbers typed by hand (e.g. from an older register) are kept as they are, and the generator skips past them.
+- **Admission numbers** start with the BS year of admission. Website settings → School → *Admission numbers for new students* (`admission_number_format`, shown when the students module is on) chooses the rest:
+  - **Sequential** (`2083-0001`): a per-school sequence, generated inside a locked transaction with a retry on a unique clash; numbers typed by hand that use the pattern are skipped.
+  - **Random** (`2083-K7M4QX`): 6 characters from `StudentService::RANDOM_ALPHABET` (no 0/O, 1/I/L; always at least one letter), unique per school (removed students included), drawn again on a clash. The public fee lookup and the student app sign-in start from an admission number, so random numbers cannot be worked out from a classmate's; rate limits are no longer the only defence. `MobileAuthService::loginType()` reads them as admission numbers (`AdmissionNumberTest`).
+  - New schools (`SchoolProvisioner::NEW_SCHOOL_SETTINGS`) start on random; schools that existed before keep sequential (`schools:sync-defaults` saves `sequential` for them) until an admin changes it. Changing the format never changes numbers already given, and a typed number is always kept. The admission form and the CSV import (blank `admission_no`) both use it; promotion keeps numbers. Test schools (`TestCase::makeSchool()`) use sequential, like existing schools.
 - **Guardians are shared by phone** within a school, so siblings point at one guardian record. When a guardian is no longer linked to any student, their record is deleted.
 - **Deleting a student is a soft delete.** Enrollments stay, so old reports still add up. To record that a student left, change their status instead.
 - **Classes and sections that have enrollments cannot be deleted.** The same goes for academic years.
@@ -106,8 +109,19 @@ Students who already have a place in the target year are skipped. That makes it 
 - The audit log records which fields changed, never the personal values. Profile views (`student.viewed`), exports, imports and promotions are logged as well.
 - Seeders and tests use obviously fake names and `98000000xx` phone numbers only. Never put real student data in fixtures, screenshots or bug reports.
 
+### Privacy requests (per student)
+On a student's profile, school admins (`StudentPolicy::exportData` / `erase`) see *Privacy requests*. Both actions are POSTs, so a read-only platform support session can do neither, and both are audit-logged.
+
+- **Download this student's data** (`StudentDataExporter`): a ZIP built in the request and deleted once sent, with `data.json` (profile, guardians, class history and electives, attendance, marks, certificates, fee invoices with lines, receipts with allocations, credit entries, discounts, online payments, library, transport, hostel, gate passes, leave requests, parent–teacher messages), `summary.html` (the same, readable offline in any browser, in the admin's language) and the photo and chat photos. App PINs, tokens and gateway responses are left out. Logged as `student.data_exported`.
+- **Erase personal data** (`StudentEraser`), only for students who have left (status left, graduated or transferred), after typing their admission number:
+  - **erased:** name (becomes "Erased Student"), Nepali name, date of birth, address, blood group, IEMIS and birth registration numbers, the photo file, app PIN and tokens; the push topic is renamed; guardian links are removed and guardians with no other child at the school (removed siblings count) are deleted with their app tokens, and their SMS log entries are reduced to "[erased]"; parent–teacher chats about the student (with photos), leave requests and gate passes are deleted;
+  - **kept**, under the unchanged admission number: enrollments, attendance, marks and results, certificates, fee invoices, receipts, discounts, credit and online payments, library, transport and hostel records, so registers and accounts still add up;
+  - logged as `student.erased` with counts only (`trigger: request`). The profile then shows "personal data was erased on …".
+- **Retention for removed students:** `php artisan students:purge-deleted` (daily 04:30) applies the same erasure to students soft-deleted more than `DELETED_STUDENT_RETENTION_DAYS` days ago (`config('privacy.deleted_student_retention_days')`, default empty = off, so it does nothing). `--days=N` overrides the config for one run, `--dry-run` only counts. Their audit entries say `trigger: retention`. Choose the period with the school (for example the years the school must keep registers), then set it in `.env`.
+- Admission and contact inquiries (website forms) are not linked to students and are not erased by this; delete them in the admin.
+
 ## Tests
-`tests/Feature/SchoolManagement/` covers structure CRUD, admissions and guardians, roles and Roster scoping, tenancy isolation, module gating, CSV import and export, promotion, BS date input, staff logins (`StaffLoginTest`) and the student picker search (`StudentSearchTest`). Sign-in with a mobile number, invitations and temporary passwords are covered in `tests/Feature/Admin/AuthenticationTest.php`, `InvitationTest.php` and `TemporaryPasswordTest.php`. Shared fixtures live in `tests/Pest.php`: `schoolStructure()`, `makeStudent()`, `teacher()` and `accountant()`.
+`tests/Feature/SchoolManagement/` covers structure CRUD, admissions and guardians, roles and Roster scoping, tenancy isolation, module gating, CSV import and export, promotion, BS date input, staff logins (`StaffLoginTest`), the student picker search (`StudentSearchTest`) and admission number formats (`AdmissionNumberTest`). Per-student export and erasure, and the retention command, are in `tests/Feature/Privacy/StudentPrivacyTest.php`. Sign-in with a mobile number, invitations and temporary passwords are covered in `tests/Feature/Admin/AuthenticationTest.php`, `InvitationTest.php` and `TemporaryPasswordTest.php`. Shared fixtures live in `tests/Pest.php`: `schoolStructure()`, `makeStudent()`, `teacher()` and `accountant()`.
 
 ## Modules built on this foundation
 Each has its own document: attendance (docs/06-ATTENDANCE.md), exams and results (docs/07-EXAMS.md), fees (docs/08-FEES.md), timetable (docs/09-TIMETABLE.md), homework (docs/10-HOMEWORK.md), library, transport, hostel and gate pass (docs/11-CAMPUS-SERVICES.md), SMS (docs/13-SMS.md), the parent and staff mobile app (docs/04-API.md), and expenses and payroll (docs/12-PAYROLL-AND-EXPENSES.md). All are normal plan modules in `config/modules.php`.

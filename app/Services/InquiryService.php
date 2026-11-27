@@ -23,6 +23,9 @@ use Throwable;
  *
  * The acknowledgement goes to an address anyone can type, so it is capped per
  * recipient: the inquiry is still saved, only the extra "we received it" emails stop.
+ *
+ * Languages: the school's email is in the school's default language (site_locale); the visitor's
+ * acknowledgement is in the language of the form they filled in (the school's default on a resend).
  */
 class InquiryService
 {
@@ -45,23 +48,28 @@ class InquiryService
             'user_agent' => Str::limit((string) $request->userAgent(), 250, ''),
         ]);
 
-        $this->notify($inquiry);
+        $this->notify($inquiry, app()->getLocale());
 
         return $inquiry;
     }
 
-    public function notify(Model $inquiry): bool
+    /**
+     * @param  string|null  $visitorLocale  the language the visitor used the form in; null (an admin resending) means the school's default
+     */
+    public function notify(Model $inquiry, ?string $visitorLocale = null): bool
     {
         $site = $this->settings->all();
         $to = $site['notification_email'] ?: ($inquiry instanceof AdmissionInquiry ? $site['admission_email'] : null) ?: $site['email'];
+        $schoolLocale = in_array($site['site_locale'] ?? null, ['en', 'ne'], true) ? $site['site_locale'] : 'en';
 
         try {
             if ($to) {
-                Mail::to($to)->send(new NewInquiryNotification($inquiry, $site));
+                Mail::to($to)->locale($schoolLocale)->send(new NewInquiryNotification($inquiry, $site));
                 $inquiry->forceFill(['notified_at' => now()])->save();
             }
             if ($inquiry->email && $this->mayAcknowledge($inquiry)) {
-                Mail::to($inquiry->email)->send(new InquiryAcknowledgement($inquiry, $site));
+                Mail::to($inquiry->email)->locale(in_array($visitorLocale, ['en', 'ne'], true) ? $visitorLocale : $schoolLocale)
+                    ->send(new InquiryAcknowledgement($inquiry, $site));
             }
 
             return (bool) $to;

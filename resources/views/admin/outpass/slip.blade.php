@@ -24,7 +24,7 @@
 </head>
 <body>
     <div class="no-print">
-        <button onclick="window.print()" class="btn">{{ __('Print Gate Slip') }}</button>
+        <button data-print class="btn">{{ __('Print Gate Slip') }}</button>
     </div>
 
     <div class="slip-box">
@@ -73,5 +73,6 @@
             <div class="sign-line">{{ __('Security Guard Exit Sign') }}</div>
         </div>
     </div>
+<x-page-hooks />
 </body>
 </html>

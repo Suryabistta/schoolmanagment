@@ -46,14 +46,14 @@ class ReceiptController extends Controller
         return view('admin.fees.receipts.index', ['receipts' => $receipts, 'filters' => $filters, 'onlineToCheck' => $onlineToCheck]);
     }
 
-    public function show(FeePayment $payment, FeeSettings $settings): View
+    public function show(Request $request, FeePayment $payment, FeeSettings $settings): View
     {
         $payment->load(['student.currentEnrollment.section.schoolClass', 'allocations.invoice', 'receiver', 'canceller', 'creditEntries.invoice']);
 
         return view('admin.fees.receipts.show', [
             'payment' => $payment,
             'advanceBalance' => FeeCreditEntry::balanceFor($payment->student_id),
-            'paper' => $settings->receiptPaper(),
+            'paper' => $settings->receiptPaperFor($request->user()),
             'papers' => ReceiptPaper::options(),
         ]);
     }
@@ -62,7 +62,7 @@ class ReceiptController extends Controller
     public function print(Request $request, FeePayment $payment, FeeSettings $settings): View
     {
         $payment->load(['student.currentEnrollment.section.schoolClass', 'allocations.invoice.items', 'receiver', 'canceller']);
-        $paper = ReceiptPaper::tryFrom((string) $request->query('paper')) ?? $settings->receiptPaper();
+        $paper = ReceiptPaper::tryFrom((string) $request->query('paper')) ?? $settings->receiptPaperFor($request->user());
 
         return view('admin.fees.receipts.print', [
             'payment' => $payment,
@@ -74,11 +74,14 @@ class ReceiptController extends Controller
         ]);
     }
 
-    /** Remember the paper chosen on the print page as the school's default. */
+    /**
+     * Remember the paper chosen on the print page for this collector's own printer. The school's default is
+     * changed only in fee settings (school admins, audited).
+     */
     public function paper(Request $request, FeePayment $payment, FeeSettings $settings): RedirectResponse
     {
         $data = $request->validate(['paper' => ['required', Rule::enum(ReceiptPaper::class)]]);
-        $settings->save(['fees_receipt_paper' => $data['paper']]);
+        $settings->rememberReceiptPaper($request->user(), ReceiptPaper::from($data['paper']));
 
         return redirect()->route('admin.fees.receipts.print', [$payment, 'paper' => $data['paper']]);
     }
@@ -92,7 +95,7 @@ class ReceiptController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Receipt {$payment->receipt_no} cancelled.");
+        return back()->with('success', __('Receipt :number cancelled.', ['number' => $payment->receipt_no]));
     }
 
     public function approve(Request $request, FeePayment $payment): RedirectResponse
@@ -101,16 +104,18 @@ class ReceiptController extends Controller
         $payment->refresh();
 
         if ($payment->hasExcess()) {
-            return back()->with('info', "Bank deposit {$payment->receipt_no} approved. ".Money::format($payment->unallocated).' is more than the current dues and was kept as the student\'s advance: it pays their next invoices, or can be refunded from the collect page.');
+            return back()->with('info', __(':method :number approved. :amount is more than the current dues and was kept as the student\'s advance: it pays their next invoices, or can be refunded from the collect page.', [
+                'method' => $payment->method->shortLabel(), 'number' => $payment->receipt_no, 'amount' => Money::format($payment->unallocated),
+            ]));
         }
 
-        return back()->with('success', "Bank deposit {$payment->receipt_no} approved.");
+        return back()->with('success', __(':method :number approved.', ['method' => $payment->method->shortLabel(), 'number' => $payment->receipt_no]));
     }
 
     public function reject(Request $request, FeePayment $payment): RedirectResponse
     {
         $this->payments->decide($payment, false, $request->user());
 
-        return back()->with('success', "Bank deposit {$payment->receipt_no} rejected.");
+        return back()->with('success', __(':method :number rejected.', ['method' => $payment->method->shortLabel(), 'number' => $payment->receipt_no]));
     }
 }

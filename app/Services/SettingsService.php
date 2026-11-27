@@ -35,6 +35,9 @@ class SettingsService
         'messages_quiet_from' => ['group' => 'general', 'value' => '20:00'],
         'messages_quiet_to' => ['group' => 'general', 'value' => '07:00'],
         'weekly_off_days' => ['group' => 'general', 'value' => '6'], // Carbon day numbers, see App\Support\SchoolWeek
+        // sequential | random (App\Enums\AdmissionNumberFormat). Schools that existed before the choice keep
+        // sequential; SchoolProvisioner::NEW_SCHOOL_SETTINGS starts new schools on random.
+        'admission_number_format' => ['group' => 'general', 'value' => 'sequential'],
         // Contact
         'address' => ['group' => 'contact', 'value' => null],
         'phone' => ['group' => 'contact', 'value' => null],

@@ -13,7 +13,7 @@
 
     <form method="GET" class="mb-4 flex flex-wrap items-center gap-2">
         <label for="f-section" class="sr-only">{{ __('Section') }}</label>
-        <select id="f-section" name="section" class="form-input w-full sm:w-64" onchange="this.form.submit()">
+        <select id="f-section" name="section" class="form-input w-full sm:w-64" data-auto-submit>
             <option value="">{{ __('Choose a section') }}</option>
             @foreach ($sections as $id => $label)<option value="{{ $id }}" @selected($section?->id === $id)>{{ $label }}</option>@endforeach
         </select>

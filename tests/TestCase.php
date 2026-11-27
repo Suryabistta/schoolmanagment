@@ -2,9 +2,11 @@
 
 namespace Tests;
 
+use App\Enums\AdmissionNumberFormat;
 use App\Models\Plan;
 use App\Models\School;
 use App\Services\SchoolProvisioner;
+use App\Services\SettingsService;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -27,7 +29,11 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
-    /** A provisioned school on a plan with every available module. */
+    /**
+     * A provisioned school on a plan with every available module. It numbers students in order (2083-0001),
+     * like the schools that existed before random admission numbers; a school made in the console starts on
+     * random ones instead (see AdmissionNumberTest).
+     */
     protected function makeSchool(string $subdomain, array $attributes = []): School
     {
         $plan = Plan::firstOrCreate(['key' => 'all'], [
@@ -35,7 +41,10 @@ abstract class TestCase extends BaseTestCase
             'modules' => array_keys(config('modules')),
         ]);
 
-        return app(SchoolProvisioner::class)->create(['name' => ucfirst($subdomain).' School', 'subdomain' => $subdomain, 'plan_id' => $plan->id, ...$attributes]);
+        $school = app(SchoolProvisioner::class)->create(['name' => ucfirst($subdomain).' School', 'subdomain' => $subdomain, 'plan_id' => $plan->id, ...$attributes]);
+        app(CurrentSchool::class)->run($school, fn () => app(SettingsService::class)->set(['admission_number_format' => AdmissionNumberFormat::Sequential->value]));
+
+        return $school;
     }
 
     /** Make both model code and HTTP requests target a school. */

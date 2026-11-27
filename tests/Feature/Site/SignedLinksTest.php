@@ -47,3 +47,17 @@ it('does not accept a link signed for another school\'s host', function () {
 
     $this->get(str_replace('//everest.localhost/', '//test-school.edu.np/', $signedForEverest))->assertForbidden();
 });
+
+it('refuses an unsigned link with the same 403 whether or not the record it names exists', function (string $missing) {
+    $existing = $this->get('http://test-school.edu.np/media/student-photo/'.$this->student->id)->assertForbidden();
+
+    $this->get('http://test-school.edu.np'.$missing)->assertForbidden()->assertContent($existing->getContent());
+})->with([
+    'student photo' => '/media/student-photo/999999',
+    'message photo' => '/media/message-photo/999999',
+    'homework file' => '/media/homework/999999',
+    'receipt' => '/documents/receipt/999999',
+    'report card' => '/documents/report-card/999999/999999',
+    'payslip' => '/documents/payslip/999999',
+    'admit card' => '/documents/admit-card/999999/999999',
+]);

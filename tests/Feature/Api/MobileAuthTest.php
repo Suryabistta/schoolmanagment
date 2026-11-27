@@ -88,6 +88,70 @@ it('signs staff in with email and password; editors get no app access', function
     mobileLogin('teacher@test.np', 'wrong')->assertStatus(422);
 });
 
+describe('staff who sign in with their mobile number', function () {
+    it('signs a phone-only teacher in with their number, however it is written', function () {
+        $teacher = teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+
+        mobileLogin('+977 984-1234567', 'secret-pass')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.accounts')
+            ->assertJsonPath('data.accounts.0.role', 'teacher')
+            ->assertJsonPath('data.accounts.0.school.code', 'test');
+        expect($teacher->tokens()->count())->toBe(1);
+    });
+
+    it('rejects a wrong password, a switched-off account and a role without the app the same way', function () {
+        teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+        teacher(['email' => null, 'phone' => '9841234568', 'password' => 'secret-pass', 'is_active' => false]);
+        editor(['email' => null, 'phone' => '9841234569', 'password' => 'secret-pass']);
+
+        foreach ([['9841234567', 'wrong-pass'], ['9841234568', 'secret-pass'], ['9841234569', 'secret-pass']] as [$phone, $secret]) {
+            mobileLogin($phone, $secret)->assertStatus(422)->assertJsonPath('message', 'Those details did not match. Check them and try again.');
+        }
+    });
+
+    it('returns both accounts when a parent also teaches and the secret fits both', function () {
+        parentWithPin(makeStudent('Sita', $this->s['g5a'], $this->s['year']), '9801234567', 'same-secret');
+        teacher(['email' => null, 'phone' => '9801234567', 'password' => 'same-secret']);
+
+        $roles = collect(mobileLogin('9801234567', 'same-secret')->assertOk()->json('data.accounts'))->pluck('role')->sort()->values()->all();
+
+        expect($roles)->toBe(['guardian', 'teacher']);
+    });
+
+    it('applies the staff rules to a number sign-in: two-factor code and no temporary password', function () {
+        User::factory()->withTwoFactor()->create(['role' => Role::SchoolAdmin, 'email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+        $new = teacher(['email' => null, 'phone' => '9841234568', 'password' => 'Temporary-pass-1', 'must_change_password' => true]);
+
+        mobileLogin('9841234567', 'secret-pass')->assertUnprocessable()->assertJsonPath('reason', 'two_factor_required');
+        mobileLogin('9841234568', 'Temporary-pass-1')->assertUnprocessable()->assertJsonPath('reason', 'password_change_required');
+        expect($new->tokens()->count())->toBe(0);
+    });
+
+    it('only checks the picked school\'s staff when the app sends a school', function () {
+        teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+        $other = $this->makeSchool('everest');
+        $this->actAsSchool($other);
+        teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+        test()->actAsConsole();
+
+        test()->postJson('/api/v1/auth/login', ['login' => '9841234567', 'secret' => 'secret-pass', 'school' => 'everest'])
+            ->assertOk()
+            ->assertJsonCount(1, 'data.accounts')
+            ->assertJsonPath('data.accounts.0.school.code', 'everest');
+    });
+
+    it('locks a staff number sign-in after repeated failures, however the number is written', function () {
+        teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+
+        foreach (range(1, 5) as $attempt) {
+            mobileLogin('9841234567', 'wrong-pass')->assertStatus(422);
+        }
+
+        mobileLogin('+977-984-1234567', 'secret-pass')->assertTooManyRequests();
+    });
+});
+
 it('asks staff with two-factor sign-in for their authenticator code, once per code', function () {
     $head = User::factory()->withTwoFactor()->create(['role' => Role::SchoolAdmin, 'email' => 'head@test.np', 'password' => 'secret-pass']);
     $signIn = function (?string $code) {

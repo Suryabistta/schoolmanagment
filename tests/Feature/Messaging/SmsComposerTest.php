@@ -177,6 +177,53 @@ describe('class teachers', function () {
     it('keeps the delivery log and gateway settings for school admins', function () {
         $this->actingAs(smsClassTeacherOf($this->s['g5a']))->get(route('admin.messaging.logs'))->assertForbidden();
     });
+
+    it('holds each class teacher to their own daily limit, counting only their own broadcasts', function () {
+        config(['services.sms.daily_sender_limit' => 2]);
+        Queue::fake([SendQueuedSms::class]);
+        smsGuardianIn($this->s['g5a'], '9800000001');
+        smsGuardianIn($this->s['g5a'], '9800000002');
+        smsGuardianIn($this->s['g5b'], '9800000003');
+        smsGuardianIn($this->s['g5b'], '9800000004');
+        $teacher = smsClassTeacherOf($this->s['g5a']);
+        $colleague = smsClassTeacherOf($this->s['g5b']);
+        $toOwnSection = fn (Section $section) => ['target' => 'sections', 'section_ids' => [$section->id], 'purpose' => 'announcement', 'message' => 'Bring your art kit tomorrow.'];
+
+        $this->actingAs($colleague)->post(route('admin.messaging.send'), $toOwnSection($this->s['g5b']))->assertSessionHasNoErrors();
+
+        $this->actingAs($teacher)->get(route('admin.messaging.compose'))
+            ->assertViewHas('broadcastsLeft', 2)
+            ->assertViewHas('dailyLimit', 2);
+        $this->post(route('admin.messaging.send'), $toOwnSection($this->s['g5a']))->assertSessionHasNoErrors();
+        $this->post(route('admin.messaging.send'), $toOwnSection($this->s['g5a']))
+            ->assertSessionHasErrors(['message' => 'This broadcast needs 2 SMS, but you have only 0 of your 2 broadcast SMS left today. Send to fewer sections or try again tomorrow.']);
+
+        expect(SmsLog::where('sent_by', $teacher->id)->count())->toBe(2)
+            ->and(SmsLog::where('sent_by', $colleague->id)->count())->toBe(2);
+    });
+
+    it('limits how often one person can review or send a broadcast', function () {
+        $teacher = smsClassTeacherOf($this->s['g5a']);
+
+        foreach (range(1, 20) as $attempt) {
+            $this->actingAs($teacher)->post(route('admin.messaging.preview'), [])->assertRedirect();
+        }
+
+        $this->actingAs($teacher)->post(route('admin.messaging.send'), [])->assertTooManyRequests();
+        $this->actingAs(schoolAdmin())->post(route('admin.messaging.preview'), [])->assertRedirect();
+    });
+});
+
+it('gives school admins only the school\'s daily limit, not a class teacher\'s', function () {
+    config(['services.sms.daily_sender_limit' => 1]);
+    Queue::fake([SendQueuedSms::class]);
+    $admin = schoolAdmin();
+
+    $this->actingAs($admin)->post(route('admin.messaging.send'), [
+        'target' => 'custom', 'purpose' => 'custom', 'message' => 'Hello', 'custom_numbers' => '9841234567, 9812345678',
+    ])->assertSessionHasNoErrors();
+
+    expect(SmsLog::where('sent_by', $admin->id)->where('status', 'queued')->count())->toBe(2);
 });
 
 it('lets only school admins and class teachers compose SMS', function (Closure $user, bool $allowed) {

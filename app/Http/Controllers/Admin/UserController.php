@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UserRequest;
+use App\Mail\SignInEmailChanged;
 use App\Models\User;
+use App\Notifications\ResetPasswordLink;
 use App\Services\AccountInvitations;
 use App\Services\AuditLogger;
+use App\Services\Push\PushService;
 use App\Services\Sms\SmsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -85,6 +89,7 @@ class UserController extends Controller
 
         $this->guardLastAdmin($user, Role::from($data['role']), $data['is_active']);
 
+        $previousEmail = $user->email;
         $user->fill($data);
         // A password typed by an admin for someone else is temporary: they choose their own at next sign-in.
         if ($request->filled('password')) {
@@ -95,7 +100,18 @@ class UserController extends Controller
         if ($user->wasChanged(['password', 'is_active'])) {
             $user->signOutEverywhere($user->is($request->user()) ? $request->session()->getId() : null);
         }
+        // A phone that kept the old name of their message topic stops getting their parents' messages.
+        if ($user->wasChanged('role') || ($user->wasChanged('is_active') && ! $user->is_active)) {
+            PushService::rotateUserTopics([$user->id]);
+        }
         $this->audit->log('user.updated', $user, array_keys($user->getChanges()));
+
+        // As under My account: the old address hears that sign-in and reset emails now go elsewhere.
+        if ($user->wasChanged('email') && $previousEmail !== null) {
+            Mail::to($previousEmail)->locale($user->preferredLocale())->queue(new SignInEmailChanged(
+                (string) setting('school_name', current_school()?->name), $user->name, changedByAdmin: ! $user->is($request->user()),
+            ));
+        }
 
         return redirect()->route('admin.users.index')->with('success', __('Account updated.'));
     }
@@ -113,10 +129,11 @@ class UserController extends Controller
     public function sendReset(User $user): RedirectResponse
     {
         abort_unless($user->email, 404);
-        Password::sendResetLink(['email' => $user->email]);
+        // Queued, with the link made here on the school's host (ResetPasswordLink).
+        Password::sendResetLink(['email' => $user->email], fn (User $account, string $token) => $account->notify(new ResetPasswordLink($token, $account)));
         $this->audit->log('user.reset_link_sent', $user);
 
-        return back()->with('success', "A password reset link was sent to {$user->email}.");
+        return back()->with('success', __('A password reset link was sent to :email.', ['email' => $user->email]));
     }
 
     /** A school must always keep at least one active school admin; you also can't lock yourself out. */
@@ -125,11 +142,11 @@ class UserController extends Controller
         $losesAdmin = $user->isSchoolAdmin() && ($newRole !== Role::SchoolAdmin || ! $active);
 
         if ($losesAdmin && $user->is(auth()->user())) {
-            throw ValidationException::withMessages(['role' => 'You cannot remove your own admin access or deactivate yourself.']);
+            throw ValidationException::withMessages(['role' => __('You cannot remove your own admin access or deactivate yourself.')]);
         }
 
         if ($losesAdmin && User::where('role', Role::SchoolAdmin)->where('is_active', true)->whereKeyNot($user->id)->doesntExist()) {
-            throw ValidationException::withMessages(['role' => 'The school needs at least one active school admin.']);
+            throw ValidationException::withMessages(['role' => __('The school needs at least one active school admin.')]);
         }
     }
 }

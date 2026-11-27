@@ -25,7 +25,7 @@
         </form>
     </div>
 
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('gateway-form').submit();
         });

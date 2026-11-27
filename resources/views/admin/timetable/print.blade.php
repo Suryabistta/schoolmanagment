@@ -123,7 +123,7 @@
 </head>
 <body>
     <div class="no-print" style="margin-bottom: 15px; text-align: right;">
-        <button onclick="window.print()" style="padding: 6px 16px; background: #2563eb; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 13px;">
+        <button data-print style="padding: 6px 16px; background: #2563eb; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 13px;">
             🖨️ {{ __('Print Routine') }}
         </button>
     </div>
@@ -213,5 +213,6 @@
         <div class="sign-line">{{ __('Timetable Coordinator') }}</div>
         <div class="sign-line">{{ __('Principal / Headmaster') }}</div>
     </div>
+<x-page-hooks />
 </body>
 </html>

@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Rules\NepalPhone;
 use App\Services\ModuleManager;
+use App\Services\Sms\SmsService;
 use App\Services\TwoFactorService;
 use App\Tenancy\CurrentSchool;
 use App\Tenancy\SchoolScope;
@@ -21,9 +22,11 @@ use Illuminate\Support\Facades\Hash;
  * Central sign-in for the shared mobile app. The person types only who they are and their secret;
  * for staff and parents the school is worked out from their account, so the app need not ask "which school?".
  *
- * - Staff: email + their web-admin password (school admins, teachers, accountants), plus their authenticator
- *   code when they have two-factor sign-in on. A temporary password must be changed on the website first.
- * - Parents: phone + the app PIN the school issued them.
+ * - Staff: email or sign-in mobile number + their web-admin password (school admins, teachers, accountants),
+ *   plus their authenticator code when they have two-factor sign-in on. A temporary password must be changed
+ *   on the website first.
+ * - Parents: phone + the app PIN the school issued them. A phone is checked against parents and staff alike,
+ *   so a parent who also teaches gets both accounts when the secret fits both.
  * - Students: admission number + PIN, always with the school picked in the app (admission numbers
  *   such as 2083-0001 repeat in every school, so one PIN must never be tried against all of them).
  *
@@ -54,9 +57,9 @@ class MobileAuthService
 
         $candidates = match (true) {
             filled($schoolCode) && $school === null => collect(), // an unknown school answers like wrong details
-            $type === 'email' => $this->staff($login, $school),
-            $school !== null => $this->guardians($login, $school)->concat($this->students($login, $school)),
-            $type === 'phone' => $this->guardians($login),
+            $type === 'email' => $this->staff('email', mb_strtolower($login), $school),
+            $school !== null => $this->guardians($login, $school)->concat($this->students($login, $school))->concat($this->staffByPhone($login, $school)),
+            $type === 'phone' => $this->guardians($login)->concat($this->staffByPhone($login)),
             default => collect(), // an admission number is never looked up across schools
         };
         $candidates = $candidates->take(self::MAX_CANDIDATES);
@@ -111,18 +114,35 @@ class MobileAuthService
         };
     }
 
-    /** @return Collection<int, User> */
-    private function staff(string $email, ?School $school = null): Collection
+    /**
+     * Active staff with app access whose sign-in email or mobile number this is.
+     *
+     * @param  'email'|'phone'  $column
+     * @return Collection<int, User>
+     */
+    private function staff(string $column, string $value, ?School $school = null): Collection
     {
         return User::withoutGlobalScope(UserScope::class)
             ->with(['school.plan', 'school.primaryDomain', 'school.moduleOverrides'])
-            ->where('email', mb_strtolower($email))
+            ->where($column, $value)
             ->when($school, fn ($query, School $school) => $query->where('school_id', $school->id), fn ($query) => $query->whereNotNull('school_id'))
             ->where('is_active', true)
             ->whereIn('role', [Role::SchoolAdmin->value, Role::Teacher->value, Role::Accountant->value])
             ->orderBy('id')
             ->limit(self::MAX_CANDIDATES)
             ->get();
+    }
+
+    /**
+     * Staff who sign in with this mobile number, as on the website (users.phone holds the 10-digit mobile).
+     *
+     * @return Collection<int, User>
+     */
+    private function staffByPhone(string $phone, ?School $school = null): Collection
+    {
+        $mobile = SmsService::mobileNumber($phone);
+
+        return $mobile === null ? collect() : $this->staff('phone', $mobile, $school);
     }
 
     /** @return Collection<int, Guardian> */

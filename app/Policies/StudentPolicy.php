@@ -43,4 +43,16 @@ class StudentPolicy
     {
         return $user->can('manage-students');
     }
+
+    /** Privacy Act access request: everything held about one student (school admins, who see the details anyway). */
+    public function exportData(User $user, Student $student): bool
+    {
+        return $user->can('manage-students') && $user->can('view-student-details');
+    }
+
+    /** Privacy Act erasure of a former student's personal data. */
+    public function erase(User $user, Student $student): bool
+    {
+        return $user->can('manage-students') && $user->can('view-student-details');
+    }
 }

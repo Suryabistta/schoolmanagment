@@ -13,7 +13,7 @@
 
             <div class="mb-4 flex items-center justify-between print:hidden">
                 <a href="{{ route('fees.pay.dues') }}" class="btn btn-secondary text-xs">{{ __('← Back to dues') }}</a>
-                <button type="button" onclick="window.print()" class="btn btn-primary text-xs">
+                <button type="button" data-print class="btn btn-primary text-xs">
                     <x-heroicon-o-printer class="size-4" aria-hidden="true" />
                     <span>{{ __('Print Receipt') }}</span>
                 </button>

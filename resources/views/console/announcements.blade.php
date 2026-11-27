@@ -25,7 +25,7 @@
                     <p class="mt-1 text-sm text-muted">{{ $a->body }}</p>
                     <p class="mt-1 text-xs text-muted">{{ \App\Support\NepaliDate::format($a->created_at, withTime: true) }} · {{ $a->ends_at ? ($a->ends_at->isPast() ? __('Ended') : __('Until :date', ['date' => \App\Support\NepaliDate::format($a->ends_at, withTime: true)])) : __('No end date') }}</p>
                 </div>
-                <form method="POST" action="{{ route('console.announcements.destroy', $a) }}" onsubmit="return confirm(@js(__('Remove this announcement?')))">@csrf @method('DELETE')<button class="text-sm text-red-700 hover:underline">{{ __('Remove') }}</button></form>
+                <form method="POST" action="{{ route('console.announcements.destroy', $a) }}" data-confirm="{{ __('Remove this announcement?') }}">@csrf @method('DELETE')<button class="text-sm text-red-700 hover:underline">{{ __('Remove') }}</button></form>
             </div>
         @empty
             <p class="text-sm text-muted">{{ __('No announcements yet.') }}</p>

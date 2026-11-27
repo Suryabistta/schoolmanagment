@@ -18,7 +18,7 @@
             <p class="text-sm text-muted">{{ __('Issued on :date', ['date' => \App\Support\NepaliDate::format($payment->paid_on)]) }} · {{ __('Fiscal Year :year', ['year' => $payment->fiscal_year]) }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
-            {{-- Opens the print page; the paper chosen becomes the school's default (fee settings). --}}
+            {{-- Opens the print page; the paper chosen is remembered for this collector's own printer (the school's default is in fee settings). --}}
             <form method="POST" action="{{ route('admin.fees.receipts.paper', $payment) }}" class="flex items-center gap-2" target="_blank">
                 @csrf
                 <label for="paper" class="text-xs text-muted">{{ __('Paper') }}</label>
@@ -70,12 +70,12 @@
             </div>
         @elseif ($payment->approval === 'pending')
             <div class="my-4 rounded border border-amber-300 bg-amber-50 p-3 text-center text-xs font-semibold text-amber-800">
-                {{ __('PENDING APPROVAL (Bank deposit awaiting verification by school admin)') }}
+                {{ __('PENDING APPROVAL (:method awaiting verification by a school admin)', ['method' => $payment->method->shortLabel()]) }}
                 <span class="block font-normal">{{ __('The split below is a preview: on approval it is worked out again against the dues at that time.') }}</span>
             </div>
         @elseif ($payment->approval === 'rejected')
             <div class="my-4 rounded border border-rose-300 bg-rose-50 p-3 text-center text-xs font-semibold text-rose-800">
-                {{ __('REJECTED (Bank deposit rejected by admin)') }}
+                {{ __('REJECTED (:method rejected by a school admin)', ['method' => $payment->method->shortLabel()]) }}
             </div>
         @endif
 
@@ -158,8 +158,12 @@
             @if ($payment->status === 'valid' && $payment->approval === 'pending')
                 <div class="panel flex items-center justify-between border-amber-200 bg-amber-50 p-4">
                     <div>
-                        <h2 class="text-sm font-semibold text-amber-900">{{ __('Review Bank Deposit') }}</h2>
-                        <p class="text-xs text-amber-700">{{ __('Verify voucher reference :reference against school bank account.', ['reference' => $payment->reference]) }}</p>
+                        <h2 class="text-sm font-semibold text-amber-900">{{ __('Review :method', ['method' => $payment->method->shortLabel()]) }}</h2>
+                        <p class="text-xs text-amber-700">{{ match ($payment->method) {
+                            \App\Enums\Fees\PaymentMethod::Cheque => __('Approve cheque :reference once it has cleared into the school\'s bank account.', ['reference' => $payment->reference]),
+                            \App\Enums\Fees\PaymentMethod::Qr => __('Check transaction :reference in the school\'s merchant account before approving.', ['reference' => $payment->reference]),
+                            default => __('Verify voucher reference :reference against school bank account.', ['reference' => $payment->reference]),
+                        } }}</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <form method="POST" action="{{ route('admin.fees.receipts.approve', $payment) }}">

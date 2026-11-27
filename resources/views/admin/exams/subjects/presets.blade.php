@@ -15,14 +15,14 @@
     <form method="GET" class="mb-4 flex flex-wrap items-end gap-2">
         <div>
             <label for="p-class" class="form-label">{{ __('Class') }}</label>
-            <select id="p-class" name="class" class="form-input w-full sm:w-56" onchange="this.form.preset.value = ''; this.form.submit()">
+            <select id="p-class" name="class" class="form-input w-full sm:w-56" data-auto-submit data-clear-on-change="preset">
                 <option value="">{{ __('Choose…') }}</option>
                 @foreach ($classes as $id => $label)<option value="{{ $id }}" @selected($class?->id === $id)>{{ $label }}</option>@endforeach
             </select>
         </div>
         <div>
             <label for="p-preset" class="form-label">{{ __('Preset') }}</label>
-            <select id="p-preset" name="preset" class="form-input w-full sm:w-64" onchange="this.form.submit()">
+            <select id="p-preset" name="preset" class="form-input w-full sm:w-64" data-auto-submit>
                 <option value="">{{ __('Choose…') }}</option>
                 @foreach ($presetOptions as $key => $label)<option value="{{ $key }}" @selected($presetKey === $key)>{{ $label }}</option>@endforeach
             </select>

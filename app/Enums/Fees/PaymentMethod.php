@@ -46,7 +46,8 @@ enum PaymentMethod: string
 
     /**
      * Methods an accountant may record at the counter (online ones come only from verified gateways).
-     * QR / wallet (Fonepay and similar) is recorded at once with its transaction number; only bank deposits can need approval.
+     * Bank deposits, cheques and QR / wallet (Fonepay and similar) receipts taken by non-admins can wait for an admin's
+     * approval, as fee settings say (FeeSettings::requiresApproval).
      *
      * @return array<string, string>
      */

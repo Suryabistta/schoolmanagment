@@ -123,8 +123,9 @@ class MediaService
 
     /**
      * A signed link to a private file for viewers without a session (mobile app, ID-card check page).
-     * Bound to this host and valid for 30 to 60 minutes; it stays the same within each half hour
-     * so the app's image cache still works.
+     * Signed on this host, and accepted on every host of the same school (its subdomain and verified
+     * custom domains, see SignedLinks / ValidateSchoolSignature) but on no other school's. Valid for 30 to
+     * 60 minutes; it stays the same within each half hour so the app's image cache still works.
      */
     public static function signedRoute(string $name, array $parameters): string
     {

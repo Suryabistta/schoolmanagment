@@ -28,8 +28,9 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:5,1')->name('password.update');
 });
 
-// "Set your password" link from an invitation (App\Services\AccountInvitations). Checked in the controller,
-// so an old or used link shows a friendly page instead of a bare 403.
+// "Set your password" link from an invitation (App\Services\AccountInvitations). Checked in the controller
+// (the same check as ValidateSchoolSignature: valid on every host of the school, then the single-use
+// fingerprint), so an old or used link shows a friendly page instead of a bare 403.
 Route::get('invitation/{user}', [InvitationController::class, 'show'])->middleware('throttle:20,1')->name('invitation.show');
 Route::post('invitation/{user}', [InvitationController::class, 'store'])->middleware('throttle:10,1')->name('invitation.store');
 

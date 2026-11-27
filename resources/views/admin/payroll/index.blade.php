@@ -81,7 +81,7 @@
                 @endif
 
                 @if ($payrolls->isNotEmpty())
-                    <form method="POST" action="{{ route('admin.payroll.regenerate') }}" onsubmit="return confirm(@js(__('Rebuild every unpaid payslip for this month from the current salary structures? Edits and TDS overrides on unpaid payslips will be replaced. Paid payslips are not touched.')))">
+                    <form method="POST" action="{{ route('admin.payroll.regenerate') }}" data-confirm="{{ __('Rebuild every unpaid payslip for this month from the current salary structures? Edits and TDS overrides on unpaid payslips will be replaced. Paid payslips are not touched.') }}">
                         @csrf
                         <input type="hidden" name="year_bs" value="{{ $selectedYear }}">
                         <input type="hidden" name="month_bs" value="{{ $selectedMonth }}">
@@ -92,7 +92,7 @@
                     </form>
                 @endif
 
-                <form method="POST" action="{{ route('admin.payroll.generate') }}" onsubmit="return confirm(@js(__('Generate monthly payslips for all active staff for this month?')))">
+                <form method="POST" action="{{ route('admin.payroll.generate') }}" data-confirm="{{ __('Generate monthly payslips for all active staff for this month?') }}">
                     @csrf
                     <input type="hidden" name="year_bs" value="{{ $selectedYear }}">
                     <input type="hidden" name="month_bs" value="{{ $selectedMonth }}">
@@ -157,7 +157,7 @@
                                     </a>
                                     @unless ($p->isPaid())
                                         <a href="{{ route('admin.payroll.edit', $p) }}" class="text-primary hover:underline text-xs font-medium">{{ __('Edit') }}</a>
-                                        <form method="POST" action="{{ route('admin.payroll.pay', $p) }}" class="inline" onsubmit="return confirm(@js(__('Confirm salary payment?')))">
+                                        <form method="POST" action="{{ route('admin.payroll.pay', $p) }}" class="inline" data-confirm="{{ __('Confirm salary payment?') }}">
                                             @csrf
                                             <button type="submit" class="btn btn-secondary btn-sm text-emerald-700 border-emerald-200 hover:bg-emerald-50">
                                                 {{ __('Mark Paid') }}

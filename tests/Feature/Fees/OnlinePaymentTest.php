@@ -310,3 +310,141 @@ it('accepts an amount from the school\'s own minimum and pays the oldest month f
         ->and(FeeInvoice::where('invoice_no', 'INV-1')->sole())->paid->toBe(150000)->status->toBe(InvoiceStatus::Partial)
         ->and(FeeInvoice::where('invoice_no', 'INV-2')->sole()->paid)->toBe(0);
 });
+
+/** A live Khalti payment of Rs 5,000 the gateway confirmed for Rs 4,500 instead (status "review"). */
+function paymentUnderReview(Student $student): FeeOnlinePayment
+{
+    enableKhalti('production');
+
+    return startedKhaltiPayment($student, 'production', ['status' => 'review', 'status_note' => 'The gateway confirmed रु 4,500.00, but रु 5,000.00 was expected. Not settled.']);
+}
+
+describe('online payments to check: admin actions', function () {
+    it('settles a payment under review for the amount the gateway confirmed, after the admin types it', function () {
+        $online = paymentUnderReview(onlinePayer());
+        fakeKhalti('production', ['status' => 'Completed', 'total_amount' => 450000]);
+
+        $response = $this->actingAs(schoolAdmin())->post(route('admin.fees.online.settle', $online), ['confirmed_amount' => '4500', 'note' => 'Seen in the Khalti merchant account']);
+
+        $receipt = FeePayment::sole();
+        $response->assertRedirect(route('admin.fees.receipts.show', $receipt))->assertSessionHas('success', "Receipt {$receipt->receipt_no} issued for रु 4,500.00.");
+        expect($receipt)->amount->toBe(450000)->fee_online_payment_id->toBe($online->id)->received_by->toBeNull()
+            ->and($online->fresh()->status)->toBe('completed')
+            ->and(FeeInvoice::sole())->paid->toBe(450000)->status->toBe(InvoiceStatus::Partial)
+            ->and(AuditLog::where('action', 'fee.online.settled_by_admin')->sole()->changes)->toMatchArray([
+                'expected' => 500000, 'confirmed' => 450000, 'receipt_no' => $receipt->receipt_no, 'note' => 'Seen in the Khalti merchant account',
+            ]);
+    });
+
+    it('refuses to settle when the typed amount is not what the gateway confirms', function () {
+        $online = paymentUnderReview(onlinePayer());
+        fakeKhalti('production', ['status' => 'Completed', 'total_amount' => 450000]);
+
+        $this->actingAs(schoolAdmin())->post(route('admin.fees.online.settle', $online), ['confirmed_amount' => '5000', 'note' => 'Parent says they paid in full'])
+            ->assertSessionHas('error', 'The gateway confirms रु 4,500.00, not the रु 5,000.00 you entered.');
+
+        expect(FeePayment::count())->toBe(0)->and($online->fresh()->status)->toBe('review');
+    });
+
+    it('refuses to settle when the gateway no longer confirms the payment', function () {
+        $online = paymentUnderReview(onlinePayer());
+        fakeKhalti('production', ['status' => 'Refunded', 'total_amount' => 450000]);
+
+        $this->actingAs(schoolAdmin())->post(route('admin.fees.online.settle', $online), ['confirmed_amount' => '4500', 'note' => 'Seen in the Khalti merchant account'])
+            ->assertSessionHas('error', 'The gateway does not confirm this payment now, so it cannot be settled. Check it again later or mark it failed.');
+
+        expect(FeePayment::count())->toBe(0)->and($online->fresh()->status)->toBe('review');
+    });
+
+    it('asks for the confirmed amount and a note before settling', function () {
+        $online = paymentUnderReview(onlinePayer());
+
+        $this->actingAs(schoolAdmin())->post(route('admin.fees.online.settle', $online), [])
+            ->assertSessionHasErrorsIn('online'.$online->id, [
+                'confirmed_amount' => 'Enter the amount the gateway confirmed.',
+                'note' => 'Say what you checked, e.g. the transaction in the merchant account.',
+            ]);
+
+        expect(FeePayment::count())->toBe(0);
+        Http::assertNothingSent();
+    });
+
+    it('checks a payment again and settles it once the gateway confirms the expected amount', function (string $status) {
+        enableKhalti('production');
+        $online = startedKhaltiPayment(onlinePayer(), 'production', ['status' => $status]);
+        $online->forceFill(['created_at' => now()->subDays(2)])->save();
+        fakeKhalti('production', ['status' => 'Completed', 'total_amount' => 500000]);
+
+        $this->actingAs(schoolAdmin())->post(route('admin.fees.online.recheck', $online))
+            ->assertSessionHas('success', 'The gateway confirmed the payment: a receipt was issued.');
+
+        expect($online->fresh()->status)->toBe('completed')
+            ->and(FeePayment::sole()->amount)->toBe(500000)
+            ->and(AuditLog::where('action', 'fee.online.rechecked')->sole()->changes)->toMatchArray(['from' => $status, 'to' => 'completed']);
+    })->with(['under review' => 'review', 'unconfirmed after a day' => 'pending']);
+
+    it('keeps a payment under review when the gateway still has no confirmation of it', function () {
+        $online = paymentUnderReview(onlinePayer());
+        fakeKhalti('production', ['status' => 'Pending']);
+
+        $this->actingAs(schoolAdmin())->post(route('admin.fees.online.recheck', $online))->assertSessionHas('info');
+
+        expect($online->fresh())->status->toBe('review')->status_note->toBe('Checked again: the gateway now answers "pending". Still under review.')
+            ->and(FeePayment::count())->toBe(0);
+    });
+
+    it('refuses to check again a payment that is no longer waiting', function () {
+        enableKhalti('production');
+        $online = startedKhaltiPayment(onlinePayer(), 'production', ['status' => 'completed']);
+
+        $this->actingAs(schoolAdmin())->post(route('admin.fees.online.recheck', $online))
+            ->assertSessionHas('error', 'This payment is no longer waiting to be checked.');
+
+        Http::assertNothingSent();
+        expect(AuditLog::where('action', 'fee.online.rechecked')->exists())->toBeFalse();
+    });
+
+    it('marks a payment failed with the admin\'s reason, audited', function () {
+        $online = paymentUnderReview(onlinePayer());
+
+        $this->actingAs(schoolAdmin())->post(route('admin.fees.online.fail', $online), ['note' => 'Refunded to the parent by Khalti'])
+            ->assertSessionHas('success', "Online payment {$online->transaction_uuid} marked failed.");
+
+        expect($online->fresh())->status->toBe('failed')->status_note->toBe('Marked failed by a school admin: Refunded to the parent by Khalti')
+            ->and(AuditLog::where('action', 'fee.online.marked_failed')->sole()->changes)->toMatchArray(['from' => 'review', 'note' => 'Refunded to the parent by Khalti']);
+    });
+
+    it('asks for a reason before marking a payment failed', function () {
+        $online = paymentUnderReview(onlinePayer());
+
+        $this->actingAs(schoolAdmin())->post(route('admin.fees.online.fail', $online), ['note' => ''])
+            ->assertSessionHasErrorsIn('online'.$online->id, ['note' => 'Say why this payment is marked failed.']);
+
+        expect($online->fresh()->status)->toBe('review');
+    });
+
+    it('shows accountants the payments to check without letting them act', function () {
+        $online = paymentUnderReview(onlinePayer());
+        $accountant = accountant();
+
+        $this->actingAs($accountant)->get(route('admin.fees.receipts.index'))->assertOk()
+            ->assertSee($online->transaction_uuid)
+            ->assertDontSee('Check again now');
+        $this->actingAs(schoolAdmin())->get(route('admin.fees.receipts.index'))->assertSee('Check again now');
+        $this->actingAs($accountant)->post(route('admin.fees.online.fail', $online), ['note' => 'Looks wrong to me'])->assertForbidden();
+
+        expect($online->fresh()->status)->toBe('review');
+    });
+
+    it('does not find another school\'s online payment', function () {
+        $online = paymentUnderReview(onlinePayer());
+        $everest = $this->makeSchool('everest');
+        app(ModuleManager::class)->override($everest, 'fees', true);
+        $this->actAsSchool($everest);
+
+        $this->actingAs(schoolAdmin())->post(route('admin.fees.online.fail', $online), ['note' => 'Not ours at all'])->assertNotFound();
+
+        $this->actAsSchool($this->school);
+        expect($online->fresh()->status)->toBe('review');
+    });
+});

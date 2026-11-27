@@ -18,7 +18,7 @@
         @foreach (['year' => [__('Year'), $years, $year?->id], 'term' => [__('Exam'), $termOptions, $termKey], 'section' => [__('Section'), $sections, $section?->id]] as $name => [$label, $options, $current])
             <div>
                 <label for="r-{{ $name }}" class="form-label">{{ $label }}</label>
-                <select id="r-{{ $name }}" name="{{ $name }}" class="form-input w-full sm:w-56" onchange="this.form.submit()">
+                <select id="r-{{ $name }}" name="{{ $name }}" class="form-input w-full sm:w-56" data-auto-submit>
                     <option value="">{{ __('Choose…') }}</option>
                     @foreach ($options as $id => $text)<option value="{{ $id }}" @selected((string) $current === (string) $id)>{{ $text }}</option>@endforeach
                 </select>

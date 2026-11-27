@@ -15,7 +15,8 @@
         'skipped' => 'bg-amber-50 text-amber-800',
         'pending' => 'bg-slate-100 text-slate-700',
     ];
-    $statusLabels = ['sent' => __('Sent'), 'failed' => __('Failed'), 'skipped' => __('Not sent'), 'pending' => __('Sending')];
+    // "pending": saved and waiting for the queue worker, which sends it to Firebase within moments.
+    $statusLabels = ['sent' => __('Sent'), 'failed' => __('Failed'), 'skipped' => __('Not sent'), 'pending' => __('Queued')];
 @endphp
 
 @section('content')

@@ -33,7 +33,7 @@
 
                 @if ($pendingDeposits->isNotEmpty())
                     <div class="mb-4 rounded-(--radius-control) border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900" role="alert">
-                        {!! __('<strong>:count bank deposit(s) of :amount await admin approval</strong> and are not in the dues above yet. Check with the payer before taking the same money again:', ['count' => e($pendingDeposits->count()), 'amount' => e($money($pendingDeposits->sum('amount')))]) !!}
+                        {!! __('<strong>:count receipt(s) of :amount await admin approval</strong> (bank deposits, cheques or QR payments) and are not in the dues above yet. Check with the payer before taking the same money again:', ['count' => e($pendingDeposits->count()), 'amount' => e($money($pendingDeposits->sum('amount')))]) !!}
                         @foreach ($pendingDeposits as $deposit)
                             <a href="{{ route('admin.fees.receipts.show', $deposit) }}" class="text-link hover:underline font-mono">{{ $deposit->receipt_no }}</a>@if (! $loop->last), @endif
                         @endforeach
@@ -135,7 +135,7 @@
                                     @error('refund_note') <p class="form-error">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm(@js(__('Record this refund? It cannot be undone.')))">{{ __('Record refund') }}</button>
+                                    <button type="submit" class="btn btn-danger btn-sm" data-confirm="{{ __('Record this refund? It cannot be undone.') }}">{{ __('Record refund') }}</button>
                                 </div>
                             </form>
                         </details>

@@ -27,7 +27,7 @@
                     <div>
                         <h3 class="text-base font-bold text-slate-800">{{ $route->name }}
                             <a href="{{ route('admin.transport.routes.edit', $route) }}" class="ml-2 text-xs font-medium text-link hover:underline">{{ __('Edit') }}</a>
-                            <form method="POST" action="{{ route('admin.transport.routes.destroy', $route) }}" class="inline" onsubmit="return confirm(@js(__('Delete this route and its stops?')))">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Delete') }}</button></form>
+                            <form method="POST" action="{{ route('admin.transport.routes.destroy', $route) }}" class="inline" data-confirm="{{ __('Delete this route and its stops?') }}">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Delete') }}</button></form>
                         </h3>
                         <p class="text-xs text-muted mt-0.5">
                             <span class="font-medium text-slate-700">{{ $route->start_point }}</span>
@@ -67,7 +67,7 @@
                                             <td class="py-2 px-3 font-mono text-slate-600">{{ $stop->drop_time ?? '—' }}</td>
                                             <td class="py-2 px-3 text-right font-mono font-semibold text-slate-800">
                                                 {{ \App\Services\Fees\Money::rupees($stop->monthly_fare) }}
-                                                <form method="POST" action="{{ route('admin.transport.routes.stops.destroy', [$route, $stop]) }}" class="inline" onsubmit="return confirm(@js(__('Remove this stop?')))">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Remove') }}</button></form>
+                                                <form method="POST" action="{{ route('admin.transport.routes.stops.destroy', [$route, $stop]) }}" class="inline" data-confirm="{{ __('Remove this stop?') }}">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Remove') }}</button></form>
                                             </td>
                                         </tr>
                                     @endforeach

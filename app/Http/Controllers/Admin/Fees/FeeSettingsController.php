@@ -30,8 +30,11 @@ class FeeSettingsController extends Controller
             'papers' => ReceiptPaper::options(),
             'onlineMinimum' => $this->settings->onlineMinimum() > 0 ? Money::decimal($this->settings->onlineMinimum()) : '',
             'libraryFinePerDay' => Money::decimal($this->settings->libraryFinePerDay()),
+            'libraryFineMaximum' => Money::decimal($this->settings->libraryFineMaximum()),
             'graceDays' => $this->settings->graceDays(),
             'bankRequiresApproval' => $this->settings->bankRequiresApproval(),
+            'chequeRequiresApproval' => $this->settings->chequeRequiresApproval(),
+            'qrRequiresApproval' => $this->settings->qrRequiresApproval(),
             'esewaEnabled' => $this->settings->enabled('esewa'),
             'esewaMode' => $this->settings->mode('esewa'),
             'esewaMerchantCode' => $this->settings->get('fees_esewa_merchant_code'),
@@ -51,9 +54,12 @@ class FeeSettingsController extends Controller
             'fees_late_fine' => ['nullable', 'string', 'max:20'],
             'fees_fine_grace_days' => ['required', 'integer', 'min:0', 'max:90'],
             'fees_bank_requires_approval' => ['boolean'],
+            'fees_cheque_requires_approval' => ['boolean'],
+            'fees_qr_requires_approval' => ['boolean'],
             'fees_receipt_paper' => ['nullable', Rule::enum(ReceiptPaper::class)],
             'fees_online_minimum' => ['nullable', 'string', 'max:20'],
             'fees_library_fine_per_day' => ['nullable', 'string', 'max:20'],
+            'fees_library_fine_maximum' => ['nullable', 'string', 'max:20'],
             'fees_esewa_enabled' => ['boolean'],
             'fees_esewa_mode' => ['required', 'in:sandbox,production'],
             'fees_esewa_merchant_code' => ['nullable', 'string', 'max:100'],
@@ -66,17 +72,19 @@ class FeeSettingsController extends Controller
         $gatewayChanges = $this->changedGatewayFields($data, $request);
         if (array_intersect($gatewayChanges, self::CREDENTIAL_FIELDS)) {
             $request->validate(['current_password' => ['required', 'current_password']], [
-                'current_password.required' => 'Enter your current password to change a payment gateway\'s mode, merchant code or secret key.',
-                'current_password.current_password' => 'The password is incorrect.',
+                'current_password.required' => __('Enter your current password to change a payment gateway\'s mode, merchant code or secret key.'),
+                'current_password.current_password' => __('The password is incorrect.'),
             ]);
         }
 
-        $lateFine = $this->rupees($data, 'fees_late_fine', 'Enter late fine in rupees, e.g. 50 or 100.');
+        $lateFine = $this->rupees($data, 'fees_late_fine', __('Enter late fine in rupees, e.g. 50 or 100.'));
         // Fields this form version may not send (older forms, the API) keep their stored value.
         $optional = array_filter([
             'fees_receipt_paper' => $request->has('fees_receipt_paper') ? ($data['fees_receipt_paper'] ?? ReceiptPaper::A5->value) : null,
-            'fees_online_minimum' => $request->has('fees_online_minimum') ? (string) $this->rupees($data, 'fees_online_minimum', 'Enter the minimum in rupees, e.g. 1000, or leave it empty.') : null,
-            'fees_library_fine_per_day' => $request->has('fees_library_fine_per_day') ? (string) $this->rupees($data, 'fees_library_fine_per_day', 'Enter the fine per day in rupees, e.g. 5.') : null,
+            'fees_online_minimum' => $request->has('fees_online_minimum') ? (string) $this->rupees($data, 'fees_online_minimum', __('Enter the minimum in rupees, e.g. 1000, or leave it empty.')) : null,
+            'fees_library_fine_per_day' => $request->has('fees_library_fine_per_day') ? (string) $this->rupees($data, 'fees_library_fine_per_day', __('Enter the fine per day in rupees, e.g. 5.')) : null,
+            // Empty or 0: the default maximum (FeeSettings::DEFAULT_LIBRARY_FINE_MAXIMUM).
+            'fees_library_fine_maximum' => $request->has('fees_library_fine_maximum') ? (string) $this->rupees($data, 'fees_library_fine_maximum', __('Enter the largest library fine in rupees, e.g. 500, or leave it empty.')) : null,
         ], fn ($value) => $value !== null);
 
         $this->settings->save([
@@ -85,6 +93,8 @@ class FeeSettingsController extends Controller
             'fees_late_fine' => (string) $lateFine,
             'fees_fine_grace_days' => (string) $data['fees_fine_grace_days'],
             'fees_bank_requires_approval' => $request->boolean('fees_bank_requires_approval') ? '1' : '0',
+            'fees_cheque_requires_approval' => $request->boolean('fees_cheque_requires_approval') ? '1' : '0',
+            'fees_qr_requires_approval' => $request->boolean('fees_qr_requires_approval') ? '1' : '0',
             'fees_esewa_enabled' => $request->boolean('fees_esewa_enabled') ? '1' : '0',
             'fees_esewa_mode' => $data['fees_esewa_mode'],
             'fees_esewa_merchant_code' => $data['fees_esewa_merchant_code'] ?? null,
@@ -97,6 +107,9 @@ class FeeSettingsController extends Controller
         $this->audit->log('fee.settings.updated', current_school(), [
             ...$optional,
             'due_day' => $data['fees_due_day'],
+            'bank_requires_approval' => $request->boolean('fees_bank_requires_approval'),
+            'cheque_requires_approval' => $request->boolean('fees_cheque_requires_approval'),
+            'qr_requires_approval' => $request->boolean('fees_qr_requires_approval'),
             'esewa_enabled' => $request->boolean('fees_esewa_enabled'),
             'khalti_enabled' => $request->boolean('fees_khalti_enabled'),
         ]);

@@ -22,11 +22,6 @@
         </div>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
-        </div>
-    @endif
 
     <div class="card p-6">
         <div class="flex items-center gap-3 mb-6">
@@ -99,7 +94,7 @@
                                 </td>
                                 <td class="py-3 px-4 text-right">
                                     @if ($issue->status === 'issued')
-                                        <form method="POST" action="{{ route('admin.library.issues.return', $issue) }}" onsubmit="return confirm(@js(__('Mark this book as returned today?')))">
+                                        <form method="POST" action="{{ route('admin.library.issues.return', $issue) }}" data-confirm="{{ __('Mark this book as returned today?') }}">
                                             @csrf
                                             <button type="submit" class="btn btn-secondary btn-sm">
                                                 {{ __('Mark Returned') }}

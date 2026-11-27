@@ -50,7 +50,9 @@ class ProfileController extends Controller
         $audit->log('profile.updated', $user, array_keys($user->getChanges()));
 
         if ($user->wasChanged('email') && $previousEmail !== null) {
-            Mail::to($previousEmail)->queue(new SignInEmailChanged((string) setting('school_name', current_school()?->name), $user->name));
+            // The old address is no longer the account's, so the language is set by hand (the queue would otherwise send English).
+            Mail::to($previousEmail)->locale($user->preferredLocale())
+                ->queue(new SignInEmailChanged((string) setting('school_name', current_school()?->name), $user->name));
         }
 
         return back()->with('success', 'Your details were saved.');

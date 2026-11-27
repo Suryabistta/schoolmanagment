@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\Fees\CreditEntryType;
 use App\Enums\Fees\PaymentMethod;
 use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\Fees\FeeCreditEntry;
 use App\Models\Fees\FeePayment;
 use App\Models\Student;
 use App\Services\ModuleManager;
@@ -133,6 +135,24 @@ it('compares only counted fee receipts, in rupees, with expenses of the current 
         ->assertSee('रु 5,000.00')
         ->assertSee('रु 8,250.50')
         ->assertSee('रु -3,250.50');
+});
+
+it('takes advance refunded to payers in the fiscal year off the fee income, as its own line', function () {
+    $this->travelTo('2026-11-27 10:00:00');
+    $student = makeStudent('Asha', $this->s['g5a'], $this->s['year']);
+    $receipt = summaryReceipt($student, 500000, '2026-08-01', '2083/84');
+    $testReceipt = summaryReceipt($student, 300000, '2026-08-01', '2083/84', ['is_test' => true]);
+    $refund = ['student_id' => $student->id, 'type' => CreditEntryType::Refund, 'method' => PaymentMethod::Cash];
+    FeeCreditEntry::create([...$refund, 'fee_payment_id' => $receipt->id, 'amount' => -120000, 'entry_on' => '2026-11-20']);
+    FeeCreditEntry::create([...$refund, 'fee_payment_id' => $receipt->id, 'amount' => -30000, 'entry_on' => '2026-07-10']); // in 2082/83
+    FeeCreditEntry::create([...$refund, 'fee_payment_id' => $testReceipt->id, 'amount' => -40000, 'entry_on' => '2026-11-20']); // sandbox money
+
+    $this->actingAs(schoolAdmin())->get(route('admin.expenses.summary'))->assertOk()
+        ->assertViewHas('feeReceipts', 500000)
+        ->assertViewHas('refunds', 120000)
+        ->assertViewHas('totalIncome', 380000)
+        ->assertViewHas('netBalance', 380000)
+        ->assertSeeInOrder(['Fee receipts', 'रु 5,000.00', 'Refunds', '− रु 1,200.00']);
 });
 
 it('shows the fiscal year picked in the selector', function () {

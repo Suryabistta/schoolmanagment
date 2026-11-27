@@ -48,6 +48,11 @@ Route::middleware('module:students')->group(function () {
         Route::post('students/promote', [PromotionController::class, 'store'])->name('students.promote.store');
         Route::put('students/{student}/enrollment', [StudentController::class, 'enroll'])->name('students.enroll');
 
+        // Privacy Act requests: everything held about one student, and erasing a former student's personal data.
+        // POST, so a read-only platform support session can do neither.
+        Route::post('students/{student}/data-export', [StudentController::class, 'exportData'])->middleware('throttle:10,1')->name('students.data-export');
+        Route::post('students/{student}/erase', [StudentController::class, 'erase'])->middleware('throttle:10,1')->name('students.erase');
+
         // Student's own app access (admission number + PIN)
         Route::post('students/{student}/app-pin', [StudentAppPinController::class, 'store'])->name('students.app-pin');
         Route::delete('students/{student}/app-pin', [StudentAppPinController::class, 'destroy'])->name('students.app-pin.destroy');

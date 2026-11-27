@@ -9,7 +9,6 @@ use App\Models\Fees\FeeInvoice;
 use App\Models\Fees\FeePayment;
 use App\Models\Mark;
 use App\Models\Payroll;
-use App\Models\SalaryStructure;
 use App\Models\Section;
 use App\Models\StaffMember;
 use App\Models\Subject;
@@ -21,6 +20,7 @@ use App\Services\Exams\MarkEntry;
 use App\Services\Fees\Money;
 use App\Services\Homework\HomeworkService;
 use App\Services\Mobile\PortalAccess;
+use App\Services\Payroll\PayslipCalculator;
 use App\Services\SchoolManagement\Roster;
 use App\Support\NepaliDate;
 use Illuminate\Http\JsonResponse;
@@ -210,34 +210,81 @@ class PortalStaffController extends ApiController
         if (! $staff) {
             return response()->json(['data' => ['payslips' => [], 'linked' => false]]);
         }
-        $structure = SalaryStructure::where('staff_id', $staff->id)->first();
-        $rs = fn ($v) => Money::format((int) round((float) $v * 100));
+        $rs = fn ($v) => Money::format(PayslipCalculator::paisa($v));
 
-        $payslips = Payroll::where('staff_id', $staff->id)->orderByDesc('year_bs')->orderByDesc('month_bs')->limit(24)->get()
-            ->map(fn (Payroll $p) => [
-                'id' => $p->id,
-                'month' => (PayrollController::MONTHS_BS[$p->month_bs] ?? $p->month_bs).' '.$p->year_bs,
-                'basic' => $rs($p->basic_salary),
-                'allowances' => $rs($p->total_allowance),
-                'deductions' => $rs($p->total_deduction),
-                'net' => $rs($p->net_salary),
-                'status' => $p->payment_status,
-                'paid_bs' => $p->paid_at ? NepaliDate::bs($p->paid_at, 'Y-m-d') : null,
-                'payment_mode' => $p->payment_mode,
-                'pdf_url' => URL::temporarySignedRoute('documents.payslip', now()->addMinutes(30), ['payroll' => $p->id]),
-            ])->values();
+        // Every figure comes from the payslip itself (as on its PDF), never from the current salary structure.
+        $rows = Payroll::where('staff_id', $staff->id)->orderByDesc('year_bs')->orderByDesc('month_bs')->limit(24)->get();
+        $payslips = $rows->map(fn (Payroll $p) => [
+            'id' => $p->id,
+            'month' => (PayrollController::MONTHS_BS[$p->month_bs] ?? $p->month_bs).' '.$p->year_bs,
+            'basic' => $rs($p->basic_salary),
+            'allowances' => $rs($p->total_allowance),
+            'deductions' => $rs($p->total_deduction),
+            'net' => $rs($p->net_salary),
+            'gross' => $rs($p->grossSalary()),
+            'breakdown' => $this->payslipBreakdown($p),
+            'lines' => $this->payslipLines($p),
+            'school_ssf' => $p->ssf_enrolled ? $rs($p->ssf_employer) : null,
+            'tds_adjusted' => $p->tdsOverridden(),
+            'status' => $p->payment_status,
+            'paid_bs' => $p->paid_at ? NepaliDate::bs($p->paid_at, 'Y-m-d') : null,
+            'payment_mode' => $p->payment_mode,
+            'pdf_url' => URL::temporarySignedRoute('documents.payslip', now()->addMinutes(30), ['payroll' => $p->id]),
+        ])->values();
 
         return response()->json(['data' => [
             'linked' => true,
             'name' => $staff->name,
             'designation' => $staff->designation,
-            'breakdown' => $structure ? array_filter([
-                'Dearness allowance' => (float) $structure->dearness_allowance ? $rs($structure->dearness_allowance) : null,
-                'House rent allowance' => (float) $structure->hra_allowance ? $rs($structure->hra_allowance) : null,
-                'Other allowances' => (float) $structure->other_allowance ? $rs($structure->other_allowance) : null,
-                'Provident fund' => (float) $structure->pf_deduction ? '- '.$rs($structure->pf_deduction) : null,
-            ]) : [],
+            // Older app versions show this under every payslip: the latest payslip's lines. Newer ones use each payslip's own "breakdown".
+            'breakdown' => $rows->isNotEmpty() ? $this->payslipBreakdown($rows->first()) : [],
             'payslips' => $payslips,
         ]]);
+    }
+
+    /**
+     * A payslip's stored lines in the order of its PDF (resources/views/pdf/payslip.blade.php): the basic salary
+     * and allowances, then PF, CIT, SSF employee share, income tax (TDS) and other deductions. Lines of zero
+     * are left out, except the basic salary.
+     *
+     * @return list<array{key: string, label: string, type: 'earning'|'deduction', amount: int, amount_formatted: string}>
+     */
+    private function payslipLines(Payroll $payroll): array
+    {
+        $lines = [
+            'basic_salary' => [__('Basic salary'), 'earning'],
+            'dearness_allowance' => [__('Dearness allowance'), 'earning'],
+            'hra_allowance' => [__('House rent allowance'), 'earning'],
+            'other_allowance' => [__('Other allowances'), 'earning'],
+            'pf_deduction' => [__('Provident fund'), 'deduction'],
+            'cit_deduction' => [__('Citizen Investment Trust'), 'deduction'],
+            'ssf_employee' => [__('SSF (employee share)'), 'deduction'],
+            'tds' => [__('Income tax (TDS)'), 'deduction'],
+            'other_deduction' => [__('Other deductions'), 'deduction'],
+        ];
+
+        $shown = [];
+        foreach ($lines as $key => [$label, $type]) {
+            $amount = PayslipCalculator::paisa($payroll->{$key});
+            if ($amount > 0 || $key === 'basic_salary') {
+                $shown[] = ['key' => $key, 'label' => $label, 'type' => $type, 'amount' => $amount, 'amount_formatted' => Money::format($amount)];
+            }
+        }
+
+        return $shown;
+    }
+
+    /**
+     * The allowance and deduction lines of a payslip as label => amount ("- रु …" for deductions), the shape of
+     * the response's "breakdown".
+     *
+     * @return array<string, string>
+     */
+    private function payslipBreakdown(Payroll $payroll): array
+    {
+        return collect($this->payslipLines($payroll))
+            ->reject(fn (array $line) => $line['key'] === 'basic_salary')
+            ->mapWithKeys(fn (array $line) => [$line['label'] => ($line['type'] === 'deduction' ? '- ' : '').$line['amount_formatted']])
+            ->all();
     }
 }

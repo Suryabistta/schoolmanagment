@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\AccountInvitations;
 use App\Services\AuditLogger;
 use App\Services\Platform\SupportSession;
+use App\Services\SignedLinks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,11 +21,13 @@ use Illuminate\View\View;
  * looked up through the user scope, so a link only ever opens an account of this school.
  * Any link that does not work (bad signature, unknown or deactivated account, already used)
  * gets the same "no longer works" page, so the link cannot be used to learn which accounts exist.
+ * The signature is checked as ValidateSchoolSignature checks it (SignedLinks), so a link made on the
+ * subdomain still opens after the redirect to the school's own domain.
  * A browser in a read-only platform support session cannot set a password through a link.
  */
 class InvitationController extends Controller
 {
-    public function __construct(private AccountInvitations $invitations) {}
+    public function __construct(private AccountInvitations $invitations, private SignedLinks $links) {}
 
     public function show(Request $request, string $user): View|Response
     {
@@ -66,7 +69,7 @@ class InvitationController extends Controller
     /** The account the link is for, while the link still works; the signature is checked before any lookup. */
     private function invitedAccount(Request $request, string $userId): ?User
     {
-        if (! $request->hasValidSignature()) {
+        if (! $this->links->hasValidSignature($request)) {
             return null;
         }
 

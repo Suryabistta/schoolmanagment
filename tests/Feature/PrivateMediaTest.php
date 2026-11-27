@@ -111,7 +111,7 @@ describe('student photos', function () {
         $this->makeSchool('everest');
         $url = studentWithPhoto()->signedPhotoUrl();
 
-        $this->get(str_replace('//test.localhost/', '//everest.localhost/', $url))->assertNotFound();
+        $this->get(str_replace('//test.localhost/', '//everest.localhost/', $url))->assertForbidden(); // its signature is for this school's hosts only
     });
 
     it('gives the app a signed photo link on the digital ID card', function () {

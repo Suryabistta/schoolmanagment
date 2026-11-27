@@ -16,13 +16,31 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <form method="POST" action="{{ route('console.schools.support', $school) }}" target="_blank"
-                  onsubmit="return confirm(@js(__('Open this school\'s admin as its school admin? Read-only, for :minutes minutes, recorded in the school\'s audit log.', ['minutes' => \App\Services\Platform\SupportSession::MAX_MINUTES])))">
+                  data-confirm="{{ __('Open this school\'s admin as its school admin? Read-only, for :minutes minutes, recorded in the school\'s audit log.', ['minutes' => \App\Services\Platform\SupportSession::MAX_MINUTES]) }}">
                 @csrf
                 <button class="btn btn-secondary">{{ __('Open admin as support') }}</button>
             </form>
             <a href="{{ route('console.schools.edit', $school) }}" class="btn btn-secondary">{{ __('Edit school') }}</a>
         </div>
     </div>
+
+    @if ($school->isClosed())
+        <section class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-(--radius-card) border border-red-200 bg-red-50 p-5" aria-labelledby="h-closed">
+            <div>
+                <h2 id="h-closed" class="font-semibold text-red-900">{{ __('This school is closed') }}</h2>
+                <p class="mt-1 text-sm text-red-900">
+                    {{ __('Closed :date by :name.', ['date' => \App\Support\NepaliDate::format($school->closed_at), 'name' => $school->closer?->name ?? __('removed user')]) }}
+                    {{ __('Its website, admin panel and app are offline. All its data and files will be deleted for good on :date.', ['date' => \App\Support\NepaliDate::format($school->purge_after)]) }}
+                    @if ($school->close_reason)<span class="block">{{ __('Reason: :reason', ['reason' => $school->close_reason]) }}</span>@endif
+                </p>
+            </div>
+            <form method="POST" action="{{ route('console.schools.reopen', $school) }}" data-confirm="{{ __('Reopen :school? Its website, admin panel and app work again and nothing is deleted.', ['school' => $school->name]) }}">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn-primary">{{ __('Reopen school') }}</button>
+            </form>
+        </section>
+    @endif
 
     {{-- Modules --}}
     <form method="POST" action="{{ route('console.schools.modules.update', $school) }}" class="panel mt-8 p-5 sm:p-6">
@@ -112,7 +130,7 @@
                             @if ($domain->isVerified() && ! $domain->is_primary)
                                 <form method="POST" action="{{ route('console.schools.domains.primary', [$school, $domain]) }}">@csrf<button class="btn btn-secondary">{{ __('Make main address') }}</button></form>
                             @endif
-                            <form method="POST" action="{{ route('console.schools.domains.destroy', [$school, $domain]) }}" onsubmit="return confirm(@js(__('Remove :domain? Visitors using it will no longer reach this school.', ['domain' => $domain->domain])))">
+                            <form method="POST" action="{{ route('console.schools.domains.destroy', [$school, $domain]) }}" data-confirm="{{ __('Remove :domain? Visitors using it will no longer reach this school.', ['domain' => $domain->domain]) }}">
                                 @csrf @method('DELETE')
                                 <button class="btn btn-secondary text-red-700">{{ __('Remove') }}</button>
                             </form>
@@ -195,7 +213,7 @@
                                     <a href="{{ route('console.schools.invoices.pdf', [$school, $invoice]) }}" class="text-link hover:underline">PDF</a>
                                     @if ($invoice->status === 'unpaid')
                                         <button type="button" class="ml-3 text-link hover:underline" @click="pay = !pay">{{ __('Mark paid') }}</button>
-                                        <form method="POST" action="{{ route('console.schools.invoices.void', [$school, $invoice]) }}" class="inline" onsubmit="return confirm(@js(__('Void this invoice?')))">@csrf<button class="ml-3 text-red-700 hover:underline">{{ __('Void') }}</button></form>
+                                        <form method="POST" action="{{ route('console.schools.invoices.void', [$school, $invoice]) }}" class="inline" data-confirm="{{ __('Void this invoice?') }}">@csrf<button class="ml-3 text-red-700 hover:underline">{{ __('Void') }}</button></form>
                                         <form method="POST" action="{{ route('console.schools.invoices.pay', [$school, $invoice]) }}" x-show="pay" x-cloak x-transition:enter.opacity.duration.150ms class="mt-3 grid gap-2 text-left sm:grid-cols-3">
                                             @csrf
                                             <select name="payment_method" class="form-input" aria-label="{{ __('Method') }}">@foreach (\App\Models\SchoolInvoice::METHODS as $k => $v)<option value="{{ $k }}">{{ __($v) }}</option>@endforeach</select>
@@ -212,4 +230,53 @@
             </div>
         @endif
     </section>
+
+    {{-- Data export --}}
+    <section id="data-export" class="panel mt-8 p-5 sm:p-6" aria-labelledby="h-data-export"
+             @if ($exports->contains->isInProgress()) x-data x-init="setTimeout(() => window.location.reload(), 15000)" @endif>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="max-w-2xl">
+                <h2 id="h-data-export" class="font-semibold text-ink">{{ __('Data export') }}</h2>
+                <p class="mt-1 text-sm text-muted">{{ __('A ZIP of every record (one CSV per table), all uploaded files and a manifest. Passwords, PINs, tokens and gateway secrets are left out. Only the person who asked can download it, and it is deleted after :days days.', ['days' => config('privacy.export_keep_days')]) }}</p>
+            </div>
+            <form method="POST" action="{{ route('console.schools.exports.store', $school) }}">
+                @csrf
+                <button type="submit" class="btn btn-secondary" @disabled($exports->contains->isInProgress())>{{ __('Export all data') }}</button>
+            </form>
+        </div>
+        @include('admin.settings.data-exports-table', ['exports' => $exports, 'downloadUrls' => $downloadUrls])
+    </section>
+
+    {{-- Close school --}}
+    @unless ($school->isClosed())
+        <section class="panel mt-8 border-red-200 p-5 sm:p-6" aria-labelledby="h-close" x-data="{ open: {{ $errors->close->any() ? 'true' : 'false' }} }">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="max-w-2xl">
+                    <h2 id="h-close" class="font-semibold text-red-800">{{ __('Close school') }}</h2>
+                    <p class="mt-1 text-sm text-muted">{{ __('For a school that leaves the platform. Its website, admin panel and app go offline at once, everyone is signed out and a final data export is made for you. After the grace period every record and file of the school is deleted for good. Until then you can reopen it.') }}</p>
+                </div>
+                <button type="button" class="btn btn-secondary text-red-700" @click="open = !open" :aria-expanded="open.toString()" aria-controls="close-form">{{ __('Close school…') }}</button>
+            </div>
+            <form id="close-form" method="POST" action="{{ route('console.schools.close', $school) }}" x-show="open" x-cloak x-transition:enter.opacity.duration.150ms
+                  class="mt-5 grid gap-4 rounded-(--radius-card) bg-red-50 p-4 sm:grid-cols-2">
+                @csrf
+                <div class="sm:col-span-2">
+                    <label class="form-label" for="close-confirm">{!! __('Type <strong>:name</strong> to confirm', ['name' => e($school->name)]) !!}</label>
+                    <input id="close-confirm" name="confirm_name" class="form-input" required autocomplete="off" value="{{ old('confirm_name') }}" @error('confirm_name', 'close') aria-invalid="true" aria-describedby="close-confirm-error" @enderror>
+                    @error('confirm_name', 'close')<p id="close-confirm-error" class="form-error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="form-label" for="close-grace">{{ __('Delete everything after (days)') }}</label>
+                    <input id="close-grace" name="grace_days" type="number" min="1" max="365" inputmode="numeric" class="form-input" required value="{{ old('grace_days', config('privacy.close_grace_days')) }}">
+                    @error('grace_days', 'close')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="form-label" for="close-reason">{{ __('Reason (optional)') }}</label>
+                    <input id="close-reason" name="reason" class="form-input" maxlength="255" value="{{ old('reason') }}">
+                    @error('reason', 'close')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+                <div class="sm:col-span-2"><button type="submit" class="btn btn-danger">{{ __('Close this school') }}</button></div>
+            </form>
+        </section>
+    @endunless
 @endsection

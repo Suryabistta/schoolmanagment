@@ -13,6 +13,8 @@ use App\Models\Section;
 use App\Models\Student;
 use App\Services\AuditLogger;
 use App\Services\Fees\PaymentService;
+use App\Services\Privacy\StudentDataExporter;
+use App\Services\Privacy\StudentEraser;
 use App\Services\SchoolManagement\Roster;
 use App\Services\SchoolManagement\StudentService;
 use App\Support\Csv;
@@ -21,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -128,6 +131,42 @@ class StudentController extends Controller
         $this->students->delete($student);
 
         return redirect()->route('admin.students.index')->with('success', __(':name removed.', ['name' => $student->fullName()]));
+    }
+
+    /** Everything the school holds about this student (Individual Privacy Act request), as a ZIP. Audit-logged. */
+    public function exportData(Student $student, StudentDataExporter $exporter): BinaryFileResponse
+    {
+        $this->authorize('exportData', $student);
+
+        return $exporter->download($student);
+    }
+
+    /**
+     * Erases a former student's personal data, keeping fees and registers (StudentEraser). The admin types
+     * the admission number to confirm. Active students must be marked as left first.
+     */
+    public function erase(Request $request, Student $student, StudentEraser $eraser): RedirectResponse
+    {
+        $this->authorize('erase', $student);
+        if ($student->isErased()) {
+            return back()->with('error', __('This student\'s personal data has already been erased.'));
+        }
+        if ($student->status === StudentStatus::Active) {
+            return back()->with('error', __('Only students who have left can be erased. Change the status to left, graduated or transferred first.'));
+        }
+
+        $request->validateWithBag('erase', [
+            'confirm_admission_no' => ['required', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($student) {
+                if (mb_strtoupper(trim((string) $value)) !== mb_strtoupper($student->admission_no)) {
+                    $fail(__('Type the admission number :number exactly to confirm.', ['number' => $student->admission_no]));
+                }
+            }],
+        ], ['confirm_admission_no.required' => __('Type the admission number :number exactly to confirm.', ['number' => $student->admission_no])]);
+
+        $eraser->erase($student);
+
+        return redirect()->route('admin.students.show', $student)
+            ->with('success', __('Personal data of :number was erased. Fees, attendance and results are kept under the admission number.', ['number' => $student->admission_no]));
     }
 
     /** CSV of the filtered list. School admins only; the export itself is audit-logged. */

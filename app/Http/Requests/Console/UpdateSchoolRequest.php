@@ -19,7 +19,10 @@ class UpdateSchoolRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'],
             'subdomain' => StoreSchoolRequest::subdomainRules($this->route('school')->id),
             'plan_id' => ['required', 'exists:plans,id'],
-            'status' => ['required', Rule::enum(SchoolStatus::class)],
+            // A closed school keeps its status here: reopening (or the purge) has its own action.
+            'status' => $this->route('school')->isClosed()
+                ? ['prohibited']
+                : ['required', Rule::enum(SchoolStatus::class)->only(SchoolStatus::selectable())],
             'trial_ends_at' => ['nullable', 'date', 'required_if:status,trial'],
             'contact_email' => ['nullable', 'email', 'max:150'],
             'contact_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],

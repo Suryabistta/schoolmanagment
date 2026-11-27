@@ -13,11 +13,6 @@
         <a href="{{ route('admin.messaging.index') }}" class="btn btn-secondary">{{ __('Back to SMS') }}</a>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-4 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800 border border-emerald-200">
-            {{ session('status') }}
-        </div>
-    @endif
 
     <div class="max-w-2xl" x-data="{ gateway: @js(old('sms_gateway', $activeGateway)) }">
         <form method="POST" action="{{ route('admin.messaging.settings.update') }}" class="card p-6 space-y-6">

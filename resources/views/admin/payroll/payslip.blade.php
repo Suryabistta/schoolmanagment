@@ -36,7 +36,7 @@
 </head>
 <body>
     <div class="no-print">
-        <button onclick="window.print()" class="btn">{{ __('Print / Save as PDF') }}</button>
+        <button data-print class="btn">{{ __('Print / Save as PDF') }}</button>
     </div>
 
     <div class="payslip-container">
@@ -152,5 +152,6 @@
             <div class="sign-line">{{ __('Employee Signature') }}</div>
         </div>
     </div>
+<x-page-hooks />
 </body>
 </html>

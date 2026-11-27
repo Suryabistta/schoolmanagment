@@ -15,7 +15,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** App notifications: automatic-send switches, custom announcements and the history. School admins only. */
+/**
+ * App notifications: automatic-send switches, custom announcements and the history. School admins only.
+ * Announcements are queued (PushService::queueAnnouncement()): the page answers straight away and the
+ * queue worker sends them to Firebase, so the history shows "Queued" until then.
+ */
 class PushController extends Controller
 {
     private const AUTO = ['push_auto_notices' => 'notices', 'push_auto_news' => 'news', 'push_auto_events' => 'events'];
@@ -45,7 +49,7 @@ class PushController extends Controller
         return back()->with('success', 'Notification settings saved.');
     }
 
-    public function store(Request $request, AuditLogger $audit, MediaService $media): RedirectResponse
+    public function store(Request $request, AuditLogger $audit, MediaService $media, FcmClient $fcm): RedirectResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:65'],
@@ -57,19 +61,22 @@ class PushController extends Controller
         ], [], ['link_url' => 'link', 'image' => 'image']);
 
         if ($this->push->announcementsSentToday() >= PushService::DAILY_ANNOUNCEMENT_LIMIT) {
-            return back()->withInput()->withErrors(['body' => 'You have sent '.PushService::DAILY_ANNOUNCEMENT_LIMIT.' announcements today. Try again tomorrow.']);
+            return back()->withInput()->withErrors(['body' => __('You have sent :count announcements today. Try again tomorrow.', ['count' => PushService::DAILY_ANNOUNCEMENT_LIMIT])]);
         }
 
         [$class, $section] = ClassAudience::resolve($data['audience'] ?? null);
         $image = $request->hasFile('image') ? $media->storeImage($request->file('image'), 'push', 1024, 85) : null;
 
-        $message = $this->push->sendAnnouncement($data['title'], $data['body'], $request->user(), $data['link_url'] ?? null, $image, $class, $section);
-        $audit->log('push.announcement_sent', $message);
+        $message = $this->push->queueAnnouncement($data['title'], $data['body'], $request->user(), $data['link_url'] ?? null, $image, $class, $section);
+        $audit->log('push.announcement_queued', $message);
 
-        return match ($message->status) {
-            'sent' => redirect()->route('admin.push.index')->with('success', 'Announcement sent to '.($message->isForEveryone() ? 'everyone with the app' : 'parents of '.$message->audienceLabel()).'.'),
-            'skipped' => redirect()->route('admin.push.index')->with('error', 'Saved, but not sent: push notifications are not set up on the server yet.'),
-            default => redirect()->route('admin.push.index')->with('error', 'The announcement could not be sent. '.$message->error),
-        };
+        // Without Firebase the worker marks it "Not sent"; say so now rather than "queued".
+        if (! $fcm->isConfigured()) {
+            return redirect()->route('admin.push.index')->with('error', __('Saved, but not sent: push notifications are not set up on the server yet.'));
+        }
+
+        return redirect()->route('admin.push.index')->with('success', $message->isForEveryone()
+            ? __('Queued for everyone with the app — it goes out in a moment.')
+            : __('Queued for parents of :audience — it goes out in a moment.', ['audience' => $message->audienceLabel()]));
     }
 }

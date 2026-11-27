@@ -36,7 +36,8 @@
                 {{ __('Tip: Leave Subject and Teacher blank for free periods. Teachers cannot be double-booked at the same time.') }}
             </div>
             <div class="flex items-center gap-2">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="copySundayToAll()">
+                <button type="button" class="btn btn-secondary btn-sm" data-timetable-copy-first-day
+                        data-confirm="{{ __('This will copy Sunday\'s subjects, teachers, and rooms to Monday through Friday. Continue?') }}">
                     📋 {{ __('Copy Sunday\'s subjects to Mon–Fri') }}
                 </button>
                 <button type="submit" class="btn btn-primary">
@@ -124,27 +125,4 @@
         </div>
     </form>
 
-    <script>
-        function copySundayToAll() {
-            if (!confirm(@js(__('This will copy Sunday\'s subjects, teachers, and rooms to Monday through Friday. Continue?')))) {
-                return;
-            }
-
-            for (let period = 1; period <= 8; period++) {
-                const sunSubject = document.querySelector(`select[data-field="subject"][data-day="1"][data-period="${period}"]`)?.value || '';
-                const sunTeacher = document.querySelector(`select[data-field="teacher"][data-day="1"][data-period="${period}"]`)?.value || '';
-                const sunRoom = document.querySelector(`input[data-field="room"][data-day="1"][data-period="${period}"]`)?.value || '';
-
-                for (let day = 2; day <= 6; day++) {
-                    const subSelect = document.querySelector(`select[data-field="subject"][data-day="${day}"][data-period="${period}"]`);
-                    const teacherSelect = document.querySelector(`select[data-field="teacher"][data-day="${day}"][data-period="${period}"]`);
-                    const roomInput = document.querySelector(`input[data-field="room"][data-day="${day}"][data-period="${period}"]`);
-
-                    if (subSelect) subSelect.value = sunSubject;
-                    if (teacherSelect) teacherSelect.value = sunTeacher;
-                    if (roomInput) roomInput.value = sunRoom;
-                }
-            }
-        }
-    </script>
 @endsection

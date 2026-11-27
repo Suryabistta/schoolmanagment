@@ -3,10 +3,12 @@
 use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Notifications\ResetPasswordLink;
 use App\Tenancy\CurrentSchool;
-use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 
 it('shows the login page', function () {
     $this->get('/admin/login')->assertOk()->assertSee('Sign in');
@@ -143,21 +145,43 @@ it('logs out', function () {
     $this->assertGuest();
 });
 
-it('sends a reset link that points to the admin reset page', function () {
+it('sends a reset link that points to the admin reset page on the school\'s host', function () {
     Notification::fake();
     $user = editor();
 
     $this->post('/admin/forgot-password', ['email' => $user->email])->assertSessionHas('status');
 
-    Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $n) use ($user) {
-        expect($n->toMail($user)->actionUrl)->toContain('/admin/reset-password/');
-
-        return true;
-    });
+    Notification::assertSentTo($user, ResetPasswordLink::class, fn (ResetPasswordLink $n) => str_starts_with($n->url, 'http://test.localhost/admin/reset-password/')
+        && str_contains($n->toMail($user)->render(), e($n->url)));
 });
 
-it('gives the same response for unknown emails', function () {
-    $this->post('/admin/forgot-password', ['email' => 'nobody@example.com'])->assertSessionHas('status');
+it('queues the reset email, encrypted, instead of sending it during the request', function () {
+    Queue::fake([SendQueuedNotifications::class]);
+    $user = editor();
+
+    $this->post('/admin/forgot-password', ['email' => $user->email])->assertSessionHas('status');
+
+    Queue::assertPushed(SendQueuedNotifications::class, fn (SendQueuedNotifications $job) => $job->notification instanceof ResetPasswordLink
+        && $job->shouldBeEncrypted
+        && $job->notifiables->first()->is($user));
+    expect(sentMailSubjects())->toBe([]);
+});
+
+it('gives the same response for unknown emails, and sends nothing', function () {
+    Queue::fake([SendQueuedNotifications::class]);
+
+    $this->post('/admin/forgot-password', ['email' => 'nobody@example.com'])
+        ->assertSessionHas('status', 'If that email belongs to an administrator, a reset link has been sent.');
+
+    Queue::assertNotPushed(SendQueuedNotifications::class);
+});
+
+it('sends the reset email in the language its recipient chose, from the queue', function () {
+    $user = editor(['locale' => 'ne']);
+
+    $this->post('/admin/forgot-password', ['email' => $user->email])->assertSessionHas('status');
+
+    expect(sentMailSubjects())->toBe(['Test School मा तपाईंको पासवर्ड रिसेट गर्नुहोस्']);
 });
 
 it('resets the password with a valid token', function () {

@@ -77,7 +77,7 @@
                     </a>
                     <div class="mt-3 flex justify-center gap-4">
                         <a href="{{ route('admin.hostel.buildings.edit', $b) }}" class="text-xs font-medium text-link hover:underline">{{ __('Edit') }}</a>
-                        <form method="POST" action="{{ route('admin.hostel.buildings.destroy', $b) }}" class="inline" onsubmit="return confirm(@js(__('Delete this hostel and its rooms?')))">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Delete') }}</button></form>
+                        <form method="POST" action="{{ route('admin.hostel.buildings.destroy', $b) }}" class="inline" data-confirm="{{ __('Delete this hostel and its rooms?') }}">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Delete') }}</button></form>
                     </div>
                 </div>
             </div>

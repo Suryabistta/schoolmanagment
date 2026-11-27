@@ -12,7 +12,7 @@
             <p class="text-sm text-muted">{{ __('Formatted for standard A4 sheet printing (10 cards per A4 page in 2×5 portrait or 5×2 landscape) with dashed crop lines.') }}</p>
         </div>
         <div class="flex items-center gap-3">
-            <button type="button" onclick="window.print()" class="btn btn-primary">
+            <button type="button" data-print class="btn btn-primary">
                 <x-heroicon-o-printer class="size-4" aria-hidden="true" />
                 <span>{{ __('Print 10-Card Sheet') }}</span>
             </button>
@@ -35,7 +35,7 @@
         <form method="GET" action="{{ route('admin.staff.id-cards') }}" id="filterForm" class="flex flex-wrap items-end gap-3 mb-4">
             <div class="w-auto">
                 <label for="dept-select" class="form-label text-xs">{{ __('Department') }}</label>
-                <select id="dept-select" name="department" onchange="this.form.submit()" class="form-select text-xs w-auto">
+                <select id="dept-select" name="department" data-auto-submit class="form-select text-xs w-auto">
                     <option value="">{{ __('All Departments') }}</option>
                     @foreach ($departments as $dept)
                         <option value="{{ $dept }}" @selected($selectedDepartment === $dept)>{{ $dept }}</option>
@@ -44,14 +44,14 @@
             </div>
             <div class="w-auto">
                 <label for="layout-select" class="form-label text-xs">{{ __('Orientation') }}</label>
-                <select id="layout-select" name="layout" onchange="this.form.submit()" class="form-select text-xs w-auto">
+                <select id="layout-select" name="layout" data-auto-submit class="form-select text-xs w-auto">
                     <option value="portrait" @selected($layout === 'portrait')>{{ __('Portrait (2 × 5 Grid = 10 Cards)') }}</option>
                     <option value="landscape" @selected($layout === 'landscape')>{{ __('Landscape (5 × 2 Grid = 10 Cards)') }}</option>
                 </select>
             </div>
             <div class="w-auto">
                 <label for="side-select" class="form-label text-xs">{{ __('Card Side') }}</label>
-                <select id="side-select" name="side" onchange="this.form.submit()" class="form-select text-xs w-auto">
+                <select id="side-select" name="side" data-auto-submit class="form-select text-xs w-auto">
                     <option value="front" @selected($side === 'front')>{{ __('Front Side (Photo & Info)') }}</option>
                     <option value="back" @selected($side === 'back')>{{ __('Back Side (Rules & Emergency)') }}</option>
                     <option value="both" @selected($side === 'both')>{{ __('Both (Front & Back)') }}</option>

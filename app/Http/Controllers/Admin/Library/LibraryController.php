@@ -12,11 +12,16 @@ use App\Services\Fees\FeeSettings;
 use App\Services\Fees\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class LibraryController extends Controller
 {
     use SchoolRules;
+
+    /** How far back an issue may be dated (a book lent before the library went online, entered late). */
+    public const MAX_BACKDATED_DAYS = 180;
 
     public function index(Request $request): View
     {
@@ -143,14 +148,23 @@ class LibraryController extends Controller
             'borrower_type' => ['required', 'in:student,staff'],
             'student_id' => ['required_if:borrower_type,student', 'nullable', $this->existsInSchool('students')],
             'staff_id' => ['required_if:borrower_type,staff', 'nullable', $this->existsInSchool('staff')],
-            'issued_at' => ['required', 'date'],
+            // Dates bound the fine a late return can post to a student's fees (see returnBook).
+            'issued_at' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:'.today()->subDays(self::MAX_BACKDATED_DAYS)->toDateString()],
             'due_at' => ['required', 'date', 'after_or_equal:issued_at'],
             'notes' => ['nullable', 'string', 'max:500'],
-        ], ['student_id.required_if' => __('Choose a student from the list.')]);
+        ], [
+            'student_id.required_if' => __('Choose a student from the list.'),
+            'issued_at.before_or_equal' => __('The issue date cannot be in the future.'),
+            'issued_at.after_or_equal' => __('The issue date cannot be more than :days days ago.', ['days' => self::MAX_BACKDATED_DAYS]),
+            'due_at.after_or_equal' => __('The return date cannot be before the issue date.'),
+        ]);
+        if (Carbon::parse($validated['due_at'])->gt(Carbon::parse($validated['issued_at'])->addYear())) {
+            throw ValidationException::withMessages(['due_at' => __('The return date must be within a year of the issue date.')]);
+        }
 
         $book = Book::findOrFail($validated['book_id']);
         if ($book->available_copies < 1) {
-            return back()->withErrors(['book_id' => 'No copies currently available for this book.'])->withInput();
+            return back()->withErrors(['book_id' => __('No copies currently available for this book.')])->withInput();
         }
 
         BookIssue::create([
@@ -178,10 +192,10 @@ class LibraryController extends Controller
         $overdueDays = 0;
         $fine = 0; // paisa
 
-        // Overdue fine per day is set in fee settings (docs/08-FEES.md).
+        // Overdue fine per day and the most one return can be fined are set in fee settings (docs/08-FEES.md).
         if ($returnedAt->gt($issue->due_at)) {
             $overdueDays = abs((int) $returnedAt->diffInDays($issue->due_at));
-            $fine = $overdueDays * $feeSettings->libraryFinePerDay();
+            $fine = min($overdueDays * $feeSettings->libraryFinePerDay(), $feeSettings->libraryFineMaximum());
         }
 
         $issue->update([
@@ -192,13 +206,15 @@ class LibraryController extends Controller
 
         $issue->book->increment('available_copies');
 
-        $msg = 'Book marked returned successfully.';
+        $msg = __('Book marked returned successfully.');
         if ($fine > 0) {
             // A student's fine goes to their fees as a one-off charge, so it shows in dues and is collected at the counter.
             $charge = $issue->student && module_enabled('fees')
-                ? $charges->libraryFine($issue->student, $fine, "{$issue->book->title} returned {$overdueDays} days late", $request->user())
+                ? $charges->libraryFine($issue->student, $fine, "{$issue->book->title} returned {$overdueDays} days late", $request->user(), $issue)
                 : null;
-            $msg .= ' Overdue fine of '.Money::format($fine).($charge ? " added to the student's fees ({$charge->invoice_no})." : ' assessed.');
+            $msg .= ' '.($charge
+                ? __('Overdue fine of :amount added to the student\'s fees (:number).', ['amount' => Money::format($fine), 'number' => $charge->invoice_no])
+                : __('Overdue fine of :amount assessed.', ['amount' => Money::format($fine)]));
         }
 
         return redirect()->route('admin.library.issues')->with('status', $msg);

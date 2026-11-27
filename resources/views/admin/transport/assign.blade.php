@@ -101,7 +101,7 @@
                                     </td>
                                     <td class="py-3 px-4 text-right font-mono font-semibold text-slate-800">
                                         {{ \App\Services\Fees\Money::rupees($a->pickupPoint?->monthly_fare) }}
-                                        <div><form method="POST" action="{{ route('admin.transport.assign.destroy', $a) }}" class="inline" onsubmit="return confirm(@js(__('Take this student off the bus?')))">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Remove') }}</button></form></div>
+                                        <div><form method="POST" action="{{ route('admin.transport.assign.destroy', $a) }}" class="inline" data-confirm="{{ __('Take this student off the bus?') }}">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">{{ __('Remove') }}</button></form></div>
                                     </td>
                                 </tr>
                             @endforeach

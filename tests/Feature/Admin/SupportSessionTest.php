@@ -2,7 +2,9 @@
 
 use App\Models\AuditLog;
 use App\Models\NewsArticle;
+use App\Models\SupportSessionRecord;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /** Opens the school's admin as support, the way the console's "Open admin as support" button does. */
 function enterSupport(User $owner): void
@@ -102,4 +104,68 @@ it('lists what support did in the school on the console\'s school page', functio
         ->assertSee('Support access')
         ->assertSee('Support session started')
         ->assertSee('via platform support (Platform Support)');
+});
+
+describe('support sessions whose browser was closed', function () {
+    /** A support session row, as SupportSession::begin() leaves it, with its Laravel session in the sessions table. */
+    function openSupportRecord(User $admin, User $owner, string $sessionId, int $minutesAgo): SupportSessionRecord
+    {
+        DB::table('sessions')->insert(['id' => $sessionId, 'user_id' => $admin->id, 'payload' => '', 'last_activity' => now()->subMinutes($minutesAgo)->timestamp]);
+
+        return SupportSessionRecord::create([
+            'school_id' => $admin->school_id, 'user_id' => $admin->id, 'platform_user_id' => $owner->id,
+            'platform_user' => 'Platform Support (owner@example.com)', 'session_id' => $sessionId,
+            'started_at' => now()->subMinutes($minutesAgo), 'expires_at' => now()->subMinutes($minutesAgo)->addMinutes(30),
+        ]);
+    }
+
+    it('tracks each support session from the moment it starts', function () {
+        $this->freezeSecond();
+        enterSupport($this->owner);
+
+        $record = SupportSessionRecord::sole();
+        expect($record->only(['school_id', 'user_id', 'platform_user_id', 'ended_at']))->toBe([
+            'school_id' => $this->school->id, 'user_id' => $this->admin->id, 'platform_user_id' => $this->owner->id, 'ended_at' => null,
+        ])->and($record->expires_at->equalTo(now()->addMinutes(30)))->toBeTrue();
+    });
+
+    it('records the end and destroys the session once it is past its 30 minutes', function () {
+        config(['session.driver' => 'database']);
+        $this->freezeTime();
+        $overdue = openSupportRecord($this->admin, $this->owner, str_repeat('a', 40), 31);
+        $current = openSupportRecord($this->admin, $this->owner, str_repeat('b', 40), 10);
+
+        $this->artisan('support:end-expired')->expectsOutputToContain('Support sessions ended: 1.')->assertSuccessful();
+
+        $ended = AuditLog::where('action', 'support.session_ended')->sole();
+        expect($ended->only(['school_id', 'user_id', 'support_user_id', 'auditable_id']))->toBe([
+            'school_id' => $this->school->id, 'user_id' => $this->admin->id, 'support_user_id' => $this->owner->id, 'auditable_id' => $this->admin->id,
+        ])->and($ended->changes)->toBe(['platform_user' => 'Platform Support (owner@example.com)', 'reason' => 'expired', 'minutes' => 30])
+            ->and($overdue->fresh()->end_reason)->toBe('expired')
+            ->and($current->fresh()->ended_at)->toBeNull();
+        $this->assertDatabaseMissing('sessions', ['id' => str_repeat('a', 40)]);
+        $this->assertDatabaseHas('sessions', ['id' => str_repeat('b', 40)]);
+    });
+
+    it('records the end once, whether the browser or the scheduled command gets there first', function () {
+        enterSupport($this->owner);
+        $this->post('/admin/support/end')->assertRedirect('/admin/login');
+        $this->travel(31)->minutes();
+
+        $this->artisan('support:end-expired')->expectsOutputToContain('Support sessions ended: 0.')->assertSuccessful();
+
+        expect(AuditLog::where('action', 'support.session_ended')->sole()->changes['reason'])->toBe('ended')
+            ->and(SupportSessionRecord::sole()->end_reason)->toBe('ended');
+    });
+
+    it('does not record the end again when the browser comes back after the scheduled command', function () {
+        enterSupport($this->owner);
+        $this->travel(31)->minutes();
+        $this->artisan('support:end-expired')->assertSuccessful();
+
+        $this->get('/admin')->assertRedirect('/admin/login');
+
+        $this->assertGuest();
+        expect(AuditLog::where('action', 'support.session_ended')->count())->toBe(1);
+    });
 });

@@ -142,3 +142,37 @@ it('keeps the library fine the school set before it moved to fee settings', func
 
     expect(app(FeeSettings::class)->libraryFinePerDay())->toBe(750);
 });
+
+it('asks admin approval for cheques but not QR payments, and caps library fines at Rs 500, until the school changes it', function () {
+    $settings = app(FeeSettings::class);
+    expect($settings->chequeRequiresApproval())->toBeTrue()
+        ->and($settings->qrRequiresApproval())->toBeFalse()
+        ->and($settings->libraryFineMaximum())->toBe(50000);
+
+    $this->actingAs(schoolAdmin())->get('/admin/fees/settings')->assertOk()
+        ->assertSee('name="fees_cheque_requires_approval" value="1" checked', false)
+        ->assertSee('id="fees_library_fine_maximum" name="fees_library_fine_maximum" value="500.00"', false);
+});
+
+it('saves the cheque and QR approval switches and the largest library fine, audited', function () {
+    $this->actingAs(schoolAdmin());
+
+    $this->put('/admin/fees/settings', feeSettingsForm(['fees_qr_requires_approval' => '1', 'fees_library_fine_maximum' => '250']))
+        ->assertSessionHasNoErrors();
+
+    $settings = app(FeeSettings::class);
+    expect($settings->chequeRequiresApproval())->toBeFalse()
+        ->and($settings->qrRequiresApproval())->toBeTrue()
+        ->and($settings->libraryFineMaximum())->toBe(25000)
+        ->and(AuditLog::where('action', 'fee.settings.updated')->sole()->changes)
+        ->toMatchArray(['cheque_requires_approval' => false, 'qr_requires_approval' => true, 'fees_library_fine_maximum' => '25000']);
+});
+
+it('refuses a largest library fine that is not an amount in rupees', function () {
+    $this->actingAs(schoolAdmin());
+
+    $this->put('/admin/fees/settings', feeSettingsForm(['fees_library_fine_maximum' => 'five hundred']))
+        ->assertSessionHasErrors(['fees_library_fine_maximum' => 'Enter the largest library fine in rupees, e.g. 500, or leave it empty.']);
+
+    expect(app(FeeSettings::class)->libraryFineMaximum())->toBe(50000);
+});

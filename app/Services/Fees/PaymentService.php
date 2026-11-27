@@ -49,12 +49,14 @@ class PaymentService
 
     /**
      * A student's outstanding invoices, oldest first, each with ->pending_fine and ->due set.
+     * $exceptLibraryFines leaves out library fines (for paying dues from the advance automatically).
      *
      * @return Collection<int, FeeInvoice>
      */
-    public function dues(Student $student, ?DateTimeInterface $date = null, bool $waiveFine = false, bool $lock = false): Collection
+    public function dues(Student $student, ?DateTimeInterface $date = null, bool $waiveFine = false, bool $lock = false, bool $exceptLibraryFines = false): Collection
     {
         return FeeInvoice::where('student_id', $student->id)->outstanding()
+            ->when($exceptLibraryFines, fn ($q) => $q->whereNull('book_issue_id'))
             ->when($lock, fn ($q) => $q->lockForUpdate())
             ->orderBy('due_on')->orderBy('id')->get()
             ->each(function (FeeInvoice $invoice) use ($date, $waiveFine) {
@@ -87,7 +89,9 @@ class PaymentService
     /**
      * Record money received. A counter payment above the dues needs $keepAdvance (the collector confirmed
      * keeping the extra as advance); a verified online payment is always recorded. Any excess becomes the
-     * student's advance once the receipt counts (a pending bank deposit: on approval).
+     * student's advance once the receipt counts (a receipt waiting for approval: on approval).
+     * A bank deposit, cheque or QR / wallet receipt recorded by someone other than a school admin waits for an
+     * admin's approval when fee settings say so (FeeSettings::requiresApproval).
      * Collectors other than school admins cannot add cash to a day already handed over.
      */
     public function record(Student $student, int $amount, PaymentMethod $method, Carbon $paidOn, ?string $reference = null, ?User $by = null, ?int $tendered = null, bool $waiveFine = false, ?FeeOnlinePayment $online = null, bool $keepAdvance = false): FeePayment
@@ -109,7 +113,7 @@ class PaymentService
                 throw new InvalidArgumentException('The cash received is less than the amount being paid.');
             }
 
-            $pending = $method === PaymentMethod::Bank && $this->settings->bankRequiresApproval() && $by && ! $by->isSchoolAdmin();
+            $pending = $by && ! $by->isSchoolAdmin() && $this->settings->requiresApproval($method);
             [$plan, $unallocated] = $this->plan($dues, $amount);
 
             [$fiscalYear, $sequence] = $this->nextReceiptNumber($paidOn);
@@ -123,7 +127,7 @@ class PaymentService
                 'received_by' => $by?->id, 'approval' => $pending ? 'pending' : 'approved',
                 'is_test' => (bool) $online?->isTest(),
             ]);
-            // A pending deposit's allocation is only a preview: decide() plans it again on approval.
+            // A pending receipt's allocation is only a preview: decide() plans it again on approval.
             foreach ($plan as $row) {
                 $payment->allocations()->create($row);
             }
@@ -143,7 +147,7 @@ class PaymentService
     }
 
     /**
-     * Admin decision on a pending bank deposit. On approval the allocation is planned again against
+     * Admin decision on a pending receipt (bank deposit, cheque or QR / wallet). On approval the allocation is planned again against
      * the dues as they are now (other payments may have come in meanwhile), so a fine is charged once
      * and anything above the current dues is kept as the student's advance instead of overpaying invoices.
      */
@@ -219,17 +223,19 @@ class PaymentService
      * Pay the student's dues from their advance, oldest dues first (late fines as on $date), drawing on the
      * oldest receipts' advance first. Each part is an allocation of the receipt the money came from
      * (from_advance), so cancelling that receipt reverses it too. Returns the paisa applied.
+     * Applied automatically (new invoices, a new charge) it passes $includeLibraryFines false: library
+     * fines are only paid from the advance when a collector applies it at the counter.
      */
-    public function applyAdvance(Student $student, ?User $by = null, ?DateTimeInterface $date = null): int
+    public function applyAdvance(Student $student, ?User $by = null, ?DateTimeInterface $date = null, bool $includeLibraryFines = true): int
     {
-        return DB::transaction(function () use ($student, $by, $date) {
+        return DB::transaction(function () use ($student, $by, $date, $includeLibraryFines) {
             $sources = $this->advanceSources($student);
             if ($sources === []) {
                 return 0;
             }
 
             $date = Carbon::instance($date ?? today())->startOfDay();
-            [$plan] = $this->plan($this->dues($student, $date, lock: true), array_sum($sources));
+            [$plan] = $this->plan($this->dues($student, $date, lock: true, exceptLibraryFines: ! $includeLibraryFines), array_sum($sources));
             $applied = 0;
             foreach ($plan as $row) {
                 $amountLeft = $row['amount'];
@@ -343,6 +349,59 @@ class PaymentService
             $student = Student::withTrashed()->findOrFail($online->student_id);
 
             return $this->record($student, $online->amount, PaymentMethod::from($online->gateway), today(), $gatewayTxn, online: $online);
+        });
+    }
+
+    /**
+     * Settle an online payment under review for the amount the gateway confirmed, after a school admin checked
+     * it and typed that amount (OnlinePaymentVerifier::settleConfirmed has just asked the gateway again). The
+     * receipt is for the money received, recorded like any online payment: oldest dues first, anything above
+     * the dues kept as advance. Audited with the admin's note.
+     */
+    public function settleConfirmedAmount(FeeOnlinePayment $online, VerificationResult $verification, string $note, User $by): FeePayment
+    {
+        return DB::transaction(function () use ($online, $verification, $note, $by) {
+            $online = FeeOnlinePayment::whereKey($online->id)->lockForUpdate()->firstOrFail();
+            if ($online->status !== 'review') {
+                throw new InvalidArgumentException(__('Only a payment under review can be settled here.'));
+            }
+            if ($verification->status !== VerificationResult::COMPLETED || $verification->amount === null || $verification->amount <= 0) {
+                throw new InvalidArgumentException(__('The gateway does not confirm this payment now, so it cannot be settled. Check it again later or mark it failed.'));
+            }
+            if ($online->isTest() && ! FeeSettings::allowsTestPayments()) {
+                throw new InvalidArgumentException(__('A test-mode (sandbox) payment cannot be settled on the live site.'));
+            }
+
+            $gatewayTxn = $verification->transactionId ?: ($online->gateway_txn ?: $online->transaction_uuid);
+            $online->forceFill([
+                'status' => 'completed', 'gateway_txn' => $gatewayTxn, 'response' => $verification->raw, 'verified_at' => now(), 'checked_at' => now(),
+                // Stored data, kept in English like the gateway's own notes.
+                'status_note' => mb_substr('Settled by '.$by->name.' for '.Money::format($verification->amount).' ('.Money::format($online->amount).' was expected): '.$note, 0, 255),
+            ])->save();
+            $student = Student::withTrashed()->findOrFail($online->student_id);
+            $payment = $this->record($student, $verification->amount, PaymentMethod::from($online->gateway), today(), $gatewayTxn, online: $online);
+
+            $this->audit->log('fee.online.settled_by_admin', $online, [
+                'transaction_uuid' => $online->transaction_uuid, 'expected' => $online->amount, 'confirmed' => $verification->amount,
+                'receipt_no' => $payment->receipt_no, 'note' => $note,
+            ]);
+
+            return $payment;
+        });
+    }
+
+    /** A school admin marks an online payment under review, or still unconfirmed, as failed, with their reason. */
+    public function markOnlineFailed(FeeOnlinePayment $online, string $note): void
+    {
+        DB::transaction(function () use ($online, $note) {
+            $online = FeeOnlinePayment::whereKey($online->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($online->status, ['review', 'pending'], true)) {
+                throw new InvalidArgumentException(__('Only a payment under review or still unconfirmed can be marked failed.'));
+            }
+
+            $from = $online->status;
+            $online->forceFill(['status' => 'failed', 'status_note' => mb_substr('Marked failed by a school admin: '.$note, 0, 255), 'checked_at' => now()])->save();
+            $this->audit->log('fee.online.marked_failed', $online, ['transaction_uuid' => $online->transaction_uuid, 'from' => $from, 'note' => $note]);
         });
     }
 

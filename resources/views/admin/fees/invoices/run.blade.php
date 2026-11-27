@@ -62,7 +62,7 @@
     </section>
 
     @unless ($run->isFinished())
-        {{-- Refresh while the run is being worked on. --}}
-        <script>setTimeout(function () { window.location.reload(); }, 3000);</script>
+        {{-- Refresh every 3 seconds while the run is being worked on (Alpine: no inline script, for the script policy). --}}
+        <div x-data x-init="setTimeout(() => window.location.reload(), 3000)" hidden></div>
     @endunless
 @endsection

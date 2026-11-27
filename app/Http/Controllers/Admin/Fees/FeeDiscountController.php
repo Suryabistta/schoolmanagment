@@ -52,19 +52,19 @@ class FeeDiscountController extends Controller
         ]);
 
         $student = Student::where('admission_no', trim($data['admission_no']))->first()
-            ?? throw ValidationException::withMessages(['admission_no' => 'No student has this admission number.']);
+            ?? throw ValidationException::withMessages(['admission_no' => __('No student has this admission number.')]);
         $value = $data['type'] === 'percent'
             ? (ctype_digit($data['value']) && (int) $data['value'] >= 1 && (int) $data['value'] <= 100 ? (int) $data['value'] : null)
             : Money::parse($data['value']);
         if (! $value) {
-            throw ValidationException::withMessages(['value' => $data['type'] === 'percent' ? 'Enter a whole percentage from 1 to 100.' : 'Enter the amount in rupees.']);
+            throw ValidationException::withMessages(['value' => $data['type'] === 'percent' ? __('Enter a whole percentage from 1 to 100.') : __('Enter the amount in rupees.')]);
         }
 
         $discount = FeeDiscount::create([...collect($data)->except('admission_no')->all(), 'student_id' => $student->id, 'value' => $value]);
         $this->audit->log('fee.discount.created', $discount, ['student_id' => $student->id, 'kind' => $discount->kind]);
 
         return redirect()->route('admin.fees.discounts.index', ['year' => $discount->academic_year_id])
-            ->with('success', FeeDiscount::KINDS[$discount->kind].' added for '.$student->fullName().'.');
+            ->with('success', __(':kind added for :name.', ['kind' => __(FeeDiscount::KINDS[$discount->kind]), 'name' => $student->fullName()]));
     }
 
     public function destroy(FeeDiscount $feeDiscount): RedirectResponse

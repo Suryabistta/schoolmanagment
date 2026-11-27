@@ -51,7 +51,8 @@
                     </div>
                 </div>
 
-                <div class="pt-2">
+                <fieldset class="pt-2 space-y-3">
+                    <legend class="sr-only">{{ __('Receipts that wait for a school admin\'s approval') }}</legend>
                     <label class="flex items-start gap-2.5 cursor-pointer">
                         <input type="checkbox" name="fees_bank_requires_approval" value="1" @checked(old('fees_bank_requires_approval', $bankRequiresApproval)) class="mt-0.5 rounded border-line text-brand">
                         <span class="text-xs">
@@ -59,7 +60,21 @@
                             <span class="text-muted">{{ __('When enabled, bank payments entered by an accountant remain pending until approved by a school admin.') }}</span>
                         </span>
                     </label>
-                </div>
+                    <label class="flex items-start gap-2.5 cursor-pointer">
+                        <input type="checkbox" name="fees_cheque_requires_approval" value="1" @checked(old('fees_cheque_requires_approval', $chequeRequiresApproval)) class="mt-0.5 rounded border-line text-brand">
+                        <span class="text-xs">
+                            <strong class="block text-ink font-medium">{{ __('Cheque receipts need admin approval') }}</strong>
+                            <span class="text-muted">{{ __('A cheque can bounce: cheques entered by an accountant stay pending, and do not count, until a school admin approves them.') }}</span>
+                        </span>
+                    </label>
+                    <label class="flex items-start gap-2.5 cursor-pointer">
+                        <input type="checkbox" name="fees_qr_requires_approval" value="1" @checked(old('fees_qr_requires_approval', $qrRequiresApproval)) class="mt-0.5 rounded border-line text-brand">
+                        <span class="text-xs">
+                            <strong class="block text-ink font-medium">{{ __('QR / wallet receipts need admin approval') }}</strong>
+                            <span class="text-muted">{{ __('QR / wallet payments entered by an accountant stay pending until a school admin has checked them in the merchant account.') }}</span>
+                        </span>
+                    </label>
+                </fieldset>
             </div>
         </section>
 
@@ -74,7 +89,7 @@
                             <option value="{{ $value }}" @selected(old('fees_receipt_paper', $receiptPaper) === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
-                    <p class="mt-1 text-xs text-muted">{{ __('Used when a receipt is printed. Changing the paper on a receipt\'s print page also changes this.') }}</p>
+                    <p class="mt-1 text-xs text-muted">{{ __('The school\'s default. A collector who picks another paper on a receipt\'s print page keeps that choice for their own printer.') }}</p>
                     @error('fees_receipt_paper') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
 
@@ -90,6 +105,12 @@
                         <input type="text" id="fees_library_fine_per_day" name="fees_library_fine_per_day" value="{{ old('fees_library_fine_per_day', $libraryFinePerDay) }}" class="form-input" inputmode="decimal">
                         <p class="mt-1 text-xs text-muted">{{ __('Charged when a student returns a book late; it is added to the student\'s fee dues.') }}</p>
                         @error('fees_library_fine_per_day') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="fees_library_fine_maximum" class="form-label">{{ __('Largest library fine for one book (Rs)') }}</label>
+                        <input type="text" id="fees_library_fine_maximum" name="fees_library_fine_maximum" value="{{ old('fees_library_fine_maximum', $libraryFineMaximum) }}" class="form-input" inputmode="decimal" placeholder="500.00">
+                        <p class="mt-1 text-xs text-muted">{{ __('A late return is never fined more than this (empty: :amount). Library fines are not paid from a student\'s advance automatically; they wait for the counter.', ['amount' => \App\Services\Fees\Money::format(\App\Services\Fees\FeeSettings::DEFAULT_LIBRARY_FINE_MAXIMUM)]) }}</p>
+                        @error('fees_library_fine_maximum') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
                 </div>
             </div>

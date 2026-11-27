@@ -21,7 +21,7 @@
         <form method="GET" action="{{ route('admin.homework.index') }}" class="flex flex-wrap items-end gap-3">
             <div class="w-full sm:w-48">
                 <label for="school_class_id" class="form-label">{{ __('Class') }}</label>
-                <select name="school_class_id" id="school_class_id" class="form-select w-full" onchange="this.form.submit()">
+                <select name="school_class_id" id="school_class_id" class="form-select w-full" data-auto-submit>
                     <option value="">{{ __('All Classes') }}</option>
                     @foreach ($classes as $c)
                         <option value="{{ $c->id }}" @selected(request('school_class_id') == $c->id)>
@@ -33,7 +33,7 @@
 
             <div class="w-full sm:w-48">
                 <label for="status" class="form-label">{{ __('Status') }}</label>
-                <select name="status" id="status" class="form-select w-full" onchange="this.form.submit()">
+                <select name="status" id="status" class="form-select w-full" data-auto-submit>
                     <option value="">{{ __('All Statuses') }}</option>
                     <option value="assigned" @selected(request('status') === 'assigned')>{{ __('Assigned') }}</option>
                     <option value="reviewed" @selected(request('status') === 'reviewed')>{{ __('Reviewed') }}</option>

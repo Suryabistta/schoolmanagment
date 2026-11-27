@@ -12,11 +12,13 @@ use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetApiLocale;
 use App\Http\Middleware\SetSiteLocale;
+use App\Http\Middleware\ValidateSchoolSignature;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
 $isConsole = fn (Request $request) => (bool) $request->attributes->get('platform_console');
@@ -71,6 +73,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(prepend: [IdentifyTenant::class], append: [SecurityHeaders::class]);
         // The school must be known before a token's owner is loaded (owners are school-scoped).
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: IdentifyTenant::class);
+        // Signed document and photo links: the signature is checked before route-model binding, so an unsigned
+        // or edited link gets the same 403 whether or not the record it names exists.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ValidateSchoolSignature::class);
         $middleware->api(append: [SecurityHeaders::class, SetApiLocale::class]);
         $middleware->redirectGuestsTo(fn (Request $r) => route($isConsole($r) ? 'console.login' : 'admin.login'));
         $middleware->redirectUsersTo(fn (Request $r) => route($isConsole($r) ? 'console.dashboard' : 'admin.dashboard'));

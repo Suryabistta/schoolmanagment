@@ -96,19 +96,19 @@ class CollectController extends Controller
             'paid_on_bs' => ['nullable', 'string', 'max:10'],
             'waive_fine' => ['boolean'],
             'keep_advance' => ['boolean'],
-        ], ['reference.required_unless' => 'Enter the voucher, cheque or QR transaction number.']);
+        ], ['reference.required_unless' => __('Enter the voucher, cheque or QR transaction number.')]);
 
         $amount = Money::parse($data['amount']);
         $tendered = filled($data['tendered'] ?? null) ? Money::parse($data['tendered']) : null;
         if (! $amount) {
-            throw ValidationException::withMessages(['amount' => 'Enter the amount in rupees, e.g. 1500 or 1500.50.']);
+            throw ValidationException::withMessages(['amount' => __('Enter the amount in rupees, e.g. 1500 or 1500.50.')]);
         }
         if (filled($data['tendered'] ?? null) && $tendered === null) {
-            throw ValidationException::withMessages(['tendered' => 'Enter the cash received in rupees.']);
+            throw ValidationException::withMessages(['tendered' => __('Enter the cash received in rupees.')]);
         }
         $paidOn = filled($data['paid_on_bs'] ?? null) ? NepaliDate::toAd($data['paid_on_bs']) : Carbon::parse($data['paid_on'] ?? today());
         if (! $paidOn || $paidOn->gt(today())) {
-            throw ValidationException::withMessages(['paid_on' => 'Enter a valid date, not in the future.']);
+            throw ValidationException::withMessages(['paid_on' => __('Enter a valid date, not in the future.')]);
         }
         $waive = $request->boolean('waive_fine') && $request->user()->can('administer-fees');
         $method = PaymentMethod::from($data['method']);
@@ -122,10 +122,10 @@ class CollectController extends Controller
         }
 
         $message = $payment->isPending()
-            ? "Receipt {$payment->receipt_no} saved. It counts once an admin approves the bank deposit."
-            : "Receipt {$payment->receipt_no} saved."
-                .($payment->hasExcess() ? ' '.Money::format($payment->unallocated).' kept as advance.' : '')
-                .($payment->change() ? ' Change to return: '.Money::format($payment->change()).'.' : '');
+            ? __('Receipt :number saved. It waits for a school admin\'s approval and counts once approved.', ['number' => $payment->receipt_no])
+            : __('Receipt :number saved.', ['number' => $payment->receipt_no])
+                .($payment->hasExcess() ? ' '.__(':amount kept as advance.', ['amount' => Money::format($payment->unallocated)]) : '')
+                .($payment->change() ? ' '.__('Change to return: :amount.', ['amount' => Money::format($payment->change())]) : '');
 
         return redirect()->route('admin.fees.receipts.print', [$payment, 'autoprint' => 1])->with('success', $message);
     }
@@ -136,8 +136,8 @@ class CollectController extends Controller
         $applied = $this->payments->applyAdvance($student, $request->user());
 
         return back()->with($applied > 0 ? 'success' : 'info', $applied > 0
-            ? Money::format($applied).' of the advance applied to the dues.'
-            : 'Nothing to apply: no advance held or no dues outstanding.');
+            ? __(':amount of the advance applied to the dues.', ['amount' => Money::format($applied)])
+            : __('Nothing to apply: no advance held or no dues outstanding.'));
     }
 
     /** Give advance back to the payer. School admins only. */
@@ -149,13 +149,13 @@ class CollectController extends Controller
             'refund_reference' => ['nullable', 'string', 'max:100', 'required_unless:refund_method,cash'],
             'refund_note' => ['required', 'string', 'min:3', 'max:255'],
         ], [
-            'refund_reference.required_unless' => 'Enter the cheque, transfer or wallet transaction number.',
-            'refund_note.required' => 'Say why the advance is refunded.',
+            'refund_reference.required_unless' => __('Enter the cheque, transfer or wallet transaction number.'),
+            'refund_note.required' => __('Say why the advance is refunded.'),
         ]);
 
         $amount = Money::parse($data['refund_amount']);
         if (! $amount) {
-            throw ValidationException::withMessages(['refund_amount' => 'Enter the amount in rupees.']);
+            throw ValidationException::withMessages(['refund_amount' => __('Enter the amount in rupees.')]);
         }
 
         try {
@@ -164,6 +164,6 @@ class CollectController extends Controller
             throw ValidationException::withMessages(['refund_amount' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Refund of '.Money::format($amount).' recorded.');
+        return back()->with('success', __('Refund of :amount recorded.', ['amount' => Money::format($amount)]));
     }
 }

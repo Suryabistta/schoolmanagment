@@ -2,12 +2,14 @@
 
 use App\Jobs\SendAccountInvitationSms;
 use App\Mail\AccountInvitation;
+use App\Models\SchoolDomain;
 use App\Models\SmsLog;
 use App\Models\User;
 use App\Services\AccountInvitations;
 use App\Services\ModuleManager;
 use App\Services\Sms\MockSmsDriver;
 use App\Tenancy\CurrentSchool;
+use Illuminate\Mail\SendQueuedMailable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -29,6 +31,15 @@ it('emails a set-your-password link instead of asking the admin for a password',
     expect($user->invited_at)->not->toBeNull()->and($user->must_change_password)->toBeFalse();
     Mail::assertQueued(AccountInvitation::class, fn (AccountInvitation $mail) => $mail->hasTo('gita@example.com')
         && str_contains($mail->link, '/admin/invitation/'.$user->id));
+});
+
+it('keeps the emailed sign-in link encrypted while it waits in the queue', function () {
+    Queue::fake([SendQueuedMailable::class]);
+
+    $this->actingAs(schoolAdmin())->post('/admin/users', ['name' => 'Gita Sharma', 'email' => 'gita@example.com', 'role' => 'teacher', 'password_setup' => 'invite'])
+        ->assertRedirect('/admin/users');
+
+    Queue::assertPushed(SendQueuedMailable::class, fn (SendQueuedMailable $job) => $job->mailable instanceof AccountInvitation && $job->shouldBeEncrypted);
 });
 
 it('texts the link to a teacher who has only a mobile number, keeping it out of the SMS log', function () {
@@ -182,4 +193,28 @@ it('escapes the person\'s name in the invitation email', function () {
     $mail = new AccountInvitation('Test School', '<script>alert(1)</script>', 'gita@example.com', 'https://test.localhost/admin/invitation/1', 7);
 
     expect($mail->render())->toContain('&lt;script&gt;')->not->toContain('<script>alert(1)</script>');
+});
+
+it('sends the invitation in the language its recipient chose, also from the queue', function () {
+    $teacher = teacher(['email' => 'gita@example.com', 'locale' => 'ne']);
+
+    $this->actingAs(schoolAdmin())->post("/admin/users/{$teacher->id}/invite")->assertSessionHas('success', 'A sign-in link was sent by email.');
+
+    expect(sentMailSubjects())->toBe(['Test School मा तपाईंको साइन इन']);
+});
+
+it('opens a link made on the subdomain after the redirect to the school\'s own domain, once', function () {
+    $user = teacher(['email' => 'gita@example.com']);
+    $user->forceFill(['invited_at' => now()])->save();
+    $link = app(AccountInvitations::class)->link($user); // made on http://test.localhost
+    SchoolDomain::create(['school_id' => $this->school->id, 'domain' => 'test-school.edu.np', 'verified_at' => now(), 'is_primary' => true]);
+    $onPrimaryDomain = str_replace('//test.localhost/', '//test-school.edu.np/', $link);
+
+    $this->get($link)->assertMovedPermanently()->assertRedirect($onPrimaryDomain);
+    $this->get($onPrimaryDomain.'0')->assertForbidden()->assertSee('This link no longer works'); // edited signature
+    $this->get($onPrimaryDomain)->assertOk()->assertSee('gita@example.com');
+    $this->post($onPrimaryDomain, ['password' => 'MyOwnPass123', 'password_confirmation' => 'MyOwnPass123'])->assertRedirect();
+
+    expect(Hash::check('MyOwnPass123', $user->fresh()->password))->toBeTrue();
+    $this->get($onPrimaryDomain)->assertForbidden()->assertSee('This link no longer works');
 });

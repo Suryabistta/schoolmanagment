@@ -2,6 +2,7 @@
 
 use App\Enums\Fees\InvoiceStatus;
 use App\Enums\Fees\ReceiptPaper;
+use App\Models\AuditLog;
 use App\Models\Fees\FeeInvoice;
 use App\Models\Fees\FeePayment;
 use App\Services\Fees\FeeSettings;
@@ -47,16 +48,32 @@ it('prints the receipt on its own A5 page with the amount in words', function ()
         ->assertDontSee('Office copy');
 });
 
-it('prints office and student copies on A4 and remembers the paper for the school', function () {
+it('prints office and student copies on A4 and remembers the paper for that collector only', function () {
     $payment = printableReceipt();
 
     $this->post(route('admin.fees.receipts.paper', $payment), ['paper' => 'a4'])
         ->assertRedirect(route('admin.fees.receipts.print', [$payment, 'paper' => 'a4']));
 
-    expect(app(FeeSettings::class)->receiptPaper())->toBe(ReceiptPaper::A4);
+    expect(app(FeeSettings::class)->receiptPaper())->toBe(ReceiptPaper::A5);
     $this->get(route('admin.fees.receipts.print', $payment))->assertOk()
         ->assertSee('size: A4 portrait', false)
         ->assertSeeInOrder(['Office copy', 'Student copy']);
+    $this->actingAs(accountant())->get(route('admin.fees.receipts.print', $payment))->assertOk()
+        ->assertSee('size: A5 portrait', false);
+});
+
+it('prints on the school\'s default paper from fee settings unless the collector chose their own', function () {
+    $payment = printableReceipt();
+    $thermalCollector = accountant();
+    $this->actingAs($thermalCollector)->post(route('admin.fees.receipts.paper', $payment), ['paper' => 'thermal']);
+
+    $this->actingAs(schoolAdmin())->put(route('admin.fees.settings.update'), [
+        'fees_due_day' => 15, 'fees_fine_grace_days' => 0, 'fees_receipt_paper' => 'a4', 'fees_esewa_mode' => 'sandbox', 'fees_khalti_mode' => 'sandbox',
+    ])->assertSessionHasNoErrors();
+
+    expect(AuditLog::where('action', 'fee.settings.updated')->sole()->changes)->toMatchArray(['fees_receipt_paper' => 'a4']);
+    $this->actingAs(accountant())->get(route('admin.fees.receipts.print', $payment))->assertSee('size: A4 portrait', false);
+    $this->actingAs($thermalCollector)->get(route('admin.fees.receipts.print', $payment))->assertSee('size: 80mm 297mm', false);
 });
 
 it('prints a narrow receipt for an 80 mm thermal printer', function () {

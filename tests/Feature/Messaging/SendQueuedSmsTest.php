@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\SchoolStatus;
 use App\Jobs\SendQueuedSms;
 use App\Models\SmsLog;
 use App\Services\Sms\MockSmsDriver;
@@ -30,6 +31,16 @@ it('sends only its own school\'s queued messages when run by the worker', functi
     expect($leftCurrent)->toBeNull()
         ->and(MockSmsDriver::$sentMessages)->toBe([['phone' => '9841234567', 'message' => 'School is closed tomorrow.']])
         ->and(SmsLog::withoutGlobalScope(SchoolScope::class)->orderBy('id')->pluck('status')->all())->toBe(['sent', 'queued']);
+});
+
+it('sends nothing once the school has been closed after the messages were queued', function () {
+    $queued = queuedSms();
+    $this->school->forceFill(['status' => SchoolStatus::Closed, 'closed_at' => now(), 'purge_after' => now()->addDays(30)])->save();
+
+    runAsWorker(new SendQueuedSms($this->school->id, [$queued->id]));
+
+    expect(MockSmsDriver::$sentMessages)->toBe([])
+        ->and($queued->fresh()->status)->toBe('queued');
 });
 
 it('hands the rest to a follow-up job when the gateway is slow', function () {

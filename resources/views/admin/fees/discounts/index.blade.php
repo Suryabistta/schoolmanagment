@@ -13,7 +13,7 @@
         </div>
         <form method="GET" action="{{ route('admin.fees.discounts.index') }}" class="flex items-center gap-2">
             <label for="year-select" class="text-xs font-medium text-muted">{{ __('Academic Year:') }}</label>
-            <select id="year-select" name="year" onchange="this.form.submit()" class="form-input w-auto text-sm">
+            <select id="year-select" name="year" data-auto-submit class="form-input w-auto text-sm">
                 @foreach ($years as $id => $name)
                     <option value="{{ $id }}" @selected($year?->id == $id)>{{ $name }}</option>
                 @endforeach
@@ -137,7 +137,7 @@
                                         </td>
                                         <td class="py-2.5 text-xs text-muted">{{ $d->reason ?? '—' }}</td>
                                         <td class="py-2.5 text-right">
-                                            <form method="POST" action="{{ route('admin.fees.discounts.destroy', $d) }}" onsubmit="return confirm(@js(__('Remove this concession?')))">
+                                            <form method="POST" action="{{ route('admin.fees.discounts.destroy', $d) }}" data-confirm="{{ __('Remove this concession?') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="text-rose-600 hover:text-rose-800 text-xs font-medium">{{ __('Remove') }}</button>

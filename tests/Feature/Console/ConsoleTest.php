@@ -8,10 +8,12 @@ use App\Models\Plan;
 use App\Models\School;
 use App\Models\SchoolDomain;
 use App\Models\User;
+use App\Notifications\ResetPasswordLink;
 use App\Services\ModuleManager;
 use App\Support\Totp;
 use App\Tenancy\CurrentSchool;
 use Database\Factories\UserFactory;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
     $this->plan = Plan::firstOrCreate(['key' => 'all'], ['name' => 'All', 'modules' => []]);
@@ -30,6 +32,16 @@ it('lets the platform owner sign in with their password and an authenticator cod
     $this->post('/two-factor-challenge', ['code' => Totp::code(UserFactory::TWO_FACTOR_SECRET, Totp::timeStep())])->assertRedirect('http://admin.localhost');
     $this->assertAuthenticatedAs($owner);
     $this->get('/')->assertOk()->assertSee('Overview');
+});
+
+it('emails a platform user a reset link for the console, named after the platform', function () {
+    Notification::fake();
+    $owner = platformOwner(['email' => 'owner@example.com']);
+
+    $this->post('/forgot-password', ['email' => 'owner@example.com'])->assertSessionHas('status');
+
+    Notification::assertSentTo($owner, ResetPasswordLink::class, fn (ResetPasswordLink $n) => str_starts_with($n->url, 'http://admin.localhost/reset-password/')
+        && $n->senderName === config('app.name'));
 });
 
 it('does not let school users sign in to the console', function () {

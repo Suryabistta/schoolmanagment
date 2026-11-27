@@ -14,7 +14,7 @@
 
     <form method="GET" class="mb-4 flex flex-wrap items-center gap-2">
         <label for="f-class" class="sr-only">{{ __('Class') }}</label>
-        <select id="f-class" name="class" class="form-input w-full sm:w-56" onchange="this.form.submit()">
+        <select id="f-class" name="class" class="form-input w-full sm:w-56" data-auto-submit>
             <option value="">{{ __('All classes') }}</option>
             @foreach ($allClasses as $id => $label)<option value="{{ $id }}" @selected($classId === $id)>{{ $label }}</option>@endforeach
         </select>
