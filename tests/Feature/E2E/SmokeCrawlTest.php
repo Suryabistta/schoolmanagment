@@ -195,3 +195,20 @@ it('serves every portal API endpoint to each app role without errors', function 
         expect(crawl($this, $urls, json: true))->toBe([]);
     }
 })->with(['guardian', 'student', 'teacher', 'admin', 'accountant']);
+
+it('serves every admin page and app endpoint of a brand-new school (no year, no classes yet) without errors', function (string $role) {
+    $fresh = $this->makeSchool('fresh');
+    $this->actAsSchool($fresh);
+    $user = match ($role) {
+        'admin' => schoolAdmin(), 'teacher' => teacher(), 'accountant' => accountant(),
+    };
+
+    $this->actingAs($user);
+    [$pages] = crawlUrls(fn (RouteDef $r) => str_starts_with((string) $r->getName(), 'admin.') && ! str_contains((string) $r->getName(), 'export') && ! str_contains((string) $r->getName(), 'backup'));
+    expect($pages)->not->toBeEmpty()
+        ->and(crawl($this, $pages))->toBe([]);
+
+    Sanctum::actingAs($user, ['portal']);
+    [$api] = crawlUrls(fn (RouteDef $r) => str_starts_with($r->uri(), 'api/') && in_array('auth:sanctum', $r->gatherMiddleware()));
+    expect(crawl($this, $api, json: true))->toBe([]);
+})->with(['admin', 'teacher', 'accountant']);

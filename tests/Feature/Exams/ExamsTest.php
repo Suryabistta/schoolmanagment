@@ -222,3 +222,11 @@ it('lets an assigned teacher enter marks from the app, but not for other subject
     $term->forceFill(['published_at' => now()])->save();
     $this->putJson('/api/v1/portal/marks', [...$q, 'marks' => [$child->currentEnrollment->id => ['theory' => 50]]])->assertJsonValidationErrors('marks');
 });
+
+it('opens the exams page for a school that has no current academic year yet', function () {
+    $this->s['year']->update(['is_current' => false]);
+
+    $this->actingAs(schoolAdmin())->get('/admin/exams')
+        ->assertOk()
+        ->assertSee('No current academic year');
+});

@@ -8,6 +8,7 @@ use App\Models\AcademicYear;
 use App\Models\Subject;
 use App\Models\SubjectTeacher;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
@@ -32,7 +33,7 @@ class ExamAccess
             return null;
         }
         if (! $user->is_active || ! $user->hasRole(Role::Teacher)) {
-            return collect();
+            return new EloquentCollection;
         }
 
         return SubjectTeacher::where('academic_year_id', $year->id)
