@@ -35,6 +35,9 @@ class StudentIdCardController extends Controller
             if ($section) {
                 $students = $this->roster->studentsIn($section, $year);
                 $students->load('guardians');
+                // Every card is for this section: hand it to each enrollment instead of lazy-loading it per card.
+                $section->loadMissing('schoolClass');
+                $students->each(fn ($student) => $student->enrollment?->setRelation('section', $section));
 
                 $selectedIds = $request->input('selected_students');
                 if (! empty($selectedIds) && is_array($selectedIds)) {
