@@ -21,11 +21,6 @@
         </div>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
-        </div>
-    @endif
 
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         <div class="card p-4">

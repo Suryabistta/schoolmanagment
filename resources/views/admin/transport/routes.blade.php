@@ -19,11 +19,6 @@
         </div>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
-        </div>
-    @endif
 
     <div class="space-y-6">
         @forelse ($routes as $route)

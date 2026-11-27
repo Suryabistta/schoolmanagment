@@ -66,7 +66,7 @@ class UpdateSettingsRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['map_embed_url' => 'Google Maps embed URL', 'share_image' => 'share image', 'google_site_verification' => 'verification code', 'attendance_lock_days' => 'attendance lock'];
+        return ['map_embed_url' => __('Google Maps embed URL'), 'share_image' => __('share image'), 'google_site_verification' => __('verification code'), 'attendance_lock_days' => __('attendance lock')];
     }
 
     public function socialLinks(): array

@@ -30,6 +30,6 @@ class NoticeRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['category_id' => 'category', 'attachment' => 'PDF', 'published_at' => 'publish date', 'expires_at' => 'expiry date'];
+        return ['category_id' => __('category'), 'attachment' => __('PDF'), 'published_at' => __('publish date'), 'expires_at' => __('expiry date')];
     }
 }

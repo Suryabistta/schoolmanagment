@@ -32,6 +32,6 @@ class ExamTermRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['name.unique' => 'This year already has an exam with that name.', ...$this->bsDateMessages(['starts_on', 'result_on'])];
+        return ['name.unique' => __('This year already has an exam with that name.'), ...$this->bsDateMessages(['starts_on', 'result_on'])];
     }
 }

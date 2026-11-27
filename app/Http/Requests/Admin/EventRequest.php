@@ -31,6 +31,6 @@ class EventRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['starts_at' => 'start', 'ends_at' => 'end', 'seo_title' => 'search title', 'seo_description' => 'search description'];
+        return ['starts_at' => __('start'), 'ends_at' => __('end'), 'seo_title' => __('search title'), 'seo_description' => __('search description')];
     }
 }

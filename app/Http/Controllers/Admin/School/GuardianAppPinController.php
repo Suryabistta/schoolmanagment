@@ -37,7 +37,11 @@ class GuardianAppPinController extends Controller
 
         return redirect()->route('admin.students.show', $student)->with(
             'success',
-            "App PIN for {$guardian->name} ({$guardian->phone}): {$pin}. Give it to them privately; it will not be shown again. They sign in with their phone number and this PIN.",
+            __('App PIN for :name (:phone): :pin. Give it to them privately; it will not be shown again. They sign in with their phone number and this PIN.', [
+                'name' => $guardian->name,
+                'phone' => $guardian->phone,
+                'pin' => $pin,
+            ]),
         );
     }
 
@@ -50,6 +54,6 @@ class GuardianAppPinController extends Controller
         PushService::rotateGuardianTopics($guardian);
         $this->audit->log('guardian.app_access_revoked', $guardian);
 
-        return redirect()->route('admin.students.show', $student)->with('success', "App access removed for {$guardian->name}.");
+        return redirect()->route('admin.students.show', $student)->with('success', __('App access removed for :name.', ['name' => $guardian->name]));
     }
 }

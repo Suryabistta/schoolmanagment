@@ -30,7 +30,7 @@ class SchoolInvoiceController extends Controller
         ]);
         $invoice = $this->billing->create($school, $data, $request->user());
 
-        return back()->with('success', "Invoice {$invoice->invoice_no} created.");
+        return back()->with('success', __('Invoice :number created.', ['number' => $invoice->invoice_no]));
     }
 
     public function pay(Request $request, School $school, SchoolInvoice $invoice): RedirectResponse
@@ -42,14 +42,14 @@ class SchoolInvoiceController extends Controller
         ]);
         $this->billing->markPaid($invoice, $data['payment_method'], $data['reference'] ?? null, Carbon::parse($data['paid_on']));
 
-        return back()->with('success', "Invoice {$invoice->invoice_no} marked paid.");
+        return back()->with('success', __('Invoice :number marked paid.', ['number' => $invoice->invoice_no]));
     }
 
     public function void(School $school, SchoolInvoice $invoice): RedirectResponse
     {
         $this->billing->void($invoice);
 
-        return back()->with('success', "Invoice {$invoice->invoice_no} voided.");
+        return back()->with('success', __('Invoice :number voided.', ['number' => $invoice->invoice_no]));
     }
 
     public function pdf(School $school, SchoolInvoice $invoice, PdfRenderer $pdf): Response

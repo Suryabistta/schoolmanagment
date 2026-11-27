@@ -24,6 +24,6 @@ class SectionRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['name.unique' => 'This class already has a section with that name.'];
+        return ['name.unique' => __('This class already has a section with that name.')];
     }
 }

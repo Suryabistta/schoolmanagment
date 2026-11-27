@@ -31,7 +31,11 @@ class StudentAppPinController extends Controller
 
         return redirect()->route('admin.students.show', $student)->with(
             'success',
-            "Student app PIN for {$student->fullName()}: {$pin}. They sign in with admission number {$student->admission_no} and this PIN. Give it to them privately; it will not be shown again.",
+            __('Student app PIN for :name: :pin. They sign in with admission number :number and this PIN. Give it to them privately; it will not be shown again.', [
+                'name' => $student->fullName(),
+                'pin' => $pin,
+                'number' => $student->admission_no,
+            ]),
         );
     }
 
@@ -42,6 +46,6 @@ class StudentAppPinController extends Controller
         PushService::rotateStudentTopics([$student->id]);
         $this->audit->log('student.app_access_revoked', $student);
 
-        return redirect()->route('admin.students.show', $student)->with('success', "App access removed for {$student->fullName()}.");
+        return redirect()->route('admin.students.show', $student)->with('success', __('App access removed for :name.', ['name' => $student->fullName()]));
     }
 }

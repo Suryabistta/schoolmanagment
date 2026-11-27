@@ -43,8 +43,8 @@ class StoreSchoolRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'subdomain.regex' => 'Use lower-case letters, numbers and hyphens only, not starting or ending with a hyphen.',
-            'subdomain.not_in' => 'This subdomain is reserved by the platform.',
+            'subdomain.regex' => __('Use lower-case letters, numbers and hyphens only, not starting or ending with a hyphen.'),
+            'subdomain.not_in' => __('This subdomain is reserved by the platform.'),
         ];
     }
 

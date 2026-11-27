@@ -13,11 +13,6 @@
         <a href="{{ route('admin.transport.index') }}" class="btn btn-secondary">{{ __('Back to Fleet') }}</a>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
-        </div>
-    @endif
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="card p-6 h-fit">

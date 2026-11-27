@@ -64,7 +64,7 @@ class PromotionController extends Controller
             'student_ids' => ['nullable', 'array'],
             'student_ids.*' => ['integer'],
             'keep_roll_numbers' => ['boolean'],
-        ], ['to_year_id.required_with' => 'Choose the academic year to promote into.']);
+        ], ['to_year_id.required_with' => __('Choose the academic year to promote into.')]);
 
         $fromYear = AcademicYear::findOrFail($data['from_year_id']);
         $toClass = filled($data['to_class_id'] ?? null) ? SchoolClass::findOrFail($data['to_class_id']) : null;
@@ -82,10 +82,10 @@ class PromotionController extends Controller
         );
 
         $message = $toClass
-            ? "Promoted {$result['promoted']} students to {$toClass->label()} for {$toYear->name}."
-            : "Marked {$result['graduated']} students as graduated.";
+            ? __('Promoted :count students to :class for :year.', ['count' => $result['promoted'], 'class' => $toClass->label(), 'year' => $toYear->name])
+            : __('Marked :count students as graduated.', ['count' => $result['graduated']]);
         if ($result['skipped']) {
-            $message .= " {$result['skipped']} already had a place in {$toYear->name} and were skipped.";
+            $message .= ' '.__(':count already had a place in :year and were skipped.', ['count' => $result['skipped'], 'year' => $toYear->name]);
         }
 
         return redirect()->route('admin.students.index', $toClass ? ['year' => $toYear->id, 'class' => $toClass->id] : [])->with('success', $message);

@@ -19,7 +19,7 @@ class SchoolClassRequest extends FormRequest
                     ->where(fn ($q) => $this->filled('stream') ? $q->where('stream', $this->input('stream')) : $q->whereNull('stream'))
                     ->when($current, fn ($q) => $q->whereKeyNot($current->id))->exists();
                 if ($exists) {
-                    $fail('This class already exists'.($this->filled('stream') ? ' for that stream.' : '.'));
+                    $fail($this->filled('stream') ? __('This class already exists for that stream.') : __('This class already exists.'));
                 }
             }],
             'stream' => ['nullable', Rule::enum(Stream::class)],

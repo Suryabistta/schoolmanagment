@@ -138,7 +138,7 @@ class OutpassController extends Controller
             'approved' => 'The student has not left on this pass yet: mark the exit first.',
             'departed' => 'This student has already left on this pass.',
             'returned' => 'This gate pass is closed: the student has already returned.',
-            default => "This gate pass was {$outpass->status} and can no longer be used at the gate.",
+            default => __('This gate pass was :status and can no longer be used at the gate.', ['status' => __($outpass->status)]),
         };
     }
 
@@ -150,6 +150,6 @@ class OutpassController extends Controller
     /** Teachers may only issue or handle passes for students of their own sections. */
     private function authorizeStudent(User $user, Student $student): void
     {
-        abort_unless($this->roster()->canViewStudent($user, $student), 403, 'You can only handle gate passes for students in your classes.');
+        abort_unless($this->roster()->canViewStudent($user, $student), 403, __('You can only handle gate passes for students in your classes.'));
     }
 }

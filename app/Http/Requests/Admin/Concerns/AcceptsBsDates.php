@@ -24,6 +24,6 @@ trait AcceptsBsDates
 
     protected function bsDateMessages(array $fields): array
     {
-        return collect($fields)->mapWithKeys(fn ($f) => [$f.'.date' => 'Enter a valid date. BS dates are written YYYY-MM-DD, e.g. 2083-01-15.'])->all();
+        return collect($fields)->mapWithKeys(fn ($f) => [$f.'.date' => __('Enter a valid date. BS dates are written YYYY-MM-DD, e.g. 2083-01-15.')])->all();
     }
 }

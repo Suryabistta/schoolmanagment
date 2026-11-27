@@ -44,7 +44,7 @@ trait SchoolRules
                 fclose($handle);
             }
             if ($head !== '%PDF-') {
-                $fail('The file must be a valid PDF document.');
+                $fail(__('The file must be a valid PDF document.'));
             }
         }];
     }
@@ -52,7 +52,7 @@ trait SchoolRules
     public function messages(): array
     {
         return [
-            'slug.regex' => 'Use lower-case letters, numbers and single hyphens, e.g. annual-sports-week.',
+            'slug.regex' => __('Use lower-case letters, numbers and single hyphens, e.g. annual-sports-week.'),
         ];
     }
 }

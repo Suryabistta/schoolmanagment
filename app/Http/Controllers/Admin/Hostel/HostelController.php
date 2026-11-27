@@ -125,7 +125,7 @@ class HostelController extends Controller
         $room = HostelRoom::findOrFail($validated['hostel_room_id']);
         $currentOccupants = $room->allocations()->where('status', 'allocated')->count();
         if ($currentOccupants >= $room->total_beds) {
-            return back()->withErrors(['hostel_room_id' => 'This room has reached maximum bed capacity.'])->withInput();
+            return back()->withErrors(['hostel_room_id' => __('This room has reached maximum bed capacity.')])->withInput();
         }
         $current = BedAllocation::with('room.building')->where('student_id', $validated['student_id'])->where('status', 'allocated')->first();
         if ($current) {

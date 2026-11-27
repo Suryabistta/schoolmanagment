@@ -20,12 +20,6 @@
         </div>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ __(session('status')) }}
-        </div>
-    @endif
-
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="card p-4">
             <p class="text-xs font-medium text-muted">{{ __('Total Passes Issued') }}</p>
@@ -109,7 +103,7 @@
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     @if ($pass->status === 'returned')
-                                        <span class="badge bg-emerald-50 text-emerald-700">{{ __('Returned') }}</span>
+                                        <span class="badge bg-emerald-50 text-emerald-700">{{ __('Back on campus') }}</span>
                                     @elseif ($pass->status === 'departed')
                                         <span class="badge bg-rose-50 text-rose-700 animate-pulse">{{ __('Outside') }}</span>
                                     @elseif ($pass->status === 'approved')

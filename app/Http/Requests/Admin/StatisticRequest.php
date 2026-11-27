@@ -18,6 +18,6 @@ class StatisticRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['value.max' => 'Keep the number short, e.g. 850 or 1,200.'];
+        return ['value.max' => __('Keep the number short, e.g. 850 or 1,200.')];
     }
 }

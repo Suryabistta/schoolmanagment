@@ -15,11 +15,6 @@
         @endcan
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-4 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800 border border-emerald-200">
-            {{ session('status') }}
-        </div>
-    @endif
 
     {{-- Filters --}}
     <div class="card mb-6 p-4">

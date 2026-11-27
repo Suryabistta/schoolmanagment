@@ -67,7 +67,7 @@ class TimetableController extends Controller
             ? AcademicYear::findOrFail($request->integer('academic_year_id'))
             : $this->roster->currentYear();
 
-        abort_if(! $year, 404, 'No active academic year found.');
+        abort_if(! $year, 404, __('No active academic year found.'));
 
         $section->load('schoolClass');
         $subjects = Subject::where('school_class_id', $section->school_class_id)->orderBy('sort_order')->get();

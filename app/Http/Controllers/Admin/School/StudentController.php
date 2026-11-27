@@ -65,7 +65,7 @@ class StudentController extends Controller
         $this->authorize('create', Student::class);
         $student = $this->students->create($request->studentData(), $request->guardianRows(), $request->enrollmentData(), $request->file('photo'));
 
-        return redirect()->route('admin.students.show', $student)->with('success', "{$student->fullName()} admitted with admission number {$student->admission_no}.");
+        return redirect()->route('admin.students.show', $student)->with('success', __(':name admitted with admission number :number.', ['name' => $student->fullName(), 'number' => $student->admission_no]));
     }
 
     public function show(Request $request, Student $student, PaymentService $fees): View
@@ -127,7 +127,7 @@ class StudentController extends Controller
         $this->authorize('delete', $student);
         $this->students->delete($student);
 
-        return redirect()->route('admin.students.index')->with('success', "{$student->fullName()} removed.");
+        return redirect()->route('admin.students.index')->with('success', __(':name removed.', ['name' => $student->fullName()]));
     }
 
     /** CSV of the filtered list. School admins only; the export itself is audit-logged. */

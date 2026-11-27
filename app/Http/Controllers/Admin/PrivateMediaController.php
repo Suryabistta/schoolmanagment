@@ -28,7 +28,7 @@ class PrivateMediaController extends Controller
 
     public function messagePhoto(Request $request, Conversation $conversation, ConversationMessage $message, ConversationService $messages): StreamedResponse
     {
-        abort_unless($messages->canRead($request->user(), $conversation), 403, 'You can only read your own conversations.');
+        abort_unless($messages->canRead($request->user(), $conversation), 403, __('You can only read your own conversations.'));
 
         return MediaService::privateResponse($message->attachment);
     }

@@ -100,7 +100,7 @@ class CertificateController extends Controller
         ]);
 
         return redirect()->route('admin.certificates.show', $certificate)
-            ->with('success', "Certificate {$certificateNo} issued successfully.");
+            ->with('success', __('Certificate :number issued successfully.', ['number' => $certificateNo]));
     }
 
     public function show(Certificate $certificate): View

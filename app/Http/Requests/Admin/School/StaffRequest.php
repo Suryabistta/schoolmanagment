@@ -54,7 +54,7 @@ class StaffRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'user_id.unique' => 'That account is already linked to another staff record.',
+            'user_id.unique' => __('That account is already linked to another staff record.'),
             'login_password.required_if' => __('Type the temporary password, or choose to send a sign-in link instead.'),
             ...($this->input('login') === 'new' ? $this->loginMessages() : []),
             ...$this->bsDateMessages(['joined_on']),

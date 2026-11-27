@@ -25,11 +25,11 @@ class SchoolDomainController extends Controller
                 'regex:/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/',
                 function ($attr, $value, $fail) use ($central) {
                     if ($value === $central || str_ends_with($value, '.'.$central)) {
-                        $fail('Platform subdomains are assigned automatically; enter the school\'s own domain.');
+                        $fail(__('Platform subdomains are assigned automatically; enter the school\'s own domain.'));
                     }
                 },
             ],
-        ], ['domain.regex' => 'Enter a domain name such as school.edu.np or www.school.edu.np.']);
+        ], ['domain.regex' => __('Enter a domain name such as school.edu.np or www.school.edu.np.')]);
 
         $domain = $school->domains()->create(['domain' => $data['domain']]);
         $audit->log('school.domain_added', $school, ['domain' => $domain->domain]);
@@ -48,13 +48,13 @@ class SchoolDomainController extends Controller
         $audit->log($ok ? 'school.domain_verified' : 'school.domain_check_failed', $school, ['domain' => $domain->domain, 'manual' => $request->boolean('manual')]);
 
         return back()->with($ok ? 'success' : 'error', $ok
-            ? "{$domain->domain} is verified."
-            : "{$domain->domain} does not point at the platform yet. DNS changes can take a few hours.");
+            ? __(':domain is verified.', ['domain' => $domain->domain])
+            : __(':domain does not point at the platform yet. DNS changes can take a few hours.', ['domain' => $domain->domain]));
     }
 
     public function primary(School $school, SchoolDomain $domain, AuditLogger $audit): RedirectResponse
     {
-        abort_unless($domain->isVerified(), 422, 'Only a verified domain can be primary.');
+        abort_unless($domain->isVerified(), 422, __('Only a verified domain can be primary.'));
 
         DB::transaction(function () use ($school, $domain) {
             $school->domains()->update(['is_primary' => false]);
@@ -64,7 +64,7 @@ class SchoolDomainController extends Controller
         HostResolver::forget($school->subdomainHost());
         $audit->log('school.domain_primary', $school, ['domain' => $domain->domain]);
 
-        return back()->with('success', "{$domain->domain} is now the main address. The subdomain redirects to it.");
+        return back()->with('success', __(':domain is now the main address. The subdomain redirects to it.', ['domain' => $domain->domain]));
     }
 
     public function destroy(School $school, SchoolDomain $domain, AuditLogger $audit): RedirectResponse
@@ -74,6 +74,6 @@ class SchoolDomainController extends Controller
         HostResolver::forget($school->subdomainHost());
         $audit->log('school.domain_removed', $school, ['domain' => $domain->domain]);
 
-        return back()->with('success', "{$domain->domain} removed.");
+        return back()->with('success', __(':domain removed.', ['domain' => $domain->domain]));
     }
 }

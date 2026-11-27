@@ -102,7 +102,7 @@
         @if ($time)
             <label for="{{ $id }}-time" class="sr-only">{{ __(':label (time)', ['label' => $label]) }}</label>
             <input id="{{ $id }}-time" type="time" x-model="time" value="{{ $clock }}" @if ($required) required @endif
-                   @class(['form-input w-28 shrink-0 tabular-nums', 'text-xs' => $small])>
+                   @class(['form-input w-32 shrink-0 tabular-nums', 'text-xs' => $small])>
         @endif
         @if ($layout !== 'stacked')
             <div class="segmented shrink-0" role="group" aria-label="{{ __('Calendar') }}">

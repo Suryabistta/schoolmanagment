@@ -54,7 +54,7 @@ class StaffController extends Controller
             return [$staff, $this->giveLogin($request, $staff)];
         });
 
-        return redirect()->route('admin.staff.index')->with('success', trim("{$staff->name} added. {$login}"));
+        return redirect()->route('admin.staff.index')->with('success', trim(__(':name added.', ['name' => $staff->name]).' '.$login));
     }
 
     public function edit(StaffMember $staffMember): View

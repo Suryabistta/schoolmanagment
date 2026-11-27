@@ -59,7 +59,7 @@ class SchoolController extends Controller
             ->update(['must_change_password' => true]);
         $audit->log('school.created', $school, ['subdomain' => $school->subdomain, 'admin_email' => $data['admin_email']]);
 
-        return redirect()->route('console.schools.show', $school)->with('success', "School created. Its admin can sign in at {$school->url('admin')}.");
+        return redirect()->route('console.schools.show', $school)->with('success', __('School created. Its admin can sign in at :url.', ['url' => $school->url('admin')]));
     }
 
     public function show(School $school, ModuleManager $modules): View

@@ -80,7 +80,7 @@ class HomeworkController extends Controller
         $this->authorize('manage-homework');
 
         $year = $this->roster->currentYear();
-        abort_if(! $year, 404, 'No active academic year found.');
+        abort_if(! $year, 404, __('No active academic year found.'));
 
         $user = $request->user();
         $sections = $this->roster->sectionsFor($user, $year);
@@ -229,7 +229,7 @@ class HomeworkController extends Controller
         $newStatus = $homework->status === 'reviewed' ? 'assigned' : 'reviewed';
         $homework->update(['status' => $newStatus]);
 
-        return back()->with('status', 'Homework status changed to '.ucfirst($newStatus).'.');
+        return back()->with('status', __('Homework status changed to :status.', ['status' => __(ucfirst($newStatus))]));
     }
 
     /** School admins manage all homework; teachers only what they assigned themselves. */
@@ -240,6 +240,6 @@ class HomeworkController extends Controller
             return;
         }
         $staffId = StaffMember::where('user_id', $user->id)->value('id');
-        abort_unless($staffId !== null && $homework->staff_id === $staffId, 403, 'You can only change homework you assigned.');
+        abort_unless($staffId !== null && $homework->staff_id === $staffId, 403, __('You can only change homework you assigned.'));
     }
 }

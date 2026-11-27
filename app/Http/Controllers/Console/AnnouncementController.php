@@ -46,7 +46,7 @@ class AnnouncementController extends Controller
                 });
         }
 
-        return back()->with('success', 'Announcement published'.($sent ? " and emailed to {$sent} school admins." : '.'));
+        return back()->with('success', $sent ? __('Announcement published and emailed to :count school admins.', ['count' => $sent]) : __('Announcement published.'));
     }
 
     public function destroy(PlatformAnnouncement $announcement): RedirectResponse

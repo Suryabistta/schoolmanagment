@@ -33,6 +33,6 @@ class NewsArticleRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['category_id' => 'category', 'published_at' => 'publish date', 'seo_title' => 'search title', 'seo_description' => 'search description'];
+        return ['category_id' => __('category'), 'published_at' => __('publish date'), 'seo_title' => __('search title'), 'seo_description' => __('search description')];
     }
 }

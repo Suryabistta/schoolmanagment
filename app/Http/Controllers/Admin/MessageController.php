@@ -30,7 +30,7 @@ class MessageController extends Controller
     public function show(Request $request, Conversation $conversation): View
     {
         $user = $request->user();
-        abort_unless($this->messages->canRead($user, $conversation), 403, 'You can only read your own conversations.');
+        abort_unless($this->messages->canRead($user, $conversation), 403, __('You can only read your own conversations.'));
         if ($side = $this->messages->sideOf($user, $conversation)) {
             $this->messages->markRead($conversation, $side);
         }
@@ -46,8 +46,8 @@ class MessageController extends Controller
 
     public function reply(Request $request, Conversation $conversation, MediaService $media): RedirectResponse
     {
-        abort_unless($this->messages->sideOf($request->user(), $conversation) === 'staff', 403, 'Only the teacher in this conversation can reply.');
-        abort_unless($this->messages->isOpen($conversation), 422, 'This conversation is closed because the student, parent or teacher has changed.');
+        abort_unless($this->messages->sideOf($request->user(), $conversation) === 'staff', 403, __('Only the teacher in this conversation can reply.'));
+        abort_unless($this->messages->isOpen($conversation), 422, __('This conversation is closed because the student, parent or teacher has changed.'));
         $data = $request->validate([
             'body' => ['required_without:photo', 'nullable', 'string', 'max:2000'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', new ImagePixelLimit],

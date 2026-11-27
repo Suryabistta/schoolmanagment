@@ -19,11 +19,6 @@
         </div>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
-        </div>
-    @endif
 
     <x-admin.filters :search="$search" :placeholder="__('Search student name or admission no.')">
         <label for="filter-building" class="sr-only">{{ __('Hostel') }}</label>

@@ -41,7 +41,7 @@ class SchoolClassController extends Controller
         $class->sections()->create(['name' => 'A']);
         $this->audit->log('class.created', $class, ['name' => $class->label()]);
 
-        return redirect()->route('admin.classes.index')->with('success', "{$class->label()} added with section A.");
+        return redirect()->route('admin.classes.index')->with('success', __(':class added with section A.', ['class' => $class->label()]));
     }
 
     public function edit(SchoolClass $schoolClass): View
@@ -92,6 +92,6 @@ class SchoolClassController extends Controller
         });
         $this->audit->log('class.defaults_added', null, ['added' => $added]);
 
-        return back()->with('success', $added ? "Added {$added} classes." : 'All standard classes already exist.');
+        return back()->with('success', $added ? __('Added :count classes.', ['count' => $added]) : 'All standard classes already exist.');
     }
 }
