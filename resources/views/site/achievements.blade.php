@@ -14,12 +14,14 @@
         @if ($achievements->isEmpty())
             <x-site.empty :title="__('Achievements will be published soon')" icon="trophy" class="mt-8" />
         @else
-            <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group>
                 @foreach ($achievements as $item)
-                    <article class="flex flex-col overflow-hidden rounded-(--radius-card) border border-line bg-white">
-                        <x-site.image :src="$item->imageUrl()" :alt="$item->title" icon="trophy" class="aspect-[16/10] w-full" />
+                    <article class="card-lift group flex flex-col overflow-hidden rounded-(--radius-card) border border-line bg-white">
+                        <div class="aspect-[16/10] overflow-hidden">
+                            <x-site.image :src="$item->imageUrl()" :alt="$item->title" icon="trophy" class="size-full transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+                        </div>
                         <div class="p-5">
-                            <p class="text-sm font-medium text-gold">{{ __($item->category->label()) }}</p>
+                            <p class="text-sm font-medium text-gold-ink">{{ __($item->category->label()) }}</p>
                             <h2 class="mt-1 text-lg leading-snug font-semibold text-ink">{{ $item->title }}</h2>
                             @if ($item->achieved_on)<x-site.date :date="$item->achieved_on" class="mt-1 block text-sm text-muted" />@endif
                             @if ($item->description)<p class="mt-3 text-sm leading-relaxed text-muted">{{ $item->description }}</p>@endif

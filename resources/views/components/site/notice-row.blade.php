@@ -1,6 +1,6 @@
 @props(['notice', 'compact' => false])
 <li class="flex gap-4 py-4">
-    <x-heroicon-o-document-text @class(['mt-0.5 size-5 shrink-0', 'text-gold' => $notice->is_pinned, 'text-slate-400' => ! $notice->is_pinned]) aria-hidden="true" />
+    <x-heroicon-o-document-text @class(['mt-0.5 size-5 shrink-0', 'text-gold-ink' => $notice->is_pinned, 'text-slate-400' => ! $notice->is_pinned]) aria-hidden="true" />
     <div class="min-w-0 flex-1">
         <a href="{{ route('notices.show', $notice) }}" class="font-medium leading-snug text-ink hover:text-brand">
             @if ($notice->is_pinned)<span class="sr-only">{{ __('Pinned:') }} </span>@endif{{ $notice->title }}

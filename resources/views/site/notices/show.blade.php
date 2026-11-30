@@ -5,11 +5,11 @@
 
 @section('content')
     <x-site.page-header :title="$notice->title" :crumbs="[['label' => __('Notices'), 'url' => route('notices.index')], ['label' => \Illuminate\Support\Str::limit($notice->title, 40), 'url' => url()->current()]]">
-        <p class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+        <p class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/80">
             <span>{{ __('Published') }} <x-site.date :date="$notice->published_at" /></span>
-            @if ($notice->category)<span class="rounded-full bg-brand-50 px-2.5 py-0.5 font-medium text-brand">{{ $notice->category->name }}</span>@endif
+            @if ($notice->category)<span class="rounded-full bg-white/12 px-2.5 py-0.5 font-medium text-white ring-1 ring-white/20 ring-inset">{{ $notice->category->name }}</span>@endif
             @if ($notice->expires_at)
-                <span @class(['text-red-700' => $notice->isExpired()])>{{ $notice->isExpired() ? __('Expired') : __('Valid until') }} <x-site.date :date="$notice->expires_at" /></span>
+                <span @class(['rounded-full bg-red-50 px-2.5 py-0.5 font-medium text-red-800' => $notice->isExpired()])>{{ $notice->isExpired() ? __('Expired') : __('Valid until') }} <x-site.date :date="$notice->expires_at" /></span>
             @endif
         </p>
     </x-site.page-header>
@@ -22,7 +22,7 @@
             <x-site.rich-text :html="$notice->description" />
             @if ($notice->attachment)
                 <div class="mt-10 flex flex-col gap-4 rounded-(--radius-card) border border-line bg-white p-5 sm:flex-row sm:items-center">
-                    <x-heroicon-o-document-text class="size-10 shrink-0 text-gold" aria-hidden="true" />
+                    <x-heroicon-o-document-text class="size-10 shrink-0 text-gold-ink" aria-hidden="true" />
                     <div class="flex-1">
                         <p class="font-medium text-ink">{{ __('Notice document (PDF)') }}</p>
                         <p class="text-sm text-muted">{{ __('Download to read or print the official notice.') }}</p>

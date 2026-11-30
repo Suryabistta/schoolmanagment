@@ -1,6 +1,7 @@
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
 import { registerDomHooks } from './dom-hooks';
+import { registerCountUp, registerScrollReveal, registerSiteComponents } from './site-ui';
 
 // Photo/video viewer shared by gallery, facility and event pages.
 Alpine.data('lightbox', (items = []) => ({
@@ -36,9 +37,14 @@ Alpine.data('lightbox', (items = []) => ({
     },
 }));
 
+registerSiteComponents(Alpine);
+
 Alpine.plugin(collapse);
 window.Alpine = Alpine;
 Alpine.start();
+
+registerScrollReveal();
+registerCountUp();
 
 // Inline event handlers are blocked by the script policy: data-auto-submit, data-confirm, data-print … (see dom-hooks.js).
 // Registered before the double-submit guard below, so a cancelled confirmation never disables the buttons.

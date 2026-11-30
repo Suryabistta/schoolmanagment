@@ -14,11 +14,14 @@
         @if ($albums->isEmpty())
             <x-site.empty :title="__('No photo albums have been published yet')" icon="photo" class="mt-8" />
         @else
-            <div class="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group>
                 @foreach ($albums as $album)
                     <a href="{{ route('gallery.show', $album) }}" class="group block">
-                        <div class="overflow-hidden rounded-(--radius-card)">
-                            <x-site.image :src="$album->coverUrl()" :alt="$album->title" icon="photo" class="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
+                        <div class="card-lift relative overflow-hidden rounded-(--radius-card)">
+                            <x-site.image :src="$album->coverUrl()" :alt="$album->title" icon="photo" class="aspect-[4/3] w-full transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+                            <span class="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-brand-900/75 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm" aria-hidden="true">
+                                <x-heroicon-o-photo class="size-4" aria-hidden="true" />{{ $album->items_count }}
+                            </span>
                         </div>
                         <h2 class="mt-4 text-lg font-semibold text-ink group-hover:text-brand">{{ $album->title }}</h2>
                         <p class="mt-1 flex flex-wrap gap-x-3 text-sm text-muted">

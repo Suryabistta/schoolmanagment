@@ -30,7 +30,7 @@
                 @if ($search || $activeCategory)<a href="{{ route('notices.index') }}" class="text-link hover:underline">{{ __('Show all notices') }}</a>@endif
             </x-site.empty>
         @else
-            <ul class="mt-8 divide-y divide-line rounded-(--radius-card) border border-line bg-white px-5 sm:px-6">
+            <ul class="mt-8 divide-y divide-line rounded-(--radius-card) border border-line bg-white px-5 shadow-(--shadow-card) sm:px-6">
                 @foreach ($notices as $notice)
                     <x-site.notice-row :notice="$notice" />
                 @endforeach

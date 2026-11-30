@@ -34,7 +34,7 @@
                 <ul class="mt-3 space-y-3">
                     @foreach ($others as $other)
                         <li>
-                            <a href="{{ route('academics.program', $other) }}" class="block rounded-(--radius-control) border border-line bg-white p-4 hover:border-brand/30">
+                            <a href="{{ route('academics.program', $other) }}" class="card-lift block rounded-(--radius-control) border border-line bg-white p-4">
                                 <span class="block font-medium text-ink">{{ $other->name }}</span>
                                 @if ($other->grade_range)<span class="text-sm text-muted">{{ $other->grade_range }}</span>@endif
                             </a>

@@ -9,10 +9,10 @@
         @forelse ($groups as $group)
             <section aria-labelledby="group-{{ $group['group']->value }}">
                 <h2 id="group-{{ $group['group']->value }}" class="text-2xl font-semibold tracking-tight text-brand">{{ __($group['group']->label()) }}</h2>
-                <ul @class([
-                    'mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2',
+                <ul data-reveal-group @class([
+                    'mt-8 grid gap-y-10 sm:grid-cols-2 sm:gap-x-6',
                     'lg:grid-cols-3' => $group['group'] === \App\Enums\TeamGroup::Leadership,
-                    'lg:grid-cols-4' => $group['group'] !== \App\Enums\TeamGroup::Leadership,
+                    'grid-cols-2 gap-x-4 lg:grid-cols-4' => $group['group'] !== \App\Enums\TeamGroup::Leadership,
                 ])>
                     @foreach ($group['members'] as $person)
                         @include('site.partials.person', ['person' => $person])

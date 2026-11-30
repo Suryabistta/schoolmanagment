@@ -7,6 +7,6 @@
         @endif
     </div>
     @if ($link)
-        <a href="{{ $link }}" @class(['shrink-0 text-sm font-semibold underline-offset-4 hover:underline', 'text-link' => ! $inverse, 'text-gold' => $inverse])>{{ $linkLabel }}</a>
+        <a href="{{ $link }}" @class(['shrink-0 text-sm font-semibold underline-offset-4 hover:underline', 'text-link' => ! $inverse, 'text-gold-bright' => $inverse])>{{ $linkLabel }}</a>
     @endif
 </div>

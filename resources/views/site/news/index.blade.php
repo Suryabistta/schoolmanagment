@@ -21,7 +21,7 @@
                 @if ($search || $activeCategory)<a href="{{ route('news.index') }}" class="text-link hover:underline">{{ __('Show all news') }}</a>@endif
             </x-site.empty>
         @else
-            <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group>
                 @foreach ($articles as $article)
                     <x-site.news-card :article="$article" />
                 @endforeach

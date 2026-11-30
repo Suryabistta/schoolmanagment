@@ -20,7 +20,7 @@
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2">{{ __('Skip to content') }}</a>
 
     {{-- Top information bar --}}
-    <div class="hidden bg-brand-900 text-[0.8125rem] text-white/80 md:block">
+    <div class="on-dark hidden bg-brand-900 text-[0.8125rem] text-white/80 md:block">
         <div class="container-site flex h-10 items-center justify-between gap-6">
             <ul class="flex min-w-0 items-center gap-6">
                 @if ($site['phone'])
@@ -125,7 +125,7 @@
     </main>
 
     {{-- Footer --}}
-    <footer class="bg-brand-900 text-white/75">
+    <footer class="on-dark bg-brand-900 text-white/75">
         <div class="h-1 bg-gold"></div>
         <div class="container-site grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
             <div>
@@ -136,7 +136,7 @@
                 @if ($socialLinks->isNotEmpty())
                     <ul class="mt-6 flex gap-2">
                         @foreach ($socialLinks as $link)
-                            <li><a href="{{ $link->url }}" target="_blank" rel="noopener" class="grid size-10 place-items-center rounded-full border border-white/15 hover:border-gold hover:text-gold" aria-label="{{ ucfirst($link->platform) }}"><x-social-icon :platform="$link->platform" /></a></li>
+                            <li><a href="{{ $link->url }}" target="_blank" rel="noopener" class="grid size-10 place-items-center rounded-full border border-white/15 hover:border-gold-bright hover:text-gold-bright" aria-label="{{ ucfirst($link->platform) }}"><x-social-icon :platform="$link->platform" /></a></li>
                         @endforeach
                     </ul>
                 @endif
@@ -166,16 +166,16 @@
                 <h2 class="text-sm font-semibold text-white">{{ __('Visit or call us') }}</h2>
                 <ul class="mt-4 space-y-3 text-sm">
                     @if ($site['address'])
-                        <li class="flex gap-2.5"><x-heroicon-o-map-pin class="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" /><span>{{ $site['address'] }}</span></li>
+                        <li class="flex gap-2.5"><x-heroicon-o-map-pin class="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" /><span>{{ $site['address'] }}</span></li>
                     @endif
                     @if ($site['phone'])
-                        <li class="flex gap-2.5"><x-heroicon-o-phone class="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" /><a href="tel:{{ preg_replace('/[^0-9+]/', '', $site['phone']) }}" class="hover:text-white">{{ $site['phone'] }}</a></li>
+                        <li class="flex gap-2.5"><x-heroicon-o-phone class="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" /><a href="tel:{{ preg_replace('/[^0-9+]/', '', $site['phone']) }}" class="hover:text-white">{{ $site['phone'] }}</a></li>
                     @endif
                     @if ($site['email'])
-                        <li class="flex gap-2.5"><x-heroicon-o-envelope class="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" /><a href="mailto:{{ $site['email'] }}" class="break-all hover:text-white">{{ $site['email'] }}</a></li>
+                        <li class="flex gap-2.5"><x-heroicon-o-envelope class="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" /><a href="mailto:{{ $site['email'] }}" class="break-all hover:text-white">{{ $site['email'] }}</a></li>
                     @endif
                     @if ($site['office_hours'])
-                        <li class="flex gap-2.5"><x-heroicon-o-clock class="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" /><span>{{ $site['office_hours'] }}</span></li>
+                        <li class="flex gap-2.5"><x-heroicon-o-clock class="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" /><span>{{ $site['office_hours'] }}</span></li>
                     @endif
                 </ul>
             </div>
