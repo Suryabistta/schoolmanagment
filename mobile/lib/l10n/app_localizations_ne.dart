@@ -12,6 +12,200 @@ class AppLocalizationsNe extends AppLocalizations {
   String get appTitle => 'विद्यालय';
 
   @override
+  String get hwSubmitButton => 'बुझाउनुहोस्';
+
+  @override
+  String get hwSubmitViewButton => 'बुझाएको हेर्नुहोस्';
+
+  @override
+  String get hwSubmitHomework => 'गृहकार्य बुझाउनुहोस्';
+
+  @override
+  String get hwSubmitTitle => 'गृहकार्य बुझाउनुहोस्';
+
+  @override
+  String get hwSubmitStatusSubmitted => 'बुझाइयो';
+
+  @override
+  String get hwSubmitStatusSeen => 'हेरियो ✓';
+
+  @override
+  String get hwSubmitLate => 'ढिलो';
+
+  @override
+  String get hwSubmitAddPhoto => 'फोटो थप्नुहोस्';
+
+  @override
+  String hwSubmitPhotosHint(int max) {
+    return 'हरेक पानाको स्पष्ट फोटो खिच्नुहोस्, बढीमा $max वटा।';
+  }
+
+  @override
+  String hwSubmitPhotoNumber(int number) {
+    return 'फोटो $number';
+  }
+
+  @override
+  String get hwSubmitRemovePhoto => 'फोटो हटाउनुहोस्';
+
+  @override
+  String get hwSubmitNoteLabel => 'शिक्षकलाई टिप्पणी (ऐच्छिक)';
+
+  @override
+  String get hwSubmitSend => 'शिक्षकलाई पठाउनुहोस्';
+
+  @override
+  String get hwSubmitReplace => 'फेरि पठाउनुहोस्';
+
+  @override
+  String get hwSubmitReplaceHint => 'फेरि पठाउँदा माथिका फोटो हट्छन्।';
+
+  @override
+  String get hwSubmitSent => 'गृहकार्य शिक्षकलाई पठाइयो।';
+
+  @override
+  String get hwSubmitNeedPhoto => 'कम्तीमा एउटा फोटो थप्नुहोस्।';
+
+  @override
+  String hwSubmitSentBy(String when, String name) {
+    return '$name ले $when मा पठाउनुभयो';
+  }
+
+  @override
+  String get hwSubmitSeenTitle => 'शिक्षकले यो गृहकार्य हेर्नुभयो';
+
+  @override
+  String get hwSubmitSeenHint => 'अब यसलाई बदल्न मिल्दैन।';
+
+  @override
+  String get hwSubmitTeacherComment => 'शिक्षकको टिप्पणी';
+
+  @override
+  String get hwSubmitNote => 'टिप्पणी';
+
+  @override
+  String get hwSubmitSubmissions => 'बुझाएका गृहकार्य';
+
+  @override
+  String hwSubmitCounts(int submitted, int total) {
+    return '$total मध्ये $submitted ले बुझाए';
+  }
+
+  @override
+  String hwSubmitSeenCount(int count) {
+    return '$count हेरियो';
+  }
+
+  @override
+  String hwSubmitTabSubmitted(int count) {
+    return 'बुझाएका ($count)';
+  }
+
+  @override
+  String hwSubmitTabMissing(int count) {
+    return 'बाँकी ($count)';
+  }
+
+  @override
+  String get hwSubmitNoneYet => 'अहिलेसम्म कसैले बुझाएको छैन।';
+
+  @override
+  String get hwSubmitAllIn => 'सबैले बुझाइसके।';
+
+  @override
+  String get hwSubmitNew => 'नयाँ';
+
+  @override
+  String get hwSubmitMarkSeen => 'हेरेँ';
+
+  @override
+  String hwSubmitMarkSeenTitle(String name) {
+    return '$name को गृहकार्य हेरेको भनी चिनो लगाउने?';
+  }
+
+  @override
+  String get hwSubmitMarkSeenBody =>
+      'परिवारले हेरिएको थाहा पाउँछ र अब बदल्न मिल्दैन।';
+
+  @override
+  String get hwSubmitCommentLabel => 'परिवारका लागि टिप्पणी (ऐच्छिक)';
+
+  @override
+  String get hwSubmitMarkedSeen => 'हेरेको चिनो लगाइयो।';
+
+  @override
+  String get checkInTitle => 'आजको हाजिरी';
+
+  @override
+  String get checkInButton => 'हाजिर गर्नुहोस्';
+
+  @override
+  String get checkInOutButton => 'चेक आउट गर्नुहोस्';
+
+  @override
+  String checkInNotYet(String time) {
+    return 'अझै हाजिर गर्नुभएको छैन। $time सम्म समयमै।';
+  }
+
+  @override
+  String checkInAt(String time) {
+    return '$time मा हाजिर';
+  }
+
+  @override
+  String checkInInOut(String checkIn, String checkOut) {
+    return 'आएको $checkIn · गएको $checkOut';
+  }
+
+  @override
+  String get checkInByOffice => 'कार्यालयले हाजिरी जनायो';
+
+  @override
+  String checkInOutDone(String time) {
+    return '$time मा चेक आउट भयो।';
+  }
+
+  @override
+  String get checkInOutConfirm => 'अहिले चेक आउट गर्ने?';
+
+  @override
+  String get checkInOutConfirmBody => 'दिनमा एक पटक मात्र चेक आउट गर्न मिल्छ।';
+
+  @override
+  String get checkInPrivacy =>
+      'विद्यालयको घडी प्रयोग हुन्छ। तपाईंको स्थान रेकर्ड हुँदैन।';
+
+  @override
+  String get checkInStaffTitle => 'कर्मचारी हाजिरी';
+
+  @override
+  String get checkInStaffArrived => 'हाजिर';
+
+  @override
+  String get checkInStaffNotYet => 'आउन बाँकी';
+
+  @override
+  String get checkInStaffOnLeave => 'बिदामा';
+
+  @override
+  String checkInStaffOf(int count, int total) {
+    return '$total मध्ये $count हाजिर';
+  }
+
+  @override
+  String checkInStaffLateAfter(String time) {
+    return '$time पछि ढिलो';
+  }
+
+  @override
+  String get checkInStaffNone => 'सक्रिय कर्मचारी छैनन्।';
+
+  @override
+  String checkInStaffHoliday(String name) {
+    return 'बिदा: $name';
+  }
+
+  @override
   String get tabNotices => 'सूचना';
 
   @override
@@ -1372,6 +1566,181 @@ class AppLocalizationsNe extends AppLocalizations {
   String get collectionTitle => 'दैनिक संकलन';
 
   @override
+  String get feeCollectTitle => 'शुल्क संकलन';
+
+  @override
+  String get feeCollectPickStudent => 'शुल्क तिर्ने विद्यार्थी छान्नुहोस्।';
+
+  @override
+  String get feeCollectDueToday => 'आज तिर्नुपर्ने';
+
+  @override
+  String feeCollectIncludesFine(String amount) {
+    return '$amount ढिला शुल्क समावेश';
+  }
+
+  @override
+  String get feeCollectNothingDueHint =>
+      'अहिले लिएको रकम अर्को शुल्कका लागि अग्रिमको रूपमा राखिन्छ।';
+
+  @override
+  String get feeCollectPendingTitle => 'बुझाइसकिएको, स्वीकृति पर्खिँदै';
+
+  @override
+  String get feeCollectPendingHint => 'फेरि रकम लिनुअघि यी जाँच गर्नुहोस्।';
+
+  @override
+  String get feeCollectDuesTitle => 'बाँकी शुल्क';
+
+  @override
+  String get feeCollectLibraryFine => 'पुस्तकालय जरिवाना';
+
+  @override
+  String get feeCollectAmountTitle => 'बुझेको रकम';
+
+  @override
+  String get feeCollectAmountLabel => 'रकम (रु)';
+
+  @override
+  String feeCollectChipAll(String amount) {
+    return 'सबै बाँकी · $amount';
+  }
+
+  @override
+  String feeCollectChipOldest(String amount) {
+    return 'सबैभन्दा पुरानो · $amount';
+  }
+
+  @override
+  String get feeCollectAmountInvalid =>
+      'रकम रुपैयाँमा लेख्नुहोस्, जस्तै 1500 वा 1500.50।';
+
+  @override
+  String feeCollectKeepAdvance(String amount) {
+    return 'बढी $amount अग्रिमको रूपमा राख्नुहोस्';
+  }
+
+  @override
+  String get feeCollectKeepAdvanceHint =>
+      'यसले अर्को शुल्क तिर्छ। बाँकीभन्दा बढी लिन यो चाहिन्छ।';
+
+  @override
+  String feeCollectWaiveFine(String amount) {
+    return 'ढिला शुल्क ($amount) मिनाहा गर्नुहोस्';
+  }
+
+  @override
+  String get feeCollectMethodTitle => 'भुक्तानी माध्यम';
+
+  @override
+  String get feeCollectMethodCash => 'नगद';
+
+  @override
+  String get feeCollectMethodQr => 'QR';
+
+  @override
+  String get feeCollectMethodBank => 'बैंक';
+
+  @override
+  String get feeCollectMethodCheque => 'चेक';
+
+  @override
+  String get feeCollectReferenceBank => 'बैंक भौचर नम्बर';
+
+  @override
+  String get feeCollectReferenceCheque => 'चेक नम्बर';
+
+  @override
+  String get feeCollectReferenceQr => 'कारोबार नम्बर (ID)';
+
+  @override
+  String get feeCollectReferenceRequired =>
+      'भौचर, चेक वा कारोबार नम्बर लेख्नुहोस्।';
+
+  @override
+  String get feeCollectNeedsApproval =>
+      'विद्यालय प्रशासकले स्वीकृत गरेपछि मात्र यो गनिन्छ।';
+
+  @override
+  String get feeCollectCashHandedOver =>
+      'आजको नगद बुझाइसकिएको छ। चेक वा बैंक भौचर लिनुहोस्, वा नगद राख्न विद्यालय प्रशासकलाई भन्नुहोस्।';
+
+  @override
+  String get feeCollectTendered => 'बुझेको नगद (ऐच्छिक)';
+
+  @override
+  String get feeCollectTenderedTooLittle => 'तिर्ने रकमभन्दा कम।';
+
+  @override
+  String get feeCollectChange => 'फिर्ता दिनुपर्ने';
+
+  @override
+  String feeCollectSubmit(String amount) {
+    return '$amount बुझ्नुहोस्';
+  }
+
+  @override
+  String get feeCollectSubmitPlain => 'बुझ्नुहोस्';
+
+  @override
+  String get feeCollectRetry => 'फेरि प्रयास गर्नुहोस्';
+
+  @override
+  String get feeCollectUnsure =>
+      'विद्यालयसँग सम्पर्क हुन सकेन, त्यसैले यो सुरक्षित नभएको हुन सक्छ। फेरि प्रयास गर्नुहोस्: रकम कहिल्यै दुई पटक लिइँदैन।';
+
+  @override
+  String feeCollectConfirmTitle(String amount, String name) {
+    return '$name बाट $amount बुझ्ने?';
+  }
+
+  @override
+  String get feeCollectConfirmIdentity =>
+      'यो भुक्तानी राख्न आफू नै हो भनी पुष्टि गर्नुहोस्';
+
+  @override
+  String feeCollectChangeLine(String amount) {
+    return 'फिर्ता: $amount';
+  }
+
+  @override
+  String get feeCollectSuccess => 'भुक्तानी बुझियो';
+
+  @override
+  String get feeCollectSuccessPending => 'सुरक्षित भयो, स्वीकृति पर्खिँदै';
+
+  @override
+  String feeCollectReceiptNo(String number) {
+    return 'रसिद $number';
+  }
+
+  @override
+  String get feeCollectAlreadySaved =>
+      'यो भुक्तानी पहिले नै सुरक्षित भइसकेको थियो, त्यसैले फेरि लिइएन।';
+
+  @override
+  String feeCollectAdvanceKept(String amount) {
+    return '$amount अग्रिमको रूपमा राखियो';
+  }
+
+  @override
+  String feeCollectGiveChange(String amount) {
+    return '$amount फिर्ता दिनुहोस्';
+  }
+
+  @override
+  String get feeCollectShare => 'रसिद सेयर गर्नुहोस्';
+
+  @override
+  String get feeCollectReceiptTitle => 'शुल्क रसिद';
+
+  @override
+  String get feeCollectAnother => 'अर्को संकलन';
+
+  @override
+  String get feeCollectDone => 'सकियो';
+
+  @override
   String overdueSince(int days) {
     return '$days दिन नाघेको';
   }
@@ -1618,6 +1987,137 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get widgetLockedPrompt => 'आजको विवरण हेर्न एप खोल्नुहोस्';
+
+  @override
+  String get widgetAttendance => 'हाजिरी';
+
+  @override
+  String get widgetInSchool => 'आज विद्यालयमा';
+
+  @override
+  String get widgetAbsentToday => 'आज अनुपस्थित';
+
+  @override
+  String get widgetLateToday => 'आज ढिलो आयो';
+
+  @override
+  String get widgetOnLeave => 'आज बिदामा';
+
+  @override
+  String get widgetNotMarkedYet => 'हाजिरी भएको छैन';
+
+  @override
+  String get widgetOpenForToday => 'आजको लागि एप खोल्नुहोस्';
+
+  @override
+  String get widgetFees => 'शुल्क';
+
+  @override
+  String get widgetFeesPaid => 'सबै तिरिसकियो';
+
+  @override
+  String widgetFeesDueBy(String amount) {
+    return '$amount बाँकी';
+  }
+
+  @override
+  String widgetFeesOverdueBy(String amount) {
+    return '$amount म्याद नाघेको';
+  }
+
+  @override
+  String get widgetNextExam => 'अर्को परीक्षा';
+
+  @override
+  String widgetExamOn(String subject, String date) {
+    return '$date मा $subject';
+  }
+
+  @override
+  String widgetUpdated(String time) {
+    return '$time मा अद्यावधिक';
+  }
+
+  @override
+  String widgetUpdatedOn(String date) {
+    return '$date मा अद्यावधिक';
+  }
+
+  @override
+  String get widgetNextClass => 'अर्को कक्षा';
+
+  @override
+  String widgetClassNow(String time) {
+    return 'अहिले · $time सम्म';
+  }
+
+  @override
+  String widgetClassNowValue(String what) {
+    return 'अहिले · $what';
+  }
+
+  @override
+  String get widgetNoClasses => 'आज कुनै कक्षा छैन';
+
+  @override
+  String get widgetClassesDone => 'आजका कक्षा सकिए';
+
+  @override
+  String get widgetRegisters => 'कक्षाको हाजिरी';
+
+  @override
+  String widgetRegistersDue(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n कक्षाको हाजिरी बाँकी',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetRegistersDone => 'हाजिरी सकियो';
+
+  @override
+  String widgetHoliday(String name) {
+    return 'बिदा: $name';
+  }
+
+  @override
+  String get widgetMessages => 'सन्देश';
+
+  @override
+  String widgetUnread(int n) {
+    return '$n नपढिएका';
+  }
+
+  @override
+  String get widgetNoUnread => 'नयाँ सन्देश छैन';
+
+  @override
+  String get widgetAttendanceToday => 'आजको हाजिरी';
+
+  @override
+  String widgetPresentPercent(String percent) {
+    return '$percent% उपस्थित';
+  }
+
+  @override
+  String get widgetNotTakenYet => 'अझै लिइएको छैन';
+
+  @override
+  String get widgetInbox => 'इनबक्स';
+
+  @override
+  String widgetWaiting(int n) {
+    return '$n वटा बाँकी';
+  }
+
+  @override
+  String get widgetNothingWaiting => 'केही बाँकी छैन';
+
+  @override
+  String get widgetCollectedToday => 'आज उठेको';
 
   @override
   String get errorInsecureAddress =>
@@ -1906,4 +2406,808 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get themeSystem => 'फोन जस्तै';
+
+  @override
+  String get tabHome => 'गृह';
+
+  @override
+  String get tabPeople => 'व्यक्तिहरू';
+
+  @override
+  String get tabInbox => 'इनबक्स';
+
+  @override
+  String get tabMenu => 'मेनु';
+
+  @override
+  String get adminAttendanceToday => 'आजको हाजिरी';
+
+  @override
+  String adminPresentOf(int present, int marked) {
+    return '$marked मध्ये $present उपस्थित';
+  }
+
+  @override
+  String adminSectionsMarked(int marked, int total) {
+    return '$total मध्ये $marked कक्षाको हाजिरी भयो';
+  }
+
+  @override
+  String get adminNotTakenYet => 'आज अझै हाजिरी लिइएको छैन';
+
+  @override
+  String get adminNeedsAttention => 'ध्यान दिनुपर्ने';
+
+  @override
+  String get adminAtAGlance => 'एक नजरमा';
+
+  @override
+  String get adminShortcuts => 'छिटो पहुँच';
+
+  @override
+  String adminReceipts(int count) {
+    return '$count रसिद';
+  }
+
+  @override
+  String adminMonthTotal(String amount, String month) {
+    return '$month मा $amount';
+  }
+
+  @override
+  String adminPastDue(String amount) {
+    return '$amount म्याद नाघेको';
+  }
+
+  @override
+  String adminCollectedShare(String percent) {
+    return 'यस वर्षको शुल्कको $percent% उठ्यो';
+  }
+
+  @override
+  String adminAdmitted(int count) {
+    return 'यस वर्ष +$count भर्ना';
+  }
+
+  @override
+  String adminGirlsBoys(int girls, int boys) {
+    return '$girls छात्रा · $boys छात्र';
+  }
+
+  @override
+  String adminChange(String change) {
+    return 'अघिल्लो विद्यालय दिनभन्दा $change अंक';
+  }
+
+  @override
+  String get adminAttendanceChart => 'पछिल्ला १४ विद्यालय दिनको हाजिरी';
+
+  @override
+  String get adminFeesChart => 'पछिल्ला ३० दिनको शुल्क संकलन';
+
+  @override
+  String adminChartSpoken(String title, String list) {
+    return '$title: $list';
+  }
+
+  @override
+  String adminAverage(String percent) {
+    return 'औसत $percent%';
+  }
+
+  @override
+  String get attnDeposits => 'स्वीकृत गर्नुपर्ने बैंक जम्मा';
+
+  @override
+  String get attnLeave => 'निर्णय गर्नुपर्ने बिदा अनुरोध';
+
+  @override
+  String get attnRegisters => 'आज हाजिरी नलिइएका कक्षा';
+
+  @override
+  String get attnMarks => 'अंक बाँकी रहेका परीक्षा';
+
+  @override
+  String get attnMessages => 'नपढिएका अभिभावक सन्देश';
+
+  @override
+  String get attnAdmissions => 'नयाँ भर्ना सोधपुछ';
+
+  @override
+  String get attnContact => 'नयाँ सम्पर्क सन्देश';
+
+  @override
+  String get inboxDecide => 'तपाईंको निर्णय चाहिने';
+
+  @override
+  String get inboxFollowUp => 'सम्पर्क गर्नुपर्ने';
+
+  @override
+  String get inboxEmptyTitle => 'सबै काम सकियो';
+
+  @override
+  String get inboxEmptyBody =>
+      'तपाईंलाई चाहिने बिदा अनुरोध, बैंक जम्मा र सोधपुछ यहाँ देखिन्छन्।';
+
+  @override
+  String get searchStaff => 'नाम, पद वा फोनबाट खोज्नुहोस्';
+
+  @override
+  String get noStudentsFound => 'कुनै विद्यार्थी भेटिएन।';
+
+  @override
+  String get noStaffFound => 'कुनै कर्मचारी भेटिएन।';
+
+  @override
+  String get guardiansTitle => 'अभिभावक';
+
+  @override
+  String get attendanceThisYear => 'यस वर्षको हाजिरी';
+
+  @override
+  String schoolDaysCount(int count) {
+    return '$count विद्यालय दिन';
+  }
+
+  @override
+  String get detailsTitle => 'विवरण';
+
+  @override
+  String get dateOfBirth => 'जन्म मिति';
+
+  @override
+  String get bloodGroup => 'रक्त समूह';
+
+  @override
+  String get addressLabel => 'ठेगाना';
+
+  @override
+  String get admittedOn => 'भर्ना मिति';
+
+  @override
+  String get admissionNoLabel => 'भर्ना नं.';
+
+  @override
+  String get primaryContact => 'मुख्य';
+
+  @override
+  String get nothingOwed => 'केही बाँकी छैन';
+
+  @override
+  String invoicesCount(int count) {
+    return '$count नतिरेको बिल';
+  }
+
+  @override
+  String get menuDaily => 'दैनिक';
+
+  @override
+  String get menuAcademics => 'शैक्षिक';
+
+  @override
+  String get menuCommunication => 'सञ्चार';
+
+  @override
+  String get menuWebsite => 'वेबसाइट र म';
+
+  @override
+  String get schoolAttendanceTitle => 'विद्यालयको हाजिरी';
+
+  @override
+  String get feeSummaryTitle => 'शुल्क सारांश';
+
+  @override
+  String get postNoticeTitle => 'सूचना प्रकाशित गर्नुहोस्';
+
+  @override
+  String get admissionInquiriesTitle => 'भर्ना सोधपुछ';
+
+  @override
+  String get contactMessagesTitle => 'सम्पर्क सन्देश';
+
+  @override
+  String get adminSetupHint =>
+      'कक्षा, शुल्क संरचना, परीक्षा र वेबसाइट मिलाउने काम वेब एडमिन प्यानलमै हुन्छ।';
+
+  @override
+  String get inquiryStatusNew => 'नयाँ';
+
+  @override
+  String get inquiryStatusContacted => 'सम्पर्क गरियो';
+
+  @override
+  String get inquiryStatusUnderReview => 'विचाराधीन';
+
+  @override
+  String get inquiryStatusClosed => 'बन्द';
+
+  @override
+  String get inquiryOpen => 'खुला';
+
+  @override
+  String get inquiryAll => 'सबै';
+
+  @override
+  String get inquiryNone => 'यहाँ कुनै सोधपुछ छैन।';
+
+  @override
+  String get inquiryNotes => 'कार्यालयका लागि टिप्पणी';
+
+  @override
+  String get inquirySaved => 'सुरक्षित गरियो।';
+
+  @override
+  String get inquiryStatus => 'अवस्था';
+
+  @override
+  String applyingFor(String grade) {
+    return '$grade का लागि';
+  }
+
+  @override
+  String get saveLabel => 'सुरक्षित गर्नुहोस्';
+
+  @override
+  String get noticeBodyField => 'विवरण';
+
+  @override
+  String get noticeAudience => 'कसका लागि?';
+
+  @override
+  String get noticeEveryone => 'सबैजना';
+
+  @override
+  String get noticeCategory => 'वर्ग';
+
+  @override
+  String get noticeNoCategory => 'वर्ग छैन';
+
+  @override
+  String get noticePin => 'माथि पिन गर्नुहोस्';
+
+  @override
+  String get noticeExpires => 'देखाउने अन्तिम मिति';
+
+  @override
+  String get noticeNoExpiry => 'अन्तिम मिति छैन';
+
+  @override
+  String get noticePublish => 'सूचना प्रकाशित गर्नुहोस्';
+
+  @override
+  String get noticePublished => 'सूचना प्रकाशित भयो।';
+
+  @override
+  String get noticeTitleRequired => 'शीर्षक लेख्नुहोस्।';
+
+  @override
+  String get noticeHelp =>
+      'तपाईंले छानेका व्यक्तिहरूका लागि विद्यालयको वेबसाइट र एपमा देखिन्छ।';
+
+  @override
+  String get noticeConfirm => 'यो सूचना अहिले प्रकाशित गर्ने?';
+
+  @override
+  String get smsTitle => 'SMS पठाउनुहोस्';
+
+  @override
+  String get smsHistoryTitle => 'पठाइएका SMS';
+
+  @override
+  String get smsTo => 'कसलाई पठाउने';
+
+  @override
+  String get smsTargetAllGuardians => 'सबै अभिभावक';
+
+  @override
+  String get smsTargetClass => 'पूरै कक्षा';
+
+  @override
+  String get smsTargetSections => 'छानिएका सेक्सन';
+
+  @override
+  String get smsTargetStaff => 'सबै कर्मचारी';
+
+  @override
+  String smsNumbers(int count) {
+    return '$count नम्बर';
+  }
+
+  @override
+  String smsUpToNumbers(int count) {
+    return 'बढीमा $count नम्बर';
+  }
+
+  @override
+  String get smsClass => 'कक्षा';
+
+  @override
+  String get smsSections => 'सेक्सन';
+
+  @override
+  String get smsPickClass => 'कक्षा छान्नुहोस्।';
+
+  @override
+  String get smsPickSection => 'कम्तीमा एउटा सेक्सन छान्नुहोस्।';
+
+  @override
+  String get smsNoClasses => 'अझै कुनै कक्षा वा सेक्सन बनाइएको छैन।';
+
+  @override
+  String get smsMessage => 'सन्देश';
+
+  @override
+  String get smsMessageRequired => 'सन्देश लेख्नुहोस्।';
+
+  @override
+  String smsCounter(int chars, int max, int parts) {
+    return '$chars/$max अक्षर · प्रत्येकलाई $parts SMS';
+  }
+
+  @override
+  String get smsUnicodeHint =>
+      'नेपाली अक्षर: एउटा SMS मा ७० अक्षर अट्छ, लामो सन्देशको प्रत्येक भागमा ६७।';
+
+  @override
+  String get smsGsmHint =>
+      'अंग्रेजी अक्षर: एउटा SMS मा १६० अक्षर अट्छ, लामो सन्देशको प्रत्येक भागमा १५३।';
+
+  @override
+  String get smsPurpose => 'प्रयोजन';
+
+  @override
+  String get smsPurposeEmergency => 'आपतकालीन';
+
+  @override
+  String get smsPurposeAnnouncement => 'सूचना';
+
+  @override
+  String get smsPurposeFeeDue => 'शुल्क सम्झना';
+
+  @override
+  String get smsPurposeCustom => 'अन्य';
+
+  @override
+  String smsLeftToday(int left, int limit) {
+    return 'आज $limit मध्ये $left SMS बाँकी';
+  }
+
+  @override
+  String smsBalance(int credits) {
+    return 'गेटवे ब्यालेन्स: $credits क्रेडिट';
+  }
+
+  @override
+  String get smsNoGateway =>
+      'SMS अझै मिलाइएको छैन। विद्यालयका एडमिनले वेबसाइटमा Sparrow वा Aakash SMS को विवरण थप्नुपर्छ।';
+
+  @override
+  String get smsTestMode => 'परीक्षण मोड: सन्देश रेकर्ड हुन्छ तर पठाइँदैन।';
+
+  @override
+  String get smsReview => 'प्राप्तकर्ता र खर्च हेर्नुहोस्';
+
+  @override
+  String smsConfirmTitle(int count) {
+    return '$count नम्बरमा पठाउने?';
+  }
+
+  @override
+  String smsConfirmBody(int parts, int credits) {
+    return 'प्रत्येक नम्बरमा $parts SMS जान्छ। अनुमानित क्रेडिट: $credits।';
+  }
+
+  @override
+  String smsRepeatsDropped(int count) {
+    return 'दोहोरिएका $count नम्बरमा एउटै प्रति मात्र जान्छ।';
+  }
+
+  @override
+  String smsInvalidSkipped(int count) {
+    return '$count अमान्य नम्बर छोडिन्छ।';
+  }
+
+  @override
+  String get smsOverLimit =>
+      'यसका लागि आज बाँकी भन्दा धेरै SMS चाहिन्छ। सानो समूहलाई पठाउनुहोस् वा भोलि फेरि प्रयास गर्नुहोस्।';
+
+  @override
+  String get smsSendNow => 'अहिले पठाउनुहोस्';
+
+  @override
+  String smsQueued(int count, int credits) {
+    return '$count SMS पठाउन लाइनमा राखियो ($credits क्रेडिट)। यी पृष्ठभूमिमा पठाइन्छन्।';
+  }
+
+  @override
+  String get smsHistoryNone => 'अहिलेसम्म कुनै SMS पठाइएको छैन';
+
+  @override
+  String get smsHistoryNoneHint =>
+      'तपाईंले पठाएका सन्देश कति गए भन्ने सहित यहाँ देखिन्छन्।';
+
+  @override
+  String smsSent(int count) {
+    return 'पठाइयो $count';
+  }
+
+  @override
+  String smsWaiting(int count) {
+    return 'बाँकी $count';
+  }
+
+  @override
+  String smsFailed(int count) {
+    return 'असफल $count';
+  }
+
+  @override
+  String smsCredits(int count) {
+    return '$count क्रेडिट';
+  }
+
+  @override
+  String smsBy(String name) {
+    return '$name द्वारा';
+  }
+
+  @override
+  String get smsRecipients => 'प्राप्तकर्ता';
+
+  @override
+  String get smsEstimatedCredits => 'अनुमानित क्रेडिट';
+
+  @override
+  String smsTooLong(int max) {
+    return 'सन्देश $max अक्षरभित्र छोट्याउनुहोस्।';
+  }
+
+  @override
+  String get editorRole => 'सामग्री सम्पादक';
+
+  @override
+  String get editorShortcuts => 'वेबसाइट र सूचना';
+
+  @override
+  String get slipHubTitle => 'फारम र भेटघाट';
+
+  @override
+  String get slipTitle => 'अनुमति पत्र';
+
+  @override
+  String get slipNone => 'अहिले कुनै अनुमति पत्र छैन।';
+
+  @override
+  String slipAnswerBy(String date) {
+    return '$date सम्म जवाफ दिनुहोस्';
+  }
+
+  @override
+  String slipClosedOn(String date) {
+    return '$date मा बन्द भयो';
+  }
+
+  @override
+  String get slipInfoOnly => 'जानकारीका लागि';
+
+  @override
+  String get slipAllowed => 'अनुमति दिइयो';
+
+  @override
+  String get slipDeclined => 'अस्वीकार गरियो';
+
+  @override
+  String get slipNotAnswered => 'जवाफ दिइएको छैन';
+
+  @override
+  String get slipAnswer => 'जवाफ दिनुहोस्';
+
+  @override
+  String get slipChange => 'परिवर्तन गर्नुहोस्';
+
+  @override
+  String slipFor(String name) {
+    return '$name का लागि अनुमति';
+  }
+
+  @override
+  String get slipAllow => 'अनुमति दिन्छु';
+
+  @override
+  String get slipDecline => 'अनुमति दिन्नँ';
+
+  @override
+  String get slipNote => 'विद्यालयका लागि टिप्पणी (ऐच्छिक)';
+
+  @override
+  String get slipSend => 'जवाफ पठाउनुहोस्';
+
+  @override
+  String get slipSent => 'जवाफ पठाइयो।';
+
+  @override
+  String get slipChooseAnswer => 'अनुमति दिने वा नदिने छान्नुहोस्।';
+
+  @override
+  String slipWaitingCount(int count) {
+    return '$count जवाफ बाँकी';
+  }
+
+  @override
+  String slipAnsweredBy(String name) {
+    return '$name ले जवाफ दिनुभयो';
+  }
+
+  @override
+  String get slipNew => 'नयाँ अनुमति पत्र';
+
+  @override
+  String get slipAdminNone => 'अहिलेसम्म कुनै अनुमति पत्र छैन।';
+
+  @override
+  String slipCounts(int allowed, int declined, int waiting) {
+    return '$allowed अनुमति · $declined अस्वीकार · $waiting जवाफ बाँकी';
+  }
+
+  @override
+  String get slipOpen => 'खुला';
+
+  @override
+  String get slipClosed => 'बन्द';
+
+  @override
+  String get slipTitleField => 'शीर्षक';
+
+  @override
+  String get slipDetailsField => 'विवरण (ऐच्छिक)';
+
+  @override
+  String get slipDueField => 'जवाफ दिने अन्तिम मिति';
+
+  @override
+  String get slipChooseDue => 'जवाफ दिने अन्तिम मिति छान्नुहोस्।';
+
+  @override
+  String get slipRequiresResponse => 'अभिभावकले जवाफ दिनैपर्छ';
+
+  @override
+  String get slipRequiresResponseHint => 'बन्द भए अभिभावकले पढ्ने मात्र हो।';
+
+  @override
+  String get slipNewHelp =>
+      'अभिभावकले तपाईंले छानेको मितिसम्म एपबाट हरेक बच्चाका लागि अनुमति दिने वा नदिने जवाफ दिन्छन्।';
+
+  @override
+  String get slipPublish => 'अनुमति पत्र प्रकाशित गर्नुहोस्';
+
+  @override
+  String get slipPublishConfirm =>
+      'यो अनुमति पत्र अहिले प्रकाशित गर्ने? अभिभावकलाई सूचना जान्छ।';
+
+  @override
+  String get slipPublished => 'अनुमति पत्र प्रकाशित भयो।';
+
+  @override
+  String get ptmTitle => 'अभिभावक–शिक्षक भेटघाट';
+
+  @override
+  String get ptmShort => 'भेटघाट';
+
+  @override
+  String get ptmNone => 'अहिले बुक गर्ने कुनै भेटघाट छैन।';
+
+  @override
+  String get ptmStaffNone =>
+      'अहिलेसम्म कुनै भेटघाट छैन। आफ्नो कक्षाका लागि भेटघाटको दिन खोल्नुहोस्।';
+
+  @override
+  String ptmWhen(String date, String start, String end) {
+    return '$date, $start–$end';
+  }
+
+  @override
+  String ptmWithTeacher(String name) {
+    return '$name सँग';
+  }
+
+  @override
+  String ptmFreeSlots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count समय खाली',
+      zero: 'सबै समय बुक भइसके',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ptmBook => 'समय बुक गर्नुहोस्';
+
+  @override
+  String ptmBookedAt(String time) {
+    return '$time बुक भयो';
+  }
+
+  @override
+  String get ptmCancelBooking => 'बुकिङ रद्द गर्नुहोस्';
+
+  @override
+  String get ptmCancelClosed => 'अब रद्द गर्न मिल्दैन';
+
+  @override
+  String ptmCancelConfirm(String name, String time) {
+    return '$time मा $name को भेटघाट रद्द गर्ने?';
+  }
+
+  @override
+  String get ptmCancelled => 'बुकिङ रद्द भयो।';
+
+  @override
+  String ptmChooseTime(String name) {
+    return '$name का लागि समय छान्नुहोस्';
+  }
+
+  @override
+  String get ptmTaken => 'बुक भइसकेको';
+
+  @override
+  String ptmBookTime(String time) {
+    return '$time बुक गर्नुहोस्';
+  }
+
+  @override
+  String ptmBooked(String time) {
+    return '$time का लागि बुक भयो।';
+  }
+
+  @override
+  String get ptmNoFreeTimes => 'खाली समय बाँकी छैन।';
+
+  @override
+  String ptmCancelHint(int hours) {
+    return '$hours घण्टा अगाडिसम्म रद्द गर्न सकिन्छ।';
+  }
+
+  @override
+  String ptmBookedCount(int booked, int total) {
+    return '$total मध्ये $booked बुक भयो';
+  }
+
+  @override
+  String get ptmOver => 'सकियो';
+
+  @override
+  String get ptmNew => 'नयाँ भेटघाट';
+
+  @override
+  String get ptmTitleField => 'शीर्षक (ऐच्छिक)';
+
+  @override
+  String get ptmTeacher => 'शिक्षक';
+
+  @override
+  String get ptmDate => 'मिति';
+
+  @override
+  String get ptmStart => 'सुरु';
+
+  @override
+  String get ptmEnd => 'अन्त्य';
+
+  @override
+  String get ptmSlotLength => 'हरेक परिवारका लागि समय';
+
+  @override
+  String ptmMinutes(int minutes) {
+    return '$minutes मिनेट';
+  }
+
+  @override
+  String get ptmLocation => 'स्थान (ऐच्छिक)';
+
+  @override
+  String get ptmSections => 'कक्षाहरू';
+
+  @override
+  String get ptmNewHelp =>
+      'यी कक्षाका अभिभावकलाई सूचना जान्छ र उहाँहरूले एपबाट समय बुक गर्नुहुन्छ।';
+
+  @override
+  String get ptmChooseSections => 'कम्तीमा एउटा कक्षा छान्नुहोस्।';
+
+  @override
+  String get ptmChooseDate => 'मिति छान्नुहोस्।';
+
+  @override
+  String get ptmChooseTeacher => 'शिक्षक छान्नुहोस्।';
+
+  @override
+  String get ptmEndAfterStart => 'अन्त्य समय सुरु समयभन्दा पछि हुनुपर्छ।';
+
+  @override
+  String get ptmCreate => 'भेटघाट खोल्नुहोस्';
+
+  @override
+  String get ptmCreated => 'भेटघाट खोलियो। अभिभावकलाई जानकारी दिइयो।';
+
+  @override
+  String get ptmNoSections => 'तपाईंसँग भेटघाट खोल्ने कुनै कक्षा छैन।';
+
+  @override
+  String get ptmFree => 'खाली';
+
+  @override
+  String ptmParent(String name) {
+    return 'अभिभावक: $name';
+  }
+
+  @override
+  String get rsvpTitle => 'कार्यक्रमका जवाफ';
+
+  @override
+  String get rsvpUpcoming => 'आउँदा कार्यक्रम';
+
+  @override
+  String get rsvpGoing => 'आउँछौं';
+
+  @override
+  String get rsvpMaybe => 'सायद';
+
+  @override
+  String get rsvpNotGoing => 'आउँदैनौं';
+
+  @override
+  String rsvpPeople(int count) {
+    return '$count जना';
+  }
+
+  @override
+  String get rsvpHowMany => 'तपाईंहरू कति जना आउँदै हुनुहुन्छ?';
+
+  @override
+  String get rsvpSave => 'जवाफ सुरक्षित गर्नुहोस्';
+
+  @override
+  String get rsvpSaved => 'जवाफ सुरक्षित भयो।';
+
+  @override
+  String get rsvpYourReply => 'तपाईंको जवाफ';
+
+  @override
+  String get rsvpClosed => 'जवाफ दिने समय सकियो।';
+
+  @override
+  String rsvpPeopleComing(int count) {
+    return '$count जना आउँदैछन्';
+  }
+
+  @override
+  String get rsvpNoEvents => 'देखाउने कुनै कार्यक्रम छैन।';
+
+  @override
+  String get rsvpNoReplies => 'अहिलेसम्म कुनै जवाफ छैन।';
+
+  @override
+  String get rsvpReplyHint =>
+      'तपाईंको परिवार आउँदैछ कि छैन, विद्यालयलाई जानकारी दिनुहोस्।';
+
+  @override
+  String get viewAll => 'सबै हेर्नुहोस्';
+
+  @override
+  String get periodNow => 'अहिले';
+
+  @override
+  String get periodNext => 'अर्को';
+
+  @override
+  String attendanceInMonth(String month) {
+    return '$month को हाजिरी';
+  }
+
+  @override
+  String rollNumber(int roll) {
+    return 'रोल $roll';
+  }
 }

@@ -1,18 +1,18 @@
-import '../../services/home_screen_widget.dart';
 import '../sign_in_screen.dart';
+import 'widget_feed.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/models.dart';
 import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import '../notifications_screen.dart';
 import '../settings_screen.dart';
 import '../school_pages_screen.dart';
+import 'homework_submission_screens.dart' show homeworkSubmissionAction;
 
 /// One tab of a role shell.
 class PortalTab {
@@ -21,15 +21,24 @@ class PortalTab {
     required this.icon,
     required this.selectedIcon,
     required this.build,
+    this.largeTitle = false,
+    this.badge,
   });
   final String label;
   final IconData icon;
   final IconData selectedIcon;
   final Widget Function(BuildContext context, PortalData data) build;
+
+  /// The tab draws its own large title (a [GreetingHeader] or [LargeTitle]) at the top of
+  /// its list; the navigation bar then shows the compact title only once that scrolls away.
+  final bool largeTitle;
+
+  /// Count on the tab icon, from the portal data (e.g. unread messages).
+  final int Function(PortalData data)? badge;
 }
 
-/// Shared frame for every role: app bar with the tab title, one data load for all tabs,
-/// and a bottom bar when there is more than one tab.
+/// Shared frame for every role: an iOS-style navigation bar (bell, account avatar), one data
+/// load for all tabs, and the floating glass tab bar when there is more than one tab.
 class PortalShell extends StatefulWidget {
   const PortalShell({super.key, required this.tabs, this.studentId});
   final List<PortalTab> tabs;
@@ -44,54 +53,116 @@ class PortalShell extends StatefulWidget {
 class _PortalShellState extends State<PortalShell> {
   int _index = 0;
 
+  /// The current tab's large title has scrolled under the navigation bar.
+  bool _scrolled = false;
+
+  /// Badge counts from the last load, for the tab bar (which sits outside the load view).
+  PortalData? _data;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final scrolled = n.metrics.pixels > 40;
+    if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final scheme = Theme.of(context).colorScheme;
     final tabs = widget.tabs;
     final index = _index.clamp(0, tabs.length - 1);
-    // One tab bar for signed-in users: the school's public pages live on Profile.
+    final tab = tabs[index];
+    final showTitle = !tab.largeTitle || _scrolled;
+    final data = _data;
     return AppScaffold(
-      title: Text(tabs[index].label),
-      actions: const [NotificationsButton()],
-      body: LoadView<PortalData>(
-        key: ValueKey('${app.account?.token.hashCode}|${widget.studentId}'),
-        // A refused token (401) is handled by the client: only that account is signed out.
-        load: () async {
-          final r = await app.client!.portalOverview(student: widget.studentId);
-          // Parents: follow each child's absence alerts on this phone.
-          if (r.data.staffPushTopic != null) {
-            await app.setChildTopics([r.data.staffPushTopic!]);
-          } else if (r.data.role == 'guardian' || r.data.role == 'student') {
-            if (context.mounted) await _updateWidget(context, app, r.data);
-            await app.setChildTopics([
-              if (r.data.guardianPushTopic != null) r.data.guardianPushTopic!,
-              for (final c in r.data.children) ...[
-                if (c.pushTopic != null) c.pushTopic!,
-                if (c.sectionPushTopic != null) c.sectionPushTopic!,
-              ],
-            ]);
-          }
-          return r;
-        },
-        builder: (context, data) => KeyedSubtree(
-          key: ValueKey(index),
-          child: tabs[index].build(context, data),
+      title: AnimatedOpacity(
+        opacity: showTitle ? 1 : 0,
+        duration: const Duration(milliseconds: 160),
+        child: Text(tab.label),
+      ),
+      actions: const [NotificationsButton(), _AccountAvatar()],
+      appBarShape: _scrolled
+          ? Border(bottom: BorderSide(color: scheme.outlineVariant, width: 0.6))
+          : null,
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: LoadView<PortalData>(
+          key: ValueKey('${app.account?.token.hashCode}|${widget.studentId}'),
+          // A refused token (401) is handled by the client: only that account is signed out.
+          load: () async {
+            final r = await app.client!.portalOverview(
+              student: widget.studentId,
+            );
+            // Parents: follow each child's absence alerts on this phone.
+            if (r.data.staffPushTopic != null) {
+              await app.setChildTopics([r.data.staffPushTopic!]);
+            } else if (r.data.role == 'guardian' || r.data.role == 'student') {
+              // The "Today" home-screen widget follows the child shown here.
+              if (context.mounted) await updateFamilyWidget(context, r.data);
+              await app.setChildTopics([
+                if (r.data.guardianPushTopic != null) r.data.guardianPushTopic!,
+                for (final c in r.data.children) ...[
+                  if (c.pushTopic != null) c.pushTopic!,
+                  if (c.sectionPushTopic != null) c.sectionPushTopic!,
+                ],
+              ]);
+            }
+            // The teacher's widget waits for the roll call when there is one (_AttendanceDue).
+            if (r.data.role == 'teacher' &&
+                !r.data.has('attendance') &&
+                context.mounted) {
+              await updateTeacherWidget(context, r.data);
+            }
+            if (mounted && !identical(_data, r.data)) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) setState(() => _data = r.data);
+              });
+            }
+            return r;
+          },
+          builder: (context, data) => KeyedSubtree(
+            key: ValueKey(index),
+            child: tab.build(context, data),
+          ),
         ),
       ),
       bottomNavigationBar: tabs.length < 2
           ? null
           : AppBottomNav(
               selectedIndex: index,
-              onSelected: (i) => setState(() => _index = i),
-              destinations: [
+              onSelected: (i) => setState(() {
+                _index = i;
+                _scrolled = false;
+              }),
+              items: [
                 for (final t in tabs)
-                  NavigationDestination(
-                    icon: Icon(t.icon),
-                    selectedIcon: Icon(t.selectedIcon),
+                  AppNavItem(
+                    icon: t.icon,
+                    selectedIcon: t.selectedIcon,
                     label: t.label,
+                    badge: data == null ? 0 : (t.badge?.call(data) ?? 0),
                   ),
               ],
             ),
+    );
+  }
+}
+
+/// The signed-in person's initials in the navigation bar: opens the accounts sheet
+/// (switch between a teacher and a parent login, several schools, add one).
+class _AccountAvatar extends StatelessWidget {
+  const _AccountAvatar();
+
+  @override
+  Widget build(BuildContext context) {
+    final account = context.watch<AppState>().account;
+    if (account == null) return const SizedBox.shrink();
+    return IconButton(
+      key: const Key('header-avatar'),
+      tooltip: AppLocalizations.of(context).accountsTitle,
+      onPressed: () => showAccountSwitcher(context),
+      icon: InitialsAvatar(account.name, size: 32),
     );
   }
 }
@@ -104,14 +175,14 @@ class PortalList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     physics: const AlwaysScrollableScrollPhysics(),
-    padding: listPadding(context, top: 4),
+    padding: listPadding(context, top: 0),
     children: children,
   );
 }
 
-/// "Namaste, name" with today's date.
-class GreetingCard extends StatelessWidget {
-  const GreetingCard({super.key, required this.user, required this.data});
+/// The home tab's large title: today's date, "Namaste, first name", and the school.
+class GreetingHeader extends StatelessWidget {
+  const GreetingHeader({super.key, required this.user, required this.data});
   final PortalAccount user;
   final PortalData data;
 
@@ -119,74 +190,46 @@ class GreetingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     final date = [
       if (data.dayName.isNotEmpty) data.dayName,
       if (data.dateBs.isNotEmpty) bsText(context, data.dateBs),
     ].join(' · ');
     final app = context.watch<AppState>();
     final school = app.account?.schoolName ?? app.school?.name ?? '';
-    const onBrand = Colors.white;
+    final first = user.name.trim().split(RegExp(r'\s+')).first;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-      child: BrandPanel(
-        child: Row(
-          children: [
-            ExcludeSemantics(
-              child: CircleAvatar(
-                radius: 24,
-                backgroundColor: onBrand,
-                child: Text(
-                  user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: AppBrand.of(context).deep,
-                  ),
-                ),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (date.isNotEmpty)
+            Text(
+              date.toUpperCase(),
+              style: t.labelMedium?.copyWith(
+                color: brandVivid(context),
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
               ),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (school.isNotEmpty)
-                    Text(
-                      school,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.labelMedium?.copyWith(
-                        color: onBrand.withValues(alpha: 0.75),
-                      ),
-                    ),
-                  Text(
-                    l.greeting(user.name),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.titleLarge?.copyWith(color: onBrand, fontSize: 19),
-                  ),
-                  if (date.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      date,
-                      style: t.bodyMedium?.copyWith(
-                        color: onBrand.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+          const SizedBox(height: 2),
+          Semantics(
+            header: true,
+            child: Text(
+              l.greeting(first.isEmpty ? user.name : first),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: t.headlineMedium,
             ),
-            // Teacher + parent, or several schools: one tap to the other account.
-            if (app.accounts.length > 1)
-              IconButton(
-                key: const Key('greeting-switch'),
-                tooltip: l.accountsTitle,
-                icon: const Icon(Icons.swap_horiz, color: onBrand),
-                onPressed: () => showAccountSwitcher(context),
-              ),
-          ],
-        ),
+          ),
+          if (school.isNotEmpty)
+            Text(
+              school,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+        ],
       ),
     );
   }
@@ -194,11 +237,19 @@ class GreetingCard extends StatelessWidget {
 
 /// A timetable period: number, subject, teacher/class, time.
 class RoutineSlotCard extends StatelessWidget {
-  const RoutineSlotCard(this.slot, {super.key, this.showClass = false});
+  const RoutineSlotCard(
+    this.slot, {
+    super.key,
+    this.showClass = false,
+    this.highlight,
+  });
   final PortalRoutineSlot slot;
 
   /// Teachers see which class; students see which teacher.
   final bool showClass;
+
+  /// 'now' (going on) or 'next' (the next one today), shown as a tag.
+  final String? highlight;
 
   @override
   Widget build(BuildContext context) {
@@ -215,8 +266,15 @@ class RoutineSlotCard extends StatelessWidget {
       if (who.isNotEmpty) who,
       if (slot.roomNo != null) l.roomNumber(slot.roomNo!),
     ].join(' · ');
+    final now = highlight == 'now';
     return AppCard(
       padding: const EdgeInsets.all(14),
+      color: now
+          ? Color.alphaBlend(
+              scheme.primary.withValues(alpha: 0.07),
+              scheme.surface,
+            )
+          : null,
       child: Row(
         children: [
           Container(
@@ -224,12 +282,16 @@ class RoutineSlotCard extends StatelessWidget {
             height: 48,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.1),
+              color: now
+                  ? scheme.primary
+                  : scheme.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               '${slot.period}',
-              style: t.titleLarge?.copyWith(color: scheme.primary),
+              style: t.titleLarge?.copyWith(
+                color: now ? scheme.onPrimary : scheme.primary,
+              ),
             ),
           ),
           const SizedBox(width: 14),
@@ -237,11 +299,26 @@ class RoutineSlotCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  slot.subject,
-                  style: t.titleSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        slot.subject,
+                        style: t.titleSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (highlight != null) ...[
+                      const SizedBox(width: 6),
+                      StatusPill(
+                        highlight == 'now' ? l.periodNow : l.periodNext,
+                        color: highlight == 'now'
+                            ? StatusColors.success
+                            : StatusColors.info,
+                      ),
+                    ],
+                  ],
                 ),
                 if (details.isNotEmpty) ...[
                   const SizedBox(height: 2),
@@ -271,9 +348,17 @@ class RoutineSlotCard extends StatelessWidget {
 
 /// A homework entry with subject, due date and description.
 class HomeworkCard extends StatelessWidget {
-  const HomeworkCard(this.homework, {super.key, this.expanded = false});
+  const HomeworkCard(
+    this.homework, {
+    super.key,
+    this.expanded = false,
+    this.footer,
+  });
   final PortalHomework homework;
   final bool expanded;
+
+  /// Under the card, e.g. "Submit homework" or a teacher's "Submissions".
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -319,6 +404,7 @@ class HomeworkCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(meta, style: t.bodySmall),
           ],
+          if (footer != null) ...[const SizedBox(height: 4), footer!],
         ],
       ),
     );
@@ -350,10 +436,41 @@ List<Widget> routineSection(
       ),
     ];
   }
-  final slots = limit == null
-      ? data.todayRoutine
-      : data.todayRoutine.take(limit);
-  return [for (final s in slots) RoutineSlotCard(s, showClass: showClass)];
+  // The period going on now (or the next one), when today is the date shown.
+  int minutes(String hhmm) {
+    final p = hhmm.split(':');
+    return p.length < 2
+        ? -1
+        : (int.tryParse(p[0]) ?? 0) * 60 + (int.tryParse(p[1]) ?? 0);
+  }
+
+  final clock = DateTime.now();
+  final today =
+      data.dateAd.isEmpty ||
+      data.dateAd == clock.toIso8601String().substring(0, 10);
+  final nowMin = clock.hour * 60 + clock.minute;
+  final all = data.todayRoutine;
+  final current = today
+      ? all.indexWhere(
+          (s) => minutes(s.startsAt) <= nowMin && nowMin < minutes(s.endsAt),
+        )
+      : -1;
+  final next = today && current < 0
+      ? all.indexWhere((s) => minutes(s.startsAt) > nowMin)
+      : -1;
+  // Show from the current/next period on, so the day's remaining classes come first.
+  final from = limit == null ? 0 : [current, next, 0].firstWhere((i) => i >= 0);
+  final slots = all.skip(from).take(limit ?? all.length).toList();
+  return [
+    for (var i = 0; i < slots.length; i++)
+      RoutineSlotCard(
+        slots[i],
+        showClass: showClass,
+        highlight: from + i == current
+            ? 'now'
+            : (from + i == next ? 'next' : null),
+      ),
+  ];
 }
 
 List<Widget> homeworkSection(
@@ -375,7 +492,24 @@ List<Widget> homeworkSection(
   final items = limit == null
       ? data.recentHomework
       : data.recentHomework.take(limit);
-  return [for (final h in items) HomeworkCard(h, expanded: expanded)];
+  return [
+    for (final h in items)
+      HomeworkCard(
+        h,
+        expanded: expanded,
+        // Families send photos of the finished work; teachers see who has. With submissions
+        // switched off, teachers can still check the photos already sent.
+        footer:
+            h.id > 0 && (data.has('homework_submissions') || h.submissions > 0)
+            ? homeworkSubmissionAction(
+                context,
+                role: data.role,
+                homeworkId: h.id,
+                studentId: data.student?.id,
+              )
+            : null,
+      ),
+  ];
 }
 
 /// Profile tab shared by all roles: identity, accounts, the school's public pages,
@@ -420,6 +554,7 @@ class PortalProfileTab extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return PortalList(
       children: [
+        LargeTitle(l.tabProfile),
         AppCard(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -532,6 +667,7 @@ class ChildSwitcher extends StatelessWidget {
           for (final c in data.children)
             ChoiceChip(
               key: Key('child-${c.id}'),
+              avatar: InitialsAvatar(c.name, size: 24),
               label: Text(
                 c.classLabel.isEmpty ? c.name : '${c.name} · ${c.classLabel}',
               ),
@@ -556,43 +692,72 @@ class QuickAction {
   final int badge;
 }
 
-/// Row of shortcuts (Attendance, Fees, Results, Calendar …), wrapping on narrow phones.
+/// Grid of shortcuts (Attendance, Fees, Results, Calendar …) on one card, four to a row
+/// (six on wide screens), like an iOS home-screen folder.
 class QuickActions extends StatelessWidget {
-  const QuickActions({super.key, required this.actions});
+  const QuickActions({super.key, required this.actions, this.title});
   final List<QuickAction> actions;
 
+  /// Optional header above the card.
+  final String? title;
+
   /// More than this and the rest go behind a "More" tile, so the home screen stays calm.
-  static const maxVisible = 6;
+  static const maxVisible = 8;
 
   void _open(BuildContext context, QuickAction a) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => a.screen()));
 
-  Widget _tile(
+  static Widget tile(
     BuildContext context,
     QuickAction a,
     double width, {
-    VoidCallback? onTap,
+    required VoidCallback onTap,
   }) {
     final t = Theme.of(context).textTheme;
-    Widget icon = IconBadge(a.icon, size: 36);
-    if (a.badge > 0) icon = Badge(label: Text('${a.badge}'), child: icon);
+    final accent = brandVivid(context);
+    Widget icon = Container(
+      width: 50,
+      height: 50,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(15),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            accent.withValues(alpha: 0.18),
+            accent.withValues(alpha: 0.08),
+          ],
+        ),
+      ),
+      child: Icon(a.icon, color: accent, size: 25),
+    );
+    if (a.badge > 0) {
+      icon = Badge(label: Text('${a.badge}'), child: icon);
+    }
     return SizedBox(
       width: width,
-      child: Card(
+      child: Semantics(
+        button: true,
+        label: a.badge > 0 ? '${a.label}, ${a.badge}' : a.label,
+        excludeSemantics: true,
         child: InkWell(
-          onTap: onTap ?? () => _open(context, a),
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
             child: Column(
               children: [
                 icon,
-                const SizedBox(height: 6),
+                const SizedBox(height: 7),
                 Text(
                   a.label,
                   maxLines: 2,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
-                  style: t.labelMedium,
+                  style: t.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
                 ),
               ],
             ),
@@ -606,64 +771,73 @@ class QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     if (actions.isEmpty) return const SizedBox.shrink();
     final l = AppLocalizations.of(context);
-    final overflow = actions.length > maxVisible;
-    final shown = overflow ? actions.take(maxVisible - 1).toList() : actions;
-    final rest = overflow
-        ? actions.skip(maxVisible - 1).toList()
-        : const <QuickAction>[];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final perRow = box.maxWidth >= 520 ? 6 : 3;
-          final width = (box.maxWidth - (perRow - 1) * 8) / perRow;
-          return _EqualRows(
-            perRow: perRow,
-            children: [
-              for (final a in shown) _tile(context, a, width),
-              if (overflow)
-                _tile(
-                  context,
-                  QuickAction(
-                    Icons.apps,
-                    l.tabMore,
-                    () => const SizedBox.shrink(),
-                    badge: rest.fold(0, (n, a) => n + a.badge),
-                  ),
-                  width,
-                  onTap: () => showModalBottomSheet<void>(
-                    context: context,
-                    builder: (ctx) => SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        child: LayoutBuilder(
-                          builder: (ctx, b) {
-                            final w = (b.maxWidth - 2 * 8) / 3;
-                            return _EqualRows(
-                              perRow: 3,
-                              children: [
-                                for (final a in rest)
-                                  _tile(
-                                    ctx,
-                                    a,
-                                    w,
-                                    onTap: () {
-                                      Navigator.pop(ctx);
-                                      _open(context, a);
-                                    },
-                                  ),
-                              ],
-                            );
-                          },
+    return LayoutBuilder(
+      builder: (context, box) {
+        final perRow = box.maxWidth >= 560 ? 6 : 4;
+        final limit = perRow * 2;
+        final overflow = actions.length > limit;
+        final shown = overflow ? actions.take(limit - 1).toList() : actions;
+        final rest = overflow
+            ? actions.skip(limit - 1).toList()
+            : const <QuickAction>[];
+        // Card inset 16 each side, 6 inside.
+        final width = (box.maxWidth - 32 - 12) / perRow;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (title != null) SectionHeader(title!),
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              child: _EqualRows(
+                perRow: perRow,
+                children: [
+                  for (final a in shown)
+                    tile(context, a, width, onTap: () => _open(context, a)),
+                  if (overflow)
+                    tile(
+                      context,
+                      QuickAction(
+                        Icons.apps_rounded,
+                        l.tabMore,
+                        () => const SizedBox.shrink(),
+                        badge: rest.fold(0, (n, a) => n + a.badge),
+                      ),
+                      width,
+                      onTap: () => showModalBottomSheet<void>(
+                        context: context,
+                        builder: (ctx) => SafeArea(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+                            child: LayoutBuilder(
+                              builder: (ctx, b) {
+                                final w = b.maxWidth / 4;
+                                return _EqualRows(
+                                  perRow: 4,
+                                  children: [
+                                    for (final a in rest)
+                                      tile(
+                                        ctx,
+                                        a,
+                                        w,
+                                        onTap: () {
+                                          Navigator.pop(ctx);
+                                          _open(context, a);
+                                        },
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -680,15 +854,13 @@ class _EqualRows extends StatelessWidget {
     children: [
       for (var i = 0; i < children.length; i += perRow)
         Padding(
-          padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+          padding: EdgeInsets.only(top: i == 0 ? 0 : 4),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (var j = i; j < i + perRow && j < children.length; j++) ...[
-                  if (j > i) const SizedBox(width: 8),
+                for (var j = i; j < i + perRow && j < children.length; j++)
                   children[j],
-                ],
               ],
             ),
           ),
@@ -724,6 +896,7 @@ class _AccountSwitcher extends StatelessWidget {
       'teacher' => l.roleTeacher,
       'admin' => l.roleAdmin,
       'accountant' => l.roleAccountant,
+      'editor' => l.editorRole,
       'student' => l.roleStudent,
       _ => l.roleGuardian,
     };
@@ -809,43 +982,4 @@ class _AccountSwitcher extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Keeps the "Today" home-screen widget in step with the child shown in the portal.
-Future<void> _updateWidget(
-  BuildContext context,
-  AppState app,
-  PortalData d,
-) async {
-  final child = d.student;
-  if (child == null) return;
-  final l = AppLocalizations.of(context);
-  final first = child.name.split(' ').first;
-  final exam = d.nextExam;
-  await app.updateTodayWidget(
-    TodayWidgetData(
-      title: '${child.name} · ${app.school?.name ?? ''}',
-      hiddenTitle: app.school?.name ?? '',
-      attendance: switch (d.todayAttendance) {
-        'present' => l.widgetPresent(first),
-        'absent' => l.widgetAbsent(first),
-        'late' => l.widgetLate(first),
-        'leave' => l.widgetLeave(first),
-        _ => d.isSaturday ? l.widgetDayOff : l.widgetNotMarked,
-      },
-      fees: d.feesDue == null
-          ? l.widgetNoFees
-          : (d.feesOverdue
-                ? l.widgetFeesOverdue(d.feesDue!)
-                : l.widgetFeesDue(d.feesDue!)),
-      exam: exam == null
-          ? null
-          : switch (exam.daysLeft) {
-              0 => l.widgetExamToday(exam.paper.subject),
-              1 => l.widgetExamTomorrow(exam.paper.subject),
-              _ => l.widgetExamIn(exam.paper.subject, exam.daysLeft),
-            },
-    ),
-    prompt: l.widgetLockedPrompt,
-  );
 }

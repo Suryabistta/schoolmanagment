@@ -30,7 +30,13 @@ void main() {
       await tester.tap(find.byKey(const Key('sign-in-submit')));
       await tester.pumpAndSettle();
 
-      // Countdown on the Today tab.
+      // Countdown on the Today tab (under the child's card and the shortcuts).
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('exam-countdown')),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('exam-countdown')), findsOneWidget);
       expect(find.text('Next exam · Second Terminal'), findsOneWidget);
       expect(find.text('5'), findsOneWidget);

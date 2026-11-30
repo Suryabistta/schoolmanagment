@@ -2,5 +2,25 @@
 <resources>
     <string name="today_widget_name">आज विद्यालय</string>
     <string name="today_widget_description">बच्चाको हाजिरी, शुल्क र अर्को परीक्षा</string>
+    <string name="staff_widget_name">विद्यालयको दिन</string>
+    <string name="staff_widget_description">शिक्षक: अर्को कक्षा, लिन बाँकी हाजिरी, सन्देश। प्रशासक: आजको हाजिरी, इनबक्स, आज उठेको शुल्क।</string>
     <string name="today_widget_signed_out">विद्यालय एपमा साइन इन गर्नुहोस्</string>
+
+    <string name="widget_preview_child">आरव शर्मा</string>
+    <string name="widget_preview_child_initials">आश</string>
+    <string name="widget_preview_school">तपाईंको विद्यालय</string>
+    <string name="widget_preview_date">शुक्रबार, ५ मंसिर</string>
+    <string name="widget_preview_updated">७:४५ मा अद्यावधिक</string>
+    <string name="widget_preview_attendance">हाजिरी</string>
+    <string name="widget_preview_in_school">आज विद्यालयमा</string>
+    <string name="widget_preview_fees">शुल्क</string>
+    <string name="widget_preview_fees_due">रु. २,५०० बाँकी</string>
+    <string name="widget_preview_exam">अर्को परीक्षा</string>
+    <string name="widget_preview_exam_in">३ दिनमा विज्ञान परीक्षा</string>
+    <string name="widget_preview_class">अर्को कक्षा</string>
+    <string name="widget_preview_class_at">१०:१५ · कक्षा ७ – क · विज्ञान</string>
+    <string name="widget_preview_roll_call">कक्षाको हाजिरी</string>
+    <string name="widget_preview_roll_call_due">२ कक्षाको हाजिरी बाँकी</string>
+    <string name="widget_preview_messages">सन्देश</string>
+    <string name="widget_preview_unread">३ नपढिएका</string>
 </resources>

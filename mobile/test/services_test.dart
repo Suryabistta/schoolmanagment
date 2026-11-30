@@ -63,26 +63,33 @@ void main() {
 
   test('the hidden home-screen widget shows the school, never the child', () {
     const data = TodayWidgetData(
-      title: 'Aarav Sharma · Everest Academy',
+      title: 'Aarav Sharma',
+      subtitle: 'Everest Academy',
+      initials: 'AS',
       hiddenTitle: 'Everest Academy',
-      attendance: 'Aarav was marked absent today',
-      fees: 'Fees overdue: Rs. 2,500.00',
+      hiddenInitials: 'EA',
+      brand: 0xFF003893,
+      rows: [
+        WidgetRow(
+          WidgetLine(
+            WidgetIcon.absent,
+            WidgetTone.bad,
+            'Attendance',
+            'Absent today',
+          ),
+        ),
+      ],
     );
-    final hidden = todayWidgetLines(data, hidden: true, prompt: 'Open the app');
-    expect(hidden, {
+    final p = widgetPayload(data, prompt: 'Open the app')!;
+    expect(p.hidden, {
       'title': 'Everest Academy',
-      'line1': 'Open the app',
-      'line2': '',
-      'line3': '',
+      'initials': 'EA',
+      'brand': 0xFF003893,
+      'prompt': 'Open the app',
     });
-    expect(
-      todayWidgetLines(data, hidden: false, prompt: 'x')['title'],
-      'Aarav Sharma · Everest Academy',
-    );
-    expect(
-      todayWidgetLines(null, hidden: false, prompt: 'x').values.join(),
-      '',
-    );
+    expect(p.shown['title'], 'Aarav Sharma');
+    expect((p.shown['rows'] as List).single, containsPair('tone', 'bad'));
+    expect(widgetPayload(null, prompt: 'x'), isNull);
   });
 
   test('uncaught errors are reported, and async ones do not crash the app', () {

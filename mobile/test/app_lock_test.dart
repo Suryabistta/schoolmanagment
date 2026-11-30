@@ -216,8 +216,8 @@ void main() {
       );
       expect(_lockScreen, findsOneWidget);
       // The portal is built underneath, but a screen reader can't read it...
-      expect(find.textContaining('Ram Sharma'), findsWidgets);
-      expect(find.bySemanticsLabel(RegExp('Ram Sharma')), findsNothing);
+      expect(find.textContaining('Namaste, Ram'), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('Namaste, Ram')), findsNothing);
       expect(find.bySemanticsLabel('Unlock'), findsOneWidget);
       // ...and nothing there takes a tap or keyboard focus.
       final content = find.byKey(const Key('app-lock-content'));
@@ -237,7 +237,7 @@ void main() {
       await tester.tap(find.byKey(const Key('app-unlock')));
       await tester.pumpAndSettle();
       expect(_lockScreen, findsNothing);
-      expect(find.bySemanticsLabel(RegExp('Ram Sharma')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('Namaste, Ram')), findsWidgets);
       expect(tester.widget<ExcludeSemantics>(content).excluding, isFalse);
       semantics.dispose();
     },

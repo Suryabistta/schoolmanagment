@@ -29,7 +29,7 @@ class AppTheme {
   static const warning = Color(0xFFB45309);
   static const info = Color(0xFF0369A1);
 
-  static const radius = 16.0;
+  static const radius = 18.0;
 
   /// The school colour is used as-is only when white text on it stays readable (dark enough).
   static Color brandFor(School? school) {
@@ -70,9 +70,10 @@ class AppTheme {
           : const Color(0xFF5B6472),
       outline: dark ? const Color(0xFF8B93A1) : const Color(0xFF6B7280),
       outlineVariant: dark ? const Color(0xFF2A2E36) : const Color(0xFFE5E7EB),
+      // The page background: a cool, iOS-like grey so white cards lift off it.
       surfaceContainerLowest: dark
           ? const Color(0xFF0E0F12)
-          : const Color(0xFFF5F6F8),
+          : const Color(0xFFF2F4F7),
       surfaceContainerLow: dark
           ? const Color(0xFF1B1E24)
           : const Color(0xFFF9FAFB),
@@ -90,6 +91,13 @@ class AppTheme {
       displayColor: scheme.onSurface,
     );
     final textTheme = text.copyWith(
+      // Large titles (tab roots, greeting): heavy and tight, like iOS large titles.
+      headlineMedium: text.headlineMedium?.copyWith(
+        fontSize: 30,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.8,
+        height: 1.15,
+      ),
       headlineSmall: text.headlineSmall?.copyWith(
         fontWeight: FontWeight.w700,
         letterSpacing: -0.3,
@@ -107,9 +115,11 @@ class AppTheme {
     );
 
     final border = BorderSide(color: scheme.outlineVariant);
+    // Light mode: cards float on a soft shadow with a barely-there edge; dark mode keeps a
+    // visible border (shadows don't show on dark backgrounds).
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
-      side: border,
+      side: dark ? border : const BorderSide(color: Color(0x0D0F172A)),
     );
     final input = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
@@ -149,18 +159,23 @@ class AppTheme {
                 TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
               },
             ),
+      // iOS-style navigation bar: same colour as the page, centred compact title.
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surfaceContainerLowest,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        titleTextStyle: textTheme.titleLarge?.copyWith(fontSize: 20),
+        centerTitle: true,
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          fontSize: 17,
+          letterSpacing: -0.2,
+        ),
       ),
       cardTheme: CardThemeData(
         color: scheme.surface,
-        elevation: 0,
+        elevation: dark ? 0 : 1,
+        shadowColor: const Color(0x140F172A),
         shape: shape,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,

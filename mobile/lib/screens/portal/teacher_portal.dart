@@ -1,3 +1,4 @@
+import 'admin_screens.dart' show StudentDirectory;
 import 'gate_screen.dart';
 import 'homework_timetable_screens.dart';
 import 'package:flutter/material.dart';
@@ -6,10 +7,14 @@ import '../../api/api_client.dart';
 import '../../api/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui.dart';
+import 'engagement_screens.dart' show MeetingsScreen;
 import 'feature_screens.dart';
 import 'leave_screen.dart';
 import 'more_screens.dart';
 import 'portal_widgets.dart';
+import 'sms_screens.dart' show SmsComposeScreen;
+import 'staff_checkin.dart';
+import 'widget_feed.dart';
 
 /// Teacher portal: today, attendance, homework, profile.
 class TeacherPortal extends StatelessWidget {
@@ -25,25 +30,45 @@ class TeacherPortal extends StatelessWidget {
           label: l.tabToday,
           icon: Icons.today_outlined,
           selectedIcon: Icons.today,
+          largeTitle: true,
           build: (context, data) => PortalList(
             children: [
-              GreetingCard(user: account, data: data),
+              GreetingHeader(user: account, data: data),
+              // Their own check-in for the day (only when the school has switched it on).
+              if (data.has('staff_checkin')) const StaffCheckInCard(),
               // What still needs doing today comes first.
-              if (data.has('attendance')) const _AttendanceDue(),
+              if (data.has('attendance')) _AttendanceDue(data: data),
               // Daily jobs first; occasional ones end up behind "More".
               QuickActions(
                 actions: [
+                  if (data.has('chat'))
+                    QuickAction(
+                      Icons.chat_bubble_outline,
+                      l.messagesTitle,
+                      () => const MessagesScreen(isTeacher: true),
+                      badge: data.unreadMessages,
+                    ),
+                  // Their own classes' students (no parents' details: that stays with the office).
                   QuickAction(
-                    Icons.chat_bubble_outline,
-                    l.messagesTitle,
-                    () => const MessagesScreen(isTeacher: true),
-                    badge: data.unreadMessages,
+                    Icons.school_outlined,
+                    l.statStudents,
+                    () => AppScaffold(
+                      title: Text(l.statStudents),
+                      body: const StudentDirectory(),
+                    ),
                   ),
                   if (data.has('push'))
                     QuickAction(
                       Icons.notification_add_outlined,
                       l.classNoticeTitle,
                       () => const ClassNoticeScreen(),
+                    ),
+                  // Class teachers: SMS to their own sections' parents.
+                  if (data.canSendSms)
+                    QuickAction(
+                      Icons.sms_outlined,
+                      l.smsTitle,
+                      () => const SmsComposeScreen(),
                     ),
                   if (data.has('exams'))
                     QuickAction(
@@ -63,11 +88,18 @@ class TeacherPortal extends StatelessWidget {
                       l.tabNotices,
                       () => const PortalNoticesScreen(),
                     ),
-                  if (data.has('attendance'))
+                  if (data.has('leave'))
                     QuickAction(
                       Icons.event_busy_outlined,
                       l.leaveTitle,
                       () => const LeaveScreen(isStaff: true),
+                    ),
+                  // Parent–teacher meetings for their own classes.
+                  if (data.has('meetings'))
+                    QuickAction(
+                      Icons.groups_outlined,
+                      l.ptmShort,
+                      () => const MeetingsScreen(),
                     ),
                   QuickAction(
                     Icons.calendar_month_outlined,
@@ -141,6 +173,7 @@ class TeacherPortal extends StatelessWidget {
           label: l.tabProfile,
           icon: Icons.person_outline,
           selectedIcon: Icons.person,
+          largeTitle: true,
           build: (context, data) => PortalProfileTab(
             user: account,
             data: data,
@@ -155,7 +188,10 @@ class TeacherPortal extends StatelessWidget {
 /// One card per class whose roll call is not finished today; taps straight into it.
 /// Shows nothing while loading, on a holiday, or once every class is marked.
 class _AttendanceDue extends StatefulWidget {
-  const _AttendanceDue();
+  const _AttendanceDue({required this.data});
+
+  /// The portal overview: with the roll call it fills the home-screen widget.
+  final PortalData data;
 
   @override
   State<_AttendanceDue> createState() => _AttendanceDueState();
@@ -164,8 +200,21 @@ class _AttendanceDue extends StatefulWidget {
 class _AttendanceDueState extends State<_AttendanceDue> {
   late Future<Loaded<RollCallSections>> _sections = _load();
 
-  Future<Loaded<RollCallSections>> _load() =>
-      portalLoad(context, (c) => c.rollCallSections());
+  Future<Loaded<RollCallSections>> _load() async {
+    final r = await portalLoad(context, (c) => c.rollCallSections());
+    // The home-screen widget: next class and messages, and the registers still to take.
+    if (mounted) {
+      await updateTeacherWidget(context, widget.data, registers: r.data);
+    }
+    return r;
+  }
+
+  @override
+  void didUpdateWidget(_AttendanceDue old) {
+    super.didUpdateWidget(old);
+    // The portal reloaded (pull to refresh, back online): so may the roll call.
+    if (!identical(old.data, widget.data)) _sections = _load();
+  }
 
   Future<void> _open(RollCallSection s) async {
     await Navigator.of(context).push(

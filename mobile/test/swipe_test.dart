@@ -26,6 +26,7 @@ Future<FakeApi> _signIn(WidgetTester tester, String login) async {
 }
 
 Future<void> _open(WidgetTester tester, String action) async {
+  await scrollToShortcuts(tester);
   if (find.text(action).hitTestable().evaluate().isEmpty &&
       find.text('More').evaluate().isNotEmpty) {
     await _tap(tester, find.text('More'));

@@ -9,12 +9,17 @@ import 'app_state.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/detail_screens.dart';
 import 'screens/notifications_screen.dart';
+import 'screens/portal/accounts_screens.dart' show CollectionScreen;
+import 'screens/portal/admin_screens.dart' show InquiriesScreen;
 import 'screens/portal/feature_screens.dart' show AttendanceScreen, FeesScreen;
+import 'screens/portal/leave_screen.dart' show LeaveScreen;
 import 'screens/portal/more_screens.dart' show ChatScreen;
+import 'screens/portal/widget_feed.dart' show widgetTargetScreen;
 import 'screens/portal_screen.dart';
 import 'screens/sign_in_screen.dart';
 import 'services/deep_links.dart';
 import 'services/error_reporting.dart';
+import 'services/home_screen_widget.dart' show widgetLinkKind;
 import 'services/push_service.dart';
 import 'services/response_cache.dart';
 import 'services/session_store.dart';
@@ -42,6 +47,10 @@ Future<void> main() async {
   );
   runApp(ChangeNotifierProvider.value(value: app, child: const SchoolApp()));
   await app.bootstrap();
+  // Home-screen widget rows: the tap that started the app, then any while it runs.
+  app.homeWidget.taps.listen((link) => openFromWidget(app, link));
+  final widgetTap = await app.homeWidget.launchedFrom();
+  if (widgetTap != null) unawaited(openFromWidget(app, widgetTap));
   await push.init(
     onOpen: (data) => openFromPush(app, data),
     onForeground: (data) {
@@ -55,7 +64,8 @@ Future<void> main() async {
           action:
               (data['slug'] ?? data['url']) != null ||
                   data['type'] == 'announcement' ||
-                  data['type'] == 'message'
+                  data['type'] == 'message' ||
+                  isStaffAlert(data)
               ? SnackBarAction(
                   label: open,
                   onPressed: () => openFromPush(app, data),
@@ -71,6 +81,38 @@ Future<void> main() async {
 /// Notification tap: picks the screen (and the saved account it belongs to) and opens it.
 /// Waits for the app to finish starting when the tap launched it.
 Future<void> openFromPush(AppState app, Map<String, String> data) async {
+  await _started(app);
+  await openPlan(
+    app,
+    planDeepLink(
+      data,
+      accounts: app.accounts,
+      current: app.account,
+      currentApiUrl: app.apiUrl,
+      topicsOf: app.topicsOf,
+    ),
+  );
+}
+
+/// Home-screen widget row tap: opens that screen as the account the widget shows.
+Future<void> openFromWidget(AppState app, Uri link) async {
+  final kind = widgetLinkKind(link);
+  if (kind == null) return;
+  await _started(app);
+  await openPlan(
+    app,
+    planWidgetLink(
+      link,
+      accounts: app.accounts,
+      current: app.account,
+      owner: await app.widgetOwner(kind),
+      keyOf: AppState.accountKey,
+    ),
+  );
+}
+
+/// When a tap launched the app, waits (up to 5 s) for it to finish starting.
+Future<void> _started(AppState app) async {
   for (
     var i = 0;
     i < 50 && (!app.ready || navigatorKey.currentState == null);
@@ -78,13 +120,10 @@ Future<void> openFromPush(AppState app, Map<String, String> data) async {
   ) {
     await Future<void>.delayed(const Duration(milliseconds: 100));
   }
-  final plan = planDeepLink(
-    data,
-    accounts: app.accounts,
-    current: app.account,
-    currentApiUrl: app.apiUrl,
-    topicsOf: app.topicsOf,
-  );
+}
+
+/// Switches to the plan's account when needed and opens its screen.
+Future<void> openPlan(AppState app, DeepLinkPlan plan) async {
   if (plan.target == DeepTarget.none) return;
   if (plan.switchTo != null) {
     await app.useAccount(plan.switchTo!);
@@ -116,6 +155,23 @@ Future<void> openFromPush(AppState app, Map<String, String> data) async {
       if (app.signedIn) push(AttendanceScreen(studentId: plan.id));
     case DeepTarget.fees:
       if (app.signedIn) push(FeesScreen(studentId: plan.id));
+    case DeepTarget.inquiries:
+      if (app.signedIn) {
+        push(InquiriesScreen(type: plan.inquiryType ?? 'admission'));
+      }
+    case DeepTarget.deposits:
+      if (app.signedIn) push(const CollectionScreen());
+    case DeepTarget.leaveReview:
+      if (app.signedIn) push(const LeaveScreen(isStaff: true));
+    case DeepTarget.exams:
+    case DeepTarget.timetable:
+    case DeepTarget.registers:
+    case DeepTarget.messages:
+    case DeepTarget.schoolAttendance:
+    case DeepTarget.adminInbox:
+    case DeepTarget.collection:
+      final screen = widgetTargetScreen(ctx, plan, app.account);
+      if (app.signedIn && screen != null) push(screen);
     case DeepTarget.none:
       break;
   }

@@ -82,28 +82,45 @@ class AppState extends ChangeNotifier {
 
   DraftStore get drafts => settings.drafts;
 
-  /// Last "Today" summary, so locking/unlocking the app can re-hide or re-show it.
-  TodayWidgetData? _widgetData;
-  String _widgetPrompt = '';
+  /// Whose data each home-screen widget shows, since the app started (before that the
+  /// widget's own record says, see [widgetOwner]).
+  final _widgetOwners = <HomeWidgetKind, String>{};
 
-  /// Whose data the home-screen widget shows (null: unknown, e.g. left from an earlier run).
-  String? _widgetOwner;
-
-  /// Updates the home-screen widget from the portal (parents and students).
+  /// Updates a home-screen widget from the portal: the child's day (parents and students)
+  /// or the staff one, as [TodayWidgetData.kind] says. Details stay hidden under the app lock.
   Future<void> updateTodayWidget(
     TodayWidgetData data, {
     required String prompt,
   }) {
-    _widgetData = data;
-    _widgetPrompt = prompt;
-    _widgetOwner = account == null ? null : accountKey(account!);
-    return homeWidget.show(data, hidden: appLock, prompt: prompt);
+    final owner = account == null ? null : accountKey(account!);
+    if (owner == null) {
+      _widgetOwners.remove(data.kind);
+    } else {
+      _widgetOwners[data.kind] = owner;
+    }
+    return homeWidget.show(
+      data.kind,
+      data,
+      hidden: appLock,
+      prompt: prompt,
+      owner: owner,
+    );
   }
 
-  Future<void> _clearTodayWidget() async {
-    _widgetData = null;
-    _widgetOwner = null;
-    await homeWidget.show(null, hidden: true, prompt: '');
+  /// The account (its [accountKey]) whose data the [kind] widget shows, so a tap on it opens
+  /// that account's screens. Null: nobody's, or unknown.
+  Future<String?> widgetOwner(HomeWidgetKind kind) async =>
+      _widgetOwners[kind] ?? await homeWidget.ownerOf(kind);
+
+  /// Clears the widgets showing [owner]'s data or nobody known's; with no [owner], all of them.
+  Future<void> _clearTodayWidget([String? owner]) async {
+    for (final kind in HomeWidgetKind.values) {
+      final shows = await widgetOwner(kind);
+      if (owner != null && shows != null && shows != owner) continue;
+      _widgetOwners.remove(kind);
+      // The lock flag is shared: the other widget stays as the app lock says.
+      await homeWidget.show(kind, null, hidden: appLock, prompt: '');
+    }
   }
 
   /// False while the phone has no network at all (shows the offline strip).
@@ -358,7 +375,7 @@ class AppState extends ChangeNotifier {
     await cache.clearPrefix('$scope ');
     if (!keepDrafts) await drafts.clearScope(scope);
     await sharedFiles.purge();
-    if (_widgetOwner == null || _widgetOwner == key) await _clearTodayWidget();
+    await _clearTodayWidget(key);
     final topics = settings.accountTopics..remove(key);
     await settings.setAccountTopics(topics);
     if (accounts.isEmpty) {
@@ -654,9 +671,7 @@ class AppState extends ChangeNotifier {
     }
     await settings.setAppLock(on);
     await settings.setAppLockOffered();
-    if (_widgetData != null) {
-      await homeWidget.show(_widgetData, hidden: on, prompt: _widgetPrompt);
-    }
+    await homeWidget.setHidden(on);
     notifyListeners();
     return true;
   }

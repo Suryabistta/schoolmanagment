@@ -27,6 +27,7 @@ void main() {
 
       // ID card sits behind "More" when it is not on the home grid. Scroll targets to
       // mid-screen: the see-through bottom bar would take a tap at the bottom edge.
+      await scrollToShortcuts(tester);
       if (find.text('ID card').evaluate().isEmpty) {
         await Scrollable.ensureVisible(
           tester.element(find.text('More').first),
@@ -36,6 +37,11 @@ void main() {
         await tester.tap(find.text('More').first);
         await tester.pumpAndSettle();
       }
+      await Scrollable.ensureVisible(
+        tester.element(find.text('ID card').last),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('ID card').last);
       await tester.pumpAndSettle();
 

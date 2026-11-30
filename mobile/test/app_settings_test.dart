@@ -13,7 +13,7 @@ import 'support/harness.dart';
 
 /// Settings, as a signed-in user reaches it: Profile, then Settings.
 Future<void> openSettings(WidgetTester tester) async {
-  await tester.tap(find.byType(NavigationDestination).last);
+  await tester.tap(find.byType(AppTabButton).last);
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(const Key('open-settings')));
   await tester.pumpAndSettle();
@@ -77,7 +77,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await signInParent(tester);
-    expect(find.text('Namaste, Ram Sharma'), findsOneWidget);
+    expect(find.text('Namaste, Ram'), findsOneWidget);
 
     await openSettings(tester);
     await tester.tap(find.byKey(const Key('language-ne')));
@@ -121,7 +121,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(BackdropFilter), findsOneWidget); // nowhere else
-      final theme = Theme.of(tester.element(find.text('Namaste, Ram Sharma')));
+      final theme = Theme.of(tester.element(find.text('Namaste, Ram')));
       expect(theme.brightness, Brightness.light);
       expect(theme.colorScheme.surface, Colors.white);
     },

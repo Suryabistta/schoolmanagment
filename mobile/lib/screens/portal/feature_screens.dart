@@ -10,6 +10,8 @@ import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/documents.dart';
 import '../../widgets/ui.dart';
+import '../detail_screens.dart' show openEvent;
+import 'engagement_screens.dart' show rsvpLabel;
 
 /// Loads portal data. A rejected token (401) is reported by the client itself, which signs
 /// only that account out of the phone (see [AppState.sessionExpired]).
@@ -786,6 +788,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
               for (final e in cal.entries)
                 AppCard(
                   padding: const EdgeInsets.symmetric(vertical: 4),
+                  // An event opens its page (parents reply to it there).
+                  onTap: e.kind == 'event' && e.slug != null
+                      ? () => openEvent(context, e.slug!)
+                      : null,
                   child: ListTile(
                     leading: IconBadge(
                       e.kind == 'event'
@@ -808,6 +814,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         bsText(context, e.dateBs),
                         e.kind == 'event' ? l.eventLabel : l.holidayLabel,
                         if (e.location != null) e.location!,
+                        if (e.myReply != null)
+                          '${l.rsvpYourReply}: ${rsvpLabel(l, e.myReply!)}',
                       ].join(' · '),
                     ),
                   ),
@@ -844,96 +852,98 @@ class PortalNoticesScreen extends StatelessWidget {
               )
             : LazyList(
                 padding: listPadding(context, top: 4),
-                rows: [
-                  for (final n in notices)
-                    (_) => AppCard(
-                      onTap: () => _open(context, n),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          IconBadge(
-                            n.isPinned
-                                ? Icons.push_pin_outlined
-                                : Icons.campaign_outlined,
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (n.audience != null) ...[
-                                  StatusPill(
-                                    l.forClass(n.audience!),
-                                    color: StatusColors.info,
-                                  ),
-                                  const SizedBox(height: 6),
-                                ],
-                                Text(
-                                  n.title,
-                                  style: Theme.of(context).textTheme.titleSmall,
-                                ),
-                                if (n.publishedBs != null)
-                                  Text(
-                                    bsText(context, n.publishedBs),
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
+                rows: [for (final n in notices) (_) => PortalNoticeTile(n)],
               ),
       ),
     );
   }
+}
 
-  void _open(BuildContext context, PortalNotice n) {
+/// One class or school notice: pinned/notice icon, who it is for, title and date.
+/// Opens the whole notice in a sheet.
+class PortalNoticeTile extends StatelessWidget {
+  const PortalNoticeTile(this.notice, {super.key});
+  final PortalNotice notice;
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.7,
-        maxChildSize: 0.95,
-        builder: (ctx, scroll) => ListView(
-          controller: scroll,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          children: [
-            if (n.audience != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: StatusPill(
-                  l.forClass(n.audience!),
-                  color: StatusColors.info,
-                ),
-              ),
-            const SizedBox(height: 8),
-            Text(n.title, style: Theme.of(ctx).textTheme.titleLarge),
-            if (n.publishedBs != null)
-              Text(
-                bsText(ctx, n.publishedBs),
-                style: Theme.of(ctx).textTheme.bodySmall,
-              ),
-            const SizedBox(height: 16),
-            if (n.attachmentUrl != null) ...[
-              AppButton(
-                icon: Icons.attach_file,
-                label: l.openAttachment,
-                onPressed: () => openExternal(ctx, n.attachmentUrl),
-              ),
-              const SizedBox(height: 16),
-            ],
-            HtmlContent(n.contentHtml),
-          ],
-        ),
+    final n = notice;
+    return AppCard(
+      onTap: () => openPortalNotice(context, n),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconBadge(
+            n.isPinned ? Icons.push_pin_outlined : Icons.campaign_outlined,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (n.audience != null) ...[
+                  StatusPill(l.forClass(n.audience!), color: StatusColors.info),
+                  const SizedBox(height: 6),
+                ],
+                Text(n.title, style: Theme.of(context).textTheme.titleSmall),
+                if (n.publishedBs != null)
+                  Text(
+                    bsText(context, n.publishedBs),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// The whole notice in a sheet: audience, title, date, attachment and text.
+void openPortalNotice(BuildContext context, PortalNotice n) {
+  final l = AppLocalizations.of(context);
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      maxChildSize: 0.95,
+      builder: (ctx, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
+          if (n.audience != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: StatusPill(
+                l.forClass(n.audience!),
+                color: StatusColors.info,
+              ),
+            ),
+          const SizedBox(height: 8),
+          Text(n.title, style: Theme.of(ctx).textTheme.titleLarge),
+          if (n.publishedBs != null)
+            Text(
+              bsText(ctx, n.publishedBs),
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
+          const SizedBox(height: 16),
+          if (n.attachmentUrl != null) ...[
+            AppButton(
+              icon: Icons.attach_file,
+              label: l.openAttachment,
+              onPressed: () => openExternal(ctx, n.attachmentUrl),
+            ),
+            const SizedBox(height: 16),
+          ],
+          HtmlContent(n.contentHtml),
+        ],
+      ),
+    ),
+  );
 }
 
 // ---- Roll call (teachers, admins) ---------------------------------------------

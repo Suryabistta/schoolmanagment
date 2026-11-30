@@ -95,7 +95,7 @@ void main() {
       await _submit(tester);
       expect(api.logins.single['school'], 'everest');
       expect(app.account?.role, 'student');
-      expect(find.text('Namaste, Aarav Sharma'), findsOneWidget);
+      expect(find.text('Namaste, Aarav'), findsOneWidget);
     },
   );
 

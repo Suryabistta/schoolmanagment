@@ -44,7 +44,8 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="school_updates" />
-        <!-- "Today" home-screen widget (data written by the app via home_widget). -->
+        <!-- Home-screen widgets (data written by the app via home_widget): the child's day
+             for parents and students, the school day for staff. -->
         <receiver
             android:name=".TodayWidgetProvider"
             android:exported="false"
@@ -55,6 +56,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/today_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".StaffWidgetProvider"
+            android:exported="false"
+            android:label="@string/staff_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/staff_widget_info" />
         </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
@@ -82,6 +94,10 @@
         <intent>
             <action android:name="android.intent.action.SENDTO"/>
             <data android:scheme="mailto"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="sms"/>
         </intent>
         <intent>
             <action android:name="android.intent.action.VIEW"/>

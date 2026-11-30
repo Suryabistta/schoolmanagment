@@ -20,6 +20,7 @@ Future<void> _signIn(WidgetTester tester, String login, String secret) async {
 }
 
 Future<void> _open(WidgetTester tester, String action) async {
+  await scrollToShortcuts(tester);
   // Behind "More" only when the shortcut is not on the home grid at all (it may
   // just be scrolled under the see-through bottom bar).
   if (find.text(action).evaluate().isEmpty &&

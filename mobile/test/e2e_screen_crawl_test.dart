@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:school_app/main.dart';
 import 'package:school_app/screens/portal/portal_widgets.dart';
 
+import 'package:school_app/widgets/ui.dart';
+
 import 'support/harness.dart';
 
 /// End-to-end screen crawl: every role signs in, visits every bottom tab and opens every
@@ -15,6 +17,7 @@ const _roles = {
   'teacher': ('teacher@everest.np', 'secret'),
   'admin': ('admin@everest.np', 'secret'),
   'accountant': ('acc@everest.np', 'secret'),
+  'editor': ('editor@everest.np', 'secret'),
 };
 
 /// Like pumpAndSettle, but gives up after a while (some screens refresh on a timer or spin forever).
@@ -94,15 +97,15 @@ void main() {
             );
 
             // Bottom tabs.
-            final tabs = find.byType(NavigationDestination);
+            final tabs = find.byType(AppTabButton);
             final tabCount = tabs.evaluate().length;
             for (var i = 0; i < tabCount; i++) {
               where = 'tab $i';
-              await tester.tap(find.byType(NavigationDestination).at(i));
+              await tester.tap(find.byType(AppTabButton).at(i));
               await _settle(tester);
             }
             if (tabCount > 0) {
-              await tester.tap(find.byType(NavigationDestination).first);
+              await tester.tap(find.byType(AppTabButton).first);
               await _settle(tester);
             }
 
@@ -135,6 +138,72 @@ void main() {
               }
               nav.pop();
               await _settle(tester);
+            }
+
+            // School admin: every row of the Menu tab, and a student's profile.
+            if (role.key == 'admin') {
+              try {
+                final tabs = find.byType(AppTabButton);
+                await tester.tap(tabs.at(3)); // Menu
+                await _settle(tester);
+                final list = find.byType(Scrollable).first;
+                final keys = <Key>[];
+                // Rows build lazily: scroll through the menu collecting them.
+                for (var i = 0; i < 12; i++) {
+                  for (final e in find.byType(MenuRow).evaluate()) {
+                    final k = e.widget.key;
+                    if (k != null && !keys.contains(k)) keys.add(k);
+                  }
+                  await tester.drag(list, const Offset(0, -300));
+                  await _settle(tester);
+                }
+                for (final k in keys) {
+                  where = '$k';
+                  // Back to the top, then down to the row.
+                  await tester.drag(list, const Offset(0, 4000));
+                  await _settle(tester);
+                  await tester.scrollUntilVisible(
+                    find.byKey(k),
+                    200,
+                    scrollable: list,
+                  );
+                  await tester.ensureVisible(find.byKey(k));
+                  await _settle(tester);
+                  await tester.tap(find.byKey(k));
+                  await _settle(tester);
+                  final inner = find.byType(Scrollable);
+                  if (inner.evaluate().isNotEmpty) {
+                    await tester.fling(
+                      inner.first,
+                      const Offset(0, -2000),
+                      3000,
+                    );
+                    await _settle(tester);
+                  }
+                  await tester.tap(find.byType(BackButton).first);
+                  await _settle(tester);
+                }
+                expect(keys.length, greaterThan(8));
+
+                where = 'people';
+                await tester.tap(tabs.at(1));
+                await _settle(tester);
+                await tester.tap(find.byKey(const Key('student-101')));
+                await _settle(tester);
+                where = 'student profile';
+                await tester.fling(
+                  find.byType(Scrollable).first,
+                  const Offset(0, -2000),
+                  3000,
+                );
+                await _settle(tester);
+                await tester.tap(find.byType(BackButton).first);
+                await _settle(tester);
+                await tester.tap(find.byKey(const Key('segment-staff')));
+                await _settle(tester);
+              } catch (e) {
+                problems.add('[$where] $e');
+              }
             }
 
             FlutterError.onError = previous;

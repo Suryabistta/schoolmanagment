@@ -466,6 +466,7 @@ class PortalData {
     required this.todayRoutine,
     this.nextExam,
     this.todayAttendance,
+    this.attendanceMonth,
     this.feesDue,
     this.feesOverdue = false,
     this.role = '',
@@ -473,6 +474,7 @@ class PortalData {
     this.staffPushTopic,
     this.guardianPushTopic,
     this.unreadMessages = 0,
+    this.canSendSms = false,
     this.children = const [],
     this.student,
   });
@@ -480,7 +482,9 @@ class PortalData {
   /// 'guardian', 'teacher' or 'admin', as decided by the server.
   final String role;
 
-  /// School modules the app may show (attendance, fees, exams, …).
+  /// School modules the app may show (attendance, fees, exams, …), plus the school's own
+  /// switches inside them: 'leave', 'homework_submissions', 'staff_checkin' and
+  /// 'event_replies' (each sent only while its module is on and the school uses it).
   final List<String> features;
 
   /// Staff: private topic for new-message pushes on this phone.
@@ -491,6 +495,9 @@ class PortalData {
 
   /// Unread parent/teacher messages (badge on the Messages tile).
   final int unreadMessages;
+
+  /// Staff: the school uses SMS and this person may send it (admins, class teachers).
+  final bool canSendSms;
   bool has(String feature) => features.contains(feature);
 
   /// Guardian only: their children and the one this data is for.
@@ -511,6 +518,11 @@ class PortalData {
 
   /// Today's mark for the child ('present', 'absent', 'late', 'leave'), null if not marked.
   final String? todayAttendance;
+
+  /// Parents and students: this BS month so far (null when attendance is off or older
+  /// servers). `percent` is null before the first marked day.
+  final ({String month, int days, int absent, int late, double? percent})?
+  attendanceMonth;
 
   /// Outstanding fees, formatted (null when nothing is owed).
   final String? feesDue;
@@ -539,6 +551,7 @@ class PortalData {
       staffPushTopic: _str(j['staff_push_topic']),
       guardianPushTopic: _str(j['guardian_push_topic']),
       unreadMessages: (j['unread_messages'] as num?)?.toInt() ?? 0,
+      canSendSms: _bool(j['can_send_sms']),
       children: _list(
         j['children'],
       ).whereType<Map<String, dynamic>>().map(PortalChild.fromJson).toList(),
@@ -554,6 +567,15 @@ class PortalData {
       recentHomework: homeworkList,
       todayRoutine: routineList,
       todayAttendance: _str(j['today_attendance']),
+      attendanceMonth: j['attendance_month'] is Map
+          ? (
+              month: _str(_map(j['attendance_month'])['month']) ?? '',
+              days: _int(_map(j['attendance_month'])['days']),
+              absent: _int(_map(j['attendance_month'])['absent']),
+              late: _int(_map(j['attendance_month'])['late']),
+              percent: _double(_map(j['attendance_month'])['percent']),
+            )
+          : null,
       feesDue: _str(_map(j['fees_due'])['amount']),
       feesOverdue: _bool(_map(j['fees_due'])['overdue']),
       nextExam: j['next_exam'] is Map<String, dynamic>
@@ -574,6 +596,7 @@ class PortalHomework {
     required this.description,
     required this.dueOnBs,
     required this.status,
+    this.submissions = 0,
   });
 
   final int id;
@@ -586,6 +609,10 @@ class PortalHomework {
   final String dueOnBs;
   final String status;
 
+  /// Teachers: photo submissions already sent, so they can still be checked once the
+  /// school switches submissions off (0 for families).
+  final int submissions;
+
   factory PortalHomework.fromJson(Map<String, dynamic> j) => PortalHomework(
     id: (j['id'] as num?)?.toInt() ?? 0,
     className: _str(j['class']) ?? '',
@@ -596,6 +623,7 @@ class PortalHomework {
     description: _str(j['description']),
     dueOnBs: _str(j['due_on_bs']) ?? '',
     status: _str(j['status']) ?? 'assigned',
+    submissions: (j['submissions'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -1037,6 +1065,7 @@ class CalendarEntry {
     this.location,
     this.slug,
     this.cancelled = false,
+    this.myReply,
   });
   final String date;
   final String dateBs;
@@ -1047,6 +1076,9 @@ class CalendarEntry {
   final String? location;
   final String? slug;
   final bool cancelled;
+
+  /// A parent's reply to the event: going | maybe | not_going (null: none).
+  final String? myReply;
 }
 
 class SchoolCalendar {
@@ -1075,6 +1107,7 @@ class SchoolCalendar {
           location: _str(e['location']),
           slug: _str(e['slug']),
           cancelled: _bool(e['is_cancelled']),
+          myReply: _str(e['my_reply']),
         ),
     ]..sort((a, b) => a.date.compareTo(b.date));
     return SchoolCalendar(
@@ -1288,11 +1321,20 @@ class LeaveItem {
 }
 
 class LeaveOverview {
-  const LeaveOverview({required this.mine, required this.toReview});
+  const LeaveOverview({
+    required this.mine,
+    required this.toReview,
+    this.canRequest = false,
+  });
   final List<LeaveItem> mine;
   final List<LeaveItem> toReview;
 
+  /// This account may ask for (and withdraw) leave here: false for students and when the
+  /// school has switched leave requests from the app off (waiting ones can still be decided).
+  final bool canRequest;
+
   factory LeaveOverview.fromJson(Map<String, dynamic> j) => LeaveOverview(
+    canRequest: _bool(j['can_request']),
     mine: _list(
       j['mine'],
     ).whereType<Map<String, dynamic>>().map(LeaveItem.fromJson).toList(),
@@ -1878,13 +1920,22 @@ class HomeworkItem {
     this.dueOn,
     this.dueBs,
     this.attachmentUrl,
+    this.submissionStatus,
+    this.teacherComment,
   });
   final int id;
   final String subject, title;
   final String? description, teacher, classLabel, dueBs, attachmentUrl;
   final DateTime? dueOn;
 
+  /// Parents and students: their photo submission, `not_submitted`, `submitted` or `seen`
+  /// (null for staff and older servers).
+  final String? submissionStatus;
+  final String? teacherComment;
+
   factory HomeworkItem.fromJson(Map<String, dynamic> j) => HomeworkItem(
+    submissionStatus: _str(j['submission_status']),
+    teacherComment: _str(j['teacher_comment']),
     id: _int(j['id']),
     subject: _str(j['subject']) ?? '',
     title: _str(j['title']) ?? '',
@@ -1898,6 +1949,264 @@ class HomeworkItem {
     dueBs: _str(j['due_on_bs']),
     attachmentUrl: _str(j['attachment_url']),
   );
+}
+
+// ---- Homework photo submissions ---------------------------------------------
+
+/// A student's photos of finished homework (1–3 signed links), as the family or a
+/// teacher sees it. [studentName] and [rollNo] are only in a teacher's list.
+class HomeworkSubmission {
+  const HomeworkSubmission({
+    required this.id,
+    this.photos = const [],
+    this.note,
+    this.submittedBs,
+    this.submittedBy = 'guardian',
+    this.submittedByName,
+    this.isLate = false,
+    this.seen = false,
+    this.seenBs,
+    this.seenBy,
+    this.teacherComment,
+    this.studentId,
+    this.studentName,
+    this.rollNo,
+  });
+  final int id;
+  final List<String> photos;
+  final String? note, submittedBs, submittedByName, seenBs, seenBy;
+  final String? teacherComment, studentName;
+
+  /// `guardian` or `student`.
+  final String submittedBy;
+  final bool isLate, seen;
+  final int? studentId, rollNo;
+
+  factory HomeworkSubmission.fromJson(Map<String, dynamic> j) {
+    final student = _map(j['student']);
+    return HomeworkSubmission(
+      id: _int(j['id']),
+      photos: _list(j['photos']).map(_str).whereType<String>().toList(),
+      note: _str(j['note']),
+      submittedBs: _str(j['submitted_bs']),
+      submittedBy: _str(j['submitted_by']) ?? 'guardian',
+      submittedByName: _str(j['submitted_by_name']),
+      isLate: _bool(j['is_late']),
+      seen: _bool(j['seen']),
+      seenBs: _str(j['seen_bs']),
+      seenBy: _str(j['seen_by']),
+      teacherComment: _str(j['teacher_comment']),
+      studentId: student['id'] == null ? null : _int(student['id']),
+      studentName: _str(student['name']),
+      rollNo: student['roll_no'] == null ? null : _int(student['roll_no']),
+    );
+  }
+}
+
+/// The homework a submission belongs to (title, subject, class, due date).
+class HomeworkSummary {
+  const HomeworkSummary({
+    required this.id,
+    required this.title,
+    this.subject,
+    this.classLabel,
+    this.dueBs,
+  });
+  final int id;
+  final String title;
+  final String? subject, classLabel, dueBs;
+
+  factory HomeworkSummary.fromJson(Map<String, dynamic> j) => HomeworkSummary(
+    id: _int(j['id']),
+    title: _str(j['title']) ?? '',
+    subject: _str(j['subject']),
+    classLabel: _str(j['class']),
+    dueBs: _str(j['due_on_bs']),
+  );
+}
+
+/// A parent's or student's submission page for one homework.
+class HomeworkSubmissionStatus {
+  const HomeworkSubmissionStatus({
+    required this.homework,
+    this.status = 'not_submitted',
+    this.canSubmit = true,
+    this.maxPhotos = 3,
+    this.submission,
+  });
+  final HomeworkSummary homework;
+
+  /// `not_submitted`, `submitted` or `seen`.
+  final String status;
+  final bool canSubmit;
+  final int maxPhotos;
+  final HomeworkSubmission? submission;
+
+  factory HomeworkSubmissionStatus.fromJson(Map<String, dynamic> j) {
+    final s = _map(j['submission']);
+    return HomeworkSubmissionStatus(
+      homework: HomeworkSummary.fromJson(_map(j['homework'])),
+      status: _str(j['status']) ?? 'not_submitted',
+      canSubmit: j['can_submit'] == null || _bool(j['can_submit']),
+      maxPhotos: j['max_photos'] == null ? 3 : _int(j['max_photos']),
+      submission: s.isEmpty ? null : HomeworkSubmission.fromJson(s),
+    );
+  }
+}
+
+/// A teacher's view of one homework: who sent photos and who has not.
+class HomeworkSubmissionList {
+  const HomeworkSubmissionList({
+    required this.homework,
+    this.classSize = 0,
+    this.submitted = 0,
+    this.seen = 0,
+    this.submissions = const [],
+    this.notSubmitted = const [],
+  });
+  final HomeworkSummary homework;
+  final int classSize, submitted, seen;
+  final List<HomeworkSubmission> submissions;
+
+  /// (student id, name, roll number).
+  final List<(int, String, int?)> notSubmitted;
+
+  factory HomeworkSubmissionList.fromJson(Map<String, dynamic> j) {
+    final counts = _map(j['counts']);
+    return HomeworkSubmissionList(
+      homework: HomeworkSummary.fromJson(_map(j['homework'])),
+      classSize: _int(counts['class_size']),
+      submitted: _int(counts['submitted']),
+      seen: _int(counts['seen']),
+      submissions: _list(j['submissions'])
+          .whereType<Map<String, dynamic>>()
+          .map(HomeworkSubmission.fromJson)
+          .toList(),
+      notSubmitted: [
+        for (final s in _list(
+          j['not_submitted'],
+        ).whereType<Map<String, dynamic>>())
+          (
+            _int(s['id']),
+            _str(s['name']) ?? '',
+            s['roll_no'] == null ? null : _int(s['roll_no']),
+          ),
+      ],
+    );
+  }
+}
+
+// ---- Staff check-in ---------------------------------------------------------
+
+/// The signed-in staff member's day: checked in or not, and what they may do now.
+/// Times are "HH:mm" by the school's (server's) clock.
+class StaffCheckInState {
+  const StaffCheckInState({
+    this.linked = false,
+    this.dateBs,
+    this.holiday,
+    this.status,
+    this.checkIn,
+    this.checkOut,
+    this.byOffice = false,
+    this.canCheckIn = false,
+    this.canCheckOut = false,
+    this.lateAfter,
+  });
+
+  /// The account has a staff record (otherwise there is nothing to show).
+  final bool linked;
+  final String? dateBs, holiday;
+
+  /// `present`, `late`, `absent` or `leave`; null before checking in.
+  final String? status;
+  final String? checkIn, checkOut, lateAfter;
+
+  /// The office marked the day on the web (its mark wins).
+  final bool byOffice;
+  final bool canCheckIn, canCheckOut;
+
+  factory StaffCheckInState.fromJson(Map<String, dynamic> j) =>
+      StaffCheckInState(
+        linked: _bool(j['linked']),
+        dateBs: _str(j['date_bs']),
+        holiday: _str(j['holiday']),
+        status: _str(j['status']),
+        checkIn: _str(j['check_in']),
+        checkOut: _str(j['check_out']),
+        byOffice: _bool(j['by_office']),
+        canCheckIn: _bool(j['can_check_in']),
+        canCheckOut: _bool(j['can_check_out']),
+        lateAfter: _str(j['late_after']),
+      );
+}
+
+/// One staff member on the office's day list.
+class StaffDayRow {
+  const StaffDayRow({
+    required this.id,
+    required this.name,
+    this.designation,
+    this.state = 'not_yet',
+    this.checkIn,
+    this.checkOut,
+    this.source,
+    this.remark,
+  });
+  final int id;
+  final String name;
+  final String? designation, checkIn, checkOut, source, remark;
+
+  /// `present`, `late`, `absent`, `leave` or `not_yet`.
+  final String state;
+
+  factory StaffDayRow.fromJson(Map<String, dynamic> j) => StaffDayRow(
+    id: _int(j['id']),
+    name: _str(j['name']) ?? '',
+    designation: _str(j['designation']),
+    state: _str(j['state']) ?? 'not_yet',
+    checkIn: _str(j['check_in']),
+    checkOut: _str(j['check_out']),
+    source: _str(j['source']),
+    remark: _str(j['remark']),
+  );
+}
+
+/// School admins: every staff member's day (checked in, late, on leave, absent, not yet).
+class StaffDay {
+  const StaffDay({
+    this.dateBs,
+    this.holiday,
+    this.lateAfter,
+    this.total = 0,
+    this.checkedIn = 0,
+    this.late = 0,
+    this.onLeave = 0,
+    this.absent = 0,
+    this.notYet = 0,
+    this.staff = const [],
+  });
+  final String? dateBs, holiday, lateAfter;
+  final int total, checkedIn, late, onLeave, absent, notYet;
+  final List<StaffDayRow> staff;
+
+  factory StaffDay.fromJson(Map<String, dynamic> j) {
+    final t = _map(j['totals']);
+    return StaffDay(
+      dateBs: _str(j['date_bs']),
+      holiday: _str(j['holiday']),
+      lateAfter: _str(j['late_after']),
+      total: _int(t['staff']),
+      checkedIn: _int(t['checked_in']),
+      late: _int(t['late']),
+      onLeave: _int(t['on_leave']),
+      absent: _int(t['absent']),
+      notYet: _int(t['not_yet']),
+      staff: _list(
+        j['staff'],
+      ).whereType<Map<String, dynamic>>().map(StaffDayRow.fromJson).toList(),
+    );
+  }
 }
 
 /// One period in a section's weekly timetable. [day] is 1 = Sunday … 6 = Friday.
@@ -2203,6 +2512,197 @@ class DayCollection {
   }
 }
 
+/// One invoice at the counter: what it costs if paid today (late fine included).
+class FeeCollectDue {
+  const FeeCollectDue({
+    required this.id,
+    required this.period,
+    required this.due,
+    required this.dueFormatted,
+    this.invoiceNo,
+    this.dueOnBs,
+    this.fine = 0,
+    this.fineFormatted,
+    this.isOverdue = false,
+    this.isLibraryFine = false,
+  });
+  final int id;
+  final String period, dueFormatted;
+  final String? invoiceNo, dueOnBs, fineFormatted;
+
+  /// Paisa.
+  final int due, fine;
+  final bool isOverdue, isLibraryFine;
+
+  factory FeeCollectDue.fromJson(Map<String, dynamic> j) => FeeCollectDue(
+    id: _int(j['id']),
+    period: _str(j['period']) ?? '',
+    due: _int(j['due']),
+    dueFormatted: _str(j['due_formatted']) ?? formatPaisa(_int(j['due'])),
+    invoiceNo: _str(j['invoice_no']),
+    dueOnBs: _str(j['due_on_bs']),
+    fine: _int(j['fine']),
+    fineFormatted: _str(j['fine_formatted']),
+    isOverdue: _bool(j['is_overdue']),
+    isLibraryFine: _bool(j['is_library_fine']),
+  );
+}
+
+/// A way to pay at the counter (cash, QR, bank deposit, cheque), as allowed for this user.
+class FeeCollectMethod {
+  const FeeCollectMethod({
+    required this.value,
+    required this.label,
+    this.shortLabel,
+    this.needsReference = false,
+    this.needsApproval = false,
+  });
+  final String value, label;
+  final String? shortLabel;
+  final bool needsReference;
+
+  /// Recorded by this user, it counts only once a school admin approves it.
+  final bool needsApproval;
+
+  bool get isCash => value == 'cash';
+
+  factory FeeCollectMethod.fromJson(Map<String, dynamic> j) => FeeCollectMethod(
+    value: _str(j['value']) ?? '',
+    label: _str(j['label']) ?? '',
+    shortLabel: _str(j['short_label']),
+    needsReference: _bool(j['needs_reference']),
+    needsApproval: _bool(j['needs_approval']),
+  );
+}
+
+/// What a student owes today, for an accountant or admin collecting it.
+class FeeCollectDues {
+  const FeeCollectDues({
+    required this.studentId,
+    required this.studentName,
+    this.admissionNo,
+    this.className,
+    this.rollNo,
+    this.dateBs,
+    this.totalDue = 0,
+    this.totalDueFormatted = '',
+    this.fines = 0,
+    this.finesFormatted = '',
+    this.advance = 0,
+    this.advanceFormatted = '',
+    this.dues = const [],
+    this.pending = const [],
+    this.methods = const [],
+    this.cashHandedOver = false,
+    this.canWaiveFine = false,
+  });
+  final int studentId;
+  final String studentName;
+  final String? admissionNo, className, dateBs;
+  final int? rollNo;
+
+  /// Paisa; [fines] are the late fines inside [totalDue].
+  final int totalDue, fines, advance;
+  final String totalDueFormatted, finesFormatted, advanceFormatted;
+  final List<FeeCollectDue> dues;
+
+  /// Receipts already handed in and waiting for an admin's approval.
+  final List<CollectedPayment> pending;
+  final List<FeeCollectMethod> methods;
+
+  /// This user's cash for today is handed over: they cannot add cash.
+  final bool cashHandedOver;
+  final bool canWaiveFine;
+
+  factory FeeCollectDues.fromJson(Map<String, dynamic> j) {
+    final s = _map(j['student']);
+    return FeeCollectDues(
+      studentId: _int(s['id']),
+      studentName: _str(s['name']) ?? '',
+      admissionNo: _str(s['admission_no']),
+      className: _str(s['class']),
+      rollNo: s['roll_no'] == null ? null : _int(s['roll_no']),
+      dateBs: _str(j['date_bs']),
+      totalDue: _int(j['total_due']),
+      totalDueFormatted:
+          _str(j['total_due_formatted']) ?? formatPaisa(_int(j['total_due'])),
+      fines: _int(j['fines']),
+      finesFormatted:
+          _str(j['fines_formatted']) ?? formatPaisa(_int(j['fines'])),
+      advance: _int(j['advance']),
+      advanceFormatted:
+          _str(j['advance_formatted']) ?? formatPaisa(_int(j['advance'])),
+      dues: _list(
+        j['dues'],
+      ).whereType<Map<String, dynamic>>().map(FeeCollectDue.fromJson).toList(),
+      pending: [
+        for (final p in _list(j['pending']).whereType<Map<String, dynamic>>())
+          CollectedPayment.fromJson({...p, 'approval': 'pending'}),
+      ],
+      methods: _list(j['methods'])
+          .whereType<Map<String, dynamic>>()
+          .map(FeeCollectMethod.fromJson)
+          .where((m) => m.value.isNotEmpty)
+          .toList(),
+      cashHandedOver: _bool(j['cash_handed_over']),
+      canWaiveFine: _bool(j['can_waive_fine']),
+    );
+  }
+}
+
+/// The receipt for money just collected from the phone.
+class FeeCollectReceipt {
+  const FeeCollectReceipt({
+    required this.id,
+    required this.receiptNo,
+    required this.amount,
+    required this.approval,
+    this.method,
+    this.methodLabel,
+    this.reference,
+    this.paidBs,
+    this.fine,
+    this.change,
+    this.advanceKept,
+    this.studentName = '',
+    this.className,
+    this.pdfUrl,
+    this.replayed = false,
+  });
+  final int id;
+  final String receiptNo, amount, approval, studentName;
+  final String? method, methodLabel, reference, paidBs, className, pdfUrl;
+
+  /// Formatted rupees, null when there is none.
+  final String? fine, change, advanceKept;
+
+  /// The server had already saved this collection (a retry): nothing was taken again.
+  final bool replayed;
+
+  bool get pending => approval == 'pending';
+
+  factory FeeCollectReceipt.fromJson(Map<String, dynamic> j) {
+    final s = _map(j['student']);
+    return FeeCollectReceipt(
+      id: _int(j['id']),
+      receiptNo: _str(j['receipt_no']) ?? '',
+      amount: _str(j['amount']) ?? '',
+      approval: _str(j['approval']) ?? 'approved',
+      method: _str(j['method']),
+      methodLabel: _str(j['method_label']),
+      reference: _str(j['reference']),
+      paidBs: _str(j['paid_bs']),
+      fine: _str(j['fine']),
+      change: _str(j['change']),
+      advanceKept: _str(j['advance_kept']),
+      studentName: _str(s['name']) ?? '',
+      className: _str(s['class']),
+      pdfUrl: _str(j['pdf_url']),
+      replayed: _bool(j['replayed']),
+    );
+  }
+}
+
 /// A gate pass as staff see it at the gate.
 class GateItem {
   const GateItem({
@@ -2239,5 +2739,1217 @@ class GateItem {
     expectedReturn: _str(j['expected_return']),
     pickedUpBy: _str(j['picked_up_by']),
     guardianPhone: _str(j['guardian_phone']),
+  );
+}
+
+// ---- School admin (portal/admin/*) ---------------------------------------
+
+/// One thing waiting on the admin (deposits to approve, leave to decide …), by [key].
+class AttentionItem {
+  const AttentionItem(this.key, this.label, this.count);
+  final String key;
+  final String label;
+  final int count;
+}
+
+/// A short series for a chart: [labels] (BS day) and [values], oldest first.
+class AdminTrend {
+  const AdminTrend({required this.labels, required this.values, this.total});
+  final List<String> labels;
+  final List<double> values;
+
+  /// The period's total, formatted (fee trend only).
+  final String? total;
+
+  static AdminTrend? fromJson(dynamic json) {
+    if (json is! Map<String, dynamic>) return null;
+    return AdminTrend(
+      labels: _list(json['labels']).map((e) => '$e').toList(),
+      values: _list(json['values']).map((e) => _double(e) ?? 0).toList(),
+      total: _str(json['total']),
+    );
+  }
+}
+
+/// The admin's home: headline figures (null when the module is off or not theirs),
+/// the two trends and what is waiting.
+class AdminHome {
+  const AdminHome({
+    this.studentsActive,
+    this.admittedThisYear,
+    this.girls = 0,
+    this.boys = 0,
+    this.attendance,
+    this.feesToday,
+    this.feeReceipts = 0,
+    this.feesMonth,
+    this.feesMonthLabel = '',
+    this.dues,
+    this.attendanceTrend,
+    this.feeTrend,
+    this.attention = const [],
+    this.modules,
+  });
+
+  final int? studentsActive;
+  final int? admittedThisYear;
+  final int girls, boys;
+  final AdminAttendanceFigure? attendance;
+  final String? feesToday;
+  final int feeReceipts;
+  final String? feesMonth;
+  final String feesMonthLabel;
+  final AdminDues? dues;
+  final AdminTrend? attendanceTrend;
+  final AdminTrend? feeTrend;
+  final List<AttentionItem> attention;
+
+  /// Admin areas the school uses beyond the portal features ('staff', 'admissions');
+  /// null from a server that doesn't say (then everything is shown).
+  final Set<String>? modules;
+
+  bool uses(String module) => modules?.contains(module) ?? true;
+
+  int countOf(String key) =>
+      attention.where((a) => a.key == key).fold(0, (n, a) => n + a.count);
+
+  /// Everything waiting, for the inbox badge.
+  int get waiting => attention.fold(0, (n, a) => n + a.count);
+
+  factory AdminHome.fromJson(Map<String, dynamic> j) {
+    final students = j['students'] is Map ? _map(j['students']) : null;
+    final fees = j['fees'] is Map ? _map(j['fees']) : null;
+    final att = j['attendance'] is Map ? _map(j['attendance']) : null;
+    final dues = j['dues'] is Map ? _map(j['dues']) : null;
+    return AdminHome(
+      studentsActive: students == null ? null : _int(students['active']),
+      admittedThisYear: students?['admitted_this_year'] == null
+          ? null
+          : _int(students!['admitted_this_year']),
+      girls: _int(students?['girls']),
+      boys: _int(students?['boys']),
+      attendance: att == null
+          ? null
+          : AdminAttendanceFigure(
+              holiday: _str(att['holiday']),
+              percent: _double(att['percent']),
+              present: _int(att['present']),
+              marked: _int(att['marked']),
+              sections: _int(att['sections']),
+              sectionsMarked: _int(att['sections_marked']),
+              change: _double(att['change']),
+              trend: _list(att['trend']).map((e) => _double(e) ?? 0).toList(),
+            ),
+      feesToday: fees == null ? null : _str(fees['today']) ?? '',
+      feeReceipts: _int(fees?['receipts']),
+      feesMonth: fees == null ? null : _str(fees['month']) ?? '',
+      feesMonthLabel: _str(fees?['month_label']) ?? '',
+      dues: dues == null
+          ? null
+          : AdminDues(
+              outstanding: _str(dues['outstanding']) ?? '',
+              overdue: _str(dues['overdue']) ?? '',
+              studentsOwing: _int(dues['students_owing']),
+              collectedPercent: _double(dues['collected_percent']),
+            ),
+      attendanceTrend: AdminTrend.fromJson(j['attendance_trend']),
+      feeTrend: AdminTrend.fromJson(j['fee_trend']),
+      attention: _list(j['attention'])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (a) => AttentionItem(
+              _str(a['key']) ?? '',
+              _str(a['label']) ?? '',
+              _int(a['count']),
+            ),
+          )
+          .where((a) => a.key.isNotEmpty)
+          .toList(),
+      modules: j['modules'] is List
+          ? _list(j['modules']).map((e) => '$e').toSet()
+          : null,
+    );
+  }
+}
+
+class AdminAttendanceFigure {
+  const AdminAttendanceFigure({
+    this.holiday,
+    this.percent,
+    this.present = 0,
+    this.marked = 0,
+    this.sections = 0,
+    this.sectionsMarked = 0,
+    this.change,
+    this.trend = const [],
+  });
+  final String? holiday;
+  final double? percent;
+  final int present, marked, sections, sectionsMarked;
+  final double? change;
+  final List<double> trend;
+}
+
+class AdminDues {
+  const AdminDues({
+    required this.outstanding,
+    required this.overdue,
+    required this.studentsOwing,
+    this.collectedPercent,
+  });
+  final String outstanding, overdue;
+  final int studentsOwing;
+  final double? collectedPercent;
+}
+
+/// A row of the student directory.
+class AdminStudentRow {
+  const AdminStudentRow({
+    required this.id,
+    required this.name,
+    this.admissionNo,
+    this.className,
+    this.rollNo,
+    this.photoUrl,
+  });
+  final int id;
+  final String name;
+  final String? admissionNo, className, photoUrl;
+  final int? rollNo;
+
+  factory AdminStudentRow.fromJson(Map<String, dynamic> j) => AdminStudentRow(
+    id: _int(j['id']),
+    name: _str(j['name']) ?? '',
+    admissionNo: _str(j['admission_no']),
+    className: _str(j['class']),
+    rollNo: j['roll_no'] == null ? null : _int(j['roll_no']),
+    photoUrl: _str(j['photo_url']),
+  );
+}
+
+/// One page (30) of the student directory, with the sections for the filter.
+class AdminStudentPage {
+  const AdminStudentPage({
+    required this.students,
+    this.page = 1,
+    this.lastPage = 1,
+    this.total = 0,
+    this.sections = const [],
+  });
+  final List<AdminStudentRow> students;
+  final int page, lastPage, total;
+  final List<(int, String)> sections;
+
+  bool get hasMore => page < lastPage;
+
+  factory AdminStudentPage.fromJson(Map<String, dynamic> j) => AdminStudentPage(
+    students: _list(
+      j['students'],
+    ).whereType<Map<String, dynamic>>().map(AdminStudentRow.fromJson).toList(),
+    page: j['page'] == null ? 1 : _int(j['page']),
+    lastPage: j['last_page'] == null ? 1 : _int(j['last_page']),
+    total: _int(j['total']),
+    sections: [
+      for (final s in _list(j['sections']).whereType<Map<String, dynamic>>())
+        (_int(s['id']), _str(s['name']) ?? ''),
+    ],
+  );
+}
+
+class AdminGuardian {
+  const AdminGuardian({
+    required this.name,
+    this.relation,
+    this.phone,
+    this.email,
+    this.isPrimary = false,
+  });
+  final String name;
+  final String? relation, phone, email;
+  final bool isPrimary;
+}
+
+/// A student's profile as the admin sees it.
+class AdminStudent {
+  const AdminStudent({
+    required this.id,
+    required this.name,
+    this.nameNp,
+    this.admissionNo,
+    this.status = 'active',
+    this.statusLabel = '',
+    this.className,
+    this.sectionId,
+    this.rollNo,
+    this.gender,
+    this.dateOfBirthBs,
+    this.bloodGroup,
+    this.address,
+    this.admittedOnBs,
+    this.photoUrl,
+    this.guardians = const [],
+    this.attendance,
+    this.feesDue,
+    this.feesOverdue = false,
+    this.feeInvoices = 0,
+  });
+  final int id;
+  final String name;
+  final String? nameNp, admissionNo, className, gender, dateOfBirthBs;
+  final String? bloodGroup, address, admittedOnBs, photoUrl;
+  final String status, statusLabel;
+  final int? sectionId, rollNo;
+  final List<AdminGuardian> guardians;
+
+  /// This year: (days, present, absent, late, leave, percent).
+  final ({
+    int days,
+    int present,
+    int absent,
+    int late,
+    int leave,
+    double? percent,
+  })?
+  attendance;
+
+  /// null when fees are off for this school or not the admin's to see.
+  final String? feesDue;
+  final bool feesOverdue;
+  final int feeInvoices;
+
+  factory AdminStudent.fromJson(Map<String, dynamic> j) {
+    final a = j['attendance'] is Map ? _map(j['attendance']) : null;
+    final f = j['fees'] is Map ? _map(j['fees']) : null;
+    return AdminStudent(
+      id: _int(j['id']),
+      name: _str(j['name']) ?? '',
+      nameNp: _str(j['name_np']),
+      admissionNo: _str(j['admission_no']),
+      status: _str(j['status']) ?? 'active',
+      statusLabel: _str(j['status_label']) ?? '',
+      className: _str(j['class']),
+      sectionId: j['section_id'] == null ? null : _int(j['section_id']),
+      rollNo: j['roll_no'] == null ? null : _int(j['roll_no']),
+      gender: _str(j['gender']),
+      dateOfBirthBs: _str(j['date_of_birth_bs']),
+      bloodGroup: _str(j['blood_group']),
+      address: _str(j['address']),
+      admittedOnBs: _str(j['admitted_on_bs']),
+      photoUrl: _str(j['photo_url']),
+      guardians: [
+        for (final g in _list(j['guardians']).whereType<Map<String, dynamic>>())
+          AdminGuardian(
+            name: _str(g['name']) ?? '',
+            relation: _str(g['relation']),
+            phone: _str(g['phone']),
+            email: _str(g['email']),
+            isPrimary: _bool(g['is_primary']),
+          ),
+      ],
+      attendance: a == null
+          ? null
+          : (
+              days: _int(a['days']),
+              present: _int(a['present']),
+              absent: _int(a['absent']),
+              late: _int(a['late']),
+              leave: _int(a['leave']),
+              percent: _double(a['percent']),
+            ),
+      feesDue: f == null ? null : _str(f['due']),
+      feesOverdue: _bool(f?['overdue']),
+      feeInvoices: _int(f?['invoices']),
+    );
+  }
+}
+
+/// A member of staff in the admin's directory.
+class AdminStaff {
+  const AdminStaff({
+    required this.id,
+    required this.name,
+    this.designation,
+    this.department,
+    this.phone,
+    this.email,
+    this.status = 'active',
+    this.statusLabel = '',
+  });
+  final int id;
+  final String name;
+  final String? designation, department, phone, email;
+  final String status, statusLabel;
+
+  factory AdminStaff.fromJson(Map<String, dynamic> j) => AdminStaff(
+    id: _int(j['id']),
+    name: _str(j['name']) ?? '',
+    designation: _str(j['designation']),
+    department: _str(j['department']),
+    phone: _str(j['phone']),
+    email: _str(j['email']),
+    status: _str(j['status']) ?? 'active',
+    statusLabel: _str(j['status_label']) ?? '',
+  );
+}
+
+/// One section's (or the whole school's) attendance on a day.
+class SectionAttendance {
+  const SectionAttendance({
+    this.id = 0,
+    this.name = '',
+    this.students = 0,
+    this.marked = 0,
+    this.present = 0,
+    this.absent = 0,
+    this.late = 0,
+    this.leave = 0,
+    this.percent,
+  });
+  final int id;
+  final String name;
+  final int students, marked, present, absent, late, leave;
+  final double? percent;
+
+  bool get isMarked => students > 0 && marked >= students;
+
+  /// Present or late, as a share of those marked (0–1); null before any mark.
+  double? get share => percent != null
+      ? percent! / 100
+      : (marked == 0 ? null : (present + late) / marked);
+
+  factory SectionAttendance.fromJson(Map<String, dynamic> j) =>
+      SectionAttendance(
+        id: _int(j['id']),
+        name: _str(j['name']) ?? '',
+        students: _int(j['students']),
+        marked: _int(j['marked']),
+        present: _int(j['present']),
+        absent: _int(j['absent']),
+        late: _int(j['late']),
+        leave: _int(j['leave']),
+        percent: _double(j['percent']),
+      );
+}
+
+/// The whole school's attendance on one day, by section.
+class SchoolAttendance {
+  const SchoolAttendance({
+    required this.date,
+    required this.dateBs,
+    this.holiday,
+    required this.totals,
+    this.sections = const [],
+  });
+  final String date, dateBs;
+  final String? holiday;
+  final SectionAttendance totals;
+  final List<SectionAttendance> sections;
+
+  factory SchoolAttendance.fromJson(Map<String, dynamic> j) => SchoolAttendance(
+    date: _str(j['date']) ?? '',
+    dateBs: _str(j['date_bs']) ?? '',
+    holiday: _str(j['holiday']),
+    totals: SectionAttendance.fromJson(_map(j['totals'])),
+    sections: _list(j['sections'])
+        .whereType<Map<String, dynamic>>()
+        .map(SectionAttendance.fromJson)
+        .toList(),
+  );
+}
+
+/// An admission inquiry or a contact-form message from the school website.
+class Inquiry {
+  const Inquiry({
+    required this.id,
+    required this.type,
+    required this.name,
+    this.reference,
+    this.studentName,
+    this.applyingGrade,
+    this.subject,
+    this.phone,
+    this.email,
+    this.message,
+    this.status = 'new',
+    this.statusLabel = '',
+    this.adminNotes,
+    this.createdBs,
+  });
+  final int id;
+
+  /// 'admission' or 'contact'.
+  final String type;
+  final String name;
+  final String? reference, studentName, applyingGrade, subject;
+  final String? phone, email, message, adminNotes, createdBs;
+  final String status, statusLabel;
+
+  factory Inquiry.fromJson(Map<String, dynamic> j) => Inquiry(
+    id: _int(j['id']),
+    type: _str(j['type']) ?? 'contact',
+    name: _str(j['name']) ?? '',
+    reference: _str(j['reference']),
+    studentName: _str(j['student_name']),
+    applyingGrade: _str(j['applying_grade']),
+    subject: _str(j['subject']),
+    phone: _str(j['phone']),
+    email: _str(j['email']),
+    message: _str(j['message']),
+    status: _str(j['status']) ?? 'new',
+    statusLabel: _str(j['status_label']) ?? '',
+    adminNotes: _str(j['admin_notes']),
+    createdBs: _str(j['created_bs']),
+  );
+}
+
+class InquiryPage {
+  const InquiryPage({
+    required this.items,
+    this.page = 1,
+    this.lastPage = 1,
+    this.counts = const {},
+  });
+  final List<Inquiry> items;
+  final int page, lastPage;
+
+  /// How many in each status (new, contacted, under_review, closed).
+  final Map<String, int> counts;
+
+  bool get hasMore => page < lastPage;
+
+  factory InquiryPage.fromJson(Map<String, dynamic> j) => InquiryPage(
+    items: _list(
+      j['items'],
+    ).whereType<Map<String, dynamic>>().map(Inquiry.fromJson).toList(),
+    page: j['page'] == null ? 1 : _int(j['page']),
+    lastPage: j['last_page'] == null ? 1 : _int(j['last_page']),
+    counts: {for (final e in _map(j['counts']).entries) e.key: _int(e.value)},
+  );
+}
+
+/// What a new notice can be filed under and who it can be for.
+class NoticeOptions {
+  const NoticeOptions({this.categories = const [], this.audiences = const []});
+  final List<(int, String)> categories;
+
+  /// (value, label): "class:3" / "section:5".
+  final List<(String, String)> audiences;
+
+  factory NoticeOptions.fromJson(Map<String, dynamic> j) => NoticeOptions(
+    categories: [
+      for (final c in _list(j['categories']).whereType<Map<String, dynamic>>())
+        (_int(c['id']), _str(c['name']) ?? ''),
+    ],
+    audiences: [
+      for (final a in _list(j['audiences']).whereType<Map<String, dynamic>>())
+        if (_str(a['value']) != null)
+          (_str(a['value'])!, _str(a['label']) ?? ''),
+    ],
+  );
+}
+
+// ---- Parent engagement: meetings, event replies, permission slips --------------
+
+/// A child's booked time at a parent–teacher meeting.
+class PtmBooking {
+  const PtmBooking({
+    required this.id,
+    required this.time,
+    required this.ends,
+    this.canCancel = false,
+  });
+  final int id;
+
+  /// "10:20" – "10:30" (school time).
+  final String time, ends;
+
+  /// Still more than the cut-off (2 hours) before the time.
+  final bool canCancel;
+
+  static PtmBooking? fromJson(dynamic json) {
+    final j = _map(json);
+    if (j.isEmpty) return null;
+    return PtmBooking(
+      id: _int(j['id']),
+      time: _str(j['time']) ?? '',
+      ends: _str(j['ends']) ?? '',
+      canCancel: _bool(j['can_cancel']),
+    );
+  }
+}
+
+/// One of the parent's children at a meeting, with their booking (if any).
+class PtmChild {
+  const PtmChild({required this.studentId, required this.name, this.booking});
+  final int studentId;
+  final String name;
+  final PtmBooking? booking;
+
+  factory PtmChild.fromJson(Map<String, dynamic> j) => PtmChild(
+    studentId: _int(j['student_id']),
+    name: _str(j['name']) ?? '',
+    booking: PtmBooking.fromJson(j['booking']),
+  );
+}
+
+/// Who booked a slot, as the teacher sees it ([phone] only for admins).
+class PtmSlotBooking {
+  const PtmSlotBooking({
+    required this.id,
+    required this.student,
+    this.className,
+    this.rollNo,
+    this.guardian,
+    this.phone,
+  });
+  final int id;
+  final String student;
+  final String? className, guardian, phone;
+  final int? rollNo;
+
+  static PtmSlotBooking? fromJson(dynamic json) {
+    final j = _map(json);
+    if (j.isEmpty) return null;
+    return PtmSlotBooking(
+      id: _int(j['id']),
+      student: _str(j['student']) ?? '',
+      className: _str(j['class']),
+      rollNo: j['roll_no'] == null ? null : _int(j['roll_no']),
+      guardian: _str(j['guardian']),
+      phone: _str(j['phone']),
+    );
+  }
+}
+
+/// One time at a meeting. Parents get [free]/[past]/[mineStudentId]; staff get [booking].
+class PtmSlot {
+  const PtmSlot({
+    required this.time,
+    required this.ends,
+    this.free = false,
+    this.past = false,
+    this.mineStudentId,
+    this.booking,
+  });
+  final String time, ends;
+  final bool free, past;
+
+  /// One of this parent's children has this time.
+  final int? mineStudentId;
+  final PtmSlotBooking? booking;
+
+  factory PtmSlot.fromJson(Map<String, dynamic> j) => PtmSlot(
+    time: _str(j['time']) ?? '',
+    ends: _str(j['ends']) ?? '',
+    free: _bool(j['free']),
+    past: _bool(j['past']),
+    mineStudentId: j['mine'] == null ? null : _int(j['mine']),
+    booking: PtmSlotBooking.fromJson(j['booking']),
+  );
+}
+
+/// A parent–teacher meeting day (list item, or with [slots] when opened).
+class PtmMeeting {
+  const PtmMeeting({
+    required this.id,
+    required this.title,
+    required this.dateBs,
+    required this.startsAt,
+    required this.endsAt,
+    this.teacher,
+    this.location,
+    this.slotMinutes = 0,
+    this.sections = const [],
+    this.totalSlots = 0,
+    this.booked = 0,
+    this.freeSlots = 0,
+    this.isOver = false,
+    this.children = const [],
+    this.slots = const [],
+  });
+  final int id;
+  final String title;
+
+  /// "2083-08-09" (BS); [startsAt]/[endsAt] "10:00".
+  final String dateBs, startsAt, endsAt;
+  final String? teacher, location;
+  final int slotMinutes, totalSlots, booked, freeSlots;
+  final List<String> sections;
+  final bool isOver;
+  final List<PtmChild> children;
+  final List<PtmSlot> slots;
+
+  factory PtmMeeting.fromJson(Map<String, dynamic> j) => PtmMeeting(
+    id: _int(j['id']),
+    title: _str(j['title']) ?? '',
+    dateBs: _str(j['date_bs']) ?? _str(j['date']) ?? '',
+    startsAt: _str(j['starts_at']) ?? '',
+    endsAt: _str(j['ends_at']) ?? '',
+    teacher: _str(j['teacher']),
+    location: _str(j['location']),
+    slotMinutes: _int(j['slot_minutes']),
+    sections: [for (final s in _list(j['sections'])) ?_str(s)],
+    totalSlots: _int(j['total_slots']),
+    booked: _int(j['booked']),
+    freeSlots: _int(j['free_slots']),
+    isOver: _bool(j['is_over']),
+    children: _list(
+      j['children'],
+    ).whereType<Map<String, dynamic>>().map(PtmChild.fromJson).toList(),
+    slots: _list(
+      j['slots'],
+    ).whereType<Map<String, dynamic>>().map(PtmSlot.fromJson).toList(),
+  );
+}
+
+class PtmList {
+  const PtmList({this.meetings = const [], this.cancelHours = 2});
+  final List<PtmMeeting> meetings;
+  final int cancelHours;
+
+  factory PtmList.fromJson(Map<String, dynamic> j) => PtmList(
+    meetings: _list(
+      j['meetings'],
+    ).whereType<Map<String, dynamic>>().map(PtmMeeting.fromJson).toList(),
+    cancelHours: j['cancel_hours'] == null ? 2 : _int(j['cancel_hours']),
+  );
+}
+
+/// What the new-meeting form offers: sections, hosts (admins only) and slot lengths.
+class PtmOptions {
+  const PtmOptions({
+    this.sections = const [],
+    this.teachers = const [],
+    this.slotMinutes = const [10],
+  });
+  final List<(int, String)> sections, teachers;
+  final List<int> slotMinutes;
+
+  factory PtmOptions.fromJson(Map<String, dynamic> j) {
+    List<(int, String)> pairs(dynamic v) => [
+      for (final m in _list(v).whereType<Map<String, dynamic>>())
+        (_int(m['id']), _str(m['name']) ?? ''),
+    ];
+    final lengths = [for (final m in _list(j['slot_minutes'])) _int(m)];
+    return PtmOptions(
+      sections: pairs(j['sections']),
+      teachers: pairs(j['teachers']),
+      slotMinutes: lengths.isEmpty ? const [10] : lengths,
+    );
+  }
+}
+
+/// A parent's reply to an event: going | maybe | not_going, and how many come.
+class RsvpReply {
+  const RsvpReply(this.response, {this.attending});
+  final String response;
+  final int? attending;
+
+  static RsvpReply? fromJson(dynamic json) {
+    final j = _map(json);
+    final r = _str(j['response']);
+    return r == null
+        ? null
+        : RsvpReply(
+            r,
+            attending: j['attending'] == null ? null : _int(j['attending']),
+          );
+  }
+}
+
+class RsvpCounts {
+  const RsvpCounts({
+    this.going = 0,
+    this.maybe = 0,
+    this.notGoing = 0,
+    this.attending = 0,
+    this.replies = 0,
+  });
+  final int going, maybe, notGoing, attending, replies;
+
+  static RsvpCounts? fromJson(dynamic json) {
+    final j = _map(json);
+    if (j.isEmpty) return null;
+    return RsvpCounts(
+      going: _int(j['going']),
+      maybe: _int(j['maybe']),
+      notGoing: _int(j['not_going']),
+      attending: _int(j['attending']),
+      replies: _int(j['replies']),
+    );
+  }
+}
+
+/// Who answered an event (admins).
+class RsvpReplyRow {
+  const RsvpReplyRow({
+    required this.guardian,
+    required this.response,
+    this.children,
+    this.attending,
+    this.repliedBs,
+  });
+  final String guardian, response;
+  final String? children, repliedBs;
+  final int? attending;
+
+  factory RsvpReplyRow.fromJson(Map<String, dynamic> j) => RsvpReplyRow(
+    guardian: _str(j['guardian']) ?? '',
+    response: _str(j['response']) ?? '',
+    children: _str(j['children']),
+    attending: j['attending'] == null ? null : _int(j['attending']),
+    repliedBs: _str(j['replied_bs']),
+  );
+}
+
+/// A published event with the parent's reply (parents) or the counts (admins).
+class RsvpEvent {
+  const RsvpEvent({
+    required this.slug,
+    required this.title,
+    required this.dateBs,
+    this.time,
+    this.location,
+    this.isCancelled = false,
+    this.canReply = false,
+    this.myReply,
+    this.counts,
+    this.replies = const [],
+  });
+  final String slug, title, dateBs;
+
+  /// "10:00"; null for an all-day event (midnight).
+  final String? time;
+  final String? location;
+  final bool isCancelled, canReply;
+  final RsvpReply? myReply;
+  final RsvpCounts? counts;
+  final List<RsvpReplyRow> replies;
+
+  factory RsvpEvent.fromJson(Map<String, dynamic> j) {
+    final time = _str(j['time']);
+    return RsvpEvent(
+      slug: _str(j['slug']) ?? '',
+      title: _str(j['title']) ?? '',
+      dateBs: _str(j['date_bs']) ?? '',
+      time: time == '00:00' ? null : time,
+      location: _str(j['location']),
+      isCancelled: _bool(j['is_cancelled']),
+      canReply: _bool(j['can_reply']),
+      myReply: RsvpReply.fromJson(j['my_reply']),
+      counts: RsvpCounts.fromJson(j['counts']),
+      replies: _list(
+        j['replies'],
+      ).whereType<Map<String, dynamic>>().map(RsvpReplyRow.fromJson).toList(),
+    );
+  }
+
+  RsvpEvent withReply(RsvpReply reply) => RsvpEvent(
+    slug: slug,
+    title: title,
+    dateBs: dateBs,
+    time: time,
+    location: location,
+    isCancelled: isCancelled,
+    canReply: canReply,
+    myReply: reply,
+    counts: counts,
+    replies: replies,
+  );
+}
+
+/// One child's answer to a permission slip (decision null = not answered yet).
+class SlipAnswer {
+  const SlipAnswer({
+    required this.studentId,
+    required this.name,
+    this.decision,
+    this.note,
+    this.answeredBy,
+    this.answeredBs,
+    this.rollNo,
+  });
+  final int studentId;
+  final String name;
+
+  /// allow | decline | null
+  final String? decision;
+  final String? note, answeredBy, answeredBs;
+  final int? rollNo;
+
+  factory SlipAnswer.fromJson(Map<String, dynamic> j) => SlipAnswer(
+    studentId: _int(j['student_id']),
+    name: _str(j['name']) ?? '',
+    decision: _str(j['decision']),
+    note: _str(j['note']),
+    answeredBy: _str(j['answered_by']),
+    answeredBs: _str(j['answered_bs']),
+    rollNo: j['roll_no'] == null ? null : _int(j['roll_no']),
+  );
+}
+
+class SlipCounts {
+  const SlipCounts({
+    this.students = 0,
+    this.allowed = 0,
+    this.declined = 0,
+    this.waiting = 0,
+  });
+  final int students, allowed, declined, waiting;
+
+  static SlipCounts? fromJson(dynamic json) {
+    final j = _map(json);
+    if (j.isEmpty) return null;
+    return SlipCounts(
+      students: _int(j['students']),
+      allowed: _int(j['allowed']),
+      declined: _int(j['declined']),
+      waiting: _int(j['waiting']),
+    );
+  }
+}
+
+/// One section of a slip's audience with its students' answers (admins).
+class SlipSection {
+  const SlipSection({
+    required this.id,
+    required this.name,
+    required this.counts,
+    this.students = const [],
+  });
+  final int id;
+  final String name;
+  final SlipCounts counts;
+  final List<SlipAnswer> students;
+
+  factory SlipSection.fromJson(Map<String, dynamic> j) => SlipSection(
+    id: _int(j['id']),
+    name: _str(j['name']) ?? '',
+    counts: SlipCounts.fromJson(j['counts']) ?? const SlipCounts(),
+    students: _list(
+      j['students'],
+    ).whereType<Map<String, dynamic>>().map(SlipAnswer.fromJson).toList(),
+  );
+}
+
+/// A permission slip: parents get their [children]'s answers, admins [counts] and [sections].
+class PermissionSlip {
+  const PermissionSlip({
+    required this.id,
+    required this.title,
+    required this.dueBs,
+    this.details,
+    this.audience,
+    this.requiresResponse = true,
+    this.isOpen = true,
+    this.children = const [],
+    this.counts,
+    this.sections = const [],
+  });
+  final int id;
+  final String title, dueBs;
+  final String? details;
+
+  /// "Grade 5 – A", or null for everyone.
+  final String? audience;
+  final bool requiresResponse, isOpen;
+  final List<SlipAnswer> children;
+  final SlipCounts? counts;
+  final List<SlipSection> sections;
+
+  /// Children whose answer is still needed (open slips that ask for one).
+  int get waiting => requiresResponse && isOpen
+      ? children.where((c) => c.decision == null).length
+      : 0;
+
+  factory PermissionSlip.fromJson(Map<String, dynamic> j) => PermissionSlip(
+    id: _int(j['id']),
+    title: _str(j['title']) ?? '',
+    dueBs: _str(j['due_bs']) ?? _str(j['due_on']) ?? '',
+    details: _str(j['details']),
+    audience: _str(j['audience']),
+    requiresResponse: j['requires_response'] == null
+        ? true
+        : _bool(j['requires_response']),
+    isOpen: j['is_open'] == null ? true : _bool(j['is_open']),
+    children: _list(
+      j['children'],
+    ).whereType<Map<String, dynamic>>().map(SlipAnswer.fromJson).toList(),
+    counts: SlipCounts.fromJson(j['counts']),
+    sections: _list(
+      j['sections'],
+    ).whereType<Map<String, dynamic>>().map(SlipSection.fromJson).toList(),
+  );
+}
+
+// ---- SMS (school admins, class teachers) -------------------------------------
+
+/// How many SMS parts a message takes, the way Nepali gateways bill it (the server's
+/// SmsSegments): plain English text (GSM-7) fits 160 characters in one SMS and 153 per
+/// part after that. Any other character, such as Nepali (Devanagari) text, makes the whole
+/// message Unicode: 70 characters in one SMS, 67 per part. GSM-7 extension characters
+/// (^ { } \ [ ~ ] | €) and emoji take two places.
+class SmsParts {
+  const SmsParts({
+    this.gsm7Single = 160,
+    this.gsm7Part = 153,
+    this.unicodeSingle = 70,
+    this.unicodePart = 67,
+    this.gsm7Basic = defaultGsm7Basic,
+    this.gsm7Extended = defaultGsm7Extended,
+  });
+
+  /// GSM 03.38 basic characters (the server sends the same tables in the options).
+  static const defaultGsm7Basic =
+      '@£\$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡'
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà';
+  static const defaultGsm7Extended = '^{}\\[~]|€\f';
+
+  final int gsm7Single, gsm7Part, unicodeSingle, unicodePart;
+  final String gsm7Basic, gsm7Extended;
+
+  factory SmsParts.fromJson(Map<String, dynamic> j) {
+    int number(String key, int fallback) =>
+        j[key] == null ? fallback : _int(j[key]);
+    String table(String key, String fallback) =>
+        j[key] is String && (j[key] as String).isNotEmpty
+        ? j[key] as String
+        : fallback;
+    return SmsParts(
+      gsm7Single: number('gsm7_single', 160),
+      gsm7Part: number('gsm7_part', 153),
+      unicodeSingle: number('unicode_single', 70),
+      unicodePart: number('unicode_part', 67),
+      gsm7Basic: table('gsm7_basic', defaultGsm7Basic),
+      gsm7Extended: table('gsm7_extended', defaultGsm7Extended),
+    );
+  }
+
+  /// Whether [text] goes as Unicode, the length the gateway counts and its SMS parts
+  /// (0 for an empty message). [perPart] is what fits in each part.
+  ({bool unicode, int length, int parts, int perPart}) analyse(String text) {
+    var septets = 0;
+    for (final rune in text.runes) {
+      final c = String.fromCharCode(rune);
+      if (gsm7Basic.contains(c)) {
+        septets++;
+      } else if (gsm7Extended.contains(c)) {
+        septets += 2;
+      } else {
+        // UTF-16 code units, as the gateway counts them (an emoji is two).
+        return _result(true, text.length, unicodeSingle, unicodePart);
+      }
+    }
+    return _result(false, septets, gsm7Single, gsm7Part);
+  }
+
+  static ({bool unicode, int length, int parts, int perPart}) _result(
+    bool unicode,
+    int length,
+    int single,
+    int part,
+  ) {
+    final parts = length == 0
+        ? 0
+        : (length <= single ? 1 : (length + part - 1) ~/ part);
+    return (
+      unicode: unicode,
+      length: length,
+      parts: parts,
+      perPart: parts > 1 ? part : single,
+    );
+  }
+}
+
+/// A group the sender may text: `all_guardians`, `class`, `sections` or `all_staff`, with
+/// how many numbers it reaches (null when that depends on the class or sections chosen).
+class SmsTarget {
+  const SmsTarget(this.value, this.recipients);
+  final String value;
+  final int? recipients;
+}
+
+class SmsSection {
+  const SmsSection({
+    required this.id,
+    required this.name,
+    required this.label,
+    this.recipients = 0,
+  });
+  final int id;
+
+  /// "A", and "Grade 5 – A" with the class.
+  final String name, label;
+  final int recipients;
+}
+
+class SmsClass {
+  const SmsClass({
+    required this.id,
+    required this.name,
+    this.recipients,
+    this.sections = const [],
+  });
+  final int id;
+  final String name;
+
+  /// Numbers the whole class reaches (null for class teachers, who pick sections).
+  final int? recipients;
+  final List<SmsSection> sections;
+}
+
+/// What `GET /portal/sms/options` offers this sender.
+class SmsOptions {
+  const SmsOptions({
+    this.fullAccess = false,
+    this.targets = const [],
+    this.classes = const [],
+    this.purposes = const ['announcement'],
+    this.maxLength = 500,
+    this.gatewayReady = false,
+    this.testMode = false,
+    this.left = 0,
+    this.limit = 0,
+    this.balance,
+    this.parts = const SmsParts(),
+  });
+
+  /// School admins (every group); class teachers have their own sections only.
+  final bool fullAccess;
+  final List<SmsTarget> targets;
+  final List<SmsClass> classes;
+  final List<String> purposes;
+  final int maxLength;
+
+  /// A real gateway is set up; [testMode]: messages are logged, not sent (not in production).
+  final bool gatewayReady, testMode;
+
+  /// SMS this person may still send today, out of [limit].
+  final int left, limit;
+
+  /// The gateway's credit balance, when it reports one.
+  final int? balance;
+  final SmsParts parts;
+
+  List<SmsSection> get sections => [for (final c in classes) ...c.sections];
+
+  factory SmsOptions.fromJson(Map<String, dynamic> j) {
+    final allowance = _map(j['allowance']);
+    final purposes = _list(j['purposes']).map((e) => '$e').toList();
+    return SmsOptions(
+      fullAccess: _bool(j['full_access']),
+      targets: _list(j['targets'])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (t) => SmsTarget(
+              _str(t['value']) ?? '',
+              t['recipients'] == null ? null : _int(t['recipients']),
+            ),
+          )
+          .where((t) => t.value.isNotEmpty)
+          .toList(),
+      classes: _list(j['classes'])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (c) => SmsClass(
+              id: _int(c['id']),
+              name: _str(c['name']) ?? '',
+              recipients: c['recipients'] == null
+                  ? null
+                  : _int(c['recipients']),
+              sections: _list(c['sections'])
+                  .whereType<Map<String, dynamic>>()
+                  .map(
+                    (s) => SmsSection(
+                      id: _int(s['id']),
+                      name: _str(s['name']) ?? '',
+                      label: _str(s['label']) ?? _str(s['name']) ?? '',
+                      recipients: _int(s['recipients']),
+                    ),
+                  )
+                  .toList(),
+            ),
+          )
+          .toList(),
+      purposes: purposes.isEmpty ? const ['announcement'] : purposes,
+      maxLength: j['max_length'] == null ? 500 : _int(j['max_length']),
+      gatewayReady: _bool(j['gateway_ready']),
+      testMode: _bool(j['test_mode']),
+      left: _int(allowance['left']),
+      limit: _int(allowance['limit']),
+      balance: j['balance'] == null ? null : _int(j['balance']),
+      parts: SmsParts.fromJson(_map(j['parts'])),
+    );
+  }
+}
+
+/// The review step: who would get the message and what it costs (nothing is sent yet).
+class SmsEstimate {
+  const SmsEstimate({
+    required this.recipients,
+    this.duplicates = 0,
+    this.invalid = 0,
+    this.unicode = false,
+    this.length = 0,
+    required this.segments,
+    required this.credits,
+    this.left = 0,
+    this.canSend = false,
+  });
+
+  /// Distinct valid mobile numbers; repeated and invalid numbers are dropped.
+  final int recipients, duplicates, invalid;
+  final bool unicode;
+  final int length, segments, credits, left;
+
+  /// A gateway is set up and today's allowance covers it.
+  final bool canSend;
+
+  factory SmsEstimate.fromJson(Map<String, dynamic> j) => SmsEstimate(
+    recipients: _int(j['recipients']),
+    duplicates: _int(j['duplicates']),
+    invalid: _int(j['invalid']),
+    unicode: _str(j['encoding']) == 'unicode',
+    length: _int(j['length']),
+    segments: _int(j['segments']),
+    credits: _int(j['credits']),
+    left: _int(_map(j['allowance'])['left']),
+    canSend: _bool(j['can_send']),
+  );
+}
+
+/// One SMS broadcast in the history, with its delivery so far.
+class SmsBatch {
+  const SmsBatch({
+    required this.batchId,
+    required this.message,
+    this.purpose = 'announcement',
+    this.sentBy,
+    this.createdBs = '',
+    this.recipients = 0,
+    this.sent = 0,
+    this.pending = 0,
+    this.failed = 0,
+    this.invalid = 0,
+    this.credits = 0,
+  });
+  final String batchId, message, purpose, createdBs;
+
+  /// Who sent it (school admins see everyone's broadcasts).
+  final String? sentBy;
+  final int recipients, sent, pending, failed, invalid, credits;
+
+  factory SmsBatch.fromJson(Map<String, dynamic> j) => SmsBatch(
+    batchId: _str(j['batch_id']) ?? '',
+    message: _str(j['message']) ?? '',
+    purpose: _str(j['purpose']) ?? 'announcement',
+    sentBy: _str(j['sent_by']),
+    createdBs: _str(j['created_bs']) ?? '',
+    recipients: _int(j['recipients']),
+    sent: _int(j['sent']),
+    pending: _int(j['pending']),
+    failed: _int(j['failed']),
+    invalid: _int(j['invalid']),
+    credits: _int(j['credits']),
   );
 }

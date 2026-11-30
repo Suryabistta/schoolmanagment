@@ -151,11 +151,15 @@ class NotificationsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    if (app.school?.has('push') != true) return const SizedBox.shrink();
+    // The server sends `push` (with its topics) when the school uses notifications; push is
+    // never part of `modules`, which lists only website sections.
+    if (app.school?.pushTopics.isNotEmpty != true) {
+      return const SizedBox.shrink();
+    }
     return IconButton(
       key: const Key('notifications-button'),
       tooltip: AppLocalizations.of(context).notificationsTitle,
-      icon: const Icon(Icons.notifications_outlined),
+      icon: const Icon(Icons.notifications_none_rounded, size: 26),
       onPressed: () => Navigator.of(
         context,
       ).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),

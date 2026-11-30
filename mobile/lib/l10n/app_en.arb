@@ -1,6 +1,177 @@
 {
   "@@locale": "en",
   "appTitle": "School",
+  "hwSubmitButton": "Submit",
+  "hwSubmitViewButton": "View submission",
+  "hwSubmitHomework": "Submit homework",
+  "hwSubmitTitle": "Submit homework",
+  "hwSubmitStatusSubmitted": "Submitted",
+  "hwSubmitStatusSeen": "Seen ✓",
+  "hwSubmitLate": "Late",
+  "hwSubmitAddPhoto": "Add photo",
+  "hwSubmitPhotosHint": "Take a clear photo of each page, up to {max}.",
+  "@hwSubmitPhotosHint": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "hwSubmitPhotoNumber": "Photo {number}",
+  "@hwSubmitPhotoNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "hwSubmitRemovePhoto": "Remove photo",
+  "hwSubmitNoteLabel": "Note for the teacher (optional)",
+  "hwSubmitSend": "Send to teacher",
+  "hwSubmitReplace": "Send again",
+  "hwSubmitReplaceHint": "Sending again replaces the photos above.",
+  "hwSubmitSent": "Homework sent to the teacher.",
+  "hwSubmitNeedPhoto": "Add at least one photo.",
+  "hwSubmitSentBy": "Sent {when} by {name}",
+  "@hwSubmitSentBy": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hwSubmitSeenTitle": "The teacher has seen this homework",
+  "hwSubmitSeenHint": "It can no longer be changed.",
+  "hwSubmitTeacherComment": "Teacher's comment",
+  "hwSubmitNote": "Note",
+  "hwSubmitSubmissions": "Submissions",
+  "hwSubmitCounts": "{submitted} of {total} submitted",
+  "@hwSubmitCounts": {
+    "placeholders": {
+      "submitted": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hwSubmitSeenCount": "{count} seen",
+  "@hwSubmitSeenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hwSubmitTabSubmitted": "Submitted ({count})",
+  "@hwSubmitTabSubmitted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hwSubmitTabMissing": "Not yet ({count})",
+  "@hwSubmitTabMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hwSubmitNoneYet": "No one has submitted yet.",
+  "hwSubmitAllIn": "Everyone has submitted.",
+  "hwSubmitNew": "New",
+  "hwSubmitMarkSeen": "Mark seen",
+  "hwSubmitMarkSeenTitle": "Mark {name}'s homework as seen?",
+  "@hwSubmitMarkSeenTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hwSubmitMarkSeenBody": "The family is told it was seen and can no longer change it.",
+  "hwSubmitCommentLabel": "Comment for the family (optional)",
+  "hwSubmitMarkedSeen": "Marked as seen.",
+  "checkInTitle": "Today's attendance",
+  "checkInButton": "Check in",
+  "checkInOutButton": "Check out",
+  "checkInNotYet": "Not checked in yet. On time until {time}.",
+  "@checkInNotYet": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInAt": "Checked in at {time}",
+  "@checkInAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInInOut": "In {checkIn} · out {checkOut}",
+  "@checkInInOut": {
+    "placeholders": {
+      "checkIn": {
+        "type": "String"
+      },
+      "checkOut": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInByOffice": "Marked by the office",
+  "checkInOutDone": "Checked out at {time}.",
+  "@checkInOutDone": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInOutConfirm": "Check out now?",
+  "checkInOutConfirmBody": "You can check out once a day.",
+  "checkInPrivacy": "Uses the school's clock. Your location is not recorded.",
+  "checkInStaffTitle": "Staff attendance",
+  "checkInStaffArrived": "Checked in",
+  "checkInStaffNotYet": "Not yet",
+  "checkInStaffOnLeave": "On leave",
+  "checkInStaffOf": "{count} of {total} checked in",
+  "@checkInStaffOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "checkInStaffLateAfter": "Late after {time}",
+  "@checkInStaffLateAfter": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInStaffNone": "No active staff.",
+  "checkInStaffHoliday": "Holiday: {name}",
+  "@checkInStaffHoliday": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "tabNotices": "Notices",
   "tabEvents": "Events",
   "tabNews": "News",
@@ -722,6 +893,134 @@
   },
   "defaultersTitle": "Defaulters",
   "collectionTitle": "Day's collection",
+  "feeCollectTitle": "Collect fee",
+  "feeCollectPickStudent": "Pick the student who is paying.",
+  "feeCollectDueToday": "Due today",
+  "feeCollectIncludesFine": "Includes {amount} late fine",
+  "@feeCollectIncludesFine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectNothingDueHint": "Money taken now is kept as advance for the next fees.",
+  "feeCollectPendingTitle": "Already handed in, waiting for approval",
+  "feeCollectPendingHint": "Check these before taking the money again.",
+  "feeCollectDuesTitle": "What's owed",
+  "feeCollectLibraryFine": "Library fine",
+  "feeCollectAmountTitle": "Amount received",
+  "feeCollectAmountLabel": "Amount (Rs)",
+  "feeCollectChipAll": "All due · {amount}",
+  "@feeCollectChipAll": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectChipOldest": "Oldest · {amount}",
+  "@feeCollectChipOldest": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectAmountInvalid": "Enter the amount in rupees, e.g. 1500 or 1500.50.",
+  "feeCollectKeepAdvance": "Keep the extra {amount} as advance",
+  "@feeCollectKeepAdvance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectKeepAdvanceHint": "It pays the next fees. Needed to take more than is due.",
+  "feeCollectWaiveFine": "Waive the late fine ({amount})",
+  "@feeCollectWaiveFine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectMethodTitle": "Paid by",
+  "feeCollectMethodCash": "Cash",
+  "feeCollectMethodQr": "QR",
+  "feeCollectMethodBank": "Bank",
+  "feeCollectMethodCheque": "Cheque",
+  "feeCollectReferenceBank": "Deposit voucher number",
+  "feeCollectReferenceCheque": "Cheque number",
+  "feeCollectReferenceQr": "Transaction ID",
+  "feeCollectReferenceRequired": "Enter the voucher, cheque or transaction number.",
+  "feeCollectNeedsApproval": "A school admin approves this before it counts.",
+  "feeCollectCashHandedOver": "Today's cash is already handed over. Take a cheque or bank deposit, or ask a school admin to record cash.",
+  "feeCollectTendered": "Cash received (optional)",
+  "feeCollectTenderedTooLittle": "Less than the amount being paid.",
+  "feeCollectChange": "Change to give back",
+  "feeCollectSubmit": "Collect {amount}",
+  "@feeCollectSubmit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectSubmitPlain": "Collect",
+  "feeCollectRetry": "Try again",
+  "feeCollectUnsure": "We couldn't reach the school, so this may not be saved. Try again: it is never taken twice.",
+  "feeCollectConfirmTitle": "Collect {amount} from {name}?",
+  "@feeCollectConfirmTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectConfirmIdentity": "Confirm it's you to record this payment",
+  "feeCollectChangeLine": "Change: {amount}",
+  "@feeCollectChangeLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectSuccess": "Payment received",
+  "feeCollectSuccessPending": "Saved, waiting for approval",
+  "feeCollectReceiptNo": "Receipt {number}",
+  "@feeCollectReceiptNo": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectAlreadySaved": "This payment was already saved, so it was not taken again.",
+  "feeCollectAdvanceKept": "{amount} kept as advance",
+  "@feeCollectAdvanceKept": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectGiveChange": "Give back {amount} change",
+  "@feeCollectGiveChange": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feeCollectShare": "Share receipt",
+  "feeCollectReceiptTitle": "Fee receipt",
+  "feeCollectAnother": "Collect another",
+  "feeCollectDone": "Done",
   "overdueSince": "{days, plural, =1{1 day overdue} other{{days} days overdue}}",
   "callGuardian": "Call",
   "smsGuardian": "SMS",
@@ -901,6 +1200,127 @@
   "widgetExamTomorrow": "{subject} exam tomorrow",
   "widgetExamIn": "{subject} exam in {n} days",
   "widgetLockedPrompt": "Open the app to see today",
+  "widgetAttendance": "Attendance",
+  "widgetInSchool": "In school today",
+  "widgetAbsentToday": "Absent today",
+  "widgetLateToday": "Late today",
+  "widgetOnLeave": "On leave today",
+  "widgetNotMarkedYet": "Not marked yet",
+  "widgetOpenForToday": "Open the app for today",
+  "widgetFees": "Fees",
+  "widgetFeesPaid": "All paid",
+  "widgetFeesDueBy": "{amount} due",
+  "@widgetFeesDueBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetFeesOverdueBy": "{amount} overdue",
+  "@widgetFeesOverdueBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetNextExam": "Next exam",
+  "widgetExamOn": "{subject} on {date}",
+  "@widgetExamOn": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetUpdated": "Updated {time}",
+  "@widgetUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetUpdatedOn": "Updated {date}",
+  "@widgetUpdatedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetNextClass": "Next class",
+  "widgetClassNow": "Now · until {time}",
+  "@widgetClassNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetClassNowValue": "Now · {what}",
+  "@widgetClassNowValue": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetNoClasses": "No classes today",
+  "widgetClassesDone": "No more classes today",
+  "widgetRegisters": "Roll call",
+  "widgetRegistersDue": "{n, plural, =1{1 class to mark} other{{n} classes to mark}}",
+  "@widgetRegistersDue": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetRegistersDone": "Roll call done",
+  "widgetHoliday": "Holiday: {name}",
+  "@widgetHoliday": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetMessages": "Messages",
+  "widgetUnread": "{n} unread",
+  "@widgetUnread": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetNoUnread": "No new messages",
+  "widgetAttendanceToday": "Attendance today",
+  "widgetPresentPercent": "{percent}% present",
+  "@widgetPresentPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetNotTakenYet": "Not taken yet",
+  "widgetInbox": "Inbox",
+  "widgetWaiting": "{n} waiting",
+  "@widgetWaiting": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetNothingWaiting": "Nothing waiting",
+  "widgetCollectedToday": "Collected today",
   "@widgetPresent": {
     "placeholders": {
       "name": {
@@ -1146,5 +1566,644 @@
   "signInNumbersKeyboard": "Type numbers (phone)",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "themeSystem": "Same as phone"
+  "themeSystem": "Same as phone",
+  "tabHome": "Home",
+  "tabPeople": "People",
+  "tabInbox": "Inbox",
+  "tabMenu": "Menu",
+  "adminAttendanceToday": "Attendance today",
+  "adminPresentOf": "{present} of {marked} present",
+  "@adminPresentOf": {
+    "placeholders": {
+      "present": {
+        "type": "int"
+      },
+      "marked": {
+        "type": "int"
+      }
+    }
+  },
+  "adminSectionsMarked": "{marked} of {total} classes marked",
+  "@adminSectionsMarked": {
+    "placeholders": {
+      "marked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "adminNotTakenYet": "No attendance taken yet today",
+  "adminNeedsAttention": "Needs attention",
+  "adminAtAGlance": "At a glance",
+  "adminShortcuts": "Shortcuts",
+  "adminReceipts": "{count, plural, =1{1 receipt} other{{count} receipts}}",
+  "@adminReceipts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminMonthTotal": "{amount} in {month}",
+  "@adminMonthTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "adminPastDue": "{amount} past the due date",
+  "@adminPastDue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCollectedShare": "{percent}% of this year's fees collected",
+  "@adminCollectedShare": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "adminAdmitted": "+{count} admitted this year",
+  "@adminAdmitted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminGirlsBoys": "{girls} girls · {boys} boys",
+  "@adminGirlsBoys": {
+    "placeholders": {
+      "girls": {
+        "type": "int"
+      },
+      "boys": {
+        "type": "int"
+      }
+    }
+  },
+  "adminChange": "{change} pts on the last school day",
+  "@adminChange": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "adminAttendanceChart": "Attendance, last 14 school days",
+  "adminFeesChart": "Fee collection, last 30 days",
+  "adminChartSpoken": "{title}: {list}",
+  "@adminChartSpoken": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "adminAverage": "Average {percent}%",
+  "@adminAverage": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "attnDeposits": "Bank deposits to approve",
+  "attnLeave": "Leave requests to decide",
+  "attnRegisters": "Classes without attendance today",
+  "attnMarks": "Exam terms with marks missing",
+  "attnMessages": "Unread parent messages",
+  "attnAdmissions": "New admission inquiries",
+  "attnContact": "New contact messages",
+  "inboxDecide": "Needs your decision",
+  "inboxFollowUp": "Follow up",
+  "inboxEmptyTitle": "You're all caught up",
+  "inboxEmptyBody": "Leave requests, bank deposits and inquiries that need you appear here.",
+  "searchStaff": "Search name, role or phone",
+  "noStudentsFound": "No students match.",
+  "noStaffFound": "No staff match.",
+  "guardiansTitle": "Parents & guardians",
+  "attendanceThisYear": "Attendance this year",
+  "schoolDaysCount": "{count, plural, =1{1 school day} other{{count} school days}}",
+  "@schoolDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsTitle": "Details",
+  "dateOfBirth": "Date of birth",
+  "bloodGroup": "Blood group",
+  "addressLabel": "Address",
+  "admittedOn": "Admitted",
+  "admissionNoLabel": "Admission no.",
+  "primaryContact": "Primary",
+  "nothingOwed": "Nothing owed",
+  "invoicesCount": "{count, plural, =1{1 unpaid bill} other{{count} unpaid bills}}",
+  "@invoicesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuDaily": "Daily",
+  "menuAcademics": "Academics",
+  "menuCommunication": "Communication",
+  "menuWebsite": "Website & me",
+  "schoolAttendanceTitle": "School attendance",
+  "feeSummaryTitle": "Fee summary",
+  "postNoticeTitle": "Post a notice",
+  "admissionInquiriesTitle": "Admission inquiries",
+  "contactMessagesTitle": "Contact messages",
+  "adminSetupHint": "Setting up classes, fee structures, exams and the website stays in the web admin panel.",
+  "inquiryStatusNew": "New",
+  "inquiryStatusContacted": "Contacted",
+  "inquiryStatusUnderReview": "Under review",
+  "inquiryStatusClosed": "Closed",
+  "inquiryOpen": "Open",
+  "inquiryAll": "All",
+  "inquiryNone": "No inquiries here.",
+  "inquiryNotes": "Notes for the office",
+  "inquirySaved": "Saved.",
+  "inquiryStatus": "Status",
+  "applyingFor": "Applying for {grade}",
+  "@applyingFor": {
+    "placeholders": {
+      "grade": {
+        "type": "String"
+      }
+    }
+  },
+  "saveLabel": "Save",
+  "noticeBodyField": "Details",
+  "noticeAudience": "Who is it for?",
+  "noticeEveryone": "Everyone",
+  "noticeCategory": "Category",
+  "noticeNoCategory": "No category",
+  "noticePin": "Pin to the top",
+  "noticeExpires": "Show until",
+  "noticeNoExpiry": "No end date",
+  "noticePublish": "Publish notice",
+  "noticePublished": "Notice published.",
+  "noticeTitleRequired": "Write a title.",
+  "noticeHelp": "Shows on the school website and in the app for the people you choose.",
+  "noticeConfirm": "Publish this notice now?",
+  "smsTitle": "Send SMS",
+  "smsHistoryTitle": "Sent SMS",
+  "smsTo": "Send to",
+  "smsTargetAllGuardians": "All parents",
+  "smsTargetClass": "A whole class",
+  "smsTargetSections": "Chosen sections",
+  "smsTargetStaff": "All staff",
+  "smsNumbers": "{count, plural, =1{1 number} other{{count} numbers}}",
+  "@smsNumbers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsUpToNumbers": "Up to {count} numbers",
+  "@smsUpToNumbers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsClass": "Class",
+  "smsSections": "Sections",
+  "smsPickClass": "Choose a class.",
+  "smsPickSection": "Choose at least one section.",
+  "smsNoClasses": "No classes or sections are set up yet.",
+  "smsMessage": "Message",
+  "smsMessageRequired": "Write the message.",
+  "smsCounter": "{chars}/{max} characters · {parts, plural, =0{0 SMS} =1{1 SMS each} other{{parts} SMS each}}",
+  "@smsCounter": {
+    "placeholders": {
+      "chars": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "parts": {
+        "type": "int"
+      }
+    }
+  },
+  "smsUnicodeHint": "Nepali text: 70 characters fit in one SMS, 67 in each part of a longer one.",
+  "smsGsmHint": "English text: 160 characters fit in one SMS, 153 in each part of a longer one.",
+  "smsPurpose": "Purpose",
+  "smsPurposeEmergency": "Emergency",
+  "smsPurposeAnnouncement": "Announcement",
+  "smsPurposeFeeDue": "Fee reminder",
+  "smsPurposeCustom": "Other",
+  "smsLeftToday": "{left} of {limit} SMS left today",
+  "@smsLeftToday": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "smsBalance": "Gateway balance: {credits} credits",
+  "@smsBalance": {
+    "placeholders": {
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "smsNoGateway": "SMS is not set up yet. A school admin adds the Sparrow or Aakash SMS details on the website.",
+  "smsTestMode": "Test mode: messages are recorded but not sent.",
+  "smsReview": "Review recipients and cost",
+  "smsConfirmTitle": "{count, plural, =1{Send to 1 number?} other{Send to {count} numbers?}}",
+  "@smsConfirmTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsConfirmBody": "Each number gets {parts, plural, =1{1 SMS} other{{parts} SMS}}. Estimated credits: {credits}.",
+  "@smsConfirmBody": {
+    "placeholders": {
+      "parts": {
+        "type": "int"
+      },
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "smsRepeatsDropped": "{count, plural, =1{1 repeated number gets only one copy.} other{{count} repeated numbers get only one copy.}}",
+  "@smsRepeatsDropped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsInvalidSkipped": "{count, plural, =1{1 invalid number is skipped.} other{{count} invalid numbers are skipped.}}",
+  "@smsInvalidSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsOverLimit": "This needs more SMS than are left today. Send to a smaller group or try again tomorrow.",
+  "smsSendNow": "Send now",
+  "smsQueued": "{count} SMS queued ({credits} credits). They go out in the background.",
+  "@smsQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "smsHistoryNone": "No SMS sent yet",
+  "smsHistoryNoneHint": "Messages you send show here, with how many went out.",
+  "smsSent": "Sent {count}",
+  "@smsSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsWaiting": "Waiting {count}",
+  "@smsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsFailed": "Failed {count}",
+  "@smsFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsCredits": "{count} credits",
+  "@smsCredits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsBy": "By {name}",
+  "@smsBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "smsRecipients": "Recipients",
+  "smsEstimatedCredits": "Estimated credits",
+  "smsTooLong": "Shorten the message to {max} characters.",
+  "@smsTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "editorRole": "Content editor",
+  "editorShortcuts": "Website and notices",
+  "slipHubTitle": "Forms & meetings",
+  "slipTitle": "Permission slips",
+  "slipNone": "No permission slips right now.",
+  "slipAnswerBy": "Answer by {date}",
+  "@slipAnswerBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "slipClosedOn": "Closed on {date}",
+  "@slipClosedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "slipInfoOnly": "For your information",
+  "slipAllowed": "Allowed",
+  "slipDeclined": "Declined",
+  "slipNotAnswered": "Not answered",
+  "slipAnswer": "Answer",
+  "slipChange": "Change",
+  "slipFor": "Permission for {name}",
+  "@slipFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "slipAllow": "Allow",
+  "slipDecline": "Decline",
+  "slipNote": "Note for the school (optional)",
+  "slipSend": "Send answer",
+  "slipSent": "Answer sent.",
+  "slipChooseAnswer": "Choose Allow or Decline.",
+  "slipWaitingCount": "{count, plural, =1{1 answer needed} other{{count} answers needed}}",
+  "@slipWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "slipAnsweredBy": "Answered by {name}",
+  "@slipAnsweredBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "slipNew": "New permission slip",
+  "slipAdminNone": "No permission slips yet.",
+  "slipCounts": "{allowed} allowed · {declined} declined · {waiting} not answered",
+  "@slipCounts": {
+    "placeholders": {
+      "allowed": {
+        "type": "int"
+      },
+      "declined": {
+        "type": "int"
+      },
+      "waiting": {
+        "type": "int"
+      }
+    }
+  },
+  "slipOpen": "Open",
+  "slipClosed": "Closed",
+  "slipTitleField": "Title",
+  "slipDetailsField": "Details (optional)",
+  "slipDueField": "Answer by",
+  "slipChooseDue": "Choose the answer-by date.",
+  "slipRequiresResponse": "Parents must answer",
+  "slipRequiresResponseHint": "Off: parents only read it.",
+  "slipNewHelp": "Parents answer Allow or Decline for each child in the app, until the date you choose.",
+  "slipPublish": "Publish slip",
+  "slipPublishConfirm": "Publish this permission slip now? Parents get a notification.",
+  "slipPublished": "Permission slip published.",
+  "ptmTitle": "Parent–teacher meetings",
+  "ptmShort": "Meetings",
+  "ptmNone": "No meetings to book right now.",
+  "ptmStaffNone": "No meetings yet. Open a meeting day for your class.",
+  "ptmWhen": "{date}, {start}–{end}",
+  "@ptmWhen": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "ptmWithTeacher": "With {name}",
+  "@ptmWithTeacher": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ptmFreeSlots": "{count, plural, =0{Fully booked} =1{1 time free} other{{count} times free}}",
+  "@ptmFreeSlots": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ptmBook": "Book a time",
+  "ptmBookedAt": "Booked {time}",
+  "@ptmBookedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ptmCancelBooking": "Cancel booking",
+  "ptmCancelClosed": "Can no longer be cancelled",
+  "ptmCancelConfirm": "Cancel {name}'s meeting at {time}?",
+  "@ptmCancelConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ptmCancelled": "Booking cancelled.",
+  "ptmChooseTime": "Choose a time for {name}",
+  "@ptmChooseTime": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ptmTaken": "Taken",
+  "ptmBookTime": "Book {time}",
+  "@ptmBookTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ptmBooked": "Booked for {time}.",
+  "@ptmBooked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ptmNoFreeTimes": "No free times left.",
+  "ptmCancelHint": "You can cancel up to {hours, plural, =1{1 hour} other{{hours} hours}} before.",
+  "@ptmCancelHint": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "ptmBookedCount": "{booked} of {total} booked",
+  "@ptmBookedCount": {
+    "placeholders": {
+      "booked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ptmOver": "Finished",
+  "ptmNew": "New meeting",
+  "ptmTitleField": "Title (optional)",
+  "ptmTeacher": "Teacher",
+  "ptmDate": "Date",
+  "ptmStart": "Starts",
+  "ptmEnd": "Ends",
+  "ptmSlotLength": "Time for each family",
+  "ptmMinutes": "{minutes} minutes",
+  "@ptmMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ptmLocation": "Place (optional)",
+  "ptmSections": "Classes",
+  "ptmNewHelp": "Parents of these classes get a notification and book a time in the app.",
+  "ptmChooseSections": "Choose at least one class.",
+  "ptmChooseDate": "Choose a date.",
+  "ptmChooseTeacher": "Choose a teacher.",
+  "ptmEndAfterStart": "The end must be after the start.",
+  "ptmCreate": "Open meeting",
+  "ptmCreated": "Meeting opened. Parents have been told.",
+  "ptmNoSections": "You have no classes to open a meeting for.",
+  "ptmFree": "Free",
+  "ptmParent": "Parent: {name}",
+  "@ptmParent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rsvpTitle": "Event replies",
+  "rsvpUpcoming": "Upcoming events",
+  "rsvpGoing": "Going",
+  "rsvpMaybe": "Maybe",
+  "rsvpNotGoing": "Not going",
+  "rsvpPeople": "{count, plural, =1{1 person} other{{count} people}}",
+  "@rsvpPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rsvpHowMany": "How many of you are coming?",
+  "rsvpSave": "Save reply",
+  "rsvpSaved": "Reply saved.",
+  "rsvpYourReply": "Your reply",
+  "rsvpClosed": "Replies are closed.",
+  "rsvpPeopleComing": "{count, plural, =1{1 person coming} other{{count} people coming}}",
+  "@rsvpPeopleComing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rsvpNoEvents": "No events to show.",
+  "rsvpNoReplies": "No replies yet.",
+  "rsvpReplyHint": "Let the school know if your family is coming.",
+  "viewAll": "See all",
+  "periodNow": "Now",
+  "periodNext": "Next",
+  "attendanceInMonth": "{month} attendance",
+  "@attendanceInMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "rollNumber": "Roll {roll}",
+  "@rollNumber": {
+    "placeholders": {
+      "roll": {
+        "type": "int"
+      }
+    }
+  }
 }

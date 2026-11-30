@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Family widget: drawn by TodayWidgetProvider from what the app writes. Opens at 4×2 (tiles); shrinks to 2×2 (rows). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/today_widget_description"
-    android:initialLayout="@layout/today_widget"
-    android:minWidth="180dp"
+    android:initialLayout="@layout/school_widget_wide"
+    android:previewLayout="@layout/school_widget_preview_family"
+    android:minWidth="250dp"
     android:minHeight="110dp"
-    android:targetCellWidth="3"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"

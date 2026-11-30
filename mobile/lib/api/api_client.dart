@@ -594,6 +594,39 @@ class ApiClient {
         'approve': approve,
       }, isForm: false);
 
+  /// What [student] owes today, for collecting it at the counter. Never cached: money
+  /// needs the server.
+  Future<Loaded<FeeCollectDues>> feeCollectDues(int student) => _get(
+    '/portal/accounts/collect/$student',
+    (j) => FeeCollectDues.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  /// Records money received today. Send the same [requestId] for every retry of one
+  /// collection: the server answers a retry with the receipt it already saved, never a second.
+  /// [amount] and [tendered] are rupees as typed ("1500.50").
+  Future<FeeCollectReceipt> collectFee(
+    int student, {
+    required String requestId,
+    required String amount,
+    required String method,
+    String? reference,
+    String? tendered,
+    bool keepAdvance = false,
+    bool waiveFine = false,
+  }) async {
+    final res = await postJson('/portal/accounts/collect/$student', {
+      'request_id': requestId,
+      'amount': amount,
+      'method': method,
+      'reference': ?reference,
+      'tendered': ?tendered,
+      'keep_advance': keepAdvance,
+      'waive_fine': waiveFine,
+    }, isForm: false);
+    return FeeCollectReceipt.fromJson(_data(res));
+  }
+
   Future<Loaded<List<GateItem>>> gate() => _get(
     '/portal/gate',
     (j) => _list(
@@ -692,6 +725,74 @@ class ApiClient {
     'due_on': dueOn,
   }, isForm: false);
 
+  /// Parents and students: the child's photo submission for one homework.
+  Future<Loaded<HomeworkSubmissionStatus>> homeworkSubmission(
+    int homework, {
+    int? student,
+  }) => _get(
+    '/portal/homework/$homework/submission',
+    (j) => HomeworkSubmissionStatus.fromJson(_data(j)),
+    query: {'student': student?.toString()},
+    cacheable: false,
+  );
+
+  /// Sends (or replaces, until the teacher has seen it) 1–3 [photos] = (file name, bytes).
+  Future<HomeworkSubmissionStatus> submitHomework(
+    int homework, {
+    int? student,
+    required List<(String, List<int>)> photos,
+    String? note,
+  }) async {
+    final res = await sendMultipart('/portal/homework/$homework/submission', {
+      'student': ?student?.toString(),
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    }, photos: photos);
+    return HomeworkSubmissionStatus.fromJson(_data(res));
+  }
+
+  /// Teachers of the class and admins: who has sent photos and who has not.
+  Future<Loaded<HomeworkSubmissionList>> homeworkSubmissions(int homework) =>
+      _get(
+        '/portal/homework/$homework/submissions',
+        (j) => HomeworkSubmissionList.fromJson(_data(j)),
+        cacheable: false,
+      );
+
+  Future<HomeworkSubmission> markHomeworkSeen(
+    int submission, {
+    String? comment,
+  }) async {
+    final res = await postJson(
+      '/portal/homework-submissions/$submission/seen',
+      {if (comment != null && comment.trim().isNotEmpty) 'comment': comment},
+      isForm: false,
+    );
+    return HomeworkSubmission.fromJson(_data(res));
+  }
+
+  /// Staff: today's check-in (server time; no location).
+  Future<Loaded<StaffCheckInState>> checkInState() => _get(
+    '/portal/check-in',
+    (j) => StaffCheckInState.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<StaffCheckInState> checkIn() async => StaffCheckInState.fromJson(
+    _data(await postJson('/portal/check-in', const {}, isForm: false)),
+  );
+
+  Future<StaffCheckInState> checkOut() async => StaffCheckInState.fromJson(
+    _data(await postJson('/portal/check-out', const {}, isForm: false)),
+  );
+
+  /// School admins: every staff member's day (default today).
+  Future<Loaded<StaffDay>> staffAttendance({DateTime? date}) => _get(
+    '/portal/admin/staff-attendance',
+    (j) => StaffDay.fromJson(_data(j)),
+    query: {'date': date == null ? null : _ymd(date)},
+    cacheable: false,
+  );
+
   Future<Loaded<MarksOptions>> marksOptions() => _get(
     '/portal/marks/options',
     (j) => MarksOptions.fromJson(_data(j)),
@@ -733,6 +834,262 @@ class ApiClient {
     (j) => AccountsOverview.fromJson(_data(j)),
     cacheable: false,
   );
+
+  // ---- School admin --------------------------------------------------------
+
+  static String _ymd(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Headline figures, trends and what is waiting. Kept offline like the portal home
+  /// (figures only, no names).
+  Future<Loaded<AdminHome>> adminHome() => _get(
+    '/portal/admin/home',
+    (j) => AdminHome.fromJson(_data(j)),
+    maxAge: overviewMaxAge,
+  );
+
+  /// One page (30) of active students; [q] searches name or admission no.
+  /// Never cached: children's records stay off the phone.
+  Future<Loaded<AdminStudentPage>> adminStudents({
+    String? q,
+    int? section,
+    int page = 1,
+  }) => _get(
+    '/portal/admin/students',
+    (j) => AdminStudentPage.fromJson(_data(j)),
+    query: {
+      'q': (q?.trim().isEmpty ?? true) ? null : q!.trim(),
+      'section': section?.toString(),
+      'page': page > 1 ? '$page' : null,
+    },
+    cacheable: false,
+  );
+
+  Future<Loaded<AdminStudent>> adminStudent(int id) => _get(
+    '/portal/admin/students/$id',
+    (j) => AdminStudent.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<Loaded<List<AdminStaff>>> adminStaff({String? q}) => _get(
+    '/portal/admin/staff',
+    (j) => _list(
+      j['data'],
+    ).whereType<Map<String, dynamic>>().map(AdminStaff.fromJson).toList(),
+    query: {'q': (q?.trim().isEmpty ?? true) ? null : q!.trim()},
+    cacheable: false,
+  );
+
+  /// The whole school's attendance on [date] (default today), by section.
+  Future<Loaded<SchoolAttendance>> schoolAttendance({DateTime? date}) => _get(
+    '/portal/admin/attendance',
+    (j) => SchoolAttendance.fromJson(_data(j)),
+    query: {'date': date == null ? null : _ymd(date)},
+    cacheable: false,
+  );
+
+  /// Website inquiries: [type] 'admission' or 'contact'; [status] 'open' (default) or
+  /// 'all' or one status.
+  Future<Loaded<InquiryPage>> inquiries({
+    required String type,
+    String status = 'open',
+    int page = 1,
+  }) => _get(
+    '/portal/admin/inquiries',
+    (j) => InquiryPage.fromJson(_data(j)),
+    query: {'type': type, 'status': status, 'page': page > 1 ? '$page' : null},
+    cacheable: false,
+  );
+
+  Future<Inquiry> updateInquiry(
+    Inquiry inquiry, {
+    required String status,
+    String? notes,
+  }) async {
+    final res = await sendJson(
+      'PUT',
+      '/portal/admin/inquiries/${inquiry.type}/${inquiry.id}',
+      {'status': status, 'admin_notes': ?notes},
+    );
+    return Inquiry.fromJson(_data(res));
+  }
+
+  Future<Loaded<NoticeOptions>> noticeOptions() => _get(
+    '/portal/admin/notice-options',
+    (j) => NoticeOptions.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  /// Publishes a notice now. [description] is plain text. Returns the notice id.
+  Future<int> postNotice({
+    required String title,
+    String? description,
+    String? audience,
+    int? categoryId,
+    bool pinned = false,
+    DateTime? expiresOn,
+  }) async {
+    final res = await postJson('/portal/admin/notices', {
+      'title': title,
+      if (description != null && description.trim().isNotEmpty)
+        'description': description.trim(),
+      'audience': ?audience,
+      'category_id': ?categoryId,
+      'is_pinned': pinned,
+      if (expiresOn != null) 'expires_at': _ymd(expiresOn),
+    }, isForm: false);
+    return (_data(res)['id'] as num?)?.toInt() ?? 0;
+  }
+
+  // ---- Parent engagement: meetings, event replies, permission slips ----
+
+  /// Parents: meetings to book for their children. Teachers: their own. Admins: all.
+  Future<Loaded<PtmList>> meetings() => _get(
+    '/portal/meetings',
+    (j) => PtmList.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  /// One meeting with its times (parents: free/taken; staff: who booked).
+  Future<Loaded<PtmMeeting>> meeting(int id) => _get(
+    '/portal/meetings/$id',
+    (j) => PtmMeeting.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<Loaded<PtmOptions>> meetingOptions() => _get(
+    '/portal/meetings/options',
+    (j) => PtmOptions.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  /// Opens a meeting day ([start]/[end] "HH:mm"); [teacher] is required for admins.
+  Future<PtmMeeting> createMeeting({
+    required DateTime date,
+    required String start,
+    required String end,
+    required int slotMinutes,
+    required List<int> sections,
+    int? teacher,
+    String? title,
+    String? location,
+  }) async {
+    final res = await postJson('/portal/meetings', {
+      'date': _ymd(date),
+      'start': start,
+      'end': end,
+      'slot_minutes': slotMinutes,
+      'sections': sections,
+      'teacher': ?teacher,
+      if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
+      if (location != null && location.trim().isNotEmpty)
+        'location': location.trim(),
+    }, isForm: false);
+    return PtmMeeting.fromJson(_data(res));
+  }
+
+  Future<PtmBooking?> bookMeeting(
+    int meeting, {
+    required int student,
+    required String slot,
+  }) async => PtmBooking.fromJson(
+    _data(
+      await postJson('/portal/meetings/$meeting/book', {
+        'student': student,
+        'slot': slot,
+      }, isForm: false),
+    ),
+  );
+
+  Future<void> cancelMeetingBooking(int booking) => postJson(
+    '/portal/meetings/bookings/$booking/cancel',
+    const {},
+    isForm: false,
+  );
+
+  /// Parents: upcoming events with their reply. Admins: with the reply counts.
+  Future<Loaded<List<RsvpEvent>>> rsvpEvents() => _get(
+    '/portal/events',
+    (j) => _list(
+      _data(j)['events'],
+    ).whereType<Map<String, dynamic>>().map(RsvpEvent.fromJson).toList(),
+    cacheable: false,
+  );
+
+  Future<Loaded<RsvpEvent>> rsvpEvent(String slug) => _get(
+    '/portal/events/${Uri.encodeComponent(slug)}',
+    (j) => RsvpEvent.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  /// [response]: going | maybe | not_going.
+  Future<RsvpEvent> replyToEvent(
+    String slug, {
+    required String response,
+    int? attending,
+  }) async {
+    final res = await sendJson(
+      'PUT',
+      '/portal/events/${Uri.encodeComponent(slug)}/reply',
+      {'response': response, 'attending': ?attending},
+    );
+    return RsvpEvent.fromJson(_data(res));
+  }
+
+  /// Parents: slips for their children. Admins: the latest with answer counts.
+  Future<Loaded<List<PermissionSlip>>> slips() => _get(
+    '/portal/slips',
+    (j) => _list(
+      _data(j)['slips'],
+    ).whereType<Map<String, dynamic>>().map(PermissionSlip.fromJson).toList(),
+    cacheable: false,
+  );
+
+  Future<Loaded<PermissionSlip>> slip(int id) => _get(
+    '/portal/slips/$id',
+    (j) => PermissionSlip.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  /// Who a new slip can be for (same audiences as notices).
+  Future<Loaded<NoticeOptions>> slipOptions() => _get(
+    '/portal/slips/options',
+    (j) => NoticeOptions.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  Future<PermissionSlip> createSlip({
+    required String title,
+    required DateTime dueOn,
+    String? details,
+    String? audience,
+    bool requiresResponse = true,
+  }) async {
+    final res = await postJson('/portal/slips', {
+      'title': title.trim(),
+      if (details != null && details.trim().isNotEmpty)
+        'details': details.trim(),
+      'audience': ?audience,
+      'due_on': _ymd(dueOn),
+      'requires_response': requiresResponse,
+    }, isForm: false);
+    return PermissionSlip.fromJson(_data(res));
+  }
+
+  /// [decision]: allow | decline.
+  Future<SlipAnswer> answerSlip(
+    int slip, {
+    required int student,
+    required String decision,
+    String? note,
+  }) async {
+    final res = await postJson('/portal/slips/$slip/respond', {
+      'student': student,
+      'decision': decision,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    }, isForm: false);
+    return SlipAnswer.fromJson(_data(res));
+  }
 
   Future<Loaded<ChildHostel>> childHostel({int? student}) => _get(
     '/portal/hostel',
@@ -808,11 +1165,83 @@ class ApiClient {
     isForm: false,
   );
 
-  /// POST multipart/form-data (text fields + an optional photo).
+  /// SMS composer: the groups this person may text (with how many numbers each reaches),
+  /// today's allowance and the SMS part rules.
+  Future<Loaded<SmsOptions>> smsOptions() => _get(
+    '/portal/sms/options',
+    (j) => SmsOptions.fromJson(_data(j)),
+    cacheable: false,
+  );
+
+  static Map<String, dynamic> _smsBody(
+    String target,
+    int? classId,
+    List<int> sectionIds,
+    String message,
+  ) => {
+    'target': target,
+    if (target == 'class') 'class_id': classId,
+    if (target == 'sections') 'section_ids': sectionIds,
+    'message': message,
+  };
+
+  /// The review step: recipients after removing repeated numbers, SMS parts and credits.
+  /// Nothing is sent.
+  Future<SmsEstimate> smsEstimate({
+    required String target,
+    int? classId,
+    List<int> sectionIds = const [],
+    required String message,
+  }) async => SmsEstimate.fromJson(
+    _data(
+      await postJson(
+        '/portal/sms/estimate',
+        _smsBody(target, classId, sectionIds, message),
+        isForm: false,
+      ),
+    ),
+  );
+
+  /// Queues the SMS for sending. [estimate] is the one the sender confirmed: the server
+  /// refuses (422) when the recipients changed since.
+  Future<({int queued, int credits})> sendSms({
+    required String target,
+    int? classId,
+    List<int> sectionIds = const [],
+    required String message,
+    required String purpose,
+    required SmsEstimate estimate,
+  }) async {
+    final d = _data(
+      await postJson('/portal/sms', {
+        ..._smsBody(target, classId, sectionIds, message),
+        'purpose': purpose,
+        'expected_recipients': estimate.recipients,
+        'expected_credits': estimate.credits,
+      }, isForm: false),
+    );
+    return (
+      queued: (d['queued'] as num?)?.toInt() ?? 0,
+      credits: (d['credits'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// Recent broadcasts: the school's for admins, their own for class teachers.
+  Future<Loaded<List<SmsBatch>>> smsHistory() => _get(
+    '/portal/sms/history',
+    (j) => _list(
+      _data(j)['batches'],
+    ).whereType<Map<String, dynamic>>().map(SmsBatch.fromJson).toList(),
+    cacheable: false,
+  );
+
+  /// POST multipart/form-data (text fields + an optional photo, or several [photos]
+  /// sent as `photos[]`).
   Future<Map<String, dynamic>> sendMultipart(
     String path,
     Map<String, String> fields, {
     (String, List<int>)? photo,
+    List<(String, List<int>)> photos = const [],
   }) async {
     _requireSecure();
     final sentToken = token;
@@ -824,6 +1253,11 @@ class ApiClient {
       if (photo != null) {
         req.files.add(
           http.MultipartFile.fromBytes('photo', photo.$2, filename: photo.$1),
+        );
+      }
+      for (final p in photos) {
+        req.files.add(
+          http.MultipartFile.fromBytes('photos[]', p.$2, filename: p.$1),
         );
       }
       res = await http.Response.fromStream(

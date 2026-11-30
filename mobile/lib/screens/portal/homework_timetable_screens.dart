@@ -6,24 +6,42 @@ import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import 'feature_screens.dart' show portalLoad;
+import 'homework_submission_screens.dart'
+    show homeworkSubmissionAction, homeworkSubmissionPill;
 
 /// A child's class homework on its own page.
 class HomeworkScreen extends StatelessWidget {
-  const HomeworkScreen({super.key, this.studentId});
+  const HomeworkScreen({
+    super.key,
+    this.studentId,
+    this.photoSubmissions = false,
+  });
   final int? studentId;
+  final bool photoSubmissions;
 
   @override
   Widget build(BuildContext context) => AppScaffold(
     title: Text(AppLocalizations.of(context).homeworkScreenTitle),
-    body: HomeworkList(studentId: studentId),
+    body: HomeworkList(
+      studentId: studentId,
+      photoSubmissions: photoSubmissions,
+    ),
   );
 }
 
 /// A child's class homework: still-due first (soonest on top), then past.
 /// Also the parent's Homework tab, so the full list is one tap away, not two.
 class HomeworkList extends StatelessWidget {
-  const HomeworkList({super.key, this.studentId});
+  const HomeworkList({
+    super.key,
+    this.studentId,
+    this.photoSubmissions = false,
+  });
   final int? studentId;
+
+  /// The school takes photos of finished homework ('homework_submissions'): each card
+  /// offers to send them. Without it the status and teacher's comment still show.
+  final bool photoSubmissions;
 
   @override
   Widget build(BuildContext context) {
@@ -55,11 +73,23 @@ class HomeworkList extends StatelessWidget {
           rows: [
             if (due.isNotEmpty) ...[
               (_) => SectionHeader(l.upcoming),
-              for (final h in due) (_) => _HomeworkCard(h, today: today),
+              for (final h in due)
+                (_) => _HomeworkCard(
+                  h,
+                  today: today,
+                  studentId: studentId,
+                  photoSubmissions: photoSubmissions,
+                ),
             ],
             if (past.isNotEmpty) ...[
               (_) => SectionHeader(l.past),
-              for (final h in past) (_) => _HomeworkCard(h, today: today),
+              for (final h in past)
+                (_) => _HomeworkCard(
+                  h,
+                  today: today,
+                  studentId: studentId,
+                  photoSubmissions: photoSubmissions,
+                ),
             ],
           ],
         );
@@ -69,9 +99,16 @@ class HomeworkList extends StatelessWidget {
 }
 
 class _HomeworkCard extends StatelessWidget {
-  const _HomeworkCard(this.h, {required this.today});
+  const _HomeworkCard(
+    this.h, {
+    required this.today,
+    this.studentId,
+    required this.photoSubmissions,
+  });
   final HomeworkItem h;
   final DateTime today;
+  final int? studentId;
+  final bool photoSubmissions;
 
   @override
   Widget build(BuildContext context) {
@@ -122,8 +159,16 @@ class _HomeworkCard extends StatelessWidget {
                         icon: Icons.person_outline,
                         color: muted,
                       ),
+                    ?homeworkSubmissionPill(l, h.submissionStatus),
                   ],
                 ),
+                if (h.teacherComment != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    '${l.hwSubmitTeacherComment}: ${h.teacherComment}',
+                    style: t.bodySmall,
+                  ),
+                ],
                 if (h.attachmentUrl != null)
                   Align(
                     alignment: Alignment.centerLeft,
@@ -136,6 +181,15 @@ class _HomeworkCard extends StatelessWidget {
                       icon: const Icon(Icons.attach_file, size: 18),
                       label: Text(l.openHomeworkFile),
                     ),
+                  ),
+                // Parents and students: send photos of the finished work.
+                if (photoSubmissions && h.submissionStatus != null)
+                  ?homeworkSubmissionAction(
+                    context,
+                    role: 'guardian',
+                    homeworkId: h.id,
+                    studentId: studentId,
+                    status: h.submissionStatus,
                   ),
               ],
             ),

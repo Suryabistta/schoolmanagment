@@ -8,6 +8,8 @@ import 'package:school_app/app_state.dart';
 import 'package:school_app/main.dart';
 import 'package:school_app/screens/portal/portal_widgets.dart';
 
+import 'package:school_app/widgets/ui.dart';
+
 import 'support/harness.dart';
 
 Future<(AppState, FakeApi)> _signedIn(
@@ -31,6 +33,7 @@ Future<(AppState, FakeApi)> _signedIn(
 
 /// Opens a home-screen shortcut, looking under "More" when it is not shown directly.
 Future<void> _open(WidgetTester tester, String action) async {
+  await scrollToShortcuts(tester);
   // Behind "More" only when the shortcut is not on the home grid at all (it may
   // just be scrolled under the see-through bottom bar).
   if (find.text(action).evaluate().isEmpty &&
@@ -239,7 +242,7 @@ void main() {
     'the Homework and Routine tabs show all homework and the full week directly',
     (tester) async {
       final (_, api) = await _signedIn(tester, '9801234567', '246810');
-      await tester.tap(find.widgetWithText(NavigationDestination, 'Homework'));
+      await tester.tap(find.widgetWithText(AppTabButton, 'Homework'));
       await tester.pumpAndSettle();
       expect(find.text('See all'), findsNothing);
       expect(find.text('Upcoming'), findsOneWidget);
@@ -258,7 +261,7 @@ void main() {
         isTrue,
       );
 
-      await tester.tap(find.widgetWithText(NavigationDestination, 'Routine'));
+      await tester.tap(find.widgetWithText(AppTabButton, 'Routine'));
       await tester.pumpAndSettle();
       expect(find.text('Full week'), findsNothing);
       expect(find.byKey(const Key('timetable-day-1')), findsOneWidget);

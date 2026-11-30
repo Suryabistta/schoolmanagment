@@ -9,6 +9,7 @@ import '../app_state.dart';
 import '../widgets/common.dart';
 import '../widgets/tiles.dart';
 import 'gallery_screens.dart';
+import 'portal/engagement_screens.dart' show EventReplyPanel;
 
 ApiClient _client(BuildContext context) => context.read<AppState>().client!;
 
@@ -210,6 +211,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 leading: const Icon(Icons.place_outlined),
                 title: Text(e.location!),
               ),
+            // Signed-in parents: Going / Maybe / Not going (hidden when the school takes
+            // no replies: EventReplyPanel).
+            if (app.account?.role == 'guardian')
+              EventReplyPanel(key: ValueKey(e.slug), slug: e.slug),
             const SizedBox(height: 8),
             HtmlContent(e.contentHtml),
             if (e.albums.isNotEmpty) ...[

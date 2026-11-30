@@ -24,6 +24,22 @@ class LeaveScreen extends StatefulWidget {
 class _LeaveScreenState extends State<LeaveScreen> {
   int _reload = 0;
 
+  /// From the server: "Request leave" and "Withdraw" show only when this account may use
+  /// them (the school can switch leave requests from the app off; waiting ones are still
+  /// decided here).
+  bool _canRequest = false;
+
+  Future<Loaded<LeaveOverview>> _load() async {
+    final r = await portalLoad(
+      context,
+      (c) => c.leave(student: widget.studentId),
+    );
+    if (mounted && r.data.canRequest != _canRequest) {
+      setState(() => _canRequest = r.data.canRequest);
+    }
+    return r;
+  }
+
   void _refresh() => setState(() => _reload++);
 
   /// Runs [action]; true when it went through (the list reloads).
@@ -107,8 +123,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
       title: Text(l.leaveTitle),
       body: LoadView<LeaveOverview>(
         key: ValueKey(_reload),
-        load: () =>
-            portalLoad(context, (c) => c.leave(student: widget.studentId)),
+        load: _load,
         builder: (context, data) => LazyList(
           padding: const EdgeInsets.only(bottom: 96),
           rows: [
@@ -166,7 +181,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
                 (_) => _LeaveCard(
                   item: item,
                   actions: [
-                    if (item.isPending)
+                    if (item.isPending && data.canRequest)
                       TextButton(
                         key: Key('withdraw-${item.id}'),
                         onPressed: () => _withdraw(item),
@@ -177,18 +192,20 @@ class _LeaveScreenState extends State<LeaveScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: AppButton(
-            key: const Key('request-leave'),
-            primary: true,
-            icon: Icons.add,
-            label: l.requestLeave,
-            onPressed: _request,
-          ),
-        ),
-      ),
+      bottomNavigationBar: _canRequest
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: AppButton(
+                  key: const Key('request-leave'),
+                  primary: true,
+                  icon: Icons.add,
+                  label: l.requestLeave,
+                  onPressed: _request,
+                ),
+              ),
+            )
+          : null,
     );
   }
 }

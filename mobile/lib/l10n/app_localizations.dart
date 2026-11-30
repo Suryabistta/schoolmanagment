@@ -104,6 +104,330 @@ abstract class AppLocalizations {
   /// **'School'**
   String get appTitle;
 
+  /// No description provided for @hwSubmitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get hwSubmitButton;
+
+  /// No description provided for @hwSubmitViewButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View submission'**
+  String get hwSubmitViewButton;
+
+  /// No description provided for @hwSubmitHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit homework'**
+  String get hwSubmitHomework;
+
+  /// No description provided for @hwSubmitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit homework'**
+  String get hwSubmitTitle;
+
+  /// No description provided for @hwSubmitStatusSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get hwSubmitStatusSubmitted;
+
+  /// No description provided for @hwSubmitStatusSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen ✓'**
+  String get hwSubmitStatusSeen;
+
+  /// No description provided for @hwSubmitLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get hwSubmitLate;
+
+  /// No description provided for @hwSubmitAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get hwSubmitAddPhoto;
+
+  /// No description provided for @hwSubmitPhotosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a clear photo of each page, up to {max}.'**
+  String hwSubmitPhotosHint(int max);
+
+  /// No description provided for @hwSubmitPhotoNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number}'**
+  String hwSubmitPhotoNumber(int number);
+
+  /// No description provided for @hwSubmitRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get hwSubmitRemovePhoto;
+
+  /// No description provided for @hwSubmitNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the teacher (optional)'**
+  String get hwSubmitNoteLabel;
+
+  /// No description provided for @hwSubmitSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to teacher'**
+  String get hwSubmitSend;
+
+  /// No description provided for @hwSubmitReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get hwSubmitReplace;
+
+  /// No description provided for @hwSubmitReplaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending again replaces the photos above.'**
+  String get hwSubmitReplaceHint;
+
+  /// No description provided for @hwSubmitSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework sent to the teacher.'**
+  String get hwSubmitSent;
+
+  /// No description provided for @hwSubmitNeedPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one photo.'**
+  String get hwSubmitNeedPhoto;
+
+  /// No description provided for @hwSubmitSentBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {when} by {name}'**
+  String hwSubmitSentBy(String when, String name);
+
+  /// No description provided for @hwSubmitSeenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The teacher has seen this homework'**
+  String get hwSubmitSeenTitle;
+
+  /// No description provided for @hwSubmitSeenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It can no longer be changed.'**
+  String get hwSubmitSeenHint;
+
+  /// No description provided for @hwSubmitTeacherComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher\'s comment'**
+  String get hwSubmitTeacherComment;
+
+  /// No description provided for @hwSubmitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get hwSubmitNote;
+
+  /// No description provided for @hwSubmitSubmissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Submissions'**
+  String get hwSubmitSubmissions;
+
+  /// No description provided for @hwSubmitCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{submitted} of {total} submitted'**
+  String hwSubmitCounts(int submitted, int total);
+
+  /// No description provided for @hwSubmitSeenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} seen'**
+  String hwSubmitSeenCount(int count);
+
+  /// No description provided for @hwSubmitTabSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted ({count})'**
+  String hwSubmitTabSubmitted(int count);
+
+  /// No description provided for @hwSubmitTabMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet ({count})'**
+  String hwSubmitTabMissing(int count);
+
+  /// No description provided for @hwSubmitNoneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No one has submitted yet.'**
+  String get hwSubmitNoneYet;
+
+  /// No description provided for @hwSubmitAllIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone has submitted.'**
+  String get hwSubmitAllIn;
+
+  /// No description provided for @hwSubmitNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get hwSubmitNew;
+
+  /// No description provided for @hwSubmitMarkSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark seen'**
+  String get hwSubmitMarkSeen;
+
+  /// No description provided for @hwSubmitMarkSeenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name}\'s homework as seen?'**
+  String hwSubmitMarkSeenTitle(String name);
+
+  /// No description provided for @hwSubmitMarkSeenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The family is told it was seen and can no longer change it.'**
+  String get hwSubmitMarkSeenBody;
+
+  /// No description provided for @hwSubmitCommentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment for the family (optional)'**
+  String get hwSubmitCommentLabel;
+
+  /// No description provided for @hwSubmitMarkedSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as seen.'**
+  String get hwSubmitMarkedSeen;
+
+  /// No description provided for @checkInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s attendance'**
+  String get checkInTitle;
+
+  /// No description provided for @checkInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in'**
+  String get checkInButton;
+
+  /// No description provided for @checkInOutButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check out'**
+  String get checkInOutButton;
+
+  /// No description provided for @checkInNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked in yet. On time until {time}.'**
+  String checkInNotYet(String time);
+
+  /// No description provided for @checkInAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in at {time}'**
+  String checkInAt(String time);
+
+  /// No description provided for @checkInInOut.
+  ///
+  /// In en, this message translates to:
+  /// **'In {checkIn} · out {checkOut}'**
+  String checkInInOut(String checkIn, String checkOut);
+
+  /// No description provided for @checkInByOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked by the office'**
+  String get checkInByOffice;
+
+  /// No description provided for @checkInOutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked out at {time}.'**
+  String checkInOutDone(String time);
+
+  /// No description provided for @checkInOutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Check out now?'**
+  String get checkInOutConfirm;
+
+  /// No description provided for @checkInOutConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can check out once a day.'**
+  String get checkInOutConfirmBody;
+
+  /// No description provided for @checkInPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the school\'s clock. Your location is not recorded.'**
+  String get checkInPrivacy;
+
+  /// No description provided for @checkInStaffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff attendance'**
+  String get checkInStaffTitle;
+
+  /// No description provided for @checkInStaffArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in'**
+  String get checkInStaffArrived;
+
+  /// No description provided for @checkInStaffNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get checkInStaffNotYet;
+
+  /// No description provided for @checkInStaffOnLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'On leave'**
+  String get checkInStaffOnLeave;
+
+  /// No description provided for @checkInStaffOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} checked in'**
+  String checkInStaffOf(int count, int total);
+
+  /// No description provided for @checkInStaffLateAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Late after {time}'**
+  String checkInStaffLateAfter(String time);
+
+  /// No description provided for @checkInStaffNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No active staff.'**
+  String get checkInStaffNone;
+
+  /// No description provided for @checkInStaffHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday: {name}'**
+  String checkInStaffHoliday(String name);
+
   /// No description provided for @tabNotices.
   ///
   /// In en, this message translates to:
@@ -2564,6 +2888,294 @@ abstract class AppLocalizations {
   /// **'Day\'s collection'**
   String get collectionTitle;
 
+  /// No description provided for @feeCollectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect fee'**
+  String get feeCollectTitle;
+
+  /// No description provided for @feeCollectPickStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the student who is paying.'**
+  String get feeCollectPickStudent;
+
+  /// No description provided for @feeCollectDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get feeCollectDueToday;
+
+  /// No description provided for @feeCollectIncludesFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes {amount} late fine'**
+  String feeCollectIncludesFine(String amount);
+
+  /// No description provided for @feeCollectNothingDueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Money taken now is kept as advance for the next fees.'**
+  String get feeCollectNothingDueHint;
+
+  /// No description provided for @feeCollectPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Already handed in, waiting for approval'**
+  String get feeCollectPendingTitle;
+
+  /// No description provided for @feeCollectPendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check these before taking the money again.'**
+  String get feeCollectPendingHint;
+
+  /// No description provided for @feeCollectDuesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s owed'**
+  String get feeCollectDuesTitle;
+
+  /// No description provided for @feeCollectLibraryFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Library fine'**
+  String get feeCollectLibraryFine;
+
+  /// No description provided for @feeCollectAmountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount received'**
+  String get feeCollectAmountTitle;
+
+  /// No description provided for @feeCollectAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (Rs)'**
+  String get feeCollectAmountLabel;
+
+  /// No description provided for @feeCollectChipAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All due · {amount}'**
+  String feeCollectChipAll(String amount);
+
+  /// No description provided for @feeCollectChipOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest · {amount}'**
+  String feeCollectChipOldest(String amount);
+
+  /// No description provided for @feeCollectAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the amount in rupees, e.g. 1500 or 1500.50.'**
+  String get feeCollectAmountInvalid;
+
+  /// No description provided for @feeCollectKeepAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the extra {amount} as advance'**
+  String feeCollectKeepAdvance(String amount);
+
+  /// No description provided for @feeCollectKeepAdvanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It pays the next fees. Needed to take more than is due.'**
+  String get feeCollectKeepAdvanceHint;
+
+  /// No description provided for @feeCollectWaiveFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Waive the late fine ({amount})'**
+  String feeCollectWaiveFine(String amount);
+
+  /// No description provided for @feeCollectMethodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by'**
+  String get feeCollectMethodTitle;
+
+  /// No description provided for @feeCollectMethodCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get feeCollectMethodCash;
+
+  /// No description provided for @feeCollectMethodQr.
+  ///
+  /// In en, this message translates to:
+  /// **'QR'**
+  String get feeCollectMethodQr;
+
+  /// No description provided for @feeCollectMethodBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get feeCollectMethodBank;
+
+  /// No description provided for @feeCollectMethodCheque.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheque'**
+  String get feeCollectMethodCheque;
+
+  /// No description provided for @feeCollectReferenceBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit voucher number'**
+  String get feeCollectReferenceBank;
+
+  /// No description provided for @feeCollectReferenceCheque.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheque number'**
+  String get feeCollectReferenceCheque;
+
+  /// No description provided for @feeCollectReferenceQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction ID'**
+  String get feeCollectReferenceQr;
+
+  /// No description provided for @feeCollectReferenceRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the voucher, cheque or transaction number.'**
+  String get feeCollectReferenceRequired;
+
+  /// No description provided for @feeCollectNeedsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'A school admin approves this before it counts.'**
+  String get feeCollectNeedsApproval;
+
+  /// No description provided for @feeCollectCashHandedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s cash is already handed over. Take a cheque or bank deposit, or ask a school admin to record cash.'**
+  String get feeCollectCashHandedOver;
+
+  /// No description provided for @feeCollectTendered.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash received (optional)'**
+  String get feeCollectTendered;
+
+  /// No description provided for @feeCollectTenderedTooLittle.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than the amount being paid.'**
+  String get feeCollectTenderedTooLittle;
+
+  /// No description provided for @feeCollectChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change to give back'**
+  String get feeCollectChange;
+
+  /// No description provided for @feeCollectSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect {amount}'**
+  String feeCollectSubmit(String amount);
+
+  /// No description provided for @feeCollectSubmitPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect'**
+  String get feeCollectSubmitPlain;
+
+  /// No description provided for @feeCollectRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get feeCollectRetry;
+
+  /// No description provided for @feeCollectUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t reach the school, so this may not be saved. Try again: it is never taken twice.'**
+  String get feeCollectUnsure;
+
+  /// No description provided for @feeCollectConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect {amount} from {name}?'**
+  String feeCollectConfirmTitle(String amount, String name);
+
+  /// No description provided for @feeCollectConfirmIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to record this payment'**
+  String get feeCollectConfirmIdentity;
+
+  /// No description provided for @feeCollectChangeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Change: {amount}'**
+  String feeCollectChangeLine(String amount);
+
+  /// No description provided for @feeCollectSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received'**
+  String get feeCollectSuccess;
+
+  /// No description provided for @feeCollectSuccessPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, waiting for approval'**
+  String get feeCollectSuccessPending;
+
+  /// No description provided for @feeCollectReceiptNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt {number}'**
+  String feeCollectReceiptNo(String number);
+
+  /// No description provided for @feeCollectAlreadySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment was already saved, so it was not taken again.'**
+  String get feeCollectAlreadySaved;
+
+  /// No description provided for @feeCollectAdvanceKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} kept as advance'**
+  String feeCollectAdvanceKept(String amount);
+
+  /// No description provided for @feeCollectGiveChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Give back {amount} change'**
+  String feeCollectGiveChange(String amount);
+
+  /// No description provided for @feeCollectShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share receipt'**
+  String get feeCollectShare;
+
+  /// No description provided for @feeCollectReceiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee receipt'**
+  String get feeCollectReceiptTitle;
+
+  /// No description provided for @feeCollectAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect another'**
+  String get feeCollectAnother;
+
+  /// No description provided for @feeCollectDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get feeCollectDone;
+
   /// No description provided for @overdueSince.
   ///
   /// In en, this message translates to:
@@ -2959,6 +3571,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the app to see today'**
   String get widgetLockedPrompt;
+
+  /// No description provided for @widgetAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get widgetAttendance;
+
+  /// No description provided for @widgetInSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'In school today'**
+  String get widgetInSchool;
+
+  /// No description provided for @widgetAbsentToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent today'**
+  String get widgetAbsentToday;
+
+  /// No description provided for @widgetLateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Late today'**
+  String get widgetLateToday;
+
+  /// No description provided for @widgetOnLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'On leave today'**
+  String get widgetOnLeave;
+
+  /// No description provided for @widgetNotMarkedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not marked yet'**
+  String get widgetNotMarkedYet;
+
+  /// No description provided for @widgetOpenForToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app for today'**
+  String get widgetOpenForToday;
+
+  /// No description provided for @widgetFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get widgetFees;
+
+  /// No description provided for @widgetFeesPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'All paid'**
+  String get widgetFeesPaid;
+
+  /// No description provided for @widgetFeesDueBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} due'**
+  String widgetFeesDueBy(String amount);
+
+  /// No description provided for @widgetFeesOverdueBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} overdue'**
+  String widgetFeesOverdueBy(String amount);
+
+  /// No description provided for @widgetNextExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Next exam'**
+  String get widgetNextExam;
+
+  /// No description provided for @widgetExamOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} on {date}'**
+  String widgetExamOn(String subject, String date);
+
+  /// No description provided for @widgetUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String widgetUpdated(String time);
+
+  /// No description provided for @widgetUpdatedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {date}'**
+  String widgetUpdatedOn(String date);
+
+  /// No description provided for @widgetNextClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Next class'**
+  String get widgetNextClass;
+
+  /// No description provided for @widgetClassNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now · until {time}'**
+  String widgetClassNow(String time);
+
+  /// No description provided for @widgetClassNowValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Now · {what}'**
+  String widgetClassNowValue(String what);
+
+  /// No description provided for @widgetNoClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes today'**
+  String get widgetNoClasses;
+
+  /// No description provided for @widgetClassesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'No more classes today'**
+  String get widgetClassesDone;
+
+  /// No description provided for @widgetRegisters.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll call'**
+  String get widgetRegisters;
+
+  /// No description provided for @widgetRegistersDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 class to mark} other{{n} classes to mark}}'**
+  String widgetRegistersDue(int n);
+
+  /// No description provided for @widgetRegistersDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll call done'**
+  String get widgetRegistersDone;
+
+  /// No description provided for @widgetHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday: {name}'**
+  String widgetHoliday(String name);
+
+  /// No description provided for @widgetMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get widgetMessages;
+
+  /// No description provided for @widgetUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} unread'**
+  String widgetUnread(int n);
+
+  /// No description provided for @widgetNoUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'No new messages'**
+  String get widgetNoUnread;
+
+  /// No description provided for @widgetAttendanceToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance today'**
+  String get widgetAttendanceToday;
+
+  /// No description provided for @widgetPresentPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% present'**
+  String widgetPresentPercent(String percent);
+
+  /// No description provided for @widgetNotTakenYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not taken yet'**
+  String get widgetNotTakenYet;
+
+  /// No description provided for @widgetInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get widgetInbox;
+
+  /// No description provided for @widgetWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} waiting'**
+  String widgetWaiting(int n);
+
+  /// No description provided for @widgetNothingWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting'**
+  String get widgetNothingWaiting;
+
+  /// No description provided for @widgetCollectedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected today'**
+  String get widgetCollectedToday;
 
   /// No description provided for @errorInsecureAddress.
   ///
@@ -3457,6 +4273,1368 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Same as phone'**
   String get themeSystem;
+
+  /// No description provided for @tabHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get tabHome;
+
+  /// No description provided for @tabPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get tabPeople;
+
+  /// No description provided for @tabInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get tabInbox;
+
+  /// No description provided for @tabMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get tabMenu;
+
+  /// No description provided for @adminAttendanceToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance today'**
+  String get adminAttendanceToday;
+
+  /// No description provided for @adminPresentOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{present} of {marked} present'**
+  String adminPresentOf(int present, int marked);
+
+  /// No description provided for @adminSectionsMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'{marked} of {total} classes marked'**
+  String adminSectionsMarked(int marked, int total);
+
+  /// No description provided for @adminNotTakenYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No attendance taken yet today'**
+  String get adminNotTakenYet;
+
+  /// No description provided for @adminNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get adminNeedsAttention;
+
+  /// No description provided for @adminAtAGlance.
+  ///
+  /// In en, this message translates to:
+  /// **'At a glance'**
+  String get adminAtAGlance;
+
+  /// No description provided for @adminShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get adminShortcuts;
+
+  /// No description provided for @adminReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 receipt} other{{count} receipts}}'**
+  String adminReceipts(int count);
+
+  /// No description provided for @adminMonthTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} in {month}'**
+  String adminMonthTotal(String amount, String month);
+
+  /// No description provided for @adminPastDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} past the due date'**
+  String adminPastDue(String amount);
+
+  /// No description provided for @adminCollectedShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of this year\'s fees collected'**
+  String adminCollectedShare(String percent);
+
+  /// No description provided for @adminAdmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} admitted this year'**
+  String adminAdmitted(int count);
+
+  /// No description provided for @adminGirlsBoys.
+  ///
+  /// In en, this message translates to:
+  /// **'{girls} girls · {boys} boys'**
+  String adminGirlsBoys(int girls, int boys);
+
+  /// No description provided for @adminChange.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} pts on the last school day'**
+  String adminChange(String change);
+
+  /// No description provided for @adminAttendanceChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance, last 14 school days'**
+  String get adminAttendanceChart;
+
+  /// No description provided for @adminFeesChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee collection, last 30 days'**
+  String get adminFeesChart;
+
+  /// No description provided for @adminChartSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: {list}'**
+  String adminChartSpoken(String title, String list);
+
+  /// No description provided for @adminAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average {percent}%'**
+  String adminAverage(String percent);
+
+  /// No description provided for @attnDeposits.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank deposits to approve'**
+  String get attnDeposits;
+
+  /// No description provided for @attnLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave requests to decide'**
+  String get attnLeave;
+
+  /// No description provided for @attnRegisters.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes without attendance today'**
+  String get attnRegisters;
+
+  /// No description provided for @attnMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam terms with marks missing'**
+  String get attnMarks;
+
+  /// No description provided for @attnMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread parent messages'**
+  String get attnMessages;
+
+  /// No description provided for @attnAdmissions.
+  ///
+  /// In en, this message translates to:
+  /// **'New admission inquiries'**
+  String get attnAdmissions;
+
+  /// No description provided for @attnContact.
+  ///
+  /// In en, this message translates to:
+  /// **'New contact messages'**
+  String get attnContact;
+
+  /// No description provided for @inboxDecide.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your decision'**
+  String get inboxDecide;
+
+  /// No description provided for @inboxFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow up'**
+  String get inboxFollowUp;
+
+  /// No description provided for @inboxEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all caught up'**
+  String get inboxEmptyTitle;
+
+  /// No description provided for @inboxEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave requests, bank deposits and inquiries that need you appear here.'**
+  String get inboxEmptyBody;
+
+  /// No description provided for @searchStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name, role or phone'**
+  String get searchStaff;
+
+  /// No description provided for @noStudentsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No students match.'**
+  String get noStudentsFound;
+
+  /// No description provided for @noStaffFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No staff match.'**
+  String get noStaffFound;
+
+  /// No description provided for @guardiansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parents & guardians'**
+  String get guardiansTitle;
+
+  /// No description provided for @attendanceThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance this year'**
+  String get attendanceThisYear;
+
+  /// No description provided for @schoolDaysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 school day} other{{count} school days}}'**
+  String schoolDaysCount(int count);
+
+  /// No description provided for @detailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get detailsTitle;
+
+  /// No description provided for @dateOfBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get dateOfBirth;
+
+  /// No description provided for @bloodGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood group'**
+  String get bloodGroup;
+
+  /// No description provided for @addressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get addressLabel;
+
+  /// No description provided for @admittedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Admitted'**
+  String get admittedOn;
+
+  /// No description provided for @admissionNoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission no.'**
+  String get admissionNoLabel;
+
+  /// No description provided for @primaryContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get primaryContact;
+
+  /// No description provided for @nothingOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing owed'**
+  String get nothingOwed;
+
+  /// No description provided for @invoicesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unpaid bill} other{{count} unpaid bills}}'**
+  String invoicesCount(int count);
+
+  /// No description provided for @menuDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get menuDaily;
+
+  /// No description provided for @menuAcademics.
+  ///
+  /// In en, this message translates to:
+  /// **'Academics'**
+  String get menuAcademics;
+
+  /// No description provided for @menuCommunication.
+  ///
+  /// In en, this message translates to:
+  /// **'Communication'**
+  String get menuCommunication;
+
+  /// No description provided for @menuWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website & me'**
+  String get menuWebsite;
+
+  /// No description provided for @schoolAttendanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'School attendance'**
+  String get schoolAttendanceTitle;
+
+  /// No description provided for @feeSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee summary'**
+  String get feeSummaryTitle;
+
+  /// No description provided for @postNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Post a notice'**
+  String get postNoticeTitle;
+
+  /// No description provided for @admissionInquiriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission inquiries'**
+  String get admissionInquiriesTitle;
+
+  /// No description provided for @contactMessagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact messages'**
+  String get contactMessagesTitle;
+
+  /// No description provided for @adminSetupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up classes, fee structures, exams and the website stays in the web admin panel.'**
+  String get adminSetupHint;
+
+  /// No description provided for @inquiryStatusNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get inquiryStatusNew;
+
+  /// No description provided for @inquiryStatusContacted.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacted'**
+  String get inquiryStatusContacted;
+
+  /// No description provided for @inquiryStatusUnderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get inquiryStatusUnderReview;
+
+  /// No description provided for @inquiryStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get inquiryStatusClosed;
+
+  /// No description provided for @inquiryOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get inquiryOpen;
+
+  /// No description provided for @inquiryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get inquiryAll;
+
+  /// No description provided for @inquiryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No inquiries here.'**
+  String get inquiryNone;
+
+  /// No description provided for @inquiryNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes for the office'**
+  String get inquiryNotes;
+
+  /// No description provided for @inquirySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get inquirySaved;
+
+  /// No description provided for @inquiryStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get inquiryStatus;
+
+  /// No description provided for @applyingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Applying for {grade}'**
+  String applyingFor(String grade);
+
+  /// No description provided for @saveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveLabel;
+
+  /// No description provided for @noticeBodyField.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get noticeBodyField;
+
+  /// No description provided for @noticeAudience.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is it for?'**
+  String get noticeAudience;
+
+  /// No description provided for @noticeEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get noticeEveryone;
+
+  /// No description provided for @noticeCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get noticeCategory;
+
+  /// No description provided for @noticeNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get noticeNoCategory;
+
+  /// No description provided for @noticePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to the top'**
+  String get noticePin;
+
+  /// No description provided for @noticeExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Show until'**
+  String get noticeExpires;
+
+  /// No description provided for @noticeNoExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'No end date'**
+  String get noticeNoExpiry;
+
+  /// No description provided for @noticePublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish notice'**
+  String get noticePublish;
+
+  /// No description provided for @noticePublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Notice published.'**
+  String get noticePublished;
+
+  /// No description provided for @noticeTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a title.'**
+  String get noticeTitleRequired;
+
+  /// No description provided for @noticeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows on the school website and in the app for the people you choose.'**
+  String get noticeHelp;
+
+  /// No description provided for @noticeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish this notice now?'**
+  String get noticeConfirm;
+
+  /// No description provided for @smsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send SMS'**
+  String get smsTitle;
+
+  /// No description provided for @smsHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent SMS'**
+  String get smsHistoryTitle;
+
+  /// No description provided for @smsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to'**
+  String get smsTo;
+
+  /// No description provided for @smsTargetAllGuardians.
+  ///
+  /// In en, this message translates to:
+  /// **'All parents'**
+  String get smsTargetAllGuardians;
+
+  /// No description provided for @smsTargetClass.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole class'**
+  String get smsTargetClass;
+
+  /// No description provided for @smsTargetSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen sections'**
+  String get smsTargetSections;
+
+  /// No description provided for @smsTargetStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'All staff'**
+  String get smsTargetStaff;
+
+  /// No description provided for @smsNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 number} other{{count} numbers}}'**
+  String smsNumbers(int count);
+
+  /// No description provided for @smsUpToNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} numbers'**
+  String smsUpToNumbers(int count);
+
+  /// No description provided for @smsClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get smsClass;
+
+  /// No description provided for @smsSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Sections'**
+  String get smsSections;
+
+  /// No description provided for @smsPickClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a class.'**
+  String get smsPickClass;
+
+  /// No description provided for @smsPickSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one section.'**
+  String get smsPickSection;
+
+  /// No description provided for @smsNoClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes or sections are set up yet.'**
+  String get smsNoClasses;
+
+  /// No description provided for @smsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get smsMessage;
+
+  /// No description provided for @smsMessageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the message.'**
+  String get smsMessageRequired;
+
+  /// No description provided for @smsCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{chars}/{max} characters · {parts, plural, =0{0 SMS} =1{1 SMS each} other{{parts} SMS each}}'**
+  String smsCounter(int chars, int max, int parts);
+
+  /// No description provided for @smsUnicodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nepali text: 70 characters fit in one SMS, 67 in each part of a longer one.'**
+  String get smsUnicodeHint;
+
+  /// No description provided for @smsGsmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'English text: 160 characters fit in one SMS, 153 in each part of a longer one.'**
+  String get smsGsmHint;
+
+  /// No description provided for @smsPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose'**
+  String get smsPurpose;
+
+  /// No description provided for @smsPurposeEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency'**
+  String get smsPurposeEmergency;
+
+  /// No description provided for @smsPurposeAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement'**
+  String get smsPurposeAnnouncement;
+
+  /// No description provided for @smsPurposeFeeDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee reminder'**
+  String get smsPurposeFeeDue;
+
+  /// No description provided for @smsPurposeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get smsPurposeCustom;
+
+  /// No description provided for @smsLeftToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {limit} SMS left today'**
+  String smsLeftToday(int left, int limit);
+
+  /// No description provided for @smsBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Gateway balance: {credits} credits'**
+  String smsBalance(int credits);
+
+  /// No description provided for @smsNoGateway.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS is not set up yet. A school admin adds the Sparrow or Aakash SMS details on the website.'**
+  String get smsNoGateway;
+
+  /// No description provided for @smsTestMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode: messages are recorded but not sent.'**
+  String get smsTestMode;
+
+  /// No description provided for @smsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review recipients and cost'**
+  String get smsReview;
+
+  /// No description provided for @smsConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Send to 1 number?} other{Send to {count} numbers?}}'**
+  String smsConfirmTitle(int count);
+
+  /// No description provided for @smsConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Each number gets {parts, plural, =1{1 SMS} other{{parts} SMS}}. Estimated credits: {credits}.'**
+  String smsConfirmBody(int parts, int credits);
+
+  /// No description provided for @smsRepeatsDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 repeated number gets only one copy.} other{{count} repeated numbers get only one copy.}}'**
+  String smsRepeatsDropped(int count);
+
+  /// No description provided for @smsInvalidSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 invalid number is skipped.} other{{count} invalid numbers are skipped.}}'**
+  String smsInvalidSkipped(int count);
+
+  /// No description provided for @smsOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs more SMS than are left today. Send to a smaller group or try again tomorrow.'**
+  String get smsOverLimit;
+
+  /// No description provided for @smsSendNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get smsSendNow;
+
+  /// No description provided for @smsQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} SMS queued ({credits} credits). They go out in the background.'**
+  String smsQueued(int count, int credits);
+
+  /// No description provided for @smsHistoryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No SMS sent yet'**
+  String get smsHistoryNone;
+
+  /// No description provided for @smsHistoryNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages you send show here, with how many went out.'**
+  String get smsHistoryNoneHint;
+
+  /// No description provided for @smsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {count}'**
+  String smsSent(int count);
+
+  /// No description provided for @smsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting {count}'**
+  String smsWaiting(int count);
+
+  /// No description provided for @smsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed {count}'**
+  String smsFailed(int count);
+
+  /// No description provided for @smsCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} credits'**
+  String smsCredits(int count);
+
+  /// No description provided for @smsBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {name}'**
+  String smsBy(String name);
+
+  /// No description provided for @smsRecipients.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipients'**
+  String get smsRecipients;
+
+  /// No description provided for @smsEstimatedCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated credits'**
+  String get smsEstimatedCredits;
+
+  /// No description provided for @smsTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorten the message to {max} characters.'**
+  String smsTooLong(int max);
+
+  /// No description provided for @editorRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Content editor'**
+  String get editorRole;
+
+  /// No description provided for @editorShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Website and notices'**
+  String get editorShortcuts;
+
+  /// No description provided for @slipHubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forms & meetings'**
+  String get slipHubTitle;
+
+  /// No description provided for @slipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission slips'**
+  String get slipTitle;
+
+  /// No description provided for @slipNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No permission slips right now.'**
+  String get slipNone;
+
+  /// No description provided for @slipAnswerBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer by {date}'**
+  String slipAnswerBy(String date);
+
+  /// No description provided for @slipClosedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed on {date}'**
+  String slipClosedOn(String date);
+
+  /// No description provided for @slipInfoOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'For your information'**
+  String get slipInfoOnly;
+
+  /// No description provided for @slipAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get slipAllowed;
+
+  /// No description provided for @slipDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get slipDeclined;
+
+  /// No description provided for @slipNotAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answered'**
+  String get slipNotAnswered;
+
+  /// No description provided for @slipAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get slipAnswer;
+
+  /// No description provided for @slipChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get slipChange;
+
+  /// No description provided for @slipFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission for {name}'**
+  String slipFor(String name);
+
+  /// No description provided for @slipAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get slipAllow;
+
+  /// No description provided for @slipDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get slipDecline;
+
+  /// No description provided for @slipNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the school (optional)'**
+  String get slipNote;
+
+  /// No description provided for @slipSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send answer'**
+  String get slipSend;
+
+  /// No description provided for @slipSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer sent.'**
+  String get slipSent;
+
+  /// No description provided for @slipChooseAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Allow or Decline.'**
+  String get slipChooseAnswer;
+
+  /// No description provided for @slipWaitingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 answer needed} other{{count} answers needed}}'**
+  String slipWaitingCount(int count);
+
+  /// No description provided for @slipAnsweredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered by {name}'**
+  String slipAnsweredBy(String name);
+
+  /// No description provided for @slipNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New permission slip'**
+  String get slipNew;
+
+  /// No description provided for @slipAdminNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No permission slips yet.'**
+  String get slipAdminNone;
+
+  /// No description provided for @slipCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{allowed} allowed · {declined} declined · {waiting} not answered'**
+  String slipCounts(int allowed, int declined, int waiting);
+
+  /// No description provided for @slipOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get slipOpen;
+
+  /// No description provided for @slipClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get slipClosed;
+
+  /// No description provided for @slipTitleField.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get slipTitleField;
+
+  /// No description provided for @slipDetailsField.
+  ///
+  /// In en, this message translates to:
+  /// **'Details (optional)'**
+  String get slipDetailsField;
+
+  /// No description provided for @slipDueField.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer by'**
+  String get slipDueField;
+
+  /// No description provided for @slipChooseDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the answer-by date.'**
+  String get slipChooseDue;
+
+  /// No description provided for @slipRequiresResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Parents must answer'**
+  String get slipRequiresResponse;
+
+  /// No description provided for @slipRequiresResponseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: parents only read it.'**
+  String get slipRequiresResponseHint;
+
+  /// No description provided for @slipNewHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Parents answer Allow or Decline for each child in the app, until the date you choose.'**
+  String get slipNewHelp;
+
+  /// No description provided for @slipPublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish slip'**
+  String get slipPublish;
+
+  /// No description provided for @slipPublishConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish this permission slip now? Parents get a notification.'**
+  String get slipPublishConfirm;
+
+  /// No description provided for @slipPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission slip published.'**
+  String get slipPublished;
+
+  /// No description provided for @ptmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent–teacher meetings'**
+  String get ptmTitle;
+
+  /// No description provided for @ptmShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Meetings'**
+  String get ptmShort;
+
+  /// No description provided for @ptmNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No meetings to book right now.'**
+  String get ptmNone;
+
+  /// No description provided for @ptmStaffNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No meetings yet. Open a meeting day for your class.'**
+  String get ptmStaffNone;
+
+  /// No description provided for @ptmWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {start}–{end}'**
+  String ptmWhen(String date, String start, String end);
+
+  /// No description provided for @ptmWithTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'With {name}'**
+  String ptmWithTeacher(String name);
+
+  /// No description provided for @ptmFreeSlots.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Fully booked} =1{1 time free} other{{count} times free}}'**
+  String ptmFreeSlots(int count);
+
+  /// No description provided for @ptmBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a time'**
+  String get ptmBook;
+
+  /// No description provided for @ptmBookedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked {time}'**
+  String ptmBookedAt(String time);
+
+  /// No description provided for @ptmCancelBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel booking'**
+  String get ptmCancelBooking;
+
+  /// No description provided for @ptmCancelClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can no longer be cancelled'**
+  String get ptmCancelClosed;
+
+  /// No description provided for @ptmCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {name}\'s meeting at {time}?'**
+  String ptmCancelConfirm(String name, String time);
+
+  /// No description provided for @ptmCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled.'**
+  String get ptmCancelled;
+
+  /// No description provided for @ptmChooseTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time for {name}'**
+  String ptmChooseTime(String name);
+
+  /// No description provided for @ptmTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get ptmTaken;
+
+  /// No description provided for @ptmBookTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Book {time}'**
+  String ptmBookTime(String time);
+
+  /// No description provided for @ptmBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked for {time}.'**
+  String ptmBooked(String time);
+
+  /// No description provided for @ptmNoFreeTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'No free times left.'**
+  String get ptmNoFreeTimes;
+
+  /// No description provided for @ptmCancelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can cancel up to {hours, plural, =1{1 hour} other{{hours} hours}} before.'**
+  String ptmCancelHint(int hours);
+
+  /// No description provided for @ptmBookedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{booked} of {total} booked'**
+  String ptmBookedCount(int booked, int total);
+
+  /// No description provided for @ptmOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get ptmOver;
+
+  /// No description provided for @ptmNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New meeting'**
+  String get ptmNew;
+
+  /// No description provided for @ptmTitleField.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (optional)'**
+  String get ptmTitleField;
+
+  /// No description provided for @ptmTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get ptmTeacher;
+
+  /// No description provided for @ptmDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get ptmDate;
+
+  /// No description provided for @ptmStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get ptmStart;
+
+  /// No description provided for @ptmEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get ptmEnd;
+
+  /// No description provided for @ptmSlotLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Time for each family'**
+  String get ptmSlotLength;
+
+  /// No description provided for @ptmMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes'**
+  String ptmMinutes(int minutes);
+
+  /// No description provided for @ptmLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Place (optional)'**
+  String get ptmLocation;
+
+  /// No description provided for @ptmSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes'**
+  String get ptmSections;
+
+  /// No description provided for @ptmNewHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Parents of these classes get a notification and book a time in the app.'**
+  String get ptmNewHelp;
+
+  /// No description provided for @ptmChooseSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one class.'**
+  String get ptmChooseSections;
+
+  /// No description provided for @ptmChooseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date.'**
+  String get ptmChooseDate;
+
+  /// No description provided for @ptmChooseTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a teacher.'**
+  String get ptmChooseTeacher;
+
+  /// No description provided for @ptmEndAfterStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end must be after the start.'**
+  String get ptmEndAfterStart;
+
+  /// No description provided for @ptmCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Open meeting'**
+  String get ptmCreate;
+
+  /// No description provided for @ptmCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting opened. Parents have been told.'**
+  String get ptmCreated;
+
+  /// No description provided for @ptmNoSections.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no classes to open a meeting for.'**
+  String get ptmNoSections;
+
+  /// No description provided for @ptmFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get ptmFree;
+
+  /// No description provided for @ptmParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent: {name}'**
+  String ptmParent(String name);
+
+  /// No description provided for @rsvpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Event replies'**
+  String get rsvpTitle;
+
+  /// No description provided for @rsvpUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming events'**
+  String get rsvpUpcoming;
+
+  /// No description provided for @rsvpGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Going'**
+  String get rsvpGoing;
+
+  /// No description provided for @rsvpMaybe.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe'**
+  String get rsvpMaybe;
+
+  /// No description provided for @rsvpNotGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not going'**
+  String get rsvpNotGoing;
+
+  /// No description provided for @rsvpPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String rsvpPeople(int count);
+
+  /// No description provided for @rsvpHowMany.
+  ///
+  /// In en, this message translates to:
+  /// **'How many of you are coming?'**
+  String get rsvpHowMany;
+
+  /// No description provided for @rsvpSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save reply'**
+  String get rsvpSave;
+
+  /// No description provided for @rsvpSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply saved.'**
+  String get rsvpSaved;
+
+  /// No description provided for @rsvpYourReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reply'**
+  String get rsvpYourReply;
+
+  /// No description provided for @rsvpClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Replies are closed.'**
+  String get rsvpClosed;
+
+  /// No description provided for @rsvpPeopleComing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person coming} other{{count} people coming}}'**
+  String rsvpPeopleComing(int count);
+
+  /// No description provided for @rsvpNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No events to show.'**
+  String get rsvpNoEvents;
+
+  /// No description provided for @rsvpNoReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'No replies yet.'**
+  String get rsvpNoReplies;
+
+  /// No description provided for @rsvpReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the school know if your family is coming.'**
+  String get rsvpReplyHint;
+
+  /// No description provided for @viewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get viewAll;
+
+  /// No description provided for @periodNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get periodNow;
+
+  /// No description provided for @periodNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get periodNext;
+
+  /// No description provided for @attendanceInMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} attendance'**
+  String attendanceInMonth(String month);
+
+  /// No description provided for @rollNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {roll}'**
+  String rollNumber(int roll);
 }
 
 class _AppLocalizationsDelegate

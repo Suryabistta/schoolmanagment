@@ -81,9 +81,16 @@ void main() {
       for (final tab in ['Today', 'Routine', 'Homework', 'Profile']) {
         expect(find.text(tab), findsWidgets);
       }
-      expect(find.text('Namaste, Ram Sharma'), findsOneWidget);
+      expect(find.text('Namaste, Ram'), findsOneWidget);
       expect(find.text('Aarav Sharma · Grade 10 – A'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Mathematics'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Mathematics'), findsWidgets);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Sita Sharma · Grade 6 – B'));
       await tester.pumpAndSettle();
@@ -116,9 +123,11 @@ void main() {
 
     await _signOut(tester);
     await _signIn(tester, 'admin@everest.np', 'secret');
-    expect(find.text('Overview'), findsWidgets);
-    expect(find.text('Students'), findsOneWidget);
-    expect(find.text('Attendance'), findsNothing);
+    expect(app.account?.role, 'admin');
+    for (final tab in ['Home', 'People', 'Inbox', 'Menu', 'Profile']) {
+      expect(find.text(tab), findsWidgets);
+    }
+    expect(find.text('Homework'), findsNothing); // a teacher's tab
   });
 
   testWidgets('a parent at two schools picks one, and can switch later', (
@@ -133,8 +142,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.account?.schoolName, 'Everest Academy');
 
-    // Later: one tap to the other school from the greeting card.
-    await tester.tap(find.byKey(const Key('greeting-switch')));
+    // Later: one tap to the other school from the avatar in the navigation bar.
+    await tester.tap(find.byKey(const Key('header-avatar')));
     await tester.pumpAndSettle();
     expect(find.text('Accounts'), findsOneWidget);
     await tester.tap(find.textContaining('Himalayan Valley').last);
@@ -170,7 +179,7 @@ void main() {
       await _signIn(tester, '2083-0042', '112233');
 
       expect(app.account?.role, 'student');
-      expect(find.text('Namaste, Aarav Sharma'), findsOneWidget);
+      expect(find.text('Namaste, Aarav'), findsOneWidget);
       expect(find.text('Attendance'), findsWidgets);
       expect(find.text('Leave'), findsNothing); // parents request leave
       await tester.tap(find.text('Profile').last);

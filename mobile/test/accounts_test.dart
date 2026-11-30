@@ -94,6 +94,7 @@ void main() {
     tester,
   ) async {
     final api = await _signIn(tester, 'admin@everest.np');
+    await scrollToShortcuts(tester);
     if (find.text('Day\'s collection').hitTestable().evaluate().isEmpty) {
       await _tap(tester, find.text('More'));
     }
