@@ -140,6 +140,15 @@
                         @endforeach
                     </ul>
                 @endif
+                @if (module_enabled('portal') && \App\Support\AppDownload::available())
+                    <a href="{{ route('app.download') }}" class="mt-6 inline-flex min-h-11 items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm hover:border-gold-bright hover:text-white" download>
+                        <x-heroicon-o-device-phone-mobile class="size-5 shrink-0 text-gold-bright" aria-hidden="true" />
+                        <span>
+                            <span class="block font-semibold text-white">{{ __('Get the Android app') }}</span>
+                            <span class="block text-xs text-white/60">{{ __('For parents, students and staff') }} · {{ \App\Support\AppDownload::sizeLabel() }}</span>
+                        </span>
+                    </a>
+                @endif
             </div>
 
             <div>
