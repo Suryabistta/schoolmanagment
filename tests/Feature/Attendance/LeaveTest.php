@@ -5,6 +5,7 @@ use App\Models\LeaveRequest;
 use App\Models\StaffMember;
 use App\Models\StudentAttendance;
 use App\Services\Push\FcmClient;
+use App\Services\SettingsService;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 
@@ -44,7 +45,7 @@ it('lets a parent request leave and the class teacher approve it, marking the re
     $statuses = StudentAttendance::where('enrollment_id', $this->child->currentEnrollment->id)->orderBy('date')->get()
         ->mapWithKeys(fn ($a) => [$a->date->toDateString() => $a->status->value])->all();
     expect($statuses)->toBe(['2026-11-26' => 'leave', '2026-11-27' => 'leave'])
-        ->and($this->fcm->sent[0]['title'])->toBe('Leave approved for Sita');
+        ->and(collect($this->fcm->sent)->last()['title'])->toBe('Leave approved for Sita'); // after the class teacher's "new leave request" alert
 });
 
 it('refuses overlapping, too long or other people\'s leave', function () {
@@ -70,4 +71,33 @@ it('lets staff request leave that only an admin (not themselves) decides, and ca
     $this->actingAs(schoolAdmin())->post(route('admin.attendance.leave.decide', $leave), ['decision' => 'reject', 'note' => 'Exam week'])->assertRedirect();
     expect($leave->fresh()->status)->toBe('rejected');
     $this->actingAs($this->classTeacher)->post(route('admin.attendance.leave.cancel', $leave))->assertStatus(422); // already decided
+});
+
+it('stops leave requests from the app when the school switches them off, while waiting ones can still be decided', function () {
+    $waiting = LeaveRequest::create(['type' => LeaveRequest::TYPE_STUDENT, 'student_id' => $this->child->id, 'from_date' => '2026-11-26', 'to_date' => '2026-11-26', 'reason' => 'Fever', 'status' => 'pending']);
+    app(SettingsService::class)->set(['feature_leave' => '0']);
+    $request = ['from_date' => '2026-11-30', 'to_date' => '2026-11-30', 'reason' => 'Wedding'];
+
+    Sanctum::actingAs($this->guardian, ['portal']);
+    $this->postJson('/api/v1/portal/leave', $request)->assertNotFound()->assertJsonPath('message', 'This school does not use this feature.');
+    $this->postJson("/api/v1/portal/leave/{$waiting->id}/cancel")->assertNotFound();
+    $this->getJson('/api/v1/portal/leave')->assertOk()->assertJsonPath('data.can_request', false)->assertJsonPath('data.mine.0.id', $waiting->id);
+    expect($this->getJson('/api/v1/portal/overview')->json('data.features'))->toContain('attendance')->not->toContain('leave');
+
+    Sanctum::actingAs($this->classTeacher, ['portal']);
+    $this->postJson('/api/v1/portal/leave', $request)->assertNotFound();
+    $this->getJson('/api/v1/portal/leave')->assertOk()->assertJsonPath('data.can_request', false)->assertJsonPath('data.to_review.0.id', $waiting->id);
+    $this->postJson("/api/v1/portal/leave/{$waiting->id}/decision", ['decision' => 'approve'])->assertOk()->assertJsonPath('data.status', 'approved');
+
+    expect(LeaveRequest::count())->toBe(1);
+    $this->actingAs(schoolAdmin())->get(route('admin.attendance.leave.index', ['status' => 'approved']))->assertOk()->assertSee('Fever');
+});
+
+it('tells the app it may request leave while the switch is on', function () {
+    Sanctum::actingAs($this->guardian, ['portal']);
+    $this->getJson('/api/v1/portal/leave')->assertOk()->assertJsonPath('data.can_request', true);
+    expect($this->getJson('/api/v1/portal/overview')->json('data.features'))->toContain('leave');
+
+    Sanctum::actingAs($this->child, ['portal']); // students ask their parent
+    $this->getJson('/api/v1/portal/leave')->assertOk()->assertJsonPath('data.can_request', false);
 });

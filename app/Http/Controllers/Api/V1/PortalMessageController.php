@@ -28,7 +28,7 @@ class PortalMessageController extends ApiController
     public function index(Request $request): JsonResponse
     {
         $role = $this->access->role($request);
-        abort_if($role === 'student' || $role === 'accountant', 403, 'Messages are between parents and teachers.');
+        abort_if(in_array($role, ['student', 'accountant', 'editor'], true), 403, 'Messages are between parents and teachers.');
         $account = $request->user();
         // Admins see every conversation in the school (read-only, for safeguarding).
         $list = Conversation::with(['student', 'guardian', 'teacher'])

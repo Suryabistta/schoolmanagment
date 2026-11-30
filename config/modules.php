@@ -39,6 +39,11 @@ return [
     'payroll' => ['name' => 'Staff Payroll', 'group' => 'School management', 'depends' => ['staff']],
     'hostel' => ['name' => 'Hostel & Boarding', 'group' => 'School management', 'depends' => ['students']],
     'outpass' => ['name' => 'Gate Pass & Outpass', 'group' => 'School management', 'depends' => ['students']],
-    'messaging' => ['name' => 'SMS & messaging', 'group' => 'School management'],
+    'messaging' => ['name' => 'SMS', 'group' => 'School management'], // docs/13-SMS.md
     'portal' => ['name' => 'Parent & staff mobile app sign-in', 'group' => 'Apps', 'depends' => ['students', 'api']],
+
+    // Parent engagement in the app (messages also in the admin panel); each needs the app sign-in
+    'chat' => ['name' => 'Parent–teacher messages', 'group' => 'Apps', 'depends' => ['portal']],
+    'meetings' => ['name' => 'Parent–teacher meetings', 'group' => 'Apps', 'depends' => ['portal']],
+    'permission_slips' => ['name' => 'Permission slips', 'group' => 'Apps', 'depends' => ['portal']],
 ];

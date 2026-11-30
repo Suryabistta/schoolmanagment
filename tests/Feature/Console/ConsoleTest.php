@@ -151,6 +151,23 @@ it('shows a school\'s detail page, including trial date, modules and domains', f
         ->assertSee('Coming soon');
 });
 
+it('says when a school\'s plan includes every module', function () {
+    $premium = Plan::create(['key' => 'premium-test', 'name' => 'Premium', 'modules' => [], 'all_modules' => true]);
+    $this->school->update(['plan_id' => $premium->id]);
+
+    $this->actingAs(platformOwner())->get("/schools/{$this->school->id}")
+        ->assertOk()
+        ->assertSee('Includes every module')
+        ->assertSee('Included in plan, needs Parent &amp; staff mobile app sign-in', false) // chat, from the plan
+        ->assertDontSee('Not in plan');
+
+    $this->school->update(['plan_id' => Plan::create(['key' => 'website-test', 'name' => 'Website', 'modules' => ['news']])->id]);
+    $this->actingAs(platformOwner())->get("/schools/{$this->school->id}")
+        ->assertOk()
+        ->assertDontSee('Includes every module')
+        ->assertSee('Not in plan');
+});
+
 it('lists and searches schools', function () {
     $this->makeSchool('janata', ['name' => 'Janata School']);
 

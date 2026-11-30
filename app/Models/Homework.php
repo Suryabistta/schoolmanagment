@@ -8,6 +8,7 @@ use App\Tenancy\BelongsToSchool;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Daily Homework & Digital Diary.
@@ -66,6 +67,12 @@ class Homework extends Model
     public function teacher(): BelongsTo
     {
         return $this->belongsTo(StaffMember::class, 'staff_id');
+    }
+
+    /** Photos of the finished work sent from the app, one per student (HomeworkSubmissions). */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(HomeworkSubmission::class);
     }
 
     /** For the admin panel: served to signed-in staff (see routes/admin/homework.php). */

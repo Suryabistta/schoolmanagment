@@ -27,7 +27,7 @@ class HomepageController extends Controller
         'gallery' => ['Gallery', 'gallery', 'Recent photos from published albums.'],
         'testimonials' => ['Testimonials', 'testimonials', 'Published testimonials.'],
         'admission_cta' => ['Admissions call to action', 'admissions', 'A banner inviting admission inquiries.'],
-        'contact' => ['Contact and map', null, 'Address, phone, email and the map from Website settings.'],
+        'contact' => ['Contact and map', null, 'Address, phone, email and the map from School settings.'],
     ];
 
     public function __construct(private ContentService $content) {}

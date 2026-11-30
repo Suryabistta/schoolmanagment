@@ -34,6 +34,24 @@
                     <x-admin.select name="status" :label="__('Status')" :options="['draft' => __('Draft (not visible)'), 'published' => __('Published')]" :value="$event->status" />
                     <x-admin.checkbox name="is_cancelled" :label="__('Event cancelled')" :checked="$event->is_cancelled" :help="__('Keeps the event listed with a clear cancelled notice.')" />
                 </div>
+                @isset($replies)
+                    <div class="panel p-5 text-sm">
+                        <h2 class="card-title">{{ __('Replies from parents') }}</h2>
+                        @unless ($repliesOpen ?? true)
+                            <p class="mt-1 text-muted">{{ __('Event replies are switched off in Settings, so parents can no longer reply.') }}</p>
+                        @endunless
+                        @if ($replies['replies'] === 0)
+                            <p class="mt-1 text-muted">{{ __('No replies yet. Parents reply in the app.') }}</p>
+                        @else
+                            <dl class="mt-3 grid grid-cols-3 gap-3 text-center [&_dt]:text-xs [&_dt]:text-muted [&_dd]:text-lg [&_dd]:font-semibold">
+                                <div><dt>{{ __('Going') }}</dt><dd>{{ $replies['going'] }}</dd></div>
+                                <div><dt>{{ __('Maybe') }}</dt><dd>{{ $replies['maybe'] }}</dd></div>
+                                <div><dt>{{ __('Not going') }}</dt><dd>{{ $replies['not_going'] }}</dd></div>
+                            </dl>
+                            <p class="mt-3 text-muted">{{ __(':count people coming (families who said Going).', ['count' => $replies['attending']]) }}</p>
+                        @endif
+                    </div>
+                @endisset
                 <x-admin.seo-fields :model="$event" :title-fallback="__('the event name')" :description-fallback="__('the start of the description')" />
                 <div class="panel p-5">
                     <x-admin.image-field name="image" :label="__('Event photo')" :current="$event->image" :help="__('JPG, PNG or WebP, up to 4 MB.')" />

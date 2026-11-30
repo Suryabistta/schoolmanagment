@@ -39,7 +39,7 @@ return [
         ['group' => 'People', 'icon' => 'users', 'items' => [
             ['label' => 'Students', 'route' => 'admin.students.index', 'module' => 'students', 'icon' => 'identification', 'match' => 'admin.students.*', 'can' => 'view-students'],
             ['label' => 'Staff', 'route' => 'admin.staff.index', 'module' => 'staff', 'icon' => 'briefcase', 'match' => 'admin.staff.*', 'can' => 'manage-staff'],
-            ['label' => 'Parent messages', 'route' => 'admin.messages.index', 'module' => 'portal', 'icon' => 'chat-bubble-left-right', 'match' => 'admin.messages.*', 'can' => 'use-messages'],
+            ['label' => 'Parent messages', 'route' => 'admin.messages.index', 'module' => 'chat', 'icon' => 'chat-bubble-left-right', 'match' => 'admin.messages.*', 'can' => 'use-messages'],
         ]],
         ['group' => 'Attendance', 'icon' => 'calendar-days', 'items' => [
             ['label' => 'Attendance', 'route' => 'admin.attendance.index', 'module' => 'attendance', 'icon' => 'calendar-days', 'match' => ['admin.attendance.index', 'admin.attendance.sections.*', 'admin.attendance.register*', 'admin.attendance.holidays.*', 'admin.attendance.staff.*'], 'can' => 'view-students'],

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Homework;
+use App\Models\HomeworkSubmission;
 use App\Models\Section;
+use App\Services\Homework\HomeworkSubmissions;
 use App\Services\Mobile\PortalAccess;
 use App\Services\SchoolManagement\Roster;
 use Illuminate\Http\JsonResponse;
@@ -17,8 +19,10 @@ class HomeworkApiController extends Controller
         $role = $access->role($request);
         $allowed = $access->sectionIds($request); // null = every section
         // Parents and students: one child's class (?student=, checked to be theirs).
+        $child = null;
         if (PortalAccess::isFamily($role) && ! $request->filled('section_id')) {
-            $allowed = array_values(array_filter([$access->child($request)?->currentEnrollment?->section_id]));
+            $child = $access->child($request);
+            $allowed = array_values(array_filter([$child?->currentEnrollment?->section_id]));
         }
         $year = $roster->currentYear();
         $query = Homework::query()->with(['schoolClass', 'section', 'subject', 'teacher'])
@@ -37,6 +41,10 @@ class HomeworkApiController extends Controller
         }
 
         $items = $query->latest('assigned_on')->latest('id')->limit(50)->get();
+        // The child's own photo submissions (status for the list; details in /portal/homework/{id}/submission).
+        $submitted = $child
+            ? HomeworkSubmission::where('student_id', $child->id)->whereIn('homework_id', $items->pluck('id'))->get()->keyBy('homework_id')
+            : collect();
 
         return response()->json([
             'data' => $items->map(fn (Homework $h) => [
@@ -52,6 +60,8 @@ class HomeworkApiController extends Controller
                 'due_on_bs' => $h->due_on_bs,
                 'status' => $h->status,
                 'attachment_url' => $h->signedAttachmentUrl(),
+                'submission_status' => $child ? HomeworkSubmissions::status($submitted->get($h->id)) : null,
+                'teacher_comment' => $submitted->get($h->id)?->teacher_comment,
             ]),
         ]);
     }

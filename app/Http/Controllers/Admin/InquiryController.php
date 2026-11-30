@@ -87,7 +87,7 @@ class InquiryController extends Controller
 
         return back()->with(...($service->notify($inquiry)
             ? ['success', 'Notification email sent.']
-            : ['error', 'The email could not be sent. Check the notification email in Website settings and the mail server settings.']));
+            : ['error', 'The email could not be sent. Check the notification email in School settings and the mail server settings.']));
     }
 
     public function destroy(Request $request): RedirectResponse

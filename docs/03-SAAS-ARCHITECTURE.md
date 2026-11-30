@@ -80,7 +80,7 @@ Request host
 ### Data
 ```
 modules          (key PK, name, group, is_core, depends_on json)       — defined in code, synced on deploy
-plans            (id, name, price_npr, billing_cycle, modules json)
+plans            (id, name, price_npr, billing_cycle, modules json, all_modules bool)  — all_modules: every module, also ones added later (Premium)
 schools          (id, name, subdomain unique, status[active|suspended|trial|closed], plan_id, trial_ends_at, closed_at, closed_by, purge_after, …)
 school_domains   (id, school_id, domain unique, is_primary, verified_at)
 school_modules   (school_id, module_key, enabled, enabled_at, enabled_by)  — overrides the plan
@@ -158,8 +158,11 @@ The core platform (tenancy, users, settings, media, SEO, audit log) stays in `ap
 | `homework` | Assignments and submissions in the app | students |
 | `library` | Catalogue, issue and return | students |
 | `transport` | Routes, stops, student allocation | students |
-| `messaging` | Bulk SMS (Sparrow SMS / Aakash SMS) and in-app messages | — |
-| `portal` | Parent and student logins (app and web) | students |
+| `messaging` | "SMS": bulk SMS (Sparrow SMS / Aakash SMS), absence and fee alerts by SMS | — |
+| `portal` | Parent and student logins (app and web) | students, api |
+| `chat` | Parent–teacher messages (app, and the admin panel's Parent messages) | portal |
+| `meetings` | Parent–teacher meetings: meeting days, booking a slot, reminders | portal |
+| `permission_slips` | Permission slips: Allow / Decline per child until a due date | portal |
 
 **Data protection for school management system modules:** each school's student data stays within its tenant. Personal fields are encrypted where practical (citizenship numbers, health notes). Consent and retention follow the Individual Privacy Act, 2075 (2018). Exports and every access to student records are logged.
 
@@ -213,7 +216,7 @@ After this phase, the rest of the plan resumes: Phase 3 (school admin CMS), Phas
   - `app/Tenancy/*`: `CurrentSchool`, a fail-closed `SchoolScope` / `BelongsToSchool` on every school-owned model, and `UserScope`.
   - `HostResolver`, plus the `IdentifyTenant` middleware, which handles 301s to the primary domain and the 503 page for suspended schools.
 - Module system:
-  - `config/modules.php` and `ModuleManager`, which applies the plan, then per-school overrides, then dependencies.
+  - `config/modules.php` and `ModuleManager`, which applies the plan, then per-school overrides, then dependencies. A plan with `all_modules` (Premium) includes every module in the catalogue, also ones added after the plan was made (`Plan::includesModule()`); the console shows "Includes every module" for it. Per-school overrides still win.
   - Route middleware `module:x`; navigation, footer, homepage and cross-links all filter on enabled modules.
 - Platform console at `admin.{central_domain}`:
   - overview; list, search, create and edit schools;

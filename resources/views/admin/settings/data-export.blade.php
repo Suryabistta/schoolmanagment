@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', __('Data export'))
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Website settings'), 'url' => route('admin.settings.edit')], ['label' => __('Data export')]]" />@endsection
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('School settings'), 'url' => route('admin.settings.edit')], ['label' => __('Data export')]]" />@endsection
 
 @section('content')
     <x-admin.page-header :title="__('Data export')" :description="__('Everything the platform holds for your school, to keep or to move to another system.')" />

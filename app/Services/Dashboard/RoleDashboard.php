@@ -76,7 +76,7 @@ class RoleDashboard
             'currentPeriod' => $timetable ? $this->currentPeriodId($timetable) : null,
             'homework' => $this->modules->enabled('homework') && $user->can('manage-homework') ? $this->homeworkDueSoon($user) : null,
             'leave' => $this->modules->enabled('attendance') ? $this->leave->reviewable($user)->pending()->count() : null,
-            'messages' => $this->modules->enabled('portal') && $user->can('use-messages') ? $this->unreadMessages($user) : null,
+            'messages' => $this->modules->enabled('chat') && $user->can('use-messages') ? $this->unreadMessages($user) : null,
             // Class teachers may text their own sections' parents (gate send-sms).
             'sms' => $this->modules->enabled('messaging') && $user->can('send-sms'),
         ];
@@ -150,7 +150,7 @@ class RoleDashboard
             $items[] = $this->item('marks', __('Exam terms with marks missing'), $this->termsWithMissingMarks(),
                 route('admin.exams.index'), 'clipboard-document-check');
         }
-        if ($this->modules->enabled('portal') && $user->can('use-messages')) {
+        if ($this->modules->enabled('chat') && $user->can('use-messages')) {
             $items[] = $this->item('messages', __('Unread parent messages'), $this->unreadMessages($user),
                 route('admin.messages.index'), 'chat-bubble-left-right');
         }

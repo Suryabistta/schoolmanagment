@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\UpdateSettingsRequest;
 use App\Models\SocialLink;
 use App\Services\AuditLogger;
 use App\Services\MediaService;
+use App\Services\SchoolFeatures;
 use App\Services\SettingsService;
 use App\Support\ColorContrast;
 use App\Support\SchoolWeek;
@@ -22,18 +23,21 @@ class SettingsController extends Controller
         private MediaService $media,
     ) {}
 
-    public function edit(): View
+    public function edit(SchoolFeatures $features): View
     {
         return view('admin.settings.edit', [
             'values' => $this->settings->all(),
             'social' => SocialLink::query()->pluck('url', 'platform'),
             'platforms' => SocialLink::PLATFORMS,
+            // App & features: only the switches whose modules the school has.
+            'switches' => $features->availableSettings(),
         ]);
     }
 
     public function update(UpdateSettingsRequest $request, AuditLogger $audit): RedirectResponse
     {
         $validated = $request->validated();
+        $switchesBefore = array_intersect_key($this->settings->all(), array_flip(array_column(SchoolFeatures::SWITCHES, 'setting')));
         if (isset($validated['weekly_off_days'])) {
             $validated['weekly_off_days'] = SchoolWeek::encode($validated['weekly_off_days']);
         }
@@ -45,6 +49,18 @@ class SettingsController extends Controller
         // Read by AttendanceService::lockDays(); only on the form when the attendance module is on.
         if (array_key_exists('attendance_lock_days', $validated)) {
             $data['attendance_lock_days'] = (string) $validated['attendance_lock_days'];
+        }
+        // Read by StaffCheckIn (staff checking in from the app); on the form with the attendance and staff modules.
+        foreach (['staff_day_starts_at', 'staff_late_after_minutes'] as $key) {
+            if (array_key_exists($key, $validated)) {
+                $data[$key] = (string) $validated[$key];
+            }
+        }
+        // App & features switches (SchoolFeatures), saved as '1' / '0'.
+        foreach (array_keys($switchesBefore) as $key) {
+            if (array_key_exists($key, $validated)) {
+                $data[$key] = $request->boolean($key) ? '1' : '0';
+            }
         }
 
         $oldFiles = [];
@@ -75,6 +91,13 @@ class SettingsController extends Controller
         array_map($this->media->delete(...), $oldFiles);
         Cache::forget(school_cache_key('social_links'));
         $audit->log('settings.updated', null, array_keys($data));
+        // Who switched a feature on or off, and when: these change what parents and staff can do in the app.
+        $switched = collect($switchesBefore)
+            ->filter(fn (?string $before, string $key) => isset($data[$key]) && $data[$key] !== $before)
+            ->map(fn (?string $before, string $key) => ['from' => $before === '1' ? 'on' : 'off', 'to' => $data[$key] === '1' ? 'on' : 'off']);
+        if ($switched->isNotEmpty()) {
+            $audit->log('settings.features_updated', null, $switched->all());
+        }
 
         $response = redirect()->route('admin.settings.edit')->with('success', 'Settings saved.');
 

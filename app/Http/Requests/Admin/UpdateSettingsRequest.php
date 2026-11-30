@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\AdmissionNumberFormat;
 use App\Models\SocialLink;
 use App\Rules\ImagePixelLimit;
+use App\Services\SchoolFeatures;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,8 +35,13 @@ class UpdateSettingsRequest extends FormRequest
             'weekly_off_days' => ['sometimes', 'array', 'min:1', 'max:3'],
             'weekly_off_days.*' => ['integer', 'between:0,6'],
             'attendance_lock_days' => ['sometimes', 'integer', 'between:0,90'],
+            // Staff checking in from the app: late after the start time plus these minutes (StaffCheckIn).
+            'staff_day_starts_at' => ['sometimes', 'date_format:H:i'],
+            'staff_late_after_minutes' => ['sometimes', 'integer', 'between:0,240'],
             // Only on the form when the students module is on; existing numbers never change.
             'admission_number_format' => ['sometimes', Rule::enum(AdmissionNumberFormat::class)],
+            // App & features switches, each on the form only while its modules are on (SchoolFeatures).
+            ...array_fill_keys(array_column(SchoolFeatures::SWITCHES, 'setting'), ['sometimes', 'boolean']),
 
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
@@ -70,7 +76,7 @@ class UpdateSettingsRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['map_embed_url' => __('Google Maps embed URL'), 'share_image' => __('share image'), 'google_site_verification' => __('verification code'), 'attendance_lock_days' => __('attendance lock'), 'admission_number_format' => __('admission number format')];
+        return ['map_embed_url' => __('Google Maps embed URL'), 'share_image' => __('share image'), 'google_site_verification' => __('verification code'), 'attendance_lock_days' => __('attendance lock'), 'staff_day_starts_at' => __('staff start time'), 'staff_late_after_minutes' => __('late after'), 'admission_number_format' => __('admission number format')];
     }
 
     public function socialLinks(): array

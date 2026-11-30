@@ -88,6 +88,8 @@ Route::middleware([ValidateSchoolSignature::class, 'throttle:30,1'])->prefix('do
 // signed links (MediaService::signedRoute), valid on every host of the school. The admin panel uses its own signed-in routes instead.
 Route::middleware([ValidateSchoolSignature::class, 'throttle:120,1'])->prefix('media')->name('media.')->group(function () {
     Route::get('student-photo/{student}', [PrivateMediaController::class, 'studentPhoto'])->middleware('module:students')->name('student-photo');
-    Route::get('message-photo/{message}', [PrivateMediaController::class, 'messagePhoto'])->middleware('module:portal')->name('message-photo');
+    Route::get('message-photo/{message}', [PrivateMediaController::class, 'messagePhoto'])->middleware('module:chat')->name('message-photo');
     Route::get('homework/{homework}', [PrivateMediaController::class, 'homeworkAttachment'])->middleware('module:homework')->name('homework');
+    Route::get('homework-submission/{submission}/{photo}', [PrivateMediaController::class, 'homeworkSubmissionPhoto'])
+        ->whereNumber('photo')->middleware(['module:homework', 'module:portal'])->name('homework-submission');
 });

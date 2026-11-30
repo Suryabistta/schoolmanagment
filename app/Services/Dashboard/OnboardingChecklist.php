@@ -60,7 +60,7 @@ class OnboardingChecklist
         $steps[] = $this->step('website', __('Finish the website basics'), __('Add your logo, phone number and address, and publish the "Our school" page.'),
             filled($this->settings->get('logo')) && filled($this->settings->get('phone')) && filled($this->settings->get('address'))
                 && Page::where('slug', Page::INTRODUCTION)->published()->exists(),
-            'admin.settings.edit', __('Website settings'));
+            'admin.settings.edit', __('School settings'));
 
         return array_values(array_filter($steps));
     }

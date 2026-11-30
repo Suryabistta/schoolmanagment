@@ -77,14 +77,17 @@ it('rejects a wrong PIN, an unknown phone and a parent without app access the sa
     }
 });
 
-it('signs staff in with email and password; editors get no app access', function () {
+it('signs staff in with email and password, content editors included', function () {
     schoolAdmin(['email' => 'head@test.np', 'password' => 'secret-pass']);
     teacher(['email' => 'teacher@test.np', 'password' => 'secret-pass']);
     editor(['email' => 'editor@test.np', 'password' => 'secret-pass']);
 
     mobileLogin('head@test.np', 'secret-pass')->assertOk()->assertJsonPath('data.accounts.0.role', 'admin');
     mobileLogin('Teacher@Test.np', 'secret-pass')->assertOk()->assertJsonPath('data.accounts.0.role', 'teacher');
-    mobileLogin('editor@test.np', 'secret-pass')->assertStatus(422);
+    // The owner decided editors get the app (notices and the website's inquiries; see PortalEditorTest).
+    mobileLogin('editor@test.np', 'secret-pass')->assertOk()
+        ->assertJsonPath('data.accounts.0.role', 'editor')
+        ->assertJsonPath('data.accounts.0.subtitle', 'Content editor');
     mobileLogin('teacher@test.np', 'wrong')->assertStatus(422);
 });
 
@@ -100,10 +103,10 @@ describe('staff who sign in with their mobile number', function () {
         expect($teacher->tokens()->count())->toBe(1);
     });
 
-    it('rejects a wrong password, a switched-off account and a role without the app the same way', function () {
+    it('rejects a wrong password, a switched-off account and an account without the app the same way', function () {
         teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
         teacher(['email' => null, 'phone' => '9841234568', 'password' => 'secret-pass', 'is_active' => false]);
-        editor(['email' => null, 'phone' => '9841234569', 'password' => 'secret-pass']);
+        platformOwner(['email' => null, 'phone' => '9841234569', 'password' => 'secret-pass']); // no school: the console only
 
         foreach ([['9841234567', 'wrong-pass'], ['9841234568', 'secret-pass'], ['9841234569', 'secret-pass']] as [$phone, $secret]) {
             mobileLogin($phone, $secret)->assertStatus(422)->assertJsonPath('message', 'Those details did not match. Check them and try again.');

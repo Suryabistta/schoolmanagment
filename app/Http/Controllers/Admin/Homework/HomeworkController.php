@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Admin\Homework;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Homework;
+use App\Models\HomeworkSubmission;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffMember;
 use App\Models\Subject;
 use App\Rules\ImagePixelLimit;
 use App\Services\Homework\HomeworkService;
+use App\Services\Homework\HomeworkSubmissions;
 use App\Services\MediaService;
 use App\Services\SchoolManagement\Roster;
 use App\Support\NepaliDate;
@@ -213,8 +215,11 @@ class HomeworkController extends Controller
         if ($homework->attachment) {
             $this->media->delete($homework->attachment, MediaService::PRIVATE_DISK);
         }
+        // Students' photos of this homework go with it (their rows are deleted by the foreign key).
+        $photos = HomeworkSubmissions::photoPaths(HomeworkSubmission::where('homework_id', $homework->id)->get());
 
         $homework->delete();
+        array_map(fn (string $path) => $this->media->delete($path, MediaService::PRIVATE_DISK), $photos);
 
         return redirect()
             ->route('admin.homework.index')

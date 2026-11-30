@@ -7,6 +7,7 @@ use App\Models\LeaveRequest;
 use App\Models\StaffMember;
 use App\Services\Leave\LeaveService;
 use App\Services\Mobile\PortalAccess;
+use App\Services\SchoolFeatures;
 use App\Support\NepaliDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,21 +16,25 @@ use Illuminate\Support\Carbon;
 /**
  * Leave in the app. Parents: their children's requests (?student) and new ones.
  * Staff: their own requests, plus the ones they may decide (class teacher / admin).
+ * With the school's "leave requests from the app" switch off (SchoolFeatures::LEAVE) nobody asks for or
+ * withdraws leave here; the list and deciding keep working, so requests already waiting can be decided.
  */
 class PortalLeaveController extends ApiController
 {
-    public function __construct(private PortalAccess $access, private LeaveService $leave) {}
+    public function __construct(private PortalAccess $access, private LeaveService $leave, private SchoolFeatures $features) {}
 
     public function index(Request $request): JsonResponse
     {
         $role = $this->access->role($request);
         $account = $request->user();
+        // The app shows "Request leave" and "Withdraw" only when it may (students ask their parent).
+        $canRequest = $role !== 'student' && $this->features->enabled(SchoolFeatures::LEAVE);
 
         if (PortalAccess::isFamily($role)) {
             $student = $this->access->child($request);
             $mine = $student ? LeaveRequest::where('student_id', $student->id)->with(['student', 'reviewer'])->latest('from_date')->limit(30)->get() : collect();
 
-            return response()->json(['data' => ['mine' => $mine->map(fn ($l) => $this->json($l))->values(), 'to_review' => []]]);
+            return response()->json(['data' => ['mine' => $mine->map(fn ($l) => $this->json($l))->values(), 'to_review' => [], 'can_request' => $canRequest]]);
         }
 
         $staffId = StaffMember::where('user_id', $account->id)->value('id');
@@ -41,12 +46,14 @@ class PortalLeaveController extends ApiController
         return response()->json(['data' => [
             'mine' => $mine->map(fn ($l) => $this->json($l))->values(),
             'to_review' => $toReview->map(fn ($l) => $this->json($l))->values(),
+            'can_request' => $canRequest,
         ]]);
     }
 
     public function store(Request $request): JsonResponse
     {
         $role = $this->access->role($request);
+        $this->features->require(SchoolFeatures::LEAVE);
         abort_if($role === 'student', 403, 'Ask your parent to request leave.');
         $data = $request->validate([
             'from_date' => ['required', 'date_format:Y-m-d'],
@@ -65,6 +72,7 @@ class PortalLeaveController extends ApiController
     public function cancel(Request $request, LeaveRequest $leave): JsonResponse
     {
         abort_if($this->access->role($request) === 'student', 403, 'Ask your parent to cancel it.');
+        $this->features->require(SchoolFeatures::LEAVE);
         $account = $request->user();
         $owns = $account instanceof Guardian
             ? $leave->type === LeaveRequest::TYPE_STUDENT && $account->students()->whereKey($leave->student_id)->exists()

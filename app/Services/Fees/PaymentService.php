@@ -15,6 +15,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Fees\Gateways\VerificationResult;
+use App\Services\Push\StaffAlerts;
 use App\Support\NepaliDate;
 use App\Tenancy\CurrentSchool;
 use DateTimeInterface;
@@ -32,7 +33,7 @@ use InvalidArgumentException;
  */
 class PaymentService
 {
-    public function __construct(private FeeSettings $settings, private AuditLogger $audit) {}
+    public function __construct(private FeeSettings $settings, private AuditLogger $audit, private StaffAlerts $alerts) {}
 
     /** Late fine due if the invoice were paid on $date (flat, charged once per monthly invoice; one-off charges have none). */
     public function pendingFine(FeeInvoice $invoice, ?DateTimeInterface $date = null): int
@@ -93,10 +94,11 @@ class PaymentService
      * A bank deposit, cheque or QR / wallet receipt recorded by someone other than a school admin waits for an
      * admin's approval when fee settings say so (FeeSettings::requiresApproval).
      * Collectors other than school admins cannot add cash to a day already handed over.
+     * $requestId: the app's UUID for this collection (unique per school), so a retry cannot save a second receipt.
      */
-    public function record(Student $student, int $amount, PaymentMethod $method, Carbon $paidOn, ?string $reference = null, ?User $by = null, ?int $tendered = null, bool $waiveFine = false, ?FeeOnlinePayment $online = null, bool $keepAdvance = false): FeePayment
+    public function record(Student $student, int $amount, PaymentMethod $method, Carbon $paidOn, ?string $reference = null, ?User $by = null, ?int $tendered = null, bool $waiveFine = false, ?FeeOnlinePayment $online = null, bool $keepAdvance = false, ?string $requestId = null): FeePayment
     {
-        return DB::transaction(function () use ($student, $amount, $method, $paidOn, $reference, $by, $tendered, $waiveFine, $online, $keepAdvance) {
+        return DB::transaction(function () use ($student, $amount, $method, $paidOn, $reference, $by, $tendered, $waiveFine, $online, $keepAdvance, $requestId) {
             if ($method === PaymentMethod::Cash && $by && ! $by->isSchoolAdmin() && $this->isHandedOver($by, $paidOn)) {
                 throw new CashDayClosedException('Cash for '.$paidOn->format('Y-m-d').' ('.NepaliDate::bs($paidOn, 'Y-m-d').' BS) has already been handed over. Ask a school admin to record this receipt.');
             }
@@ -124,7 +126,7 @@ class PaymentService
                 'amount' => $amount, 'fine' => array_sum(array_column($plan, 'fine')), 'unallocated' => $unallocated,
                 'tendered' => $method === PaymentMethod::Cash ? $tendered : null,
                 'method' => $method, 'reference' => $reference, 'paid_on' => $paidOn,
-                'received_by' => $by?->id, 'approval' => $pending ? 'pending' : 'approved',
+                'received_by' => $by?->id, 'request_id' => $requestId, 'approval' => $pending ? 'pending' : 'approved',
                 'is_test' => (bool) $online?->isTest(),
             ]);
             // A pending receipt's allocation is only a preview: decide() plans it again on approval.
@@ -141,6 +143,7 @@ class PaymentService
                 'unallocated' => $unallocated ?: null, 'method' => $method->value, 'approval' => $payment->approval,
                 'test' => $payment->is_test ?: null,
             ], fn ($value) => $value !== null));
+            $this->alerts->receiptAwaitingApproval($payment); // only when pending: the admins' phones, once this commits
 
             return $payment;
         });
@@ -458,7 +461,7 @@ class PaymentService
     }
 
     /** The collector's cash for that day was already handed over to an admin. */
-    private function isHandedOver(User $collector, DateTimeInterface $date): bool
+    public function isHandedOver(User $collector, DateTimeInterface $date): bool
     {
         return FeeDayClosing::where('user_id', $collector->id)->whereDate('closed_on', $date->format('Y-m-d'))->exists();
     }

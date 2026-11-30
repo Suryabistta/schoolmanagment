@@ -176,7 +176,7 @@ class ConversationService
             $c->increment($side === 'guardian' ? 'staff_unread' : 'guardian_unread');
         });
 
-        if ($this->modules->enabled('push') && $this->fcm->isConfigured()) {
+        if ($this->pushes()) {
             SendMessagePush::dispatch($c->school_id, $c->id, $side)->afterCommit();
         }
     }
@@ -194,8 +194,8 @@ class ConversationService
      */
     public function pushNewMessage(Conversation $c, string $side): void
     {
-        if (! $this->modules->enabled('push') || ! $this->fcm->isConfigured()) {
-            return;
+        if (! $this->pushes()) {
+            return; // also when the school switched messages (chat) off after the message was written
         }
         $c->loadMissing(['student', 'guardian', 'teacher']);
         try {
@@ -213,5 +213,11 @@ class ConversationService
         } catch (Throwable $e) {
             Log::warning('Message push failed', ['conversation' => $c->id, 'error' => $e->getMessage()]);
         }
+    }
+
+    /** New messages push only while the school uses both messages (chat) and push, and Firebase is set up. */
+    private function pushes(): bool
+    {
+        return $this->modules->enabled('chat') && $this->modules->enabled('push') && $this->fcm->isConfigured();
     }
 }

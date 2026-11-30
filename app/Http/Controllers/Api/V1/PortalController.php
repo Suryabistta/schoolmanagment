@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\AttendanceStatus;
 use App\Models\AcademicYear;
 use App\Models\Conversation;
+use App\Models\Enrollment;
 use App\Models\Event;
+use App\Models\EventReply;
 use App\Models\Fees\FeeInvoice;
 use App\Models\Guardian;
 use App\Models\Homework;
@@ -78,16 +81,21 @@ class PortalController extends ApiController
             'staff_push_topic' => $account instanceof User && $modules->enabled('push') ? ConversationService::userTopic($account) : null,
             // Parents: their own private topic (teacher messages reach only them, not the whole family).
             'guardian_push_topic' => $account instanceof Guardian && $modules->enabled('push') ? ConversationService::guardianTopic($account) : null,
+            // Parent ↔ teacher messages (badge); 0 when the school does not use them (chat module).
             'unread_messages' => match (true) {
+                ! $modules->enabled('chat') => 0,
                 $account instanceof Guardian => (int) Conversation::where('guardian_id', $account->id)->sum('guardian_unread'),
                 $account instanceof User => (int) Conversation::where('user_id', $account->id)->sum('staff_unread'),
                 default => 0,
             },
+            // Staff: whether the app offers "Send SMS" (messaging module and send-sms: admins, class teachers).
+            'can_send_sms' => $account instanceof User && $modules->enabled('messaging') && $account->can('send-sms'),
             'stats' => [],
             'recent_homework' => [],
             'today_routine' => [],
             'next_exam' => null,
             'today_attendance' => null,
+            'attendance_month' => null,
             'fees_due' => null,
         ];
 
@@ -105,6 +113,7 @@ class PortalController extends ApiController
                 $data['today_attendance'] = $modules->enabled('attendance')
                     ? StudentAttendance::where('enrollment_id', $enrollment->id)->whereDate('date', today())->first()?->status->value
                     : null;
+                $data['attendance_month'] = $modules->enabled('attendance') ? $this->attendanceThisMonth($enrollment) : null;
                 if ($modules->enabled('fees')) {
                     $owed = FeeInvoice::outstanding()->where('student_id', $student->id)->get();
                     $due = (int) $owed->sum(fn (FeeInvoice $i) => $i->balance());
@@ -119,10 +128,10 @@ class PortalController extends ApiController
             if ($staff && $year) {
                 $scope = fn (Builder $q) => $q->where('academic_year_id', $year->id)->where('staff_id', $staff->id);
                 $data['today_routine'] = $modules->enabled('timetable') ? $this->routine(TimetableSlot::query()->tap($scope), $day) : [];
-                $data['recent_homework'] = $modules->enabled('homework') ? $this->homework(Homework::query()->tap($scope)) : [];
+                $data['recent_homework'] = $modules->enabled('homework') ? $this->homework(Homework::query()->tap($scope), withSubmissions: true) : [];
                 $data['stats'] = ['homework_assigned' => $modules->enabled('homework') ? Homework::query()->tap($scope)->whereDate('assigned_on', today())->count() : 0];
             }
-        } else {
+        } elseif ($role !== 'editor') { // content editors get no school figures
             $data['stats'] = array_filter([
                 'total_students' => Student::active()->count(),
                 'total_teachers' => StaffMember::where('status', 'active')->count(),
@@ -136,6 +145,37 @@ class PortalController extends ApiController
         }
 
         return response()->json(['data' => $data]);
+    }
+
+    /**
+     * A child's attendance so far in the current BS month, for the parent's home screen.
+     *
+     * @return array{month: string, days: int, present: int, absent: int, late: int, leave: int, percent: ?float}|null
+     */
+    private function attendanceThisMonth(Enrollment $enrollment): ?array
+    {
+        $calendar = app(AttendanceService::class);
+        [$year, $month] = $calendar->currentBsMonth();
+        $range = $calendar->bsMonthRange($year, $month);
+        if ($range === null) {
+            return null;
+        }
+
+        $counts = StudentAttendance::where('enrollment_id', $enrollment->id)
+            ->whereBetween('date', [$range[0]->toDateString(), min($range[1], today())->toDateString().' 23:59:59'])
+            ->toBase()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+        $count = fn (AttendanceStatus $status) => (int) ($counts[$status->value] ?? 0);
+        $days = (int) $counts->sum();
+
+        return [
+            'month' => AttendanceService::BS_MONTHS[$month],
+            'days' => $days,
+            'present' => $count(AttendanceStatus::Present),
+            'absent' => $count(AttendanceStatus::Absent),
+            'late' => $count(AttendanceStatus::Late),
+            'leave' => $count(AttendanceStatus::Leave),
+            'percent' => $days > 0 ? round(($count(AttendanceStatus::Present) + $count(AttendanceStatus::Late)) / $days * 100, 1) : null,
+        ];
     }
 
     /**
@@ -163,6 +203,10 @@ class PortalController extends ApiController
                 ];
             })->values();
 
+        // Parents: their reply to each event (going | maybe | not_going), see PortalEventController.
+        $myReplies = $request->user() instanceof Guardian && $modules->enabled('events')
+            ? EventReply::where('guardian_id', $request->user()->id)->toBase()->pluck('response', 'event_id')
+            : collect();
         $events = $modules->enabled('events')
             ? Event::published()
                 ->where('starts_at', '<', $to->copy()->addDay())
@@ -176,6 +220,7 @@ class PortalController extends ApiController
                     'date_bs' => NepaliDate::bs($e->starts_at, 'Y-m-d'),
                     'location' => $e->location,
                     'is_cancelled' => (bool) $e->is_cancelled,
+                    'my_reply' => $myReplies[$e->id] ?? null,
                 ])->values()
             : [];
 
@@ -197,7 +242,8 @@ class PortalController extends ApiController
         if (PortalAccess::isFamily($role)) {
             $query->visibleToEnrollment($this->access->child($request)?->currentEnrollment);
         } else {
-            $sections = $this->access->sectionIds($request); // null = all (admins)
+            // null = all: admins, and content editors (they manage every notice on the website)
+            $sections = $role === 'editor' ? null : $this->access->sectionIds($request);
             $query->publishedToAnyAudience()->where(function (Builder $q) use ($sections) {
                 $q->where(fn ($q) => $q->whereNull('school_class_id')->whereNull('section_id'));
                 if ($sections === null) {
@@ -257,10 +303,15 @@ class PortalController extends ApiController
             ->all();
     }
 
-    /** @return list<array<string, mixed>> */
-    private function homework(Builder $homework): array
+    /**
+     * @param  bool  $withSubmissions  teachers: how many photo submissions each has, so the app still offers
+     *                                 "Submissions" for photos already sent once the school switches them off
+     * @return list<array<string, mixed>>
+     */
+    private function homework(Builder $homework, bool $withSubmissions = false): array
     {
         return $homework->with(['schoolClass', 'section', 'subject', 'teacher'])
+            ->when($withSubmissions, fn (Builder $query) => $query->withCount('submissions'))
             ->latest('assigned_on')
             ->limit(15)
             ->get()
@@ -275,6 +326,7 @@ class PortalController extends ApiController
                 'due_on' => $h->due_on->toDateString(),
                 'due_on_bs' => $h->due_on_bs ?? NepaliDate::bs($h->due_on, 'Y-m-d'),
                 'status' => $h->status,
+                ...($withSubmissions ? ['submissions' => (int) $h->submissions_count] : []),
             ])
             ->values()
             ->all();

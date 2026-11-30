@@ -68,7 +68,8 @@ class StaffAttendanceController extends Controller
                     $created++;
                 } elseif ($record->status !== $status || $record->remark !== $remark) {
                     $changes[] = ['staff_id' => (int) $staffId, 'from' => $record->status->value, 'to' => $status->value];
-                    $record->update(['status' => $status, 'remark' => $remark, 'marked_by' => $request->user()->id]);
+                    // The office's mark wins over an app check-in (its times are kept).
+                    $record->update(['status' => $status, 'remark' => $remark, 'marked_by' => $request->user()->id, 'source' => StaffAttendance::SOURCE_WEB]);
                 }
             }
         });

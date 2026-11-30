@@ -32,7 +32,11 @@
                 @foreach ($staff as $member)
                     @php $record = $records->get($member->id); @endphp
                     <tr>
-                        <td class="px-4 py-3"><span class="font-medium text-ink">{{ $member->name }}</span>@if ($member->designation)<span class="block text-xs text-muted">{{ $member->designation }}</span>@endif</td>
+                        <td class="px-4 py-3"><span class="font-medium text-ink">{{ $member->name }}</span>@if ($member->designation)<span class="block text-xs text-muted">{{ $member->designation }}</span>@endif
+                            @if ($record?->check_in_at)
+                                <span class="block text-xs text-muted">{{ __('Checked in :in', ['in' => $record->check_in_at->format('H:i')]) }}@if ($record->check_out_at) · {{ __('out :out', ['out' => $record->check_out_at->format('H:i')]) }}@endif ({{ __('app') }})</span>
+                            @endif
+                        </td>
                         <td class="px-4 py-3">
                             <fieldset class="flex flex-wrap gap-x-4 gap-y-2">
                                 <legend class="sr-only">{{ __('Status of :name', ['name' => $member->name]) }}</legend>

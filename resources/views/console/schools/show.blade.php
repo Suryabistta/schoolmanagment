@@ -7,6 +7,7 @@
     $summary = collect([
         $school->canonicalHost(),
         __('Plan: :plan', ['plan' => $school->plan?->name ?? __('None')]),
+        $school->plan?->all_modules ? __('Includes every module') : null,
         $school->trial_ends_at ? __('Trial ends :date', ['date' => \App\Support\NepaliDate::format($school->trial_ends_at)]) : null,
         $school->suspension_reason === 'trial_expired' ? __('Suspended: trial ended unpaid') : null,
     ])->filter()->join(' · ');
@@ -51,6 +52,9 @@
                     <div class="min-w-0">
                         <h2 id="h-modules" class="card-title">{{ __('Modules') }}</h2>
                         <p class="card-subtitle">{{ __('"Plan" follows the school\'s plan. "On" or "Off" overrides it for this school only. Turning a module off hides it but keeps its data.') }}</p>
+                        @if ($school->plan?->all_modules)
+                            <p class="card-subtitle">{{ __('The school\'s plan includes every module, also ones added later.') }}</p>
+                        @endif
                     </div>
                 </div>
 
@@ -63,7 +67,7 @@
                                     $isOn = in_array($key, $enabled, true);
                                     $locked = ($module['core'] ?? false) || ($module['available'] ?? true) === false;
                                     $choice = isset($overrides[$key]) ? ($overrides[$key] ? 'on' : 'off') : 'plan';
-                                    $inPlan = in_array($key, $school->plan?->modules ?? [], true);
+                                    $inPlan = $school->plan?->includesModule($key) ?? false;
                                     $needs = collect($module['depends'] ?? [])->map(fn ($d) => __(config("modules.$d.name")))->join(', ');
                                 @endphp
                                 <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">

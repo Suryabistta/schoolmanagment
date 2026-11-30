@@ -4,6 +4,7 @@ use App\Jobs\AnnouncePublishedContent;
 use App\Jobs\DeliverPushAnnouncement;
 use App\Jobs\SendLeaveDecisionPush;
 use App\Jobs\SendMessagePush;
+use App\Jobs\SendStaffAlert;
 use App\Models\Conversation;
 use App\Models\Guardian;
 use App\Models\LeaveRequest;
@@ -168,7 +169,7 @@ describe('parent–teacher messages and leave decisions', function () {
     });
 
     it('queues the family\'s push when leave is decided, and the worker sends it', function () {
-        Queue::fake([SendLeaveDecisionPush::class]);
+        Queue::fake([SendLeaveDecisionPush::class, SendStaffAlert::class]); // the request's staff alert is queued too
         $leave = app(LeaveService::class)->requestForStudent($this->parent, $this->child, today()->addDay(), today()->addDays(2), 'Family wedding');
 
         app(LeaveService::class)->decide($this->teacher, $leave, true, 'Enjoy');

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A receipt. Numbered sequentially per school per Nepali fiscal year (from 1 Shrawan).
  * Receipts are never deleted: a mistake is cancelled with a reason, keeping its number.
  * unallocated: the part received above the dues at the time (kept as the student's advance, see FeeCreditEntry).
+ * request_id: the app's UUID for a receipt taken on the phone, so a retry returns this receipt instead of a second one.
  */
 class FeePayment extends Model
 {
@@ -23,7 +24,7 @@ class FeePayment extends Model
 
     protected $fillable = [
         'student_id', 'fee_online_payment_id', 'fiscal_year', 'sequence', 'receipt_no',
-        'amount', 'fine', 'unallocated', 'tendered', 'method', 'reference', 'paid_on', 'received_by', 'approval', 'is_test',
+        'amount', 'fine', 'unallocated', 'tendered', 'method', 'reference', 'paid_on', 'received_by', 'request_id', 'approval', 'is_test',
     ];
 
     protected function casts(): array

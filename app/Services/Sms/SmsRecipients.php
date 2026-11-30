@@ -10,6 +10,7 @@ use App\Models\Section;
 use App\Models\StaffMember;
 use App\Models\User;
 use App\Services\SchoolManagement\Roster;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Who an SMS broadcast goes to. Guardian broadcasts reach each active student's primary guardian
@@ -49,9 +50,42 @@ class SmsRecipients
      */
     public function guardians(?int $classId = null, ?array $sectionIds = null): array
     {
+        return $this->reachableEnrollments($classId, $sectionIds)
+            ->map(fn (Enrollment $enrollment) => $this->guardianRow($enrollment->student->guardians->first()))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The same guardians as guardians(), each with the class and section of the student they are reached through,
+     * so the app's composer can count every group's numbers with one query.
+     *
+     * @param  list<int>|null  $sectionIds
+     * @return list<array{phone: string, name: ?string, type: string, class_id: int, section_id: int}>
+     */
+    public function guardiansWithSection(?array $sectionIds = null): array
+    {
+        return $this->reachableEnrollments(null, $sectionIds)
+            ->map(fn (Enrollment $enrollment) => [
+                ...$this->guardianRow($enrollment->student->guardians->first()),
+                'class_id' => (int) $enrollment->school_class_id,
+                'section_id' => (int) $enrollment->section_id,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * This year's enrollments of active students whose primary (or first) guardian has a phone.
+     *
+     * @param  list<int>|null  $sectionIds
+     * @return Collection<int, Enrollment>
+     */
+    private function reachableEnrollments(?int $classId, ?array $sectionIds): Collection
+    {
         $year = $this->roster->currentYear();
         if (! $year) {
-            return [];
+            return new Collection;
         }
 
         return Enrollment::inYear($year)
@@ -60,11 +94,17 @@ class SmsRecipients
             ->whereHas('student', fn ($query) => $query->active())
             ->with('student.guardians') // ordered primary guardian first
             ->get()
-            ->map(fn (Enrollment $enrollment) => $enrollment->student->guardians->first())
-            ->filter(fn (?Guardian $guardian) => $guardian !== null && filled($guardian->phone))
-            ->map(fn (Guardian $guardian) => ['phone' => $guardian->phone, 'name' => $guardian->name, 'type' => 'guardian'])
-            ->values()
-            ->all();
+            ->filter(function (Enrollment $enrollment) {
+                $guardian = $enrollment->student->guardians->first();
+
+                return $guardian !== null && filled($guardian->phone);
+            });
+    }
+
+    /** @return array{phone: string, name: ?string, type: string} */
+    private function guardianRow(Guardian $guardian): array
+    {
+        return ['phone' => $guardian->phone, 'name' => $guardian->name, 'type' => 'guardian'];
     }
 
     /**

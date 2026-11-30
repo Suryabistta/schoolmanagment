@@ -17,7 +17,7 @@ use ReflectionClass;
 class SchoolTables
 {
     /** Tables with a school_id column but no BelongsToSchool model, exported as well. */
-    public const ALSO_EXPORTED = ['guardian_student', 'users', 'audit_logs', 'school_domains', 'school_modules', 'school_invoices'];
+    public const ALSO_EXPORTED = ['guardian_student', 'parent_meeting_section', 'users', 'audit_logs', 'school_domains', 'school_modules', 'school_invoices'];
 
     /** Tables with a school_id column that are never put in an export, and why. */
     public const NOT_EXPORTED = [

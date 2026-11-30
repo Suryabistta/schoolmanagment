@@ -12,6 +12,8 @@ Artisan::command('inspire', function () {
 Schedule::command('push:send-scheduled')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('schools:check-trials')->dailyAt('06:00')->withoutOverlapping();
 Schedule::command('fees:send-reminders')->dailyAt('09:00')->withoutOverlapping();
+// The evening before a parent–teacher meeting: each booked family's time (push).
+Schedule::command('meetings:send-reminders')->dailyAt('17:00')->withoutOverlapping();
 Schedule::command('backup:database')->dailyAt('01:30')->withoutOverlapping();
 Schedule::command('backup:files')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('fees:reconcile-online')->everyFifteenMinutes()->withoutOverlapping(30);

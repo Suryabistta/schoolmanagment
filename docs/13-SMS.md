@@ -3,7 +3,7 @@
 SMS to Nepali mobiles through the school's gateway (Sparrow SMS or Aakash SMS): broadcasts composed in the admin panel, morning absence alerts and fee due reminders. Every message gets a row in `sms_logs`. Broadcasts are reviewed before sending (recipients after removing repeated numbers, SMS parts and credits) and are sent by the queue worker, never inside a web request.
 
 ## Module
-`messaging` in `config/modules.php`. Routes are in `routes/admin/messaging.php` behind `module:messaging`.
+`messaging` in `config/modules.php`, shown as "SMS" in the console. Routes are in `routes/admin/messaging.php` behind `module:messaging`. Parent–teacher messages in the app are a separate module, `chat`.
 
 | Route | Ability | Who |
 |---|---|---|

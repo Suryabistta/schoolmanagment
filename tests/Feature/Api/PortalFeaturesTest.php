@@ -87,8 +87,12 @@ it('gives parents a month of their child\'s attendance with a summary', function
 
     $this->getJson('/api/v1/portal/attendance?student='.$this->other->id)->assertForbidden();
 
-    // Home-screen widget: today's mark in the overview.
-    $this->getJson('/api/v1/portal/overview')->assertJsonPath('data.today_attendance', 'late');
+    // Home-screen widget: today's mark in the overview, and the month so far for the home screen.
+    $this->getJson('/api/v1/portal/overview')
+        ->assertJsonPath('data.today_attendance', 'late')
+        ->assertJsonPath('data.attendance_month.days', 3)
+        ->assertJsonPath('data.attendance_month.absent', 1)
+        ->assertJsonPath('data.attendance_month.percent', 66.7);
 });
 
 it('shows dues and a signed link that opens the school\'s pay page for that child', function () {

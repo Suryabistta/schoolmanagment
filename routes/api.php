@@ -11,12 +11,22 @@ use App\Http\Controllers\Api\V1\NewsController;
 use App\Http\Controllers\Api\V1\NoticeController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PortalAccountsController;
+use App\Http\Controllers\Api\V1\PortalAdminController;
+use App\Http\Controllers\Api\V1\PortalAdminInboxController;
+use App\Http\Controllers\Api\V1\PortalAdminPeopleController;
 use App\Http\Controllers\Api\V1\PortalAttendanceController;
 use App\Http\Controllers\Api\V1\PortalChildController;
 use App\Http\Controllers\Api\V1\PortalController;
+use App\Http\Controllers\Api\V1\PortalEventController;
+use App\Http\Controllers\Api\V1\PortalFeeCollectController;
 use App\Http\Controllers\Api\V1\PortalGateController;
+use App\Http\Controllers\Api\V1\PortalHomeworkSubmissionController;
 use App\Http\Controllers\Api\V1\PortalLeaveController;
+use App\Http\Controllers\Api\V1\PortalMeetingController;
 use App\Http\Controllers\Api\V1\PortalMessageController;
+use App\Http\Controllers\Api\V1\PortalSlipController;
+use App\Http\Controllers\Api\V1\PortalSmsController;
+use App\Http\Controllers\Api\V1\PortalStaffAttendanceController;
 use App\Http\Controllers\Api\V1\PortalStaffController;
 use App\Http\Controllers\Api\V1\SchoolController;
 use App\Http\Controllers\Api\V1\TimetableApiController;
@@ -80,15 +90,70 @@ Route::middleware(['auth:sanctum', 'module:portal'])->group(function () {
     Route::get('portal/accounts/defaulters', [PortalAccountsController::class, 'defaulters'])->middleware('module:fees')->name('portal.accounts.defaulters');
     Route::get('portal/accounts/collections', [PortalAccountsController::class, 'collections'])->middleware('module:fees')->name('portal.accounts.collections');
     Route::post('portal/accounts/payments/{payment}/decision', [PortalAccountsController::class, 'decide'])->middleware(['module:fees', 'throttle:30,1'])->name('portal.accounts.decide');
+    // Accountants/admins: take a fee at the counter or an event (the web counter's rules; request_id makes retries safe)
+    Route::get('portal/accounts/collect/{student}', [PortalFeeCollectController::class, 'show'])->whereNumber('student')->middleware('module:fees')->name('portal.accounts.collect.show');
+    Route::post('portal/accounts/collect/{student}', [PortalFeeCollectController::class, 'store'])->whereNumber('student')->middleware(['module:fees', 'throttle:30,1'])->name('portal.accounts.collect.store');
 
-    // Parent ↔ teacher messages
-    Route::get('portal/messages', [PortalMessageController::class, 'index'])->name('portal.messages.index');
-    Route::post('portal/messages', [PortalMessageController::class, 'store'])->middleware('throttle:20,1')->name('portal.messages.store');
+    // School admins: dashboard, people, attendance, inquiries and notices (each endpoint checks its own module)
+    Route::prefix('portal/admin')->name('portal.admin.')->group(function () {
+        Route::get('home', [PortalAdminController::class, 'home'])->name('home');
+        Route::get('attendance', [PortalAdminController::class, 'attendance'])->name('attendance');
+        Route::get('students', [PortalAdminPeopleController::class, 'students'])->name('students');
+        Route::get('students/{student}', [PortalAdminPeopleController::class, 'student'])->whereNumber('student')->name('students.show');
+        Route::get('staff', [PortalAdminPeopleController::class, 'staff'])->name('staff');
+        Route::get('inquiries', [PortalAdminInboxController::class, 'inquiries'])->name('inquiries');
+        Route::put('inquiries/{type}/{id}', [PortalAdminInboxController::class, 'updateInquiry'])
+            ->whereIn('type', ['admission', 'contact'])->whereNumber('id')->middleware('throttle:30,1')->name('inquiries.update');
+        Route::get('notice-options', [PortalAdminInboxController::class, 'noticeOptions'])->name('notices.options');
+        Route::post('notices', [PortalAdminInboxController::class, 'storeNotice'])->middleware('throttle:10,1')->name('notices.store');
+    });
+
+    // SMS to guardians and staff (the web composer's rules: send-sms = admins, class teachers for their own sections).
+    // Estimate and send share the web's per-person counter ("sms-broadcast").
+    Route::middleware('module:messaging')->group(function () {
+        Route::get('portal/sms/options', [PortalSmsController::class, 'options'])->name('portal.sms.options');
+        Route::get('portal/sms/history', [PortalSmsController::class, 'history'])->name('portal.sms.history');
+        Route::post('portal/sms/estimate', [PortalSmsController::class, 'estimate'])->middleware('throttle:20,1,sms-broadcast')->name('portal.sms.estimate');
+        Route::post('portal/sms', [PortalSmsController::class, 'send'])->middleware('throttle:20,1,sms-broadcast')->name('portal.sms.send');
+    });
+
+    // Parent ↔ teacher messages (the "chat" module)
+    Route::middleware('module:chat')->group(function () {
+        Route::get('portal/messages', [PortalMessageController::class, 'index'])->name('portal.messages.index');
+        Route::post('portal/messages', [PortalMessageController::class, 'store'])->middleware('throttle:20,1')->name('portal.messages.store');
+        Route::get('portal/messages/contacts', [PortalMessageController::class, 'contacts'])->name('portal.messages.contacts');
+        Route::get('portal/messages/{conversation}', [PortalMessageController::class, 'show'])->name('portal.messages.show');
+        Route::post('portal/messages/{conversation}', [PortalMessageController::class, 'reply'])->middleware('throttle:30,1')->name('portal.messages.reply');
+    });
+    // Class notices from teachers: a push announcement (checks the push module itself), not a conversation.
     Route::get('portal/broadcast', [PortalMessageController::class, 'broadcastSections'])->name('portal.broadcast.sections');
     Route::post('portal/broadcast', [PortalMessageController::class, 'broadcast'])->middleware('throttle:10,1')->name('portal.broadcast');
-    Route::get('portal/messages/contacts', [PortalMessageController::class, 'contacts'])->name('portal.messages.contacts');
-    Route::get('portal/messages/{conversation}', [PortalMessageController::class, 'show'])->name('portal.messages.show');
-    Route::post('portal/messages/{conversation}', [PortalMessageController::class, 'reply'])->middleware('throttle:30,1')->name('portal.messages.reply');
+
+    // Parent–teacher meetings: teachers (own sections) and admins open them; parents book one slot per child
+    Route::middleware('module:meetings')->group(function () {
+        Route::get('portal/meetings', [PortalMeetingController::class, 'index'])->name('portal.meetings.index');
+        Route::get('portal/meetings/options', [PortalMeetingController::class, 'options'])->name('portal.meetings.options');
+        Route::post('portal/meetings', [PortalMeetingController::class, 'store'])->middleware('throttle:20,1')->name('portal.meetings.store');
+        Route::get('portal/meetings/{meeting}', [PortalMeetingController::class, 'show'])->whereNumber('meeting')->name('portal.meetings.show');
+        Route::post('portal/meetings/{meeting}/book', [PortalMeetingController::class, 'book'])->whereNumber('meeting')->middleware('throttle:30,1')->name('portal.meetings.book');
+        Route::post('portal/meetings/bookings/{booking}/cancel', [PortalMeetingController::class, 'cancel'])->whereNumber('booking')->middleware('throttle:30,1')->name('portal.meetings.cancel');
+    });
+
+    // Permission slips: admins publish, parents answer Allow / Decline per child until the due date
+    Route::middleware('module:permission_slips')->group(function () {
+        Route::get('portal/slips', [PortalSlipController::class, 'index'])->name('portal.slips.index');
+        Route::get('portal/slips/options', [PortalSlipController::class, 'options'])->name('portal.slips.options');
+        Route::post('portal/slips', [PortalSlipController::class, 'store'])->middleware('throttle:10,1')->name('portal.slips.store');
+        Route::get('portal/slips/{slip}', [PortalSlipController::class, 'show'])->whereNumber('slip')->name('portal.slips.show');
+        Route::post('portal/slips/{slip}/respond', [PortalSlipController::class, 'respond'])->whereNumber('slip')->middleware('throttle:30,1')->name('portal.slips.respond');
+    });
+
+    // Event replies (Going / Maybe / Not going): parents reply, admins see the counts
+    Route::middleware('module:events')->group(function () {
+        Route::get('portal/events', [PortalEventController::class, 'index'])->name('portal.events.index');
+        Route::get('portal/events/{slug}', [PortalEventController::class, 'show'])->name('portal.events.show');
+        Route::put('portal/events/{slug}/reply', [PortalEventController::class, 'reply'])->middleware('throttle:30,1')->name('portal.events.reply');
+    });
 
     // Staff: own payslips
     Route::get('portal/payslips', [PortalStaffController::class, 'payslips'])->name('portal.payslips');
@@ -104,7 +169,19 @@ Route::middleware(['auth:sanctum', 'module:portal'])->group(function () {
         Route::post('homework', [PortalStaffController::class, 'storeHomework'])->middleware('throttle:30,1')->name('homework.store');
         Route::get('homework', [HomeworkApiController::class, 'index'])->name('homework.index');
         Route::get('homework/{homework}', [HomeworkApiController::class, 'show'])->name('homework.show');
+
+        // Photos of finished homework: students/parents send them, the class's teachers mark them seen.
+        Route::get('portal/homework/{homework}/submission', [PortalHomeworkSubmissionController::class, 'show'])->name('portal.homework.submission');
+        Route::post('portal/homework/{homework}/submission', [PortalHomeworkSubmissionController::class, 'store'])->middleware('throttle:20,1')->name('portal.homework.submit');
+        Route::get('portal/homework/{homework}/submissions', [PortalHomeworkSubmissionController::class, 'index'])->name('portal.homework.submissions');
+        Route::post('portal/homework-submissions/{submission}/seen', [PortalHomeworkSubmissionController::class, 'seen'])->middleware('throttle:60,1')->name('portal.homework.seen');
     });
+
+    // Staff self check-in (server time, no location) and the office's view of the day.
+    Route::get('portal/check-in', [PortalStaffAttendanceController::class, 'show'])->name('portal.check-in.show');
+    Route::post('portal/check-in', [PortalStaffAttendanceController::class, 'checkIn'])->middleware('throttle:10,1')->name('portal.check-in');
+    Route::post('portal/check-out', [PortalStaffAttendanceController::class, 'checkOut'])->middleware('throttle:10,1')->name('portal.check-out');
+    Route::get('portal/admin/staff-attendance', [PortalStaffAttendanceController::class, 'day'])->name('portal.admin.staff-attendance');
     Route::get('timetable', [TimetableApiController::class, 'index'])->middleware('module:timetable')->name('timetable.index');
 });
 

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\InquiryAcknowledgement;
 use App\Mail\NewInquiryNotification;
 use App\Models\AdmissionInquiry;
+use App\Services\Push\StaffAlerts;
 use App\Support\NepaliDate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -20,6 +21,7 @@ use Throwable;
  * Saves a public inquiry with a per-school reference such as ADM-2083-0001
  * (Bikram Sambat year), then emails the school. The inquiry is always saved
  * first, so a mail failure never loses it; the admin shows unsent notifications.
+ * The staff who handle inquiries also get a phone alert (StaffAlerts).
  *
  * The acknowledgement goes to an address anyone can type, so it is capped per
  * recipient: the inquiry is still saved, only the extra "we received it" emails stop.
@@ -35,7 +37,7 @@ class InquiryService
     /** Acknowledgements one address can receive from all schools on the platform per day. */
     public const ACKS_PER_ADDRESS_PER_DAY = 10;
 
-    public function __construct(private SettingsService $settings) {}
+    public function __construct(private SettingsService $settings, private StaffAlerts $alerts) {}
 
     /**
      * @param  class-string<Model>  $modelClass  AdmissionInquiry or ContactInquiry
@@ -49,6 +51,7 @@ class InquiryService
         ]);
 
         $this->notify($inquiry, app()->getLocale());
+        $this->alerts->inquiryReceived($inquiry);
 
         return $inquiry;
     }

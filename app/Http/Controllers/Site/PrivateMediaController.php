@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\ConversationMessage;
 use App\Models\Homework;
+use App\Models\HomeworkSubmission;
 use App\Models\Student;
 use App\Services\MediaService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -30,5 +31,11 @@ class PrivateMediaController extends Controller
     public function homeworkAttachment(Homework $homework): StreamedResponse
     {
         return MediaService::privateResponse($homework->attachment);
+    }
+
+    /** One photo (0, 1 or 2) of a student's finished homework. */
+    public function homeworkSubmissionPhoto(HomeworkSubmission $submission, int $photo): StreamedResponse
+    {
+        return MediaService::privateResponse(array_values($submission->photos ?? [])[$photo] ?? null);
     }
 }

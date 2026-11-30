@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Hash;
  * Central sign-in for the shared mobile app. The person types only who they are and their secret;
  * for staff and parents the school is worked out from their account, so the app need not ask "which school?".
  *
- * - Staff: email or sign-in mobile number + their web-admin password (school admins, teachers, accountants),
+ * - Staff: email or sign-in mobile number + their web-admin password (school admins, teachers, accountants, content editors),
  *   plus their authenticator code when they have two-factor sign-in on. A temporary password must be changed
  *   on the website first.
  * - Parents: phone + the app PIN the school issued them. A phone is checked against parents and staff alike,
@@ -127,7 +127,7 @@ class MobileAuthService
             ->where($column, $value)
             ->when($school, fn ($query, School $school) => $query->where('school_id', $school->id), fn ($query) => $query->whereNotNull('school_id'))
             ->where('is_active', true)
-            ->whereIn('role', [Role::SchoolAdmin->value, Role::Teacher->value, Role::Accountant->value])
+            ->whereIn('role', [Role::SchoolAdmin->value, Role::Teacher->value, Role::Accountant->value, Role::Editor->value])
             ->orderBy('id')
             ->limit(self::MAX_CANDIDATES)
             ->get();
@@ -238,6 +238,7 @@ class MobileAuthService
                     'student' => 'Student',
                     'teacher' => 'Teacher',
                     'accountant' => 'Accountant',
+                    'editor' => 'Content editor',
                     default => 'School administrator',
                 },
                 'school' => [
@@ -249,7 +250,7 @@ class MobileAuthService
         });
     }
 
-    /** App role for a signed-in account: guardian, teacher or admin (null = no app access). */
+    /** App role for a signed-in account: guardian, student, admin, teacher, accountant or editor (null = no app access). */
     public static function roleOf(mixed $account): ?string
     {
         return match (true) {
@@ -258,6 +259,7 @@ class MobileAuthService
             $account instanceof User && $account->role === Role::SchoolAdmin => 'admin',
             $account instanceof User && $account->role === Role::Teacher => 'teacher',
             $account instanceof User && $account->role === Role::Accountant => 'accountant',
+            $account instanceof User && $account->role === Role::Editor => 'editor',
             default => null,
         };
     }

@@ -1,15 +1,27 @@
 @extends('layouts.admin')
 
-@section('title', __('Website settings'))
+@section('title', __('School settings'))
 
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Website settings')]]" />@endsection
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('School settings')]]" />@endsection
 
 @php
     $tabs = ['general' => __('School'), 'contact' => __('Contact'), 'branding' => __('Branding'), 'social' => __('Social media'), 'seo' => __('Search & sharing'), 'footer' => __('Footer')];
+    // App & features: the school's own switches (App\Services\SchoolFeatures), only those whose modules are on.
+    if ($switches !== []) {
+        $tabs = [...array_slice($tabs, 0, 1), 'features' => __('App & features'), ...array_slice($tabs, 1)];
+    }
+    $switchLabels = [
+        'leave' => [__('Leave requests from the app'), __('Parents and staff ask for leave in the app. When off, admins still see past requests and decide waiting ones on the Leave page.')],
+        'homework_submissions' => [__('Homework photo submissions'), __('Students and parents send photos of finished homework for teachers to check. When off, teachers can still check photos already sent.')],
+        'staff_checkin' => [__('Staff check-in from the phone'), __('Staff check themselves in and out in the app. Off until you turn it on, because it changes how staff attendance is recorded. The office can always mark staff attendance.')],
+        'event_replies' => [__('Event replies'), __('Parents answer Going, Maybe or Not going to events in the app. When off, replies already given stay on each event\'s page.')],
+        'staff_alerts' => [__('Alerts to staff'), __('Phone alerts to staff about a new inquiry, a deposit to approve or a leave request.')],
+    ];
     $mapEmbedHelp = __('In Google Maps choose Share → Embed a map, then copy only the link inside src="…".');
     // Open the first tab that has a validation error.
     $errorTab = collect([
         'general' => ['school_name', 'school_name_np', 'tagline', 'description', 'established_year', 'date_display', 'site_locale', 'weekly_off_days', 'attendance_lock_days', 'admission_number_format'],
+        'features' => [...array_values($switches), 'staff_day_starts_at', 'staff_late_after_minutes'],
         'contact' => ['address', 'phone', 'phone_secondary', 'email', 'office_hours', 'map_embed_url', 'admission_phone', 'admission_email', 'notification_email'],
         'branding' => ['logo', 'favicon', 'color_primary', 'color_secondary', 'color_accent'],
         'social' => array_map(fn ($p) => "social.$p", $platforms),
@@ -19,7 +31,7 @@
 @endphp
 
 @section('content')
-    <x-admin.page-header :title="__('Website settings')" :description="__('These details appear across the public website.')" />
+    <x-admin.page-header :title="__('School settings')" :description="__('School details, the website, and the features parents and staff use in the app.')" />
 
     <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data"
           x-data="{ tab: @js($errorTab), saving: false }" @submit="saving = true">
@@ -101,6 +113,26 @@
                         <x-admin.textarea name="description_np" :label="__('Short description (नेपाली)')" :value="$values['description_np'] ?? null" maxlength="1000" lang="ne" />
                     </div>
                 </div>
+
+                @if ($switches !== [])
+                    <div id="panel-features" role="tabpanel" aria-labelledby="tab-features" x-show="tab === 'features'" x-transition:enter.opacity.duration.200ms x-cloak class="max-w-2xl space-y-5">
+                        <p class="text-sm text-muted">{{ __('Choose what parents and staff can do in the app. Turning a feature off hides it in the app; nothing already saved is deleted.') }}</p>
+                        @foreach ($switches as $feature => $setting)
+                            <x-admin.checkbox :name="$setting" :label="$switchLabels[$feature][0]" :checked="($values[$setting] ?? null) === '1'" :help="$switchLabels[$feature][1]" />
+                            @if ($feature === 'staff_checkin')
+                                {{-- When a check-in counts as late (StaffCheckIn). --}}
+                                <div class="grid grid-cols-1 gap-5 ps-7 sm:grid-cols-2">
+                                    <x-admin.field name="staff_day_starts_at" type="time" :label="__('Staff day starts at')"
+                                                   :value="$values['staff_day_starts_at'] ?? \App\Services\Attendance\StaffCheckIn::DEFAULT_DAY_STARTS_AT"
+                                                   :help="__('Staff check in from the app with the server\'s clock. No location is recorded.')" />
+                                    <x-admin.field name="staff_late_after_minutes" type="number" min="0" max="240" inputmode="numeric" :label="__('Late after (minutes)')"
+                                                   :value="$values['staff_late_after_minutes'] ?? \App\Services\Attendance\StaffCheckIn::DEFAULT_LATE_AFTER_MINUTES"
+                                                   :help="__('A check-in this many minutes after the start time is marked late.')" />
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
 
                 <div id="panel-contact" role="tabpanel" aria-labelledby="tab-contact" x-show="tab === 'contact'" x-transition:enter.opacity.duration.200ms x-cloak class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div class="sm:col-span-2"><x-admin.field name="address" :label="__('Address')" :value="$values['address']" :placeholder="__('Ward no., Municipality, District, Province')" /></div>
