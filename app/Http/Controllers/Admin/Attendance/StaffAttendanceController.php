@@ -68,7 +68,8 @@ class StaffAttendanceController extends Controller
                     $created++;
                 } elseif ($record->status !== $status || $record->remark !== $remark) {
                     $changes[] = ['staff_id' => (int) $staffId, 'from' => $record->status->value, 'to' => $status->value];
-                    $record->update(['status' => $status, 'remark' => $remark, 'marked_by' => $request->user()->id]);
+                    // The office's mark wins over an app check-in (its times are kept).
+                    $record->update(['status' => $status, 'remark' => $remark, 'marked_by' => $request->user()->id, 'source' => StaffAttendance::SOURCE_WEB]);
                 }
             }
         });
@@ -89,7 +90,7 @@ class StaffAttendanceController extends Controller
         [$cy, $cm] = $this->attendance->currentBsMonth();
         $year = $request->integer('year') ?: $cy;
         $month = min(12, max(1, $request->integer('month') ?: $cm));
-        [$from, $to] = $this->attendance->bsMonthRange($year, $month) ?? abort(422, 'That month is outside the supported calendar.');
+        [$from, $to] = $this->attendance->bsMonthRange($year, $month) ?? abort(422, __('That month is outside the supported calendar.'));
 
         $records = StaffAttendance::whereBetween('date', [$from->toDateString(), $to->toDateString()])->get()->groupBy('staff_id');
         $rows = StaffMember::orderBy('name')->get()->map(function (StaffMember $s) use ($records) {

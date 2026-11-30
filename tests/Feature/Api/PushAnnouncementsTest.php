@@ -21,7 +21,7 @@ it('sends an announcement with a link and an image to everyone', function () {
         'body' => 'Register your project by Friday.',
         'link_url' => 'https://forms.example.com/fair',
         'image' => UploadedFile::fake()->image('fair.jpg', 800, 400),
-    ])->assertRedirect(route('admin.push.index'))->assertSessionHas('success', 'Announcement sent to everyone with the app.');
+    ])->assertRedirect(route('admin.push.index'))->assertSessionHas('success', 'Queued for everyone with the app — it goes out in a moment.');
 
     $message = PushMessage::sole();
     expect($message->link_url)->toBe('https://forms.example.com/fair')
@@ -36,7 +36,7 @@ it('sends an announcement with a link and an image to everyone', function () {
 it('sends a class announcement only to that class\'s section topics', function () {
     $this->actingAs(schoolAdmin())->post(route('admin.push.store'), [
         'title' => 'Grade 5 picnic', 'body' => 'Bring lunch.', 'audience' => 'class:'.$this->s['g5']->id,
-    ])->assertSessionHas('success', 'Announcement sent to parents of Grade 5.');
+    ])->assertSessionHas('success', 'Queued for parents of Grade 5 — it goes out in a moment.');
 
     expect(collect($this->fcm->sent)->pluck('topic')->sort()->values()->all())
         ->toBe(collect([PushService::sectionTopic($this->s['g5a']), PushService::sectionTopic($this->s['g5b'])])->sort()->values()->all());
@@ -57,8 +57,8 @@ it('rejects unsafe links and another school\'s class', function () {
 
 it('shows class messages in the inbox of that class\'s parents only', function () {
     $sender = schoolAdmin();
-    app(PushService::class)->sendAnnouncement('For everyone', 'Hello', $sender);
-    app(PushService::class)->sendAnnouncement('Only 5A', 'Hello 5A', $sender, section: $this->s['g5a']);
+    app(PushService::class)->queueAnnouncement('For everyone', 'Hello', $sender);
+    app(PushService::class)->queueAnnouncement('Only 5A', 'Hello 5A', $sender, section: $this->s['g5a']);
 
     expect(collect($this->getJson('/api/v1/notifications')->assertOk()->json('data'))->pluck('title')->all())->toBe(['For everyone']);
 

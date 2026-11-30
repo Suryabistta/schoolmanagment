@@ -164,3 +164,17 @@ it('lists schools with the API switched on in the platform directory', function 
         ->assertJsonPath('data.0.code', 'everest')
         ->assertJsonPath('data.0.api_url', 'http://everest.localhost/api/v1');
 });
+
+it('silently drops app form submissions that fill the honeypot', function (string $url, array $payload) {
+    Mail::fake();
+
+    $this->postJson($url, [...$payload, 'website' => 'http://spam.example'])
+        ->assertCreated()
+        ->assertJsonPath('data.reference', fn (string $reference) => str_ends_with($reference, '-0000'));
+
+    expect(AdmissionInquiry::count() + ContactInquiry::count())->toBe(0);
+    Mail::assertNothingSent();
+})->with([
+    'contact' => ['/api/v1/contact', ['name' => 'Hari', 'phone' => '9801234567', 'subject' => 'Bus', 'message' => 'Is there a bus to Bhaktapur?']],
+    'admission' => ['/api/v1/admission-inquiries', ['guardian_name' => 'Sita Sharma', 'student_name' => 'Ram Sharma', 'phone' => '9841234567', 'applying_grade' => 'Grade 8', 'consent' => true]],
+]);

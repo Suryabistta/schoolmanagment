@@ -35,6 +35,6 @@ class PageRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['data.name' => 'name', 'data.designation' => 'designation', 'data.qualification' => 'qualification', 'excerpt' => 'summary', 'seo_title' => 'search title', 'seo_description' => 'search description'];
+        return ['data.name' => __('name'), 'data.designation' => __('designation'), 'data.qualification' => __('qualification'), 'excerpt' => __('summary'), 'seo_title' => __('search title'), 'seo_description' => __('search description')];
     }
 }

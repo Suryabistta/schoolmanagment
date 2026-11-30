@@ -8,6 +8,6 @@
     {{ $label }}
     @if ($active)
         <x-dynamic-component :component="request('dir') === 'asc' ? 'heroicon-m-chevron-up' : 'heroicon-m-chevron-down'" class="size-3.5" aria-hidden="true" />
-        <span class="sr-only">(sorted {{ request('dir') === 'asc' ? 'ascending' : 'descending' }})</span>
+        <span class="sr-only">{{ request('dir') === 'asc' ? __('(sorted ascending)') : __('(sorted descending)') }}</span>
     @endif
 </a>

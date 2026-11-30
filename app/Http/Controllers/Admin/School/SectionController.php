@@ -27,7 +27,7 @@ class SectionController extends Controller
         $section = $schoolClass->sections()->create($request->validated());
         $this->audit->log('section.created', $section, ['class' => $schoolClass->label(), 'name' => $section->name]);
 
-        return redirect()->route('admin.classes.index')->with('success', "Section {$section->name} added to {$schoolClass->label()}.");
+        return redirect()->route('admin.classes.index')->with('success', __('Section :section added to :class.', ['section' => $section->name, 'class' => $schoolClass->label()]));
     }
 
     public function edit(Section $section): View

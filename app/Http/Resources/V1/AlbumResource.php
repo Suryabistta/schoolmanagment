@@ -2,10 +2,11 @@
 
 namespace App\Http\Resources\V1;
 
+use App\Models\GalleryAlbum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Models\GalleryAlbum */
+/** @mixin GalleryAlbum */
 class AlbumResource extends JsonResource
 {
     public function toArray(Request $request): array

@@ -20,7 +20,7 @@ class DirectoryController extends ApiController
 
         $schools = School::query()
             ->with(['primaryDomain', 'plan', 'moduleOverrides'])
-            ->where('status', '!=', SchoolStatus::Suspended)
+            ->whereNotIn('status', [SchoolStatus::Suspended, SchoolStatus::Closed])
             ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('name', 'like', '%'.$term.'%')
                 ->orWhere('subdomain', $term)))

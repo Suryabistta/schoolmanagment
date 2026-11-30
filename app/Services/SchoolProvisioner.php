@@ -22,6 +22,12 @@ use Illuminate\Support\Facades\DB;
  */
 class SchoolProvisioner
 {
+    /** Settings a new school starts with that differ from SettingsService::DEFAULTS (which existing schools keep). */
+    public const NEW_SCHOOL_SETTINGS = [
+        // Hard-to-guess admission numbers, because the public fee lookup and the student app start from one.
+        'admission_number_format' => 'random',
+    ];
+
     public function __construct(private CurrentSchool $current) {}
 
     /**
@@ -38,6 +44,9 @@ class SchoolProvisioner
             ]);
 
             $this->current->run($record, function () use ($record, $admin) {
+                foreach (self::NEW_SCHOOL_SETTINGS as $key => $value) {
+                    Setting::create(['key' => $key, 'value' => $value, 'group' => SettingsService::DEFAULTS[$key]['group'] ?? 'general']);
+                }
                 $this->seedDefaults($record);
 
                 if ($admin) {

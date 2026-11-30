@@ -9,9 +9,14 @@ use App\Support\NepaliDate;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 
-/** A student's published exam routines, the next paper (for the countdown) and admit card links. */
+/**
+ * A student's published exam routines, the next paper (for the countdown) and admit card links.
+ * Papers of electives the student does not take are left out.
+ */
 class ExamRoutine
 {
+    public function __construct(private Electives $electives) {}
+
     /** @return list<array<string, mixed>> published terms with papers for the student's class, soonest first */
     public function forEnrollment(Enrollment $enrollment): array
     {
@@ -49,14 +54,30 @@ class ExamRoutine
         ] : null;
     }
 
+    /**
+     * Only the papers of subjects the student takes (compulsory ones and their chosen electives).
+     *
+     * @param  Collection<int, ExamSchedule>  $papers  with subject loaded
+     * @return Collection<int, ExamSchedule>
+     */
+    public function onlyTaken(Collection $papers, Enrollment $enrollment): Collection
+    {
+        if (! $papers->contains(fn (ExamSchedule $p) => $p->subject?->isElective())) {
+            return $papers;
+        }
+        $chosen = $this->electives->choicesFor([$enrollment->id])[$enrollment->id] ?? [];
+
+        return $papers->filter(fn (ExamSchedule $p) => ! $p->subject?->isElective() || in_array($p->subject_id, $chosen, true))->values();
+    }
+
     /** @return Collection<int, ExamSchedule> */
     private function papers(Enrollment $enrollment)
     {
-        return ExamSchedule::with(['subject', 'term'])
+        return $this->onlyTaken(ExamSchedule::with(['subject', 'term'])
             ->where('school_class_id', $enrollment->school_class_id)
             ->whereHas('term', fn ($q) => $q->where('academic_year_id', $enrollment->academic_year_id)->whereNotNull('routine_published_at'))
             ->orderBy('exam_date')->orderBy('starts_at')
-            ->get();
+            ->get(), $enrollment);
     }
 
     private function paper(ExamSchedule $p): array

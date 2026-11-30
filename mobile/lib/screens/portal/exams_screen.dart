@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
 import '../../widgets/documents.dart';
 import '../../widgets/ui.dart';
@@ -89,35 +90,48 @@ class _PaperCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final days = p.date?.difference(today).inDays;
     final past = days != null && days < 0;
-    final bs = (p.dateBs ?? '').split('-');
+    final hasDate = (p.dateBs ?? '').isNotEmpty;
+    final pill = days == 0
+        ? StatusPill(l.examToday, color: StatusColors.danger)
+        : days == 1
+        ? StatusPill(l.examTomorrow, color: StatusColors.warning)
+        : null;
+    // Large system fonts: the "Today / Tomorrow" pill moves under the paper's details
+    // instead of squeezing them into a sliver.
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Opacity(
       opacity: past ? 0.55 : 1,
       child: AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
-            // Calendar-style BS date chip.
+            // Calendar-style BS date chip: grows a little with the font, then shrinks its
+            // text to fit rather than wrapping or overflowing.
             Container(
-              width: 54,
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              constraints: const BoxConstraints(minWidth: 54, maxWidth: 72),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               decoration: BoxDecoration(
                 color: scheme.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Column(
-                children: [
-                  Text(
-                    bs.length == 3 ? bs[2] : '–',
-                    style: t.titleLarge?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w800,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      hasDate ? bsText(context, p.dateBs, pattern: 'd') : '–',
+                      style: t.titleLarge?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  Text(
-                    bs.length == 3 ? '${bs[0]}-${bs[1]}' : '',
-                    style: t.labelSmall?.copyWith(color: scheme.primary),
-                  ),
-                ],
+                    Text(
+                      hasDate ? bsText(context, p.dateBs, pattern: 'MMMM') : '',
+                      style: t.labelSmall?.copyWith(color: scheme.primary),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -137,13 +151,20 @@ class _PaperCard extends StatelessWidget {
                         .join(' · '),
                     style: t.bodySmall,
                   ),
+                  if (pill != null && largeText) ...[
+                    const SizedBox(height: 6),
+                    pill,
+                  ],
                 ],
               ),
             ),
-            if (days == 0)
-              StatusPill(l.examToday, color: StatusColors.danger)
-            else if (days == 1)
-              StatusPill(l.examTomorrow, color: StatusColors.warning),
+            if (pill != null && !largeText) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 120),
+                child: pill,
+              ),
+            ],
           ],
         ),
       ),
@@ -227,7 +248,10 @@ class ExamCountdownCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(p.subject, style: t.titleMedium),
                 Text(
-                  [p.dateBs, p.startsAt].whereType<String>().join(' · '),
+                  [
+                    if (p.dateBs != null) bsText(context, p.dateBs),
+                    p.startsAt,
+                  ].whereType<String>().join(' · '),
                   style: t.bodySmall,
                 ),
               ],

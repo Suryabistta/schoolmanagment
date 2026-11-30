@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\GalleryAlbum;
 use App\Models\GalleryImage;
+use App\Rules\ImagePixelLimit;
 use App\Services\AuditLogger;
 use App\Services\ContentService;
 use App\Services\MediaService;
@@ -25,12 +26,12 @@ class GalleryItemController extends Controller
         $this->authorize('update', $album);
         $request->validate([
             'photos' => ['required', 'array', 'min:1', 'max:'.self::MAX_FILES],
-            'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192', 'dimensions:max_width=10000,max_height=10000'],
+            'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192', new ImagePixelLimit],
         ], [
-            'photos.max' => 'Upload up to '.self::MAX_FILES.' photos at a time.',
-            'photos.*.image' => 'Each file must be a JPG, PNG or WebP photo.',
-            'photos.*.mimes' => 'Each file must be a JPG, PNG or WebP photo.',
-            'photos.*.max' => 'Each photo must be 8 MB or smaller.',
+            'photos.max' => __('Upload up to :count photos at a time.', ['count' => self::MAX_FILES]),
+            'photos.*.image' => __('Each file must be a JPG, PNG or WebP photo.'),
+            'photos.*.mimes' => __('Each file must be a JPG, PNG or WebP photo.'),
+            'photos.*.max' => __('Each photo must be 8 MB or smaller.'),
         ]);
 
         $stored = [];
@@ -53,7 +54,7 @@ class GalleryItemController extends Controller
 
         $count = count($request->file('photos'));
 
-        return back()->with('success', $count === 1 ? '1 photo added.' : "{$count} photos added.");
+        return back()->with('success', trans_choice(':count photo added.|:count photos added.', $count));
     }
 
     public function storeVideo(Request $request, GalleryAlbum $album): RedirectResponse
@@ -62,7 +63,7 @@ class GalleryItemController extends Controller
         $data = $request->validate([
             'video_url' => ['required', 'url:https', 'max:500', function ($attr, $value, $fail) {
                 if (VideoEmbed::fromUrl($value) === null) {
-                    $fail('Paste a YouTube or Vimeo video link.');
+                    $fail(__('Paste a YouTube or Vimeo video link.'));
                 }
             }],
             'caption' => ['nullable', 'string', 'max:255'],
@@ -93,7 +94,7 @@ class GalleryItemController extends Controller
     public function cover(GalleryAlbum $album, GalleryImage $item): RedirectResponse
     {
         $this->authorize('update', $album);
-        abort_if($item->isVideo(), 422, 'Choose a photo as the album cover.');
+        abort_if($item->isVideo(), 422, __('Choose a photo as the album cover.'));
 
         $this->content->save($album, ['cover_image_id' => $item->id]);
 

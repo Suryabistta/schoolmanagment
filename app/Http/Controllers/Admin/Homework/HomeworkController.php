@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Admin\Homework;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Homework;
+use App\Models\HomeworkSubmission;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffMember;
 use App\Models\Subject;
+use App\Rules\ImagePixelLimit;
 use App\Services\Homework\HomeworkService;
+use App\Services\Homework\HomeworkSubmissions;
 use App\Services\MediaService;
 use App\Services\SchoolManagement\Roster;
 use App\Support\NepaliDate;
@@ -79,7 +82,7 @@ class HomeworkController extends Controller
         $this->authorize('manage-homework');
 
         $year = $this->roster->currentYear();
-        abort_if(! $year, 404, 'No active academic year found.');
+        abort_if(! $year, 404, __('No active academic year found.'));
 
         $user = $request->user();
         $sections = $this->roster->sectionsFor($user, $year);
@@ -113,7 +116,7 @@ class HomeworkController extends Controller
             'description' => ['required', 'string'],
             'assigned_on_bs' => ['nullable', 'string'],
             'due_on_bs' => ['required', 'string'],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
+            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240', new ImagePixelLimit],
         ]);
 
         // Convert BS dates to AD
@@ -125,9 +128,9 @@ class HomeworkController extends Controller
             $file = $request->file('attachment');
             $mime = $file->getMimeType();
             if (str_starts_with($mime, 'image/')) {
-                $attachmentPath = $this->media->storeImage($file, 'homework');
+                $attachmentPath = $this->media->storeImage($file, 'homework', disk: MediaService::PRIVATE_DISK);
             } else {
-                $attachmentPath = $this->media->storeFile($file, 'homework');
+                $attachmentPath = $this->media->storeFile($file, 'homework', MediaService::PRIVATE_DISK);
             }
         }
 
@@ -175,19 +178,19 @@ class HomeworkController extends Controller
             'description' => ['required', 'string'],
             'due_on_bs' => ['required', 'string'],
             'status' => ['required', 'in:assigned,reviewed,closed'],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
+            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240', new ImagePixelLimit],
         ]);
 
         Subject::where('school_class_id', $homework->school_class_id)->findOrFail($validated['subject_id']);
         $dueOn = NepaliDate::toAd($validated['due_on_bs']) ?? $homework->due_on;
 
         if ($request->hasFile('attachment')) {
-            $this->media->delete($homework->attachment);
+            $this->media->delete($homework->attachment, MediaService::PRIVATE_DISK);
             $file = $request->file('attachment');
             $mime = $file->getMimeType();
             $homework->attachment = str_starts_with($mime, 'image/')
-                ? $this->media->storeImage($file, 'homework')
-                : $this->media->storeFile($file, 'homework');
+                ? $this->media->storeImage($file, 'homework', disk: MediaService::PRIVATE_DISK)
+                : $this->media->storeFile($file, 'homework', MediaService::PRIVATE_DISK);
         }
 
         $homework->update([
@@ -210,10 +213,13 @@ class HomeworkController extends Controller
         $this->authorizeOwn($homework);
 
         if ($homework->attachment) {
-            $this->media->delete($homework->attachment);
+            $this->media->delete($homework->attachment, MediaService::PRIVATE_DISK);
         }
+        // Students' photos of this homework go with it (their rows are deleted by the foreign key).
+        $photos = HomeworkSubmissions::photoPaths(HomeworkSubmission::where('homework_id', $homework->id)->get());
 
         $homework->delete();
+        array_map(fn (string $path) => $this->media->delete($path, MediaService::PRIVATE_DISK), $photos);
 
         return redirect()
             ->route('admin.homework.index')
@@ -228,7 +234,7 @@ class HomeworkController extends Controller
         $newStatus = $homework->status === 'reviewed' ? 'assigned' : 'reviewed';
         $homework->update(['status' => $newStatus]);
 
-        return back()->with('status', 'Homework status changed to '.ucfirst($newStatus).'.');
+        return back()->with('status', __('Homework status changed to :status.', ['status' => __(ucfirst($newStatus))]));
     }
 
     /** School admins manage all homework; teachers only what they assigned themselves. */
@@ -239,6 +245,6 @@ class HomeworkController extends Controller
             return;
         }
         $staffId = StaffMember::where('user_id', $user->id)->value('id');
-        abort_unless($staffId !== null && $homework->staff_id === $staffId, 403, 'You can only change homework you assigned.');
+        abort_unless($staffId !== null && $homework->staff_id === $staffId, 403, __('You can only change homework you assigned.'));
     }
 }

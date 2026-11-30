@@ -1,57 +1,57 @@
 @extends('layouts.admin')
 
-@section('title', 'Events')
-@section('breadcrumbs')<x-admin.crumbs :items="[['label' => 'Events']]" />@endsection
+@section('title', __('Events'))
+@section('breadcrumbs')<x-admin.crumbs :items="[['label' => __('Events')]]" />@endsection
 
 @section('content')
-    <x-admin.page-header title="Events" description="Upcoming events show on the homepage and Events page; past events stay in the archive.">
-        <a href="{{ route('admin.events.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> Add an event</a>
+    <x-admin.page-header :title="__('Events')" :description="__('Upcoming events show on the homepage and Events page; past events stay in the archive.')">
+        <a href="{{ route('admin.events.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Add an event') }}</a>
     </x-admin.page-header>
 
-    <x-admin.filters :search="$search" placeholder="Search events">
-        <label for="filter-show" class="sr-only">Show</label>
-        <select id="filter-show" name="show" class="form-input w-auto">
-            <option value="">All events</option>
-            @foreach (['upcoming' => 'Upcoming', 'past' => 'Past', 'draft' => 'Drafts'] as $v => $l)
+    <x-admin.filters :search="$search" :placeholder="__('Search events')">
+        <label for="filter-show" class="sr-only">{{ __('Show') }}</label>
+        <select id="filter-show" name="show" class="form-select">
+            <option value="">{{ __('All events') }}</option>
+            @foreach (['upcoming' => __('Upcoming'), 'past' => __('Past'), 'draft' => __('Drafts')] as $v => $l)
                 <option value="{{ $v }}" @selected(request('show') === $v)>{{ $l }}</option>
             @endforeach
         </select>
     </x-admin.filters>
 
     @if ($events->isEmpty())
-        <x-admin.empty title="{{ request()->hasAny(['q', 'show']) ? 'No events match these filters' : 'No events yet' }}"
-                       :action="route('admin.events.create')" action-label="Add an event" icon="calendar-days" />
+        <x-admin.empty title="{{ request()->hasAny(['q', 'show']) ? __('No events match these filters') : __('No events yet') }}"
+                       :action="route('admin.events.create')" :action-label="__('Add an event')" icon="calendar-days" />
     @else
         <x-admin.table>
             <x-slot:head>
                 <tr>
-                    <th class="px-4 py-3 font-medium">Event</th>
-                    <th class="px-4 py-3 font-medium">Date</th>
-                    <th class="px-4 py-3 font-medium">Location</th>
-                    <th class="px-4 py-3 font-medium">Status</th>
-                    <th class="px-4 py-3 font-medium"><span class="sr-only">Actions</span></th>
+                    <th class="px-4 py-3 font-medium">{{ __('Event') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Date') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Location') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Status') }}</th>
+                    <th class="px-4 py-3 font-medium"><span class="sr-only">{{ __('Actions') }}</span></th>
                 </tr>
             </x-slot:head>
             @foreach ($events as $event)
-                <tr class="hover:bg-surface">
+                <tr>
                     <td class="px-4 py-3">
                         <a href="{{ route('admin.events.edit', $event) }}" class="font-medium text-ink hover:text-brand">{{ $event->title }}</a>
-                        @if ($event->is_cancelled)<span class="ml-1 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-800">Cancelled</span>@endif
-                        @unless ($event->isUpcoming())<span class="ml-1 rounded bg-surface px-1.5 py-0.5 text-xs text-muted">Past</span>@endunless
+                        @if ($event->is_cancelled)<span class="badge badge-danger ml-1 align-middle">{{ __('Cancelled') }}</span>@endif
+                        @unless ($event->isUpcoming())<span class="badge badge-neutral ml-1 align-middle">{{ __('Past') }}</span>@endunless
                     </td>
                     <td class="px-4 py-3 whitespace-nowrap text-muted">{{ \App\Support\NepaliDate::format($event->starts_at) }}</td>
                     <td class="px-4 py-3 text-muted">{{ $event->location ?: '—' }}</td>
                     <td class="px-4 py-3"><x-admin.status-badge :model="$event" /></td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap">
-                        <form method="POST" action="{{ route('admin.events.status', $event) }}" class="inline">
-                            @csrf @method('PATCH')
-                            <input type="hidden" name="status" value="{{ $event->status->value === 'draft' ? 'published' : 'draft' }}">
-                            <button class="text-sm font-medium text-link hover:underline">{{ $event->status->value === 'draft' ? 'Publish' : 'Unpublish' }}</button>
-                        </form>
-                        <span class="mx-1.5 text-slate-300">|</span>
-                        <a href="{{ route('admin.events.edit', $event) }}" class="text-sm font-medium text-link hover:underline">Edit</a>
-                        <span class="mx-1.5 text-slate-300">|</span>
-                        <x-admin.delete-button :action="route('admin.events.destroy', $event)" what="“{{ $event->title }}”" />
+                    <td class="px-4 py-3">
+                        <div class="flex justify-end gap-3 whitespace-nowrap">
+                            <form method="POST" action="{{ route('admin.events.status', $event) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="status" value="{{ $event->status->value === 'draft' ? 'published' : 'draft' }}">
+                                <button class="link-action">{{ $event->status->value === 'draft' ? __('Publish') : __('Unpublish') }}</button>
+                            </form>
+                            <a href="{{ route('admin.events.edit', $event) }}" class="link-action">{{ __('Edit') }}</a>
+                            <x-admin.delete-button :action="route('admin.events.destroy', $event)" what="“{{ $event->title }}”" />
+                        </div>
                     </td>
                 </tr>
             @endforeach

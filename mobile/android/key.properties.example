@@ -1,0 +1,11 @@
+# Release signing for the Play Store upload key.
+# Copy to android/key.properties (git-ignored) and fill in. Never commit the real file or the
+# .jks; keep both, and the passwords, in the team's password manager / CI secrets.
+# See mobile/README.md, "Release signing".
+#
+# storeFile: absolute path, or relative to the android/ folder. Keep the keystore outside the
+# repository, e.g. ~/keys/school-app-upload.jks
+storeFile=/home/YOU/keys/school-app-upload.jks
+storePassword=CHANGE_ME
+keyAlias=upload
+keyPassword=CHANGE_ME

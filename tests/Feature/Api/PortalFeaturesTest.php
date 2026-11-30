@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Fees\InvoiceStatus;
+use App\Enums\Fees\PaymentMethod;
 use App\Models\Event;
 use App\Models\ExamTerm;
 use App\Models\Fees\FeeInvoice;
@@ -15,6 +16,7 @@ use App\Models\StudentAttendance;
 use App\Models\Subject;
 use App\Services\Attendance\AttendanceService;
 use App\Services\Fees\Money;
+use App\Services\Fees\PaymentService;
 use App\Services\ModuleManager;
 use App\Services\Push\FcmClient;
 use App\Services\Push\PushService;
@@ -85,8 +87,12 @@ it('gives parents a month of their child\'s attendance with a summary', function
 
     $this->getJson('/api/v1/portal/attendance?student='.$this->other->id)->assertForbidden();
 
-    // Home-screen widget: today's mark in the overview.
-    $this->getJson('/api/v1/portal/overview')->assertJsonPath('data.today_attendance', 'late');
+    // Home-screen widget: today's mark in the overview, and the month so far for the home screen.
+    $this->getJson('/api/v1/portal/overview')
+        ->assertJsonPath('data.today_attendance', 'late')
+        ->assertJsonPath('data.attendance_month.days', 3)
+        ->assertJsonPath('data.attendance_month.absent', 1)
+        ->assertJsonPath('data.attendance_month.percent', 66.7);
 });
 
 it('shows dues and a signed link that opens the school\'s pay page for that child', function () {
@@ -113,6 +119,24 @@ it('shows dues and a signed link that opens the school\'s pay page for that chil
     $url = URL::temporarySignedRoute('fees.pay.app', now()->addMinutes(30), ['student' => $this->child->id]);
     $this->get($url)->assertRedirect(route('fees.pay.dues'))->assertSessionHas('fee_student_id', $this->child->id);
     $this->get(str_replace('/app/'.$this->child->id, '/app/'.$this->other->id, $url))->assertForbidden();
+});
+
+it('tells parents about advance held, excess on a receipt and test-mode receipts', function () {
+    signedInParent($this->child);
+    FeeInvoice::create([
+        'student_id' => $this->child->id, 'enrollment_id' => $this->child->currentEnrollment->id, 'academic_year_id' => $this->s['year']->id,
+        'invoice_no' => 'INV-1', 'bs_year' => 2083, 'bs_month' => 8, 'issued_on' => '2026-11-17', 'due_on' => '2026-12-01',
+        'subtotal' => 100000, 'discount' => 0, 'amount' => 100000, 'fine' => 0, 'paid' => 0, 'status' => InvoiceStatus::Unpaid,
+    ]);
+    $receipt = app(PaymentService::class)->record($this->child, 150000, PaymentMethod::Cash, today(), by: schoolAdmin(), tendered: 150000, keepAdvance: true);
+
+    $data = $this->getJson('/api/v1/portal/fees')->assertOk()->json('data');
+    expect($data['advance'])->toBe(50000)
+        ->and($data['advance_formatted'])->toBe(Money::format(50000))
+        ->and($data['payments'][0])->toMatchArray(['receipt_no' => $receipt->receipt_no, 'is_test' => false, 'excess' => 50000]);
+
+    $receipt->forceFill(['is_test' => true])->save();
+    expect($this->getJson('/api/v1/portal/fees')->json('data.payments.0.is_test'))->toBeTrue();
 });
 
 it('shows only published exam results', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Anuzpandey\LaravelNepaliDate\Constants\NepaliDate as CalendarData;
 use Anuzpandey\LaravelNepaliDate\LaravelNepaliDate;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
@@ -57,6 +58,35 @@ final class NepaliDate
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /** The AD days the library converts to BS (its own range check); the date picker offers only these. */
+    public const PICKER_MIN = '1944-01-01';
+
+    public const PICKER_MAX = '2033-12-31';
+
+    /**
+     * The conversion library's Bikram Sambat month lengths, for the admin date picker (resources/js/bs-date.js).
+     * "anchor" is the AD date of 1 Baisakh of "firstYear"; "months" has one row of 12 month lengths per BS year;
+     * "min" and "max" bound the AD days that can be shown in BS here, so the picker never offers a date that
+     * would later print in AD only.
+     *
+     * @return array{anchor: string, firstYear: int, months: list<list<int>>, min: string, max: string}
+     */
+    public static function calendar(): array
+    {
+        return once(function (): array {
+            $rows = array_values(CalendarData::$CALENDAR_DATA);
+            $firstYear = (int) $rows[0][0];
+
+            return [
+                'anchor' => self::toAd(sprintf('%04d-01-01', $firstYear))->toDateString(),
+                'firstYear' => $firstYear,
+                'months' => array_map(fn (array $row): array => array_map('intval', array_slice($row, 1, 12)), $rows),
+                'min' => self::PICKER_MIN,
+                'max' => self::PICKER_MAX,
+            ];
+        });
     }
 
     /** Convert a BS date "YYYY-MM-DD" (e.g. 2083-01-01) to AD; null if it is not a valid BS date. */

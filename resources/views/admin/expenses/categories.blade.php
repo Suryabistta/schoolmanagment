@@ -1,81 +1,61 @@
 @extends('layouts.admin')
 
-@section('title', 'Expense Categories')
+@section('title', __('Expense Categories'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Expenses', 'url' => route('admin.expenses.index')],
-        ['label' => 'Categories']
+        ['label' => __('Expenses'), 'url' => route('admin.expenses.index')],
+        ['label' => __('Categories')]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Expense Categories" description="Define expenditure accounts (Office Supplies, Electricity, Internet, Maintenance, Fuel).">
-        <a href="{{ route('admin.expenses.index') }}" class="btn btn-secondary">Back to Expenses</a>
-    </x-admin.page-header>
+    <x-admin.page-header :title="__('Expense Categories')" :description="__('Define expenditure accounts (Office Supplies, Electricity, Internet, Maintenance, Fuel).')" />
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
+    <form method="POST" action="{{ route('admin.expenses.categories.store') }}" class="card mb-6 p-5" x-data="{ saving: false }" @submit="saving = true">
+        @csrf
+        <h2 class="card-title mb-4">{{ __('Add Expense Category') }}</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_12rem_minmax(0,1.4fr)_auto] lg:items-end">
+            <div>
+                <label for="name" class="form-label required">{{ __('Category Name') }}</label>
+                <input type="text" name="name" id="name" placeholder="{{ __('e.g. Utility Bills, Fuel/Diesel') }}" class="form-input" required @error('name') aria-invalid="true" @enderror>
+            </div>
+            <div>
+                <label for="code" class="form-label">{{ __('Account Code (Optional)') }}</label>
+                <input type="text" name="code" id="code" placeholder="{{ __('e.g. EXP-101') }}" class="form-input font-mono" @error('code') aria-invalid="true" @enderror>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-1">
+                <label for="description" class="form-label">{{ __('Description') }}</label>
+                <textarea name="description" id="description" rows="1" class="form-input resize-none"></textarea>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary w-full lg:w-auto" :disabled="saving"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Save Category') }}</button>
+            </div>
         </div>
+        @if ($errors->hasAny(['name', 'code', 'description']))
+            <p class="form-error">{{ $errors->first('name') ?: $errors->first('code') ?: $errors->first('description') }}</p>
+        @endif
+    </form>
+
+    @if ($categories->isEmpty())
+        <x-admin.empty :title="__('No expense categories created yet.')" icon="tag" />
+    @else
+        <x-admin.table>
+            <x-slot:head>
+                <tr>
+                    <th class="px-4 py-3 font-medium">{{ __('Name') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Code') }}</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ __('Vouchers Count') }}</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ __('Total Spent') }}</th>
+                </tr>
+            </x-slot:head>
+            @foreach ($categories as $cat)
+                <tr>
+                    <td class="px-4 py-3 font-medium text-ink">{{ $cat->name }}</td>
+                    <td class="px-4 py-3 font-mono text-xs text-muted">{{ $cat->code ?? '—' }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums">{{ $cat->expenses_count }}</td>
+                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums text-ink">{{ \App\Services\Fees\Money::rupees($cat->expenses_sum_amount) }}</td>
+                </tr>
+            @endforeach
+        </x-admin.table>
     @endif
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="card p-6 h-fit">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">Add Expense Category</h3>
-
-            <form method="POST" action="{{ route('admin.expenses.categories.store') }}" class="space-y-4">
-                @csrf
-
-                <div>
-                    <label for="name" class="form-label required">Category Name</label>
-                    <input type="text" name="name" id="name" placeholder="e.g. Utility Bills, Fuel/Diesel" class="form-input w-full" required>
-                </div>
-
-                <div>
-                    <label for="code" class="form-label">Account Code (Optional)</label>
-                    <input type="text" name="code" id="code" placeholder="e.g. EXP-101" class="form-input w-full font-mono">
-                </div>
-
-                <div>
-                    <label for="description" class="form-label">Description</label>
-                    <textarea name="description" id="description" rows="2" class="form-input w-full"></textarea>
-                </div>
-
-                <button type="submit" class="btn btn-primary w-full">Save Category</button>
-            </form>
-        </div>
-
-        <div class="md:col-span-2 card p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">Configured Categories</h3>
-
-            @if ($categories->isEmpty())
-                <p class="text-xs text-muted">No expense categories created yet.</p>
-            @else
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">
-                                <th class="py-2.5 px-3">Name</th>
-                                <th class="py-2.5 px-3">Code</th>
-                                <th class="py-2.5 px-3 text-center">Vouchers Count</th>
-                                <th class="py-2.5 px-3 text-right">Total Spent</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border">
-                            @foreach ($categories as $cat)
-                                <tr>
-                                    <td class="py-2.5 px-3 font-medium text-slate-800">{{ $cat->name }}</td>
-                                    <td class="py-2.5 px-3 font-mono text-xs text-muted">{{ $cat->code ?? '—' }}</td>
-                                    <td class="py-2.5 px-3 text-center text-xs font-mono">{{ $cat->expenses_count }}</td>
-                                    <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-800">
-                                        Rs. {{ number_format($cat->expenses_sum_amount ?? 0, 2) }}
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </div>
-    </div>
 @endsection

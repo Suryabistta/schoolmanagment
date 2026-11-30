@@ -8,8 +8,12 @@ use App\Models\Plan;
 use App\Models\School;
 use App\Models\SchoolDomain;
 use App\Models\User;
+use App\Notifications\ResetPasswordLink;
 use App\Services\ModuleManager;
+use App\Support\Totp;
 use App\Tenancy\CurrentSchool;
+use Database\Factories\UserFactory;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
     $this->plan = Plan::firstOrCreate(['key' => 'all'], ['name' => 'All', 'modules' => []]);
@@ -20,11 +24,24 @@ it('redirects guests to the console login', function () {
     $this->get('/')->assertRedirect('http://admin.localhost/login');
 });
 
-it('lets the platform owner sign in', function () {
-    platformOwner(['email' => 'owner@example.com']);
+it('lets the platform owner sign in with their password and an authenticator code', function () {
+    $owner = platformOwner(['email' => 'owner@example.com']);
 
-    $this->post('/login', ['email' => 'owner@example.com', 'password' => 'password'])->assertRedirect('http://admin.localhost');
+    $this->post('/login', ['email' => 'owner@example.com', 'password' => 'password'])->assertRedirect('http://admin.localhost/two-factor-challenge');
+    $this->assertGuest();
+    $this->post('/two-factor-challenge', ['code' => Totp::code(UserFactory::TWO_FACTOR_SECRET, Totp::timeStep())])->assertRedirect('http://admin.localhost');
+    $this->assertAuthenticatedAs($owner);
     $this->get('/')->assertOk()->assertSee('Overview');
+});
+
+it('emails a platform user a reset link for the console, named after the platform', function () {
+    Notification::fake();
+    $owner = platformOwner(['email' => 'owner@example.com']);
+
+    $this->post('/forgot-password', ['email' => 'owner@example.com'])->assertSessionHas('status');
+
+    Notification::assertSentTo($owner, ResetPasswordLink::class, fn (ResetPasswordLink $n) => str_starts_with($n->url, 'http://admin.localhost/reset-password/')
+        && $n->senderName === config('app.name'));
 });
 
 it('does not let school users sign in to the console', function () {
@@ -132,6 +149,23 @@ it('shows a school\'s detail page, including trial date, modules and domains', f
         ->assertSee('BS')
         ->assertSee('pending.edu.np')
         ->assertSee('Coming soon');
+});
+
+it('says when a school\'s plan includes every module', function () {
+    $premium = Plan::create(['key' => 'premium-test', 'name' => 'Premium', 'modules' => [], 'all_modules' => true]);
+    $this->school->update(['plan_id' => $premium->id]);
+
+    $this->actingAs(platformOwner())->get("/schools/{$this->school->id}")
+        ->assertOk()
+        ->assertSee('Includes every module')
+        ->assertSee('Included in plan, needs Parent &amp; staff mobile app sign-in', false) // chat, from the plan
+        ->assertDontSee('Not in plan');
+
+    $this->school->update(['plan_id' => Plan::create(['key' => 'website-test', 'name' => 'Website', 'modules' => ['news']])->id]);
+    $this->actingAs(platformOwner())->get("/schools/{$this->school->id}")
+        ->assertOk()
+        ->assertDontSee('Includes every module')
+        ->assertSee('Not in plan');
 });
 
 it('lists and searches schools', function () {

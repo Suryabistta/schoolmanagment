@@ -18,6 +18,9 @@ class UserFactory extends Factory
      */
     protected static ?string $password;
 
+    /** Authenticator secret of users made withTwoFactor(): tests make codes with Totp::code(). */
+    public const TWO_FACTOR_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+
     /**
      * Define the model's default state.
      *
@@ -43,6 +46,16 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /** Two-factor sign-in already set up (no recovery codes; tests needing them enable it through TwoFactorService). */
+    public function withTwoFactor(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'two_factor_secret' => self::TWO_FACTOR_SECRET,
+            'two_factor_recovery_codes' => [],
+            'two_factor_confirmed_at' => now(),
         ]);
     }
 }

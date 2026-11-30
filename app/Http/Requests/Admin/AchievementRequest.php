@@ -28,6 +28,6 @@ class AchievementRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['achieved_on' => 'date achieved'];
+        return ['achieved_on' => __('date achieved')];
     }
 }

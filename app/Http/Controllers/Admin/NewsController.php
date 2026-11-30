@@ -128,7 +128,7 @@ class NewsController extends Controller
     {
         return match (true) {
             $article->status === PublishStatus::Draft => 'Draft saved.',
-            $article->published_at?->isFuture() => 'Article scheduled for '.$article->published_at->format('j M Y, g:i A').'.',
+            $article->published_at?->isFuture() => __('Article scheduled for :date.', ['date' => $article->published_at->format('j M Y, g:i A')]),
             default => 'Article published.',
         };
     }

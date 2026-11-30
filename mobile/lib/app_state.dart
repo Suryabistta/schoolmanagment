@@ -1,18 +1,34 @@
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 
 import 'api/api_client.dart';
 import 'api/models.dart';
 import 'config.dart';
+import 'l10n/app_localizations.dart';
 import 'services/device_auth.dart';
+import 'services/device_profile.dart';
+import 'services/draft_store.dart';
 import 'services/home_screen_widget.dart';
 import 'services/network_status.dart';
 import 'services/push_service.dart';
 import 'services/response_cache.dart';
+import 'services/screen_privacy.dart';
 import 'services/session_store.dart';
 import 'services/settings_store.dart';
+import 'services/shared_files.dart';
+
+/// A saved account was dropped because the server no longer accepts its token.
+class SessionEnded {
+  const SessionEnded({required this.schoolName, required this.wasActive});
+  final String schoolName;
+
+  /// It was the account in use, so the screens of that account were closed.
+  final bool wasActive;
+}
 
 /// App-wide state: which school is selected, its profile, and user preferences.
 class AppState extends ChangeNotifier {
@@ -25,11 +41,24 @@ class AppState extends ChangeNotifier {
     DeviceAuth? deviceAuth,
     NetworkStatus? network,
     HomeScreenWidget? homeWidget,
+    ScreenPrivacy? screenPrivacy,
+    SharedFiles? sharedFiles,
+    DeviceProfile? deviceProfile,
+    String? schoolApiUrl,
+    String? schoolCode,
+    String? platformApiUrl,
   }) : homeWidget = homeWidget ?? DeviceHomeScreenWidget(),
        sessions = sessions ?? MemorySessionStore(),
        deviceAuth = deviceAuth ?? LocalDeviceAuth(),
-       network = network ?? DeviceNetworkStatus() {
+       network = network ?? DeviceNetworkStatus(),
+       screenPrivacy = screenPrivacy ?? PlatformScreenPrivacy(),
+       sharedFiles = sharedFiles ?? sharedDocuments,
+       deviceProfile = deviceProfile ?? PlatformDeviceProfile(),
+       whiteLabelApiUrl = schoolApiUrl ?? AppConfig.schoolApiUrl,
+       _schoolCode = schoolCode ?? AppConfig.schoolCode,
+       platformUrl = platformApiUrl ?? AppConfig.platformApiUrl {
     _watchNetwork();
+    _checkDevice();
   }
 
   final SettingsStore settings;
@@ -40,19 +69,58 @@ class AppState extends ChangeNotifier {
   final DeviceAuth deviceAuth;
   final NetworkStatus network;
   final HomeScreenWidget homeWidget;
+  final ScreenPrivacy screenPrivacy;
+  final SharedFiles sharedFiles;
+  final DeviceProfile deviceProfile;
 
-  /// Last "Today" summary, so locking/unlocking the app can re-hide or re-show it.
-  TodayWidgetData? _widgetData;
-  String _widgetPrompt = '';
+  /// White-label build: the one school's API base (empty in the shared app).
+  final String whiteLabelApiUrl;
 
-  /// Updates the home-screen widget from the portal (parents and students).
+  /// Platform API: central sign-in and the school directory (`PLATFORM_API_URL`).
+  final String platformUrl;
+  final String _schoolCode;
+
+  DraftStore get drafts => settings.drafts;
+
+  /// Whose data each home-screen widget shows, since the app started (before that the
+  /// widget's own record says, see [widgetOwner]).
+  final _widgetOwners = <HomeWidgetKind, String>{};
+
+  /// Updates a home-screen widget from the portal: the child's day (parents and students)
+  /// or the staff one, as [TodayWidgetData.kind] says. Details stay hidden under the app lock.
   Future<void> updateTodayWidget(
     TodayWidgetData data, {
     required String prompt,
   }) {
-    _widgetData = data;
-    _widgetPrompt = prompt;
-    return homeWidget.show(data, hidden: appLock, prompt: prompt);
+    final owner = account == null ? null : accountKey(account!);
+    if (owner == null) {
+      _widgetOwners.remove(data.kind);
+    } else {
+      _widgetOwners[data.kind] = owner;
+    }
+    return homeWidget.show(
+      data.kind,
+      data,
+      hidden: appLock,
+      prompt: prompt,
+      owner: owner,
+    );
+  }
+
+  /// The account (its [accountKey]) whose data the [kind] widget shows, so a tap on it opens
+  /// that account's screens. Null: nobody's, or unknown.
+  Future<String?> widgetOwner(HomeWidgetKind kind) async =>
+      _widgetOwners[kind] ?? await homeWidget.ownerOf(kind);
+
+  /// Clears the widgets showing [owner]'s data or nobody known's; with no [owner], all of them.
+  Future<void> _clearTodayWidget([String? owner]) async {
+    for (final kind in HomeWidgetKind.values) {
+      final shows = await widgetOwner(kind);
+      if (owner != null && shows != null && shows != owner) continue;
+      _widgetOwners.remove(kind);
+      // The lock flag is shared: the other widget stays as the app lock says.
+      await homeWidget.show(kind, null, hidden: appLock, prompt: '');
+    }
   }
 
   /// False while the phone has no network at all (shows the offline strip).
@@ -80,10 +148,15 @@ class AppState extends ChangeNotifier {
   bool loading = false;
   bool ready = false;
 
-  bool get isWhiteLabel => AppConfig.isWhiteLabel;
+  bool get isWhiteLabel => whiteLabelApiUrl.isNotEmpty;
+
+  /// The `--dart-define` holding a plain http:// address in a release build, which this
+  /// build therefore cannot use (shown as a set-up error instead of talking http).
+  String? get insecureConfig =>
+      AppConfig.insecureDefine(platform: platformUrl, school: whiteLabelApiUrl);
 
   ApiClient get directory =>
-      ApiClient(AppConfig.platformApiUrl, httpClient: httpClient, cache: cache)
+      ApiClient(platformUrl, httpClient: httpClient, cache: cache)
         ..language = languageCode;
 
   /// The language the UI is in (setting, else the device's), sent to the server.
@@ -102,23 +175,34 @@ class AppState extends ChangeNotifier {
         i != null && i < saved.accounts.length && _allowed(saved.accounts[i])
         ? saved.accounts[i]
         : null;
+    await drafts.dropStale();
     final url =
-        account?.apiUrl ??
-        (isWhiteLabel ? AppConfig.schoolApiUrl : settings.apiUrl);
+        account?.apiUrl ?? (isWhiteLabel ? whiteLabelApiUrl : settings.apiUrl);
     if (url != null) await _open(url);
     ready = true;
     notifyListeners();
   }
 
+  /// Opens a school. Release builds refuse a plain http:// address: the client then sends
+  /// nothing and the school shows an "address is not secure" error.
   Future<void> _open(String url) async {
     apiUrl = url;
     client = ApiClient(url, httpClient: httpClient, cache: cache)
-      ..token = _same(account?.apiUrl, url) ? account!.token : null
       ..language = languageCode
-      ..onUnauthorized = () {
-        if (signedIn) sessionExpired();
-      };
+      ..onUnauthorized = _unauthorized;
+    _bindClient();
     await loadSchool();
+  }
+
+  /// Gives the school's client the token (and cache namespace) of the account in use,
+  /// or none when that account belongs to another school or nobody is signed in.
+  void _bindClient() {
+    final c = client;
+    if (c == null) return;
+    final a = account;
+    final mine = a != null && _same(a.apiUrl, c.baseUrl);
+    c.token = mine ? a.token : null;
+    c.accountScope = mine ? cacheScopeOf(a) : null;
   }
 
   // ---- Sign-in -------------------------------------------------------------
@@ -139,21 +223,93 @@ class AppState extends ChangeNotifier {
       a != null && b != null && _trimUrl(a) == _trimUrl(b);
 
   /// A white-label app only accepts accounts of its own school.
-  bool _allowed(PortalAccount a) =>
-      !isWhiteLabel || _same(a.apiUrl, AppConfig.schoolApiUrl);
+  bool _ownSchool(PortalAccount a) =>
+      !isWhiteLabel || _same(a.apiUrl, whiteLabelApiUrl);
 
-  /// Central sign-in. The account (not the user) decides the school. Throws [ApiException] on failure.
-  Future<List<PortalAccount>> signIn(String login, String secret) async {
-    final found = (await directory.signIn(
+  /// Accounts this build may use: its own school, and an https address in release builds.
+  bool _allowed(PortalAccount a) =>
+      _ownSchool(a) && AppConfig.isAllowedUrl(a.apiUrl);
+
+  /// The school whose session ended last (expired or revoked token) while no account was
+  /// left, shown on the sign-in screen until someone signs in again.
+  String? endedSessionSchool;
+
+  final _sessionEnded = StreamController<SessionEnded>.broadcast();
+
+  /// A saved account was signed out because its token was refused (see [sessionExpired]).
+  Stream<SessionEnded> get sessionEnded => _sessionEnded.stream;
+
+  String? _resolvedSchoolCode;
+
+  /// White-label build: this school's directory code, from `SCHOOL_CODE`, else looked up in
+  /// the directory (by name, matching the build's API address) when [lookup] allows it.
+  Future<String?> whiteLabelSchoolCode({bool lookup = true}) async {
+    if (!isWhiteLabel) return null;
+    if (_schoolCode.isNotEmpty) return _schoolCode;
+    if (_resolvedSchoolCode != null || !lookup) return _resolvedSchoolCode;
+    final host = Uri.tryParse(whiteLabelApiUrl)?.host ?? '';
+    final queries = <String>{
+      if (school?.name.isNotEmpty ?? false) school!.name,
+      if (host.isNotEmpty) host.split('.').first,
+    };
+    for (final q in queries) {
+      try {
+        final found = (await directory.schools(q)).data.where(
+          (s) => s.code.isNotEmpty && _same(s.apiUrl, whiteLabelApiUrl),
+        );
+        if (found.isNotEmpty) return _resolvedSchoolCode = found.first.code;
+      } on ApiException {
+        // Directory unreachable: try the next query, else sign in without the code.
+      }
+    }
+    return null;
+  }
+
+  /// The `school` sent with a sign-in. The shared app sends the school the user picked,
+  /// and only for an admission number. A white-label build sends its own code for any login
+  /// (looking it up first only when an admission number needs it).
+  Future<String?> _schoolFor(String login, String? chosen) async {
+    final needed = loginNeedsSchool(login);
+    if (isWhiteLabel) return whiteLabelSchoolCode(lookup: needed);
+    return needed ? chosen : null;
+  }
+
+  Future<List<PortalAccount>> _centralSignIn(
+    String login,
+    String secret,
+    String? school,
+    String? code,
+  ) async {
+    final all = await directory.signIn(
       login: login,
       secret: secret,
-    )).where(_allowed).toList();
+      school: await _schoolFor(login, school),
+      code: code,
+    );
+    final mine = all.where(_ownSchool).toList();
+    final found = mine.where(_allowed).toList();
     if (found.isEmpty) {
+      // Matched, but the server gave a plain http:// school address: never send the token there.
+      if (mine.isNotEmpty) throw ApiException.insecure();
       throw ApiException('Those details did not match.', status: 422);
     }
+    endedSessionSchool = null;
+    return found;
+  }
+
+  /// Central sign-in. The account (not the user) decides the school, except for students:
+  /// an admission number needs the [school] code (see [loginNeedsSchool]). Staff with
+  /// two-factor sign-in also send [code] (see [ApiException.needsCode]).
+  /// Throws [ApiException] on failure.
+  Future<List<PortalAccount>> signIn(
+    String login,
+    String secret, {
+    String? school,
+    String? code,
+  }) async {
+    final found = await _centralSignIn(login, secret, school, code);
     accounts = found;
     account = null;
-    await settings.setBrowseAsGuest(false);
     if (found.length == 1) {
       await useAccount(found.first);
     } else {
@@ -167,16 +323,20 @@ class AppState extends ChangeNotifier {
   static String accountKey(PortalAccount a) =>
       '${_trimUrl(a.apiUrl)}|${a.role}|${a.name}';
 
+  /// The account's own namespace in the offline cache and the drafts (no spaces, so it is a
+  /// safe key prefix).
+  static String cacheScopeOf(PortalAccount a) =>
+      'account:${Uri.encodeComponent(accountKey(a))}';
+
   /// Signs in with another login (e.g. a teacher who is also a parent) and keeps the
   /// accounts already saved. Switches to the first new account. Throws [ApiException].
-  Future<List<PortalAccount>> addAccount(String login, String secret) async {
-    final found = (await directory.signIn(
-      login: login,
-      secret: secret,
-    )).where(_allowed).toList();
-    if (found.isEmpty) {
-      throw ApiException('Those details did not match.', status: 422);
-    }
+  Future<List<PortalAccount>> addAccount(
+    String login,
+    String secret, {
+    String? school,
+    String? code,
+  }) async {
+    final found = await _centralSignIn(login, secret, school, code);
     final merged = [...accounts];
     for (final f in found) {
       final i = merged.indexWhere((a) => accountKey(a) == accountKey(f));
@@ -188,21 +348,40 @@ class AppState extends ChangeNotifier {
   }
 
   /// Signs one account out of this phone (revoking its token); the others stay.
+  /// Its saved pages, drafts and shared PDFs are deleted.
   Future<void> removeAccount(PortalAccount a) async {
     if (accounts.length <= 1) return signOut();
-    try {
-      await (ApiClient(
-        a.apiUrl,
-        httpClient: httpClient,
-      )..token = a.token).signOut();
-    } catch (_) {
-      // Offline or already revoked: dropped locally anyway.
-    }
+    await _dropAccount(a, revoke: true, keepDrafts: false);
+  }
+
+  /// Drops [a] from this phone. Switches to another saved account when [a] was in use, or
+  /// signs out completely (on this phone) when none is left.
+  Future<void> _dropAccount(
+    PortalAccount a, {
+    required bool revoke,
+    required bool keepDrafts,
+  }) async {
     final key = accountKey(a);
+    if (!accounts.any((x) => accountKey(x) == key)) return;
     final wasActive = account != null && accountKey(account!) == key;
+    // Off the list first, so a burst of refused requests drops it only once.
     accounts = accounts.where((x) => accountKey(x) != key).toList();
+    if (wasActive) {
+      account = null;
+      _bindClient();
+    }
+    if (revoke) await _revoke(a);
+    final scope = cacheScopeOf(a);
+    await cache.clearPrefix('$scope ');
+    if (!keepDrafts) await drafts.clearScope(scope);
+    await sharedFiles.purge();
+    await _clearTodayWidget(key);
     final topics = settings.accountTopics..remove(key);
     await settings.setAccountTopics(topics);
+    if (accounts.isEmpty) {
+      await _signOutLocally(keepDrafts: keepDrafts);
+      return;
+    }
     if (wasActive) {
       await useAccount(accounts.first);
     } else {
@@ -215,12 +394,23 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _revoke(PortalAccount a) async {
+    try {
+      await (ApiClient(
+        a.apiUrl,
+        httpClient: httpClient,
+      )..token = a.token).signOut();
+    } catch (_) {
+      // Offline or already revoked: dropped locally anyway.
+    }
+  }
+
   /// Switches to [a] (one of [accounts]) and opens its school.
   Future<void> useAccount(PortalAccount a) async {
     account = a;
     await sessions.save(accounts, accounts.indexOf(a));
     if (_same(apiUrl, a.apiUrl) && client != null) {
-      client!.token = a.token;
+      _bindClient();
       notifyListeners();
       return;
     }
@@ -232,41 +422,68 @@ class AppState extends ChangeNotifier {
   /// Back to the school chooser (only meaningful with several accounts).
   Future<void> chooseAnotherAccount() async {
     account = null;
-    client?.token = null;
+    _bindClient();
     await sessions.save(accounts, null);
     notifyListeners();
   }
 
   /// Signs out of every account. [remote] also revokes the tokens on the servers (best effort).
+  /// Everything personal goes with it: saved pages, drafts, shared PDFs, the widget.
   Future<void> signOut({bool remote = true}) async {
     if (remote) {
       for (final a in accounts) {
-        try {
-          await (ApiClient(
-            a.apiUrl,
-            httpClient: httpClient,
-          )..token = a.token).signOut();
-        } catch (_) {
-          // Offline or already revoked: the token is dropped locally anyway.
-        }
+        await _revoke(a);
       }
     }
+    await _signOutLocally(keepDrafts: false);
+  }
+
+  Future<void> _signOutLocally({required bool keepDrafts}) async {
     accounts = [];
     account = null;
-    client?.token = null;
+    _bindClient();
     await sessions.clear();
     await settings.setAccountTopics({});
-    _widgetData = null;
-    await homeWidget.show(null, hidden: true, prompt: '');
+    await cache.clear();
+    if (!keepDrafts) await drafts.clearAll();
+    await sharedFiles.purge();
+    await _clearTodayWidget();
     await syncPush();
     notifyListeners();
   }
 
-  /// The server rejected our token (expired or revoked by the school).
-  Future<void> sessionExpired() => signOut(remote: false);
+  /// The server rejected the token of a signed-in request (see [ApiClient.onUnauthorized]).
+  void _unauthorized(String token) {
+    final a = accounts.where((x) => x.token == token).firstOrNull;
+    if (a != null) unawaited(sessionExpired(a));
+  }
 
-  /// Leave sign-in to browse a school's public pages (picks a school first if none is chosen).
-  Future<void> browseWithoutSignIn() => setBrowseAsGuest(true);
+  /// The server rejected [a]'s token (expired or revoked by the school); default: the
+  /// account in use. Only that account is signed out of this phone: the app switches to
+  /// another saved account, or goes back to sign-in when none is left, and says why.
+  /// Its roll-call drafts stay, so signing in again brings them back.
+  Future<void> sessionExpired([PortalAccount? a]) async {
+    a ??= account;
+    if (a == null) return;
+    final key = accountKey(a);
+    if (!accounts.any((x) => accountKey(x) == key)) return;
+    final wasActive = account != null && accountKey(account!) == key;
+    final last = accounts.length == 1;
+    await _dropAccount(a, revoke: false, keepDrafts: true);
+    if (last) {
+      endedSessionSchool = a.schoolName;
+      notifyListeners();
+    }
+    _sessionEnded.add(
+      SessionEnded(schoolName: a.schoolName, wasActive: wasActive),
+    );
+  }
+
+  @override
+  void dispose() {
+    _sessionEnded.close();
+    super.dispose();
+  }
 
   Future<void> loadSchool() async {
     final c = client;
@@ -291,25 +508,6 @@ class AppState extends ChangeNotifier {
     await settings.saveSchool(url, name: name);
     school = null;
     await _open(url);
-  }
-
-  /// Guests see the public school pages; everyone else lands on portal sign-in.
-  bool get browseAsGuest => settings.browseAsGuest;
-  Future<void> setBrowseAsGuest(bool v) async {
-    await settings.setBrowseAsGuest(v);
-    notifyListeners();
-  }
-
-  /// Back to the picker: drops push topics and cached content of the old school.
-  Future<void> switchSchool() async {
-    await push.sync(current: settings.subscribedTopics, wanted: const []);
-    await settings.clearSchool();
-    await cache.clear();
-    apiUrl = null;
-    client = null;
-    school = null;
-    schoolError = null;
-    notifyListeners();
   }
 
   // ---- Push --------------------------------------------------------------
@@ -360,6 +558,40 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the phone lets this app show notifications (checked again on demand).
+  PushPermission pushPermission = PushPermission.allowed;
+
+  Future<PushPermission> checkPushPermission() async {
+    final now = await push.permission();
+    if (now != pushPermission) {
+      pushPermission = now;
+      notifyListeners();
+    }
+    return now;
+  }
+
+  /// Shows the system notification prompt. Returns true when notifications are allowed.
+  Future<bool> requestPushPermission() async {
+    await settings.setNotificationsAsked();
+    pushPermission = await push.requestPermission();
+    notifyListeners();
+    return pushPermission == PushPermission.allowed;
+  }
+
+  /// Whether to ask (once, after a sign-in) for notifications: only while the phone has
+  /// never been asked, and only when the school can send any.
+  Future<bool> shouldAskForNotifications() async {
+    if (!push.available || settings.notificationsAsked || !signedIn) {
+      return false;
+    }
+    final now = await checkPushPermission();
+    if (now != PushPermission.notAsked) {
+      await settings.setNotificationsAsked();
+      return false;
+    }
+    return true;
+  }
+
   Future<void> syncPush() async {
     final topics = school?.pushTopics ?? const {};
     final wanted = [
@@ -375,6 +607,22 @@ class AppState extends ChangeNotifier {
     await settings.setSubscribedTopics(now);
   }
 
+  // ---- Links -------------------------------------------------------------
+
+  /// Web hosts of the schools on this phone (signed-in accounts, the school being browsed,
+  /// a white-label build's own school), for deciding which links may open.
+  Set<String> get schoolHosts => {
+    for (final url in [
+      ...accounts.map((a) => a.apiUrl),
+      apiUrl,
+      settings.apiUrl,
+      whiteLabelApiUrl,
+      school?.websiteUrl,
+    ])
+      if (Uri.tryParse(url ?? '')?.host case final host? when host.isNotEmpty)
+        host.toLowerCase(),
+  };
+
   // ---- Language ----------------------------------------------------------
 
   static const languages = ['en', 'ne'];
@@ -383,6 +631,19 @@ class AppState extends ChangeNotifier {
   Locale? get locale {
     final code = settings.languageCode;
     return code == null ? null : Locale(code);
+  }
+
+  /// Light unless the user picked Dark or "Same as phone" in Settings: a phone in dark
+  /// mode alone doesn't turn the school app dark.
+  ThemeMode get themeMode => switch (settings.theme) {
+    'dark' => ThemeMode.dark,
+    'system' => ThemeMode.system,
+    _ => ThemeMode.light,
+  };
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    await settings.setTheme(mode.name);
+    notifyListeners();
   }
 
   Future<void> setLanguage(String? code) async {
@@ -397,16 +658,20 @@ class AppState extends ChangeNotifier {
   int get lockAfterSeconds => settings.lockAfterSeconds;
 
   /// Turning the lock on needs one successful check first, so nobody locks themselves out.
+  /// Turning it off needs one too, so someone handed an unlocked phone can't switch it off
+  /// for later (unless the phone has no fingerprint, face or screen lock any more).
   Future<bool> setAppLock(bool on, {required String reason}) async {
+    if (on == appLock) return true;
     if (on) {
       if (!await deviceAuth.available()) return false;
       if (!await deviceAuth.authenticate(reason)) return false;
+    } else if (await deviceAuth.available() &&
+        !await deviceAuth.authenticate(reason)) {
+      return false;
     }
     await settings.setAppLock(on);
     await settings.setAppLockOffered();
-    if (_widgetData != null) {
-      await homeWidget.show(_widgetData, hidden: on, prompt: _widgetPrompt);
-    }
+    await homeWidget.setHidden(on);
     notifyListeners();
     return true;
   }
@@ -420,7 +685,36 @@ class AppState extends ChangeNotifier {
   Future<bool> confirmIdentity(String reason) async =>
       !appLock || await deviceAuth.authenticate(reason);
 
-  bool get reduceEffects => settings.reduceEffects;
+  bool? _secureScreen;
+
+  /// FLAG_SECURE (no screenshots, blank recent-apps preview) while the lock guards an account.
+  void _syncScreenPrivacy() {
+    final want = signedIn && appLock;
+    if (want == _secureScreen) return;
+    _secureScreen = want;
+    unawaited(screenPrivacy.setSecure(want));
+  }
+
+  @override
+  void notifyListeners() {
+    _syncScreenPrivacy();
+    super.notifyListeners();
+  }
+
+  /// A phone with little memory (see [DeviceProfile]): visual effects start reduced.
+  bool lowRamDevice = false;
+
+  Future<void> _checkDevice() async {
+    lowRamDevice = await deviceProfile.isLowRam();
+    if (lowRamDevice && settings.reduceEffects == null) notifyListeners();
+  }
+
+  /// The user's choice, else on for low-RAM phones.
+  bool get reduceEffects => settings.reduceEffects ?? lowRamDevice;
+
+  /// On only because this is a low-RAM phone (the user never chose).
+  bool get reduceEffectsByDefault =>
+      settings.reduceEffects == null && lowRamDevice;
 
   Future<void> setReduceEffects(bool v) async {
     await settings.setReduceEffects(v);
@@ -436,5 +730,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  String date(ApiDate? d) => d == null ? '' : d.format(dateMode);
+  String date(ApiDate? d) => d == null
+      ? ''
+      : d.format(
+          dateMode,
+          bsLabel: lookupAppLocalizations(Locale(languageCode)).dateBsSuffix,
+        );
 }

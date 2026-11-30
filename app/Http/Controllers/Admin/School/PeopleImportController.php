@@ -19,7 +19,7 @@ class PeopleImportController extends Controller
     {
         if ($request->boolean('template')) {
             return Csv::download('staff-import-template.csv', PeopleImporter::STAFF_COLUMNS,
-                fn (callable $write) => $write(['Gita Sharma', 'Mathematics Teacher', 'Science', '9841000000', 'gita@example.com', '', '2080-04-01', 'active', '']));
+                fn (callable $write) => $write(['Gita Sharma', 'Mathematics Teacher', 'Science', '9841000000', 'gita@example.com', '', '2080-04-01', 'active', '', '']));
         }
 
         return view('admin.school.import-people', ['type' => 'staff', 'columns' => PeopleImporter::STAFF_COLUMNS]);
@@ -27,12 +27,22 @@ class PeopleImportController extends Controller
 
     public function staffStore(Request $request, PeopleImporter $importer): RedirectResponse
     {
-        $request->validate(['file' => self::FILE_RULES], ['file.mimes' => 'Upload a .csv file (in Excel: File → Save As → CSV UTF-8).']);
+        $request->validate(['file' => self::FILE_RULES], ['file.mimes' => __('Upload a .csv file (in Excel: File → Save As → CSV UTF-8).')]);
         $result = $importer->importStaff($request->file('file')->getRealPath());
 
-        return $result['errors']
-            ? back()->with('error', 'Nothing was imported. Fix the rows below and upload the file again.')->with('import_errors', $result['errors'])
-            : redirect()->route('admin.staff.index')->with('success', "Imported {$result['imported']} staff.");
+        if ($result['errors']) {
+            return back()->with('error', __('Nothing was imported. Fix the rows below and upload the file again.'))->with('import_errors', $result['errors']);
+        }
+
+        $message = __('Imported :count staff.', ['count' => $result['imported']]);
+        if ($result['logins']) {
+            $message .= ' '.trans_choice(':count sign-in account was made and sent its sign-in link.|:count sign-in accounts were made and sent their sign-in links.', $result['logins'], ['count' => $result['logins']]);
+        }
+        if ($result['not_sent']) {
+            $message .= ' '.__('For :count of them no link could be sent: open Users and send it again.', ['count' => $result['not_sent']]);
+        }
+
+        return redirect()->route('admin.staff.index')->with('success', $message);
     }
 
     public function guardiansForm(Request $request): View|StreamedResponse
@@ -47,11 +57,11 @@ class PeopleImportController extends Controller
 
     public function guardiansStore(Request $request, PeopleImporter $importer): RedirectResponse|StreamedResponse
     {
-        $request->validate(['file' => self::FILE_RULES, 'give_app_access' => ['boolean']], ['file.mimes' => 'Upload a .csv file (in Excel: File → Save As → CSV UTF-8).']);
+        $request->validate(['file' => self::FILE_RULES, 'give_app_access' => ['boolean']], ['file.mimes' => __('Upload a .csv file (in Excel: File → Save As → CSV UTF-8).')]);
         $result = $importer->importGuardians($request->file('file')->getRealPath(), $request->boolean('give_app_access'));
 
         if ($result['errors']) {
-            return back()->with('error', 'Nothing was imported. Fix the rows below and upload the file again.')->with('import_errors', $result['errors']);
+            return back()->with('error', __('Nothing was imported. Fix the rows below and upload the file again.'))->with('import_errors', $result['errors']);
         }
         if ($result['pins'] !== []) {
             // The only time these PINs exist in readable form: hand them straight to the admin.
@@ -59,6 +69,6 @@ class PeopleImportController extends Controller
                 fn (callable $write) => collect($result['pins'])->each(fn ($p) => $write([$p['name'], $p['phone'], $p['pin']])));
         }
 
-        return redirect()->route('admin.students.index')->with('success', "Imported {$result['imported']} guardian links.");
+        return redirect()->route('admin.students.index')->with('success', __('Imported :count guardian links.', ['count' => $result['imported']]));
     }
 }

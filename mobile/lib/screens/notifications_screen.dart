@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../api/api_client.dart';
 import '../api/models.dart';
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
+import '../services/link_safety.dart';
+import '../widgets/bs_date.dart';
 import '../widgets/common.dart';
 import '../widgets/ui.dart';
 import 'detail_screens.dart';
@@ -13,10 +14,15 @@ import 'detail_screens.dart';
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
 
-  /// Opens what a notification points to: its link, or the notice/news/event it announced.
+  /// The notification's link, when the app may open it (see [safeNotificationLink]).
+  static Uri? safeLink(BuildContext context, AppNotification n) =>
+      safeNotificationLink(n.linkUrl, context.read<AppState>().schoolHosts);
+
+  /// Opens what a notification points to: its (safe) link, after naming where it goes, or
+  /// the notice/news/event it announced.
   static void open(BuildContext context, AppNotification n) {
-    if (n.linkUrl != null) {
-      openExternal(context, n.linkUrl);
+    if (safeLink(context, n) != null) {
+      openNotificationLink(context, n.linkUrl);
     } else if (n.slug != null) {
       switch (n.type) {
         case 'notices':
@@ -36,14 +42,8 @@ class NotificationsScreen extends StatelessWidget {
     return AppScaffold(
       title: Text(l.notificationsTitle),
       body: LoadView<List<AppNotification>>(
-        load: () async {
-          try {
-            return await app.client!.notifications(signedIn: app.signedIn);
-          } on ApiException catch (e) {
-            if (e.status == 401) await app.sessionExpired();
-            rethrow;
-          }
-        },
+        // A refused token (401) is handled by the client: that account is signed out.
+        load: () => app.client!.notifications(signedIn: app.signedIn),
         builder: (context, items) => items.isEmpty
             ? ListView(
                 children: [
@@ -54,9 +54,10 @@ class NotificationsScreen extends StatelessWidget {
                   ),
                 ],
               )
-            : ListView(
+            : ListView.builder(
                 padding: listPadding(context, top: 4),
-                children: [for (final n in items) _NotificationCard(n)],
+                itemCount: items.length,
+                itemBuilder: (context, i) => _NotificationCard(items[i]),
               ),
       ),
     );
@@ -71,7 +72,8 @@ class _NotificationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    final opensSomething = n.linkUrl != null || n.slug != null;
+    final link = NotificationsScreen.safeLink(context, n);
+    final opensSomething = link != null || n.slug != null;
     return AppCard(
       padding: EdgeInsets.zero,
       onTap: opensSomething ? () => NotificationsScreen.open(context, n) : null,
@@ -98,7 +100,8 @@ class _NotificationCard extends StatelessWidget {
                       const SizedBox(width: 8),
                     ],
                     const Spacer(),
-                    if (n.sentBs != null) Text(n.sentBs!, style: t.bodySmall),
+                    if (n.sentBs != null)
+                      Text(bsText(context, n.sentBs), style: t.bodySmall),
                   ],
                 ),
                 if (n.audience != null || n.sentBs != null)
@@ -111,7 +114,7 @@ class _NotificationCard extends StatelessWidget {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                if (n.linkUrl != null) ...[
+                if (link != null) ...[
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -123,7 +126,7 @@ class _NotificationCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          l.openLink,
+                          '${l.openLink} · ${linkDestination(link)}',
                           style: t.labelLarge?.copyWith(
                             color: Theme.of(context).colorScheme.primary,
                           ),
@@ -148,11 +151,15 @@ class NotificationsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    if (app.school?.has('push') != true) return const SizedBox.shrink();
+    // The server sends `push` (with its topics) when the school uses notifications; push is
+    // never part of `modules`, which lists only website sections.
+    if (app.school?.pushTopics.isNotEmpty != true) {
+      return const SizedBox.shrink();
+    }
     return IconButton(
       key: const Key('notifications-button'),
       tooltip: AppLocalizations.of(context).notificationsTitle,
-      icon: const Icon(Icons.notifications_outlined),
+      icon: const Icon(Icons.notifications_none_rounded, size: 26),
       onPressed: () => Navigator.of(
         context,
       ).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),

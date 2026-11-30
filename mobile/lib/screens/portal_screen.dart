@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import 'portal/accountant_portal.dart';
 import 'portal/admin_portal.dart';
+import 'portal/editor_portal.dart';
 import 'portal/student_portal.dart';
 import 'portal/teacher_portal.dart';
 import 'sign_in_screen.dart';
@@ -24,6 +25,7 @@ class PortalScreen extends StatelessWidget {
       'teacher' => TeacherPortal(account: account),
       'admin' => AdminPortal(account: account),
       'accountant' => AccountantPortal(account: account),
+      'editor' => EditorPortal(account: account),
       'student' => GuardianPortal(account: account, isStudent: true),
       _ => GuardianPortal(account: account),
     };

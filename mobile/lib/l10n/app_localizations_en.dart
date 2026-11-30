@@ -12,7 +12,198 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'School';
 
   @override
-  String get tabHome => 'Home';
+  String get hwSubmitButton => 'Submit';
+
+  @override
+  String get hwSubmitViewButton => 'View submission';
+
+  @override
+  String get hwSubmitHomework => 'Submit homework';
+
+  @override
+  String get hwSubmitTitle => 'Submit homework';
+
+  @override
+  String get hwSubmitStatusSubmitted => 'Submitted';
+
+  @override
+  String get hwSubmitStatusSeen => 'Seen ✓';
+
+  @override
+  String get hwSubmitLate => 'Late';
+
+  @override
+  String get hwSubmitAddPhoto => 'Add photo';
+
+  @override
+  String hwSubmitPhotosHint(int max) {
+    return 'Take a clear photo of each page, up to $max.';
+  }
+
+  @override
+  String hwSubmitPhotoNumber(int number) {
+    return 'Photo $number';
+  }
+
+  @override
+  String get hwSubmitRemovePhoto => 'Remove photo';
+
+  @override
+  String get hwSubmitNoteLabel => 'Note for the teacher (optional)';
+
+  @override
+  String get hwSubmitSend => 'Send to teacher';
+
+  @override
+  String get hwSubmitReplace => 'Send again';
+
+  @override
+  String get hwSubmitReplaceHint => 'Sending again replaces the photos above.';
+
+  @override
+  String get hwSubmitSent => 'Homework sent to the teacher.';
+
+  @override
+  String get hwSubmitNeedPhoto => 'Add at least one photo.';
+
+  @override
+  String hwSubmitSentBy(String when, String name) {
+    return 'Sent $when by $name';
+  }
+
+  @override
+  String get hwSubmitSeenTitle => 'The teacher has seen this homework';
+
+  @override
+  String get hwSubmitSeenHint => 'It can no longer be changed.';
+
+  @override
+  String get hwSubmitTeacherComment => 'Teacher\'s comment';
+
+  @override
+  String get hwSubmitNote => 'Note';
+
+  @override
+  String get hwSubmitSubmissions => 'Submissions';
+
+  @override
+  String hwSubmitCounts(int submitted, int total) {
+    return '$submitted of $total submitted';
+  }
+
+  @override
+  String hwSubmitSeenCount(int count) {
+    return '$count seen';
+  }
+
+  @override
+  String hwSubmitTabSubmitted(int count) {
+    return 'Submitted ($count)';
+  }
+
+  @override
+  String hwSubmitTabMissing(int count) {
+    return 'Not yet ($count)';
+  }
+
+  @override
+  String get hwSubmitNoneYet => 'No one has submitted yet.';
+
+  @override
+  String get hwSubmitAllIn => 'Everyone has submitted.';
+
+  @override
+  String get hwSubmitNew => 'New';
+
+  @override
+  String get hwSubmitMarkSeen => 'Mark seen';
+
+  @override
+  String hwSubmitMarkSeenTitle(String name) {
+    return 'Mark $name\'s homework as seen?';
+  }
+
+  @override
+  String get hwSubmitMarkSeenBody =>
+      'The family is told it was seen and can no longer change it.';
+
+  @override
+  String get hwSubmitCommentLabel => 'Comment for the family (optional)';
+
+  @override
+  String get hwSubmitMarkedSeen => 'Marked as seen.';
+
+  @override
+  String get checkInTitle => 'Today\'s attendance';
+
+  @override
+  String get checkInButton => 'Check in';
+
+  @override
+  String get checkInOutButton => 'Check out';
+
+  @override
+  String checkInNotYet(String time) {
+    return 'Not checked in yet. On time until $time.';
+  }
+
+  @override
+  String checkInAt(String time) {
+    return 'Checked in at $time';
+  }
+
+  @override
+  String checkInInOut(String checkIn, String checkOut) {
+    return 'In $checkIn · out $checkOut';
+  }
+
+  @override
+  String get checkInByOffice => 'Marked by the office';
+
+  @override
+  String checkInOutDone(String time) {
+    return 'Checked out at $time.';
+  }
+
+  @override
+  String get checkInOutConfirm => 'Check out now?';
+
+  @override
+  String get checkInOutConfirmBody => 'You can check out once a day.';
+
+  @override
+  String get checkInPrivacy =>
+      'Uses the school\'s clock. Your location is not recorded.';
+
+  @override
+  String get checkInStaffTitle => 'Staff attendance';
+
+  @override
+  String get checkInStaffArrived => 'Checked in';
+
+  @override
+  String get checkInStaffNotYet => 'Not yet';
+
+  @override
+  String get checkInStaffOnLeave => 'On leave';
+
+  @override
+  String checkInStaffOf(int count, int total) {
+    return '$count of $total checked in';
+  }
+
+  @override
+  String checkInStaffLateAfter(String time) {
+    return 'Late after $time';
+  }
+
+  @override
+  String get checkInStaffNone => 'No active staff.';
+
+  @override
+  String checkInStaffHoliday(String name) {
+    return 'Holiday: $name';
+  }
 
   @override
   String get tabNotices => 'Notices';
@@ -42,22 +233,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
-  String get latestNotices => 'Latest notices';
-
-  @override
-  String get upcomingEvents => 'Upcoming events';
-
-  @override
-  String get seeAll => 'See all';
-
-  @override
-  String get noCurrentNotices => 'No current notices.';
-
-  @override
   String get noUpcomingEvents => 'No upcoming events.';
-
-  @override
-  String get noNewsYet => 'No news yet.';
 
   @override
   String get aboutContact => 'About & contact';
@@ -80,20 +256,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get officeHours => 'Office hours';
 
   @override
-  String get changeSchool => 'Change school';
-
-  @override
-  String get changeSchoolQuestion => 'Change school?';
-
-  @override
-  String get changeSchoolWarning =>
-      'You will stop getting notifications from this school.';
-
-  @override
   String get cancel => 'Cancel';
-
-  @override
-  String get change => 'Change';
 
   @override
   String get notifications => 'Notifications';
@@ -391,9 +554,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueLabel => 'Continue';
 
   @override
-  String get chooseDifferentSchool => 'Choose a different school';
-
-  @override
   String get open => 'Open';
 
   @override
@@ -536,9 +696,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminWebHint => 'To manage records, use the web admin panel.';
 
   @override
-  String get tabPortal => 'Portal';
-
-  @override
   String get or => 'or';
 
   @override
@@ -551,17 +708,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInTitle => 'Sign in';
 
   @override
-  String get signInSubtitle =>
-      'Parents: your phone number and app PIN. Students: your admission number and PIN. Staff: your school email and password.';
-
-  @override
-  String get signInLoginLabel => 'Phone, admission no. or email';
-
-  @override
   String get signInLoginHint => 'e.g. 9801234567';
-
-  @override
-  String get signInSecretLabel => 'PIN or password';
 
   @override
   String get signInLoginRequired =>
@@ -579,9 +726,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'No PIN yet? Ask your school office to give you app access.';
 
   @override
-  String get browseWithoutSignIn => 'Browse a school without signing in';
-
-  @override
   String get browseSchoolTitle => 'Find a school';
 
   @override
@@ -594,9 +738,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chooseSchoolSubtitle =>
       'Your details are linked to more than one school. Which one do you want to open?';
-
-  @override
-  String get switchSchool => 'Switch school';
 
   @override
   String get roleGuardian => 'Parent';
@@ -1471,6 +1612,183 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collectionTitle => 'Day\'s collection';
 
   @override
+  String get feeCollectTitle => 'Collect fee';
+
+  @override
+  String get feeCollectPickStudent => 'Pick the student who is paying.';
+
+  @override
+  String get feeCollectDueToday => 'Due today';
+
+  @override
+  String feeCollectIncludesFine(String amount) {
+    return 'Includes $amount late fine';
+  }
+
+  @override
+  String get feeCollectNothingDueHint =>
+      'Money taken now is kept as advance for the next fees.';
+
+  @override
+  String get feeCollectPendingTitle =>
+      'Already handed in, waiting for approval';
+
+  @override
+  String get feeCollectPendingHint =>
+      'Check these before taking the money again.';
+
+  @override
+  String get feeCollectDuesTitle => 'What\'s owed';
+
+  @override
+  String get feeCollectLibraryFine => 'Library fine';
+
+  @override
+  String get feeCollectAmountTitle => 'Amount received';
+
+  @override
+  String get feeCollectAmountLabel => 'Amount (Rs)';
+
+  @override
+  String feeCollectChipAll(String amount) {
+    return 'All due · $amount';
+  }
+
+  @override
+  String feeCollectChipOldest(String amount) {
+    return 'Oldest · $amount';
+  }
+
+  @override
+  String get feeCollectAmountInvalid =>
+      'Enter the amount in rupees, e.g. 1500 or 1500.50.';
+
+  @override
+  String feeCollectKeepAdvance(String amount) {
+    return 'Keep the extra $amount as advance';
+  }
+
+  @override
+  String get feeCollectKeepAdvanceHint =>
+      'It pays the next fees. Needed to take more than is due.';
+
+  @override
+  String feeCollectWaiveFine(String amount) {
+    return 'Waive the late fine ($amount)';
+  }
+
+  @override
+  String get feeCollectMethodTitle => 'Paid by';
+
+  @override
+  String get feeCollectMethodCash => 'Cash';
+
+  @override
+  String get feeCollectMethodQr => 'QR';
+
+  @override
+  String get feeCollectMethodBank => 'Bank';
+
+  @override
+  String get feeCollectMethodCheque => 'Cheque';
+
+  @override
+  String get feeCollectReferenceBank => 'Deposit voucher number';
+
+  @override
+  String get feeCollectReferenceCheque => 'Cheque number';
+
+  @override
+  String get feeCollectReferenceQr => 'Transaction ID';
+
+  @override
+  String get feeCollectReferenceRequired =>
+      'Enter the voucher, cheque or transaction number.';
+
+  @override
+  String get feeCollectNeedsApproval =>
+      'A school admin approves this before it counts.';
+
+  @override
+  String get feeCollectCashHandedOver =>
+      'Today\'s cash is already handed over. Take a cheque or bank deposit, or ask a school admin to record cash.';
+
+  @override
+  String get feeCollectTendered => 'Cash received (optional)';
+
+  @override
+  String get feeCollectTenderedTooLittle => 'Less than the amount being paid.';
+
+  @override
+  String get feeCollectChange => 'Change to give back';
+
+  @override
+  String feeCollectSubmit(String amount) {
+    return 'Collect $amount';
+  }
+
+  @override
+  String get feeCollectSubmitPlain => 'Collect';
+
+  @override
+  String get feeCollectRetry => 'Try again';
+
+  @override
+  String get feeCollectUnsure =>
+      'We couldn\'t reach the school, so this may not be saved. Try again: it is never taken twice.';
+
+  @override
+  String feeCollectConfirmTitle(String amount, String name) {
+    return 'Collect $amount from $name?';
+  }
+
+  @override
+  String get feeCollectConfirmIdentity =>
+      'Confirm it\'s you to record this payment';
+
+  @override
+  String feeCollectChangeLine(String amount) {
+    return 'Change: $amount';
+  }
+
+  @override
+  String get feeCollectSuccess => 'Payment received';
+
+  @override
+  String get feeCollectSuccessPending => 'Saved, waiting for approval';
+
+  @override
+  String feeCollectReceiptNo(String number) {
+    return 'Receipt $number';
+  }
+
+  @override
+  String get feeCollectAlreadySaved =>
+      'This payment was already saved, so it was not taken again.';
+
+  @override
+  String feeCollectAdvanceKept(String amount) {
+    return '$amount kept as advance';
+  }
+
+  @override
+  String feeCollectGiveChange(String amount) {
+    return 'Give back $amount change';
+  }
+
+  @override
+  String get feeCollectShare => 'Share receipt';
+
+  @override
+  String get feeCollectReceiptTitle => 'Fee receipt';
+
+  @override
+  String get feeCollectAnother => 'Collect another';
+
+  @override
+  String get feeCollectDone => 'Done';
+
+  @override
   String overdueSince(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
@@ -1728,4 +2046,1312 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetLockedPrompt => 'Open the app to see today';
+
+  @override
+  String get widgetAttendance => 'Attendance';
+
+  @override
+  String get widgetInSchool => 'In school today';
+
+  @override
+  String get widgetAbsentToday => 'Absent today';
+
+  @override
+  String get widgetLateToday => 'Late today';
+
+  @override
+  String get widgetOnLeave => 'On leave today';
+
+  @override
+  String get widgetNotMarkedYet => 'Not marked yet';
+
+  @override
+  String get widgetOpenForToday => 'Open the app for today';
+
+  @override
+  String get widgetFees => 'Fees';
+
+  @override
+  String get widgetFeesPaid => 'All paid';
+
+  @override
+  String widgetFeesDueBy(String amount) {
+    return '$amount due';
+  }
+
+  @override
+  String widgetFeesOverdueBy(String amount) {
+    return '$amount overdue';
+  }
+
+  @override
+  String get widgetNextExam => 'Next exam';
+
+  @override
+  String widgetExamOn(String subject, String date) {
+    return '$subject on $date';
+  }
+
+  @override
+  String widgetUpdated(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String widgetUpdatedOn(String date) {
+    return 'Updated $date';
+  }
+
+  @override
+  String get widgetNextClass => 'Next class';
+
+  @override
+  String widgetClassNow(String time) {
+    return 'Now · until $time';
+  }
+
+  @override
+  String widgetClassNowValue(String what) {
+    return 'Now · $what';
+  }
+
+  @override
+  String get widgetNoClasses => 'No classes today';
+
+  @override
+  String get widgetClassesDone => 'No more classes today';
+
+  @override
+  String get widgetRegisters => 'Roll call';
+
+  @override
+  String widgetRegistersDue(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n classes to mark',
+      one: '1 class to mark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetRegistersDone => 'Roll call done';
+
+  @override
+  String widgetHoliday(String name) {
+    return 'Holiday: $name';
+  }
+
+  @override
+  String get widgetMessages => 'Messages';
+
+  @override
+  String widgetUnread(int n) {
+    return '$n unread';
+  }
+
+  @override
+  String get widgetNoUnread => 'No new messages';
+
+  @override
+  String get widgetAttendanceToday => 'Attendance today';
+
+  @override
+  String widgetPresentPercent(String percent) {
+    return '$percent% present';
+  }
+
+  @override
+  String get widgetNotTakenYet => 'Not taken yet';
+
+  @override
+  String get widgetInbox => 'Inbox';
+
+  @override
+  String widgetWaiting(int n) {
+    return '$n waiting';
+  }
+
+  @override
+  String get widgetNothingWaiting => 'Nothing waiting';
+
+  @override
+  String get widgetCollectedToday => 'Collected today';
+
+  @override
+  String get errorInsecureAddress =>
+      'This school\'s address isn\'t secure (it must start with https://), so the app won\'t connect to it.';
+
+  @override
+  String get websiteAddressInsecure =>
+      'Use the school\'s secure address, starting with https://';
+
+  @override
+  String get configInsecureTitle => 'This app isn\'t set up correctly';
+
+  @override
+  String get configInsecureBody =>
+      'It was built to use a server address that isn\'t secure, so it can\'t sign you in safely. Please install the latest version of the app or contact your school.';
+
+  @override
+  String configInsecureDetail(String name) {
+    return 'For the developer: $name must start with https:// in release builds.';
+  }
+
+  @override
+  String sessionEndedAt(String school) {
+    return 'Your session at $school ended. Please sign in again.';
+  }
+
+  @override
+  String get appLockDisableReason =>
+      'Confirm it\'s you to turn off the app lock';
+
+  @override
+  String get signInSchoolLabel => 'School';
+
+  @override
+  String get signInSchoolChoose => 'Choose your school';
+
+  @override
+  String get signInSchoolHint =>
+      'Admission numbers are given by each school, so choose the school that gave you yours.';
+
+  @override
+  String get signInSchoolRequired =>
+      'Choose your school to sign in with an admission number.';
+
+  @override
+  String get signInSchoolPickerTitle => 'Which school?';
+
+  @override
+  String get signInSchoolPickerSubtitle =>
+      'Search for the school that gave you your admission number.';
+
+  @override
+  String get draftRestored =>
+      'Draft restored: the attendance you marked earlier but didn\'t save is back.';
+
+  @override
+  String get rollCallKeptOffline =>
+      'No internet, so the attendance isn\'t saved yet. It\'s kept on this phone.';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String rollCallBackOnline(String section) {
+    return 'You\'re back online. Save the attendance for $section now?';
+  }
+
+  @override
+  String get saveNow => 'Save now';
+
+  @override
+  String get later => 'Later';
+
+  @override
+  String approvePaymentConfirm(String amount, String name) {
+    return 'Approve $amount from $name?';
+  }
+
+  @override
+  String get paymentStudentLabel => 'Student';
+
+  @override
+  String get paymentAmountLabel => 'Amount';
+
+  @override
+  String get paymentMethodLabel => 'Method';
+
+  @override
+  String get paymentReferenceLabel => 'Reference';
+
+  @override
+  String get paymentReceiptLabel => 'Receipt';
+
+  @override
+  String attendanceDueFor(String section) {
+    return 'Take attendance · $section';
+  }
+
+  @override
+  String get passStatusDeparted => 'Out of school';
+
+  @override
+  String get passStatusReturned => 'Returned';
+
+  @override
+  String get passTypeDay => 'Day pass';
+
+  @override
+  String get passTypeHome => 'Home visit';
+
+  @override
+  String get passTypeMedical => 'Medical';
+
+  @override
+  String get passTypeEmergency => 'Emergency';
+
+  @override
+  String get idCardTapQr => 'Tap the code to show it large for scanning.';
+
+  @override
+  String get reduceEffectsLowRam =>
+      'On by default on this phone to keep it smooth.';
+
+  @override
+  String updatedAt(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get openLinkTitle => 'Open this link?';
+
+  @override
+  String get notificationsAskTitle => 'Turn on notifications?';
+
+  @override
+  String get notificationsAskBody =>
+      'Get absence alerts, fee reminders and school notices on this phone.';
+
+  @override
+  String get allow => 'Allow';
+
+  @override
+  String get notificationsOffTitle => 'Notifications are off for this app';
+
+  @override
+  String get notificationsOffHint => 'Tap to allow them.';
+
+  @override
+  String get notificationsBlocked =>
+      'Turn on notifications for this app in your phone\'s settings.';
+
+  @override
+  String feesAdvanceHeld(String amount) {
+    return 'Advance held: $amount';
+  }
+
+  @override
+  String get receiptTest => 'TEST';
+
+  @override
+  String receiptExcess(String amount) {
+    return 'Extra $amount kept as advance';
+  }
+
+  @override
+  String get methodCash => 'Cash';
+
+  @override
+  String get methodBank => 'Bank deposit';
+
+  @override
+  String get methodCheque => 'Cheque';
+
+  @override
+  String get methodQr => 'QR / wallet';
+
+  @override
+  String get resultWithheld =>
+      'Result withheld: elective subject not chosen yet';
+
+  @override
+  String resultMissingElectives(String groups) {
+    return 'Still to choose: $groups';
+  }
+
+  @override
+  String get searchNameOrAdmission => 'Search by name or admission no.';
+
+  @override
+  String defaultersNoMatch(String query) {
+    return 'No student matches “$query”.';
+  }
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String galleryPhotoLabel(int n, int total) {
+    return 'Photo $n of $total';
+  }
+
+  @override
+  String galleryVideoLabel(int n, int total) {
+    return 'Video $n of $total';
+  }
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get signInCodeLabel => 'Authenticator code';
+
+  @override
+  String get signInCodeHint =>
+      'The 6-digit code from your authenticator app, or a recovery code.';
+
+  @override
+  String get signInCodeRequired =>
+      'Enter the 6-digit code from your authenticator app.';
+
+  @override
+  String get openSchoolWebsite => 'Open the school website';
+
+  @override
+  String get grossPay => 'Gross pay';
+
+  @override
+  String get payslipSchoolSsf => 'School\'s SSF contribution';
+
+  @override
+  String get payslipTdsAdjusted =>
+      'The income tax (TDS) on this payslip was set by the school.';
+
+  @override
+  String get errorSchoolClosed =>
+      'This school has closed its account in the app. Contact the school for your records.';
+
+  @override
+  String get removeThisAccount => 'Remove this account';
+
+  @override
+  String get signInAsStaff => 'Staff';
+
+  @override
+  String get signInShowPassword => 'Show password';
+
+  @override
+  String get signInHidePassword => 'Hide password';
+
+  @override
+  String get signInHelpLink => 'Need help signing in?';
+
+  @override
+  String get signInHelpTitle => 'How to sign in';
+
+  @override
+  String get signInHelpParent =>
+      'The mobile number you gave the school, and the app PIN the school sent you.';
+
+  @override
+  String get signInHelpStudent =>
+      'Your admission number and the app PIN the school gave you.';
+
+  @override
+  String get signInHelpStaff =>
+      'Your school email (or mobile number) and password.';
+
+  @override
+  String get signInCallOffice => 'Call the school office';
+
+  @override
+  String get signInLoginLabel => 'Phone, email or admission no.';
+
+  @override
+  String get signInSecretLabel => 'PIN or password';
+
+  @override
+  String get signInLettersKeyboard => 'Type letters (email)';
+
+  @override
+  String get signInNumbersKeyboard => 'Type numbers (phone)';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeSystem => 'Same as phone';
+
+  @override
+  String get tabHome => 'Home';
+
+  @override
+  String get tabPeople => 'People';
+
+  @override
+  String get tabInbox => 'Inbox';
+
+  @override
+  String get tabMenu => 'Menu';
+
+  @override
+  String get adminAttendanceToday => 'Attendance today';
+
+  @override
+  String adminPresentOf(int present, int marked) {
+    return '$present of $marked present';
+  }
+
+  @override
+  String adminSectionsMarked(int marked, int total) {
+    return '$marked of $total classes marked';
+  }
+
+  @override
+  String get adminNotTakenYet => 'No attendance taken yet today';
+
+  @override
+  String get adminNeedsAttention => 'Needs attention';
+
+  @override
+  String get adminAtAGlance => 'At a glance';
+
+  @override
+  String get adminShortcuts => 'Shortcuts';
+
+  @override
+  String adminReceipts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count receipts',
+      one: '1 receipt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adminMonthTotal(String amount, String month) {
+    return '$amount in $month';
+  }
+
+  @override
+  String adminPastDue(String amount) {
+    return '$amount past the due date';
+  }
+
+  @override
+  String adminCollectedShare(String percent) {
+    return '$percent% of this year\'s fees collected';
+  }
+
+  @override
+  String adminAdmitted(int count) {
+    return '+$count admitted this year';
+  }
+
+  @override
+  String adminGirlsBoys(int girls, int boys) {
+    return '$girls girls · $boys boys';
+  }
+
+  @override
+  String adminChange(String change) {
+    return '$change pts on the last school day';
+  }
+
+  @override
+  String get adminAttendanceChart => 'Attendance, last 14 school days';
+
+  @override
+  String get adminFeesChart => 'Fee collection, last 30 days';
+
+  @override
+  String adminChartSpoken(String title, String list) {
+    return '$title: $list';
+  }
+
+  @override
+  String adminAverage(String percent) {
+    return 'Average $percent%';
+  }
+
+  @override
+  String get attnDeposits => 'Bank deposits to approve';
+
+  @override
+  String get attnLeave => 'Leave requests to decide';
+
+  @override
+  String get attnRegisters => 'Classes without attendance today';
+
+  @override
+  String get attnMarks => 'Exam terms with marks missing';
+
+  @override
+  String get attnMessages => 'Unread parent messages';
+
+  @override
+  String get attnAdmissions => 'New admission inquiries';
+
+  @override
+  String get attnContact => 'New contact messages';
+
+  @override
+  String get inboxDecide => 'Needs your decision';
+
+  @override
+  String get inboxFollowUp => 'Follow up';
+
+  @override
+  String get inboxEmptyTitle => 'You\'re all caught up';
+
+  @override
+  String get inboxEmptyBody =>
+      'Leave requests, bank deposits and inquiries that need you appear here.';
+
+  @override
+  String get searchStaff => 'Search name, role or phone';
+
+  @override
+  String get noStudentsFound => 'No students match.';
+
+  @override
+  String get noStaffFound => 'No staff match.';
+
+  @override
+  String get guardiansTitle => 'Parents & guardians';
+
+  @override
+  String get attendanceThisYear => 'Attendance this year';
+
+  @override
+  String schoolDaysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count school days',
+      one: '1 school day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get detailsTitle => 'Details';
+
+  @override
+  String get dateOfBirth => 'Date of birth';
+
+  @override
+  String get bloodGroup => 'Blood group';
+
+  @override
+  String get addressLabel => 'Address';
+
+  @override
+  String get admittedOn => 'Admitted';
+
+  @override
+  String get admissionNoLabel => 'Admission no.';
+
+  @override
+  String get primaryContact => 'Primary';
+
+  @override
+  String get nothingOwed => 'Nothing owed';
+
+  @override
+  String invoicesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unpaid bills',
+      one: '1 unpaid bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuDaily => 'Daily';
+
+  @override
+  String get menuAcademics => 'Academics';
+
+  @override
+  String get menuCommunication => 'Communication';
+
+  @override
+  String get menuWebsite => 'Website & me';
+
+  @override
+  String get schoolAttendanceTitle => 'School attendance';
+
+  @override
+  String get feeSummaryTitle => 'Fee summary';
+
+  @override
+  String get postNoticeTitle => 'Post a notice';
+
+  @override
+  String get admissionInquiriesTitle => 'Admission inquiries';
+
+  @override
+  String get contactMessagesTitle => 'Contact messages';
+
+  @override
+  String get adminSetupHint =>
+      'Setting up classes, fee structures, exams and the website stays in the web admin panel.';
+
+  @override
+  String get inquiryStatusNew => 'New';
+
+  @override
+  String get inquiryStatusContacted => 'Contacted';
+
+  @override
+  String get inquiryStatusUnderReview => 'Under review';
+
+  @override
+  String get inquiryStatusClosed => 'Closed';
+
+  @override
+  String get inquiryOpen => 'Open';
+
+  @override
+  String get inquiryAll => 'All';
+
+  @override
+  String get inquiryNone => 'No inquiries here.';
+
+  @override
+  String get inquiryNotes => 'Notes for the office';
+
+  @override
+  String get inquirySaved => 'Saved.';
+
+  @override
+  String get inquiryStatus => 'Status';
+
+  @override
+  String applyingFor(String grade) {
+    return 'Applying for $grade';
+  }
+
+  @override
+  String get saveLabel => 'Save';
+
+  @override
+  String get noticeBodyField => 'Details';
+
+  @override
+  String get noticeAudience => 'Who is it for?';
+
+  @override
+  String get noticeEveryone => 'Everyone';
+
+  @override
+  String get noticeCategory => 'Category';
+
+  @override
+  String get noticeNoCategory => 'No category';
+
+  @override
+  String get noticePin => 'Pin to the top';
+
+  @override
+  String get noticeExpires => 'Show until';
+
+  @override
+  String get noticeNoExpiry => 'No end date';
+
+  @override
+  String get noticePublish => 'Publish notice';
+
+  @override
+  String get noticePublished => 'Notice published.';
+
+  @override
+  String get noticeTitleRequired => 'Write a title.';
+
+  @override
+  String get noticeHelp =>
+      'Shows on the school website and in the app for the people you choose.';
+
+  @override
+  String get noticeConfirm => 'Publish this notice now?';
+
+  @override
+  String get smsTitle => 'Send SMS';
+
+  @override
+  String get smsHistoryTitle => 'Sent SMS';
+
+  @override
+  String get smsTo => 'Send to';
+
+  @override
+  String get smsTargetAllGuardians => 'All parents';
+
+  @override
+  String get smsTargetClass => 'A whole class';
+
+  @override
+  String get smsTargetSections => 'Chosen sections';
+
+  @override
+  String get smsTargetStaff => 'All staff';
+
+  @override
+  String smsNumbers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count numbers',
+      one: '1 number',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smsUpToNumbers(int count) {
+    return 'Up to $count numbers';
+  }
+
+  @override
+  String get smsClass => 'Class';
+
+  @override
+  String get smsSections => 'Sections';
+
+  @override
+  String get smsPickClass => 'Choose a class.';
+
+  @override
+  String get smsPickSection => 'Choose at least one section.';
+
+  @override
+  String get smsNoClasses => 'No classes or sections are set up yet.';
+
+  @override
+  String get smsMessage => 'Message';
+
+  @override
+  String get smsMessageRequired => 'Write the message.';
+
+  @override
+  String smsCounter(int chars, int max, int parts) {
+    String _temp0 = intl.Intl.pluralLogic(
+      parts,
+      locale: localeName,
+      other: '$parts SMS each',
+      one: '1 SMS each',
+      zero: '0 SMS',
+    );
+    return '$chars/$max characters · $_temp0';
+  }
+
+  @override
+  String get smsUnicodeHint =>
+      'Nepali text: 70 characters fit in one SMS, 67 in each part of a longer one.';
+
+  @override
+  String get smsGsmHint =>
+      'English text: 160 characters fit in one SMS, 153 in each part of a longer one.';
+
+  @override
+  String get smsPurpose => 'Purpose';
+
+  @override
+  String get smsPurposeEmergency => 'Emergency';
+
+  @override
+  String get smsPurposeAnnouncement => 'Announcement';
+
+  @override
+  String get smsPurposeFeeDue => 'Fee reminder';
+
+  @override
+  String get smsPurposeCustom => 'Other';
+
+  @override
+  String smsLeftToday(int left, int limit) {
+    return '$left of $limit SMS left today';
+  }
+
+  @override
+  String smsBalance(int credits) {
+    return 'Gateway balance: $credits credits';
+  }
+
+  @override
+  String get smsNoGateway =>
+      'SMS is not set up yet. A school admin adds the Sparrow or Aakash SMS details on the website.';
+
+  @override
+  String get smsTestMode => 'Test mode: messages are recorded but not sent.';
+
+  @override
+  String get smsReview => 'Review recipients and cost';
+
+  @override
+  String smsConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Send to $count numbers?',
+      one: 'Send to 1 number?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smsConfirmBody(int parts, int credits) {
+    String _temp0 = intl.Intl.pluralLogic(
+      parts,
+      locale: localeName,
+      other: '$parts SMS',
+      one: '1 SMS',
+    );
+    return 'Each number gets $_temp0. Estimated credits: $credits.';
+  }
+
+  @override
+  String smsRepeatsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeated numbers get only one copy.',
+      one: '1 repeated number gets only one copy.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smsInvalidSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invalid numbers are skipped.',
+      one: '1 invalid number is skipped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smsOverLimit =>
+      'This needs more SMS than are left today. Send to a smaller group or try again tomorrow.';
+
+  @override
+  String get smsSendNow => 'Send now';
+
+  @override
+  String smsQueued(int count, int credits) {
+    return '$count SMS queued ($credits credits). They go out in the background.';
+  }
+
+  @override
+  String get smsHistoryNone => 'No SMS sent yet';
+
+  @override
+  String get smsHistoryNoneHint =>
+      'Messages you send show here, with how many went out.';
+
+  @override
+  String smsSent(int count) {
+    return 'Sent $count';
+  }
+
+  @override
+  String smsWaiting(int count) {
+    return 'Waiting $count';
+  }
+
+  @override
+  String smsFailed(int count) {
+    return 'Failed $count';
+  }
+
+  @override
+  String smsCredits(int count) {
+    return '$count credits';
+  }
+
+  @override
+  String smsBy(String name) {
+    return 'By $name';
+  }
+
+  @override
+  String get smsRecipients => 'Recipients';
+
+  @override
+  String get smsEstimatedCredits => 'Estimated credits';
+
+  @override
+  String smsTooLong(int max) {
+    return 'Shorten the message to $max characters.';
+  }
+
+  @override
+  String get editorRole => 'Content editor';
+
+  @override
+  String get editorShortcuts => 'Website and notices';
+
+  @override
+  String get slipHubTitle => 'Forms & meetings';
+
+  @override
+  String get slipTitle => 'Permission slips';
+
+  @override
+  String get slipNone => 'No permission slips right now.';
+
+  @override
+  String slipAnswerBy(String date) {
+    return 'Answer by $date';
+  }
+
+  @override
+  String slipClosedOn(String date) {
+    return 'Closed on $date';
+  }
+
+  @override
+  String get slipInfoOnly => 'For your information';
+
+  @override
+  String get slipAllowed => 'Allowed';
+
+  @override
+  String get slipDeclined => 'Declined';
+
+  @override
+  String get slipNotAnswered => 'Not answered';
+
+  @override
+  String get slipAnswer => 'Answer';
+
+  @override
+  String get slipChange => 'Change';
+
+  @override
+  String slipFor(String name) {
+    return 'Permission for $name';
+  }
+
+  @override
+  String get slipAllow => 'Allow';
+
+  @override
+  String get slipDecline => 'Decline';
+
+  @override
+  String get slipNote => 'Note for the school (optional)';
+
+  @override
+  String get slipSend => 'Send answer';
+
+  @override
+  String get slipSent => 'Answer sent.';
+
+  @override
+  String get slipChooseAnswer => 'Choose Allow or Decline.';
+
+  @override
+  String slipWaitingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count answers needed',
+      one: '1 answer needed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String slipAnsweredBy(String name) {
+    return 'Answered by $name';
+  }
+
+  @override
+  String get slipNew => 'New permission slip';
+
+  @override
+  String get slipAdminNone => 'No permission slips yet.';
+
+  @override
+  String slipCounts(int allowed, int declined, int waiting) {
+    return '$allowed allowed · $declined declined · $waiting not answered';
+  }
+
+  @override
+  String get slipOpen => 'Open';
+
+  @override
+  String get slipClosed => 'Closed';
+
+  @override
+  String get slipTitleField => 'Title';
+
+  @override
+  String get slipDetailsField => 'Details (optional)';
+
+  @override
+  String get slipDueField => 'Answer by';
+
+  @override
+  String get slipChooseDue => 'Choose the answer-by date.';
+
+  @override
+  String get slipRequiresResponse => 'Parents must answer';
+
+  @override
+  String get slipRequiresResponseHint => 'Off: parents only read it.';
+
+  @override
+  String get slipNewHelp =>
+      'Parents answer Allow or Decline for each child in the app, until the date you choose.';
+
+  @override
+  String get slipPublish => 'Publish slip';
+
+  @override
+  String get slipPublishConfirm =>
+      'Publish this permission slip now? Parents get a notification.';
+
+  @override
+  String get slipPublished => 'Permission slip published.';
+
+  @override
+  String get ptmTitle => 'Parent–teacher meetings';
+
+  @override
+  String get ptmShort => 'Meetings';
+
+  @override
+  String get ptmNone => 'No meetings to book right now.';
+
+  @override
+  String get ptmStaffNone =>
+      'No meetings yet. Open a meeting day for your class.';
+
+  @override
+  String ptmWhen(String date, String start, String end) {
+    return '$date, $start–$end';
+  }
+
+  @override
+  String ptmWithTeacher(String name) {
+    return 'With $name';
+  }
+
+  @override
+  String ptmFreeSlots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times free',
+      one: '1 time free',
+      zero: 'Fully booked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ptmBook => 'Book a time';
+
+  @override
+  String ptmBookedAt(String time) {
+    return 'Booked $time';
+  }
+
+  @override
+  String get ptmCancelBooking => 'Cancel booking';
+
+  @override
+  String get ptmCancelClosed => 'Can no longer be cancelled';
+
+  @override
+  String ptmCancelConfirm(String name, String time) {
+    return 'Cancel $name\'s meeting at $time?';
+  }
+
+  @override
+  String get ptmCancelled => 'Booking cancelled.';
+
+  @override
+  String ptmChooseTime(String name) {
+    return 'Choose a time for $name';
+  }
+
+  @override
+  String get ptmTaken => 'Taken';
+
+  @override
+  String ptmBookTime(String time) {
+    return 'Book $time';
+  }
+
+  @override
+  String ptmBooked(String time) {
+    return 'Booked for $time.';
+  }
+
+  @override
+  String get ptmNoFreeTimes => 'No free times left.';
+
+  @override
+  String ptmCancelHint(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return 'You can cancel up to $_temp0 before.';
+  }
+
+  @override
+  String ptmBookedCount(int booked, int total) {
+    return '$booked of $total booked';
+  }
+
+  @override
+  String get ptmOver => 'Finished';
+
+  @override
+  String get ptmNew => 'New meeting';
+
+  @override
+  String get ptmTitleField => 'Title (optional)';
+
+  @override
+  String get ptmTeacher => 'Teacher';
+
+  @override
+  String get ptmDate => 'Date';
+
+  @override
+  String get ptmStart => 'Starts';
+
+  @override
+  String get ptmEnd => 'Ends';
+
+  @override
+  String get ptmSlotLength => 'Time for each family';
+
+  @override
+  String ptmMinutes(int minutes) {
+    return '$minutes minutes';
+  }
+
+  @override
+  String get ptmLocation => 'Place (optional)';
+
+  @override
+  String get ptmSections => 'Classes';
+
+  @override
+  String get ptmNewHelp =>
+      'Parents of these classes get a notification and book a time in the app.';
+
+  @override
+  String get ptmChooseSections => 'Choose at least one class.';
+
+  @override
+  String get ptmChooseDate => 'Choose a date.';
+
+  @override
+  String get ptmChooseTeacher => 'Choose a teacher.';
+
+  @override
+  String get ptmEndAfterStart => 'The end must be after the start.';
+
+  @override
+  String get ptmCreate => 'Open meeting';
+
+  @override
+  String get ptmCreated => 'Meeting opened. Parents have been told.';
+
+  @override
+  String get ptmNoSections => 'You have no classes to open a meeting for.';
+
+  @override
+  String get ptmFree => 'Free';
+
+  @override
+  String ptmParent(String name) {
+    return 'Parent: $name';
+  }
+
+  @override
+  String get rsvpTitle => 'Event replies';
+
+  @override
+  String get rsvpUpcoming => 'Upcoming events';
+
+  @override
+  String get rsvpGoing => 'Going';
+
+  @override
+  String get rsvpMaybe => 'Maybe';
+
+  @override
+  String get rsvpNotGoing => 'Not going';
+
+  @override
+  String rsvpPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rsvpHowMany => 'How many of you are coming?';
+
+  @override
+  String get rsvpSave => 'Save reply';
+
+  @override
+  String get rsvpSaved => 'Reply saved.';
+
+  @override
+  String get rsvpYourReply => 'Your reply';
+
+  @override
+  String get rsvpClosed => 'Replies are closed.';
+
+  @override
+  String rsvpPeopleComing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people coming',
+      one: '1 person coming',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rsvpNoEvents => 'No events to show.';
+
+  @override
+  String get rsvpNoReplies => 'No replies yet.';
+
+  @override
+  String get rsvpReplyHint => 'Let the school know if your family is coming.';
+
+  @override
+  String get viewAll => 'See all';
+
+  @override
+  String get periodNow => 'Now';
+
+  @override
+  String get periodNext => 'Next';
+
+  @override
+  String attendanceInMonth(String month) {
+    return '$month attendance';
+  }
+
+  @override
+  String rollNumber(int roll) {
+    return 'Roll $roll';
+  }
 }

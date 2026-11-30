@@ -18,7 +18,8 @@ class ExamController extends Controller
     {
         $year = $roster->currentYear();
         $terms = $year ? ExamTerm::where('academic_year_id', $year->id)->ordered()->get() : collect();
-        $assignments = $year ? $access->assignmentsFor($request->user(), $year) : collect();
+        // No current year yet (a new school): the page shows its "set a current academic year" state instead.
+        $assignments = $year ? $access->assignmentsFor($request->user(), $year) : null;
         $assignments?->load(['subject', 'section.schoolClass']);
 
         return view('admin.exams.index', [

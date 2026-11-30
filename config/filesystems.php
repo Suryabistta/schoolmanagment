@@ -30,10 +30,12 @@ return [
 
     'disks' => [
 
+        // Private: children's photos, chat photos, homework files, firebase.json. Never served directly;
+        // see MediaService (signed-in admin routes and host-bound signed links).
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

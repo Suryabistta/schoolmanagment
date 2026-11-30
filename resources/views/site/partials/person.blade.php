@@ -1,7 +1,7 @@
 <li class="flex flex-col" x-data="{ open: false }">
-    <x-site.image :src="$person->photoUrl()" :alt="$person->name" icon="user" class="aspect-[4/5] w-full rounded-(--radius-card)" />
+    <x-site.image :src="$person->photoUrl()" :alt="$person->name" icon="user" :initials="$person->name" class="aspect-[4/5] w-full rounded-(--radius-card)" />
     <h3 class="mt-4 text-lg font-semibold text-ink">{{ $person->name }}</h3>
-    <p class="text-sm font-medium text-gold">{{ $person->designation }}</p>
+    <p class="text-sm font-medium text-gold-ink">{{ $person->designation }}</p>
     @if ($person->qualification || $person->experience)
         <p class="mt-1 text-sm text-muted">{{ collect([$person->qualification, $person->experience])->filter()->join(', ') }}</p>
     @endif

@@ -20,11 +20,11 @@ class FacilityImageRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'images.required' => 'Choose at least one photo.',
-            'images.max' => 'Upload up to 20 photos at a time.',
-            'images.*.image' => 'Each file must be a JPG, PNG or WebP image.',
-            'images.*.mimes' => 'Each file must be a JPG, PNG or WebP image.',
-            'images.*.max' => 'Each photo must be 4 MB or smaller.',
+            'images.required' => __('Choose at least one photo.'),
+            'images.max' => __('Upload up to :count photos at a time.', ['count' => 20]),
+            'images.*.image' => __('Each file must be a JPG, PNG or WebP image.'),
+            'images.*.mimes' => __('Each file must be a JPG, PNG or WebP image.'),
+            'images.*.max' => __('Each photo must be 4 MB or smaller.'),
         ];
     }
 }

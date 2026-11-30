@@ -42,7 +42,7 @@ class FacilityImageController extends Controller
 
         $audit->log('facility.images_added', $facility, ['count' => count($stored)]);
 
-        return back()->with('success', count($stored).' '.str('photo')->plural(count($stored)).' added.');
+        return back()->with('success', trans_choice(':count photo added.|:count photos added.', count($stored)));
     }
 
     public function update(Request $request, Facility $facility, FacilityImage $image): RedirectResponse

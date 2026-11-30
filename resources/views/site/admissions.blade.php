@@ -11,7 +11,7 @@
     <x-site.page-header :title="__('Admissions')" :intro="__('Everything you need to know about joining the school.')" :crumbs="[['label' => __('Admissions'), 'url' => route('admissions')]]">
         <div class="mt-8 flex flex-wrap gap-3">
             <a href="#inquiry" class="btn btn-gold">{{ __('Send an admission inquiry') }}</a>
-            @if ($pages->isNotEmpty())<a href="#{{ $pages->first()->slug }}" class="btn btn-outline">{{ __('Read admission details') }}</a>@endif
+            @if ($pages->isNotEmpty())<a href="#{{ $pages->first()->slug }}" class="btn btn-light">{{ __('Read admission details') }}</a>@endif
         </div>
     </x-site.page-header>
 
@@ -74,7 +74,7 @@
                 </section>
             @endif
 
-            <section id="inquiry" class="scroll-mt-40 rounded-(--radius-card) bg-brand p-6 text-white sm:p-10">
+            <section id="inquiry" class="on-dark scroll-mt-40 rounded-(--radius-card) bg-brand p-6 text-white sm:p-10">
                 <h2 class="text-2xl font-semibold tracking-tight">{{ __('Admission inquiry') }}</h2>
                 <p class="mt-3 max-w-xl leading-relaxed text-white/80">{{ __('Tell us a little about your child and our admissions office will contact you about seats, visits and next steps.') }}</p>
                 @if ($admPhone || $admEmail)

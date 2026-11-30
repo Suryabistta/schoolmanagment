@@ -27,6 +27,6 @@ class AcademicProgramRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['grade_range' => 'grades'];
+        return ['grade_range' => __('grades')];
     }
 }

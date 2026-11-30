@@ -29,4 +29,10 @@ class FeeHead extends Model
     {
         return $query->orderBy('sort_order')->orderBy('name');
     }
+
+    /** The school's head with this name, created (active, at the end of the list) if it does not exist yet. */
+    public static function ensure(string $name, FeeFrequency $frequency): self
+    {
+        return self::firstOrCreate(['name' => $name], ['frequency' => $frequency, 'is_active' => true, 'sort_order' => 90]);
+    }
 }

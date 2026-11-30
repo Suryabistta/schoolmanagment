@@ -7,17 +7,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\School\EnrollmentRequest;
 use App\Http\Requests\Admin\School\StudentRequest;
 use App\Models\AcademicYear;
+use App\Models\Enrollment;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
 use App\Services\AuditLogger;
+use App\Services\Fees\PaymentService;
+use App\Services\Privacy\StudentDataExporter;
+use App\Services\Privacy\StudentEraser;
 use App\Services\SchoolManagement\Roster;
 use App\Services\SchoolManagement\StudentService;
 use App\Support\Csv;
 use App\Support\NepaliDate;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -34,8 +40,7 @@ class StudentController extends Controller
         $filters = $this->filters($request);
         $user = $request->user();
 
-        $students = $this->query($request, $filters)
-            ->orderBy('first_name')->orderBy('last_name')
+        $students = $this->sortedForList($this->query($request, $filters), $filters)
             ->paginate(30)->withQueryString();
 
         return view('admin.school.students.index', [
@@ -63,10 +68,10 @@ class StudentController extends Controller
         $this->authorize('create', Student::class);
         $student = $this->students->create($request->studentData(), $request->guardianRows(), $request->enrollmentData(), $request->file('photo'));
 
-        return redirect()->route('admin.students.show', $student)->with('success', "{$student->fullName()} admitted with admission number {$student->admission_no}.");
+        return redirect()->route('admin.students.show', $student)->with('success', __(':name admitted with admission number :number.', ['name' => $student->fullName(), 'number' => $student->admission_no]));
     }
 
-    public function show(Request $request, Student $student): View
+    public function show(Request $request, Student $student, PaymentService $fees): View
     {
         $this->authorize('view', $student);
         $details = $request->user()->can('view-student-details');
@@ -82,6 +87,8 @@ class StudentController extends Controller
             'student' => $student,
             'details' => $details,
             'current' => $this->roster->currentYear(),
+            // Dues card (fees module): only for staff who collect fees.
+            'feeSummary' => module_enabled('fees') && $request->user()->can('manage-fees') ? $fees->summary($student) : null,
             ...($request->user()->can('manage-students') ? $this->formOptions() : []),
         ]);
     }
@@ -123,7 +130,43 @@ class StudentController extends Controller
         $this->authorize('delete', $student);
         $this->students->delete($student);
 
-        return redirect()->route('admin.students.index')->with('success', "{$student->fullName()} removed.");
+        return redirect()->route('admin.students.index')->with('success', __(':name removed.', ['name' => $student->fullName()]));
+    }
+
+    /** Everything the school holds about this student (Individual Privacy Act request), as a ZIP. Audit-logged. */
+    public function exportData(Student $student, StudentDataExporter $exporter): BinaryFileResponse
+    {
+        $this->authorize('exportData', $student);
+
+        return $exporter->download($student);
+    }
+
+    /**
+     * Erases a former student's personal data, keeping fees and registers (StudentEraser). The admin types
+     * the admission number to confirm. Active students must be marked as left first.
+     */
+    public function erase(Request $request, Student $student, StudentEraser $eraser): RedirectResponse
+    {
+        $this->authorize('erase', $student);
+        if ($student->isErased()) {
+            return back()->with('error', __('This student\'s personal data has already been erased.'));
+        }
+        if ($student->status === StudentStatus::Active) {
+            return back()->with('error', __('Only students who have left can be erased. Change the status to left, graduated or transferred first.'));
+        }
+
+        $request->validateWithBag('erase', [
+            'confirm_admission_no' => ['required', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($student) {
+                if (mb_strtoupper(trim((string) $value)) !== mb_strtoupper($student->admission_no)) {
+                    $fail(__('Type the admission number :number exactly to confirm.', ['number' => $student->admission_no]));
+                }
+            }],
+        ], ['confirm_admission_no.required' => __('Type the admission number :number exactly to confirm.', ['number' => $student->admission_no])]);
+
+        $eraser->erase($student);
+
+        return redirect()->route('admin.students.show', $student)
+            ->with('success', __('Personal data of :number was erased. Fees, attendance and results are kept under the admission number.', ['number' => $student->admission_no]));
     }
 
     /** CSV of the filtered list. School admins only; the export itself is audit-logged. */
@@ -180,6 +223,18 @@ class StudentController extends Controller
             ->when($f['status'], fn ($q) => $q->where('status', $f['status']))
             ->when($f['search'] !== '', fn ($q) => $q->search($f['search']))
             ->with(['enrollments' => fn ($q) => $q->where('academic_year_id', $yearId)->with(['academicYear', 'section.schoolClass'])]);
+    }
+
+    /** A section's list follows the register (roll number, students without one last); otherwise by name. */
+    private function sortedForList(Builder $query, array $f): Builder
+    {
+        if ($f['sectionId']) {
+            $roll = Enrollment::query()->select('roll_no')->whereColumn('enrollments.student_id', 'students.id')
+                ->where('academic_year_id', $f['year']?->id ?? 0)->where('section_id', $f['sectionId'])->limit(1);
+            $query->orderByRaw('('.$roll->toSql().') is null', $roll->getBindings())->orderBy($roll);
+        }
+
+        return $query->orderBy('first_name')->orderBy('last_name');
     }
 
     private function formOptions(): array

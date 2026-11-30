@@ -11,9 +11,9 @@ enum TeamGroup: string
     public function label(): string
     {
         return match ($this) {
-            self::Leadership => 'School leadership',
-            self::Teaching => 'Teaching faculty',
-            self::Administration => 'Administration & support',
+            self::Leadership => __('School leadership'),
+            self::Teaching => __('Teaching faculty'),
+            self::Administration => __('Administration & support'),
         };
     }
 }

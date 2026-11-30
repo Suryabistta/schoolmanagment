@@ -26,7 +26,8 @@
                         'bg-green-100 text-green-800' => $valid,
                         'bg-red-100 text-red-800' => ! $valid,
                     ])>
-                        {{ $valid ? __('Current staff member') : __('Not currently working here') . ' · ' . $staff->status->label() }}
+                        {{-- Not why (on leave, left): the guard only needs to know the card is not valid now. --}}
+                        {{ $valid ? __('Current staff member') : __('Not currently working here') }}
                     </div>
                     <div class="flex items-center gap-4">
                         @if ($photo)
@@ -38,6 +39,7 @@
                             <h1 class="text-xl font-bold text-ink">{{ $staff->name }}</h1>
                             @if ($staff->designation)<p class="text-sm text-ink">{{ $staff->designation }}</p>@endif
                             @if ($staff->department)<p class="text-xs text-muted">{{ $staff->department }}</p>@endif
+                            <p class="text-xs text-muted">{{ $site['school_name'] }}</p>
                         </div>
                     </div>
                 </div>

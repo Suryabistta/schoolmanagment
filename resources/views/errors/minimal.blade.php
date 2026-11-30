@@ -35,9 +35,13 @@
         <p class="desc">@yield('description')</p>
     @endif
     <div class="actions">
-        <button type="button" class="btn btn-secondary" onclick="history.length > 1 ? history.back() : location.assign('/')">{{ __('Go back') }}</button>
+        <button type="button" class="btn btn-secondary" data-history-back>{{ __('Go back') }}</button>
         <a class="btn btn-primary" href="{{ $inAdmin ? (request()->is('admin', 'admin/*') ? url('/admin') : url('/')) : url('/') }}">{{ $inAdmin ? __('Go to dashboard') : __('Go to homepage') }}</a>
     </div>
 </main>
+{{-- No app bundle here (the page must render even when the app is failing), so the one behaviour is wired inline, with the policy's nonce. --}}
+<script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
+    document.querySelector('[data-history-back]')?.addEventListener('click', () => (history.length > 1 ? history.back() : location.assign('/')));
+</script>
 </body>
 </html>

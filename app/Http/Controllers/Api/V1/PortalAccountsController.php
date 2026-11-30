@@ -17,17 +17,30 @@ use Illuminate\Support\Carbon;
 /** Accountant / admin money screens in the app: defaulters, a day's collection, deposit approvals. */
 class PortalAccountsController extends Controller
 {
+    /** Rows per page of the defaulters list. */
+    private const DEFAULTERS_PER_PAGE = 50;
+
     public function __construct(private PortalAccess $access) {}
 
-    /** Students with overdue fees, biggest first, with a guardian to call. */
+    /**
+     * Students with overdue fees, biggest first, with a guardian to call. ?q= searches name or admission
+     * number on the server; ?page= pages through the list (count and total always cover every match).
+     */
     public function defaulters(Request $request): JsonResponse
     {
         $this->guard($request);
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
         $classId = $request->integer('class') ?: null;
+        $term = trim((string) $request->query('q', ''));
+        $page = max(1, $request->integer('page', 1));
 
         $rows = FeeInvoice::outstanding()
             ->whereDate('due_on', '<', today())
             ->when($classId, fn ($q) => $q->whereHas('enrollment', fn ($e) => $e->where('school_class_id', $classId)))
+            ->when($term !== '', fn ($q) => $q->whereHas('student', fn ($s) => $s->search($term)))
             ->with(['student.guardians', 'enrollment.section.schoolClass'])
             ->get()
             ->groupBy('student_id')
@@ -53,10 +66,16 @@ class PortalAccountsController extends Controller
             ->filter(fn ($r) => $r['due_paisa'] > 0)
             ->sortByDesc('due_paisa')->values();
 
+        $lastPage = max(1, (int) ceil($rows->count() / self::DEFAULTERS_PER_PAGE));
+
         return response()->json(['data' => [
             'total' => Money::format((int) $rows->sum('due_paisa')),
             'count' => $rows->count(),
-            'students' => $rows->take(200)->map(fn ($r) => [...$r, 'due' => Money::format($r['due_paisa'])])->values(),
+            'page' => $page,
+            'last_page' => $lastPage,
+            'per_page' => self::DEFAULTERS_PER_PAGE,
+            'students' => $rows->forPage($page, self::DEFAULTERS_PER_PAGE)
+                ->map(fn ($r) => [...$r, 'due' => Money::format($r['due_paisa'])])->values(),
         ]]);
     }
 
@@ -68,7 +87,7 @@ class PortalAccountsController extends Controller
         abort_if($date->isFuture(), 422, 'Pick today or an earlier day.');
 
         $payments = FeePayment::with('student')->valid()->whereDate('paid_on', $date)->latest('id')->get();
-        $counted = $payments->where('approval', 'approved');
+        $counted = $payments->where('approval', 'approved')->reject(fn (FeePayment $p) => $p->isTest()); // TEST (sandbox) receipts are not money
 
         return response()->json(['data' => [
             'date' => $date->toDateString(),

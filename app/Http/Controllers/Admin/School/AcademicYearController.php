@@ -44,7 +44,7 @@ class AcademicYearController extends Controller
         }
         $this->audit->log('academic_year.created', $year, ['name' => $year->name]);
 
-        return redirect()->route('admin.academic-years.index')->with('success', "Academic year {$year->name} added.");
+        return redirect()->route('admin.academic-years.index')->with('success', __('Academic year :year added.', ['year' => $year->name]));
     }
 
     public function edit(AcademicYear $academicYear): View
@@ -68,7 +68,7 @@ class AcademicYearController extends Controller
         $academicYear->makeCurrent();
         $this->audit->log('academic_year.made_current', $academicYear, ['name' => $academicYear->name]);
 
-        return back()->with('success', "{$academicYear->name} is now the current academic year.");
+        return back()->with('success', __(':year is now the current academic year.', ['year' => $academicYear->name]));
     }
 
     public function destroy(AcademicYear $academicYear): RedirectResponse
@@ -95,6 +95,8 @@ class AcademicYearController extends Controller
         }
         $copied = $rollover->copy(AcademicYear::findOrFail($data['from']), $academicYear, $request->boolean('fees'), $request->boolean('timetable'));
 
-        return back()->with('success', "Copied into {$academicYear->name}: {$copied['fees']} fee amounts, {$copied['timetable']} timetable periods. Existing entries were kept.");
+        return back()->with('success', __('Copied into :year: :fees fee amounts, :timetable timetable periods. Existing entries were kept.', [
+            'year' => $academicYear->name, 'fees' => $copied['fees'], 'timetable' => $copied['timetable'],
+        ]));
     }
 }

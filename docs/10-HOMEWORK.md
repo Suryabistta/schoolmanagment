@@ -42,3 +42,4 @@ Daily homework assignments and student digital diary with Nepali Bikram Sambat (
   Returns list of homework for a section with subject, teacher name, instructions, BS due date, and attachment download URL.
 - `GET /api/v1/homework/{id}`:
   Returns individual homework detail.
+- Photo submissions (`/api/v1/portal/homework/{id}/submission`, docs/04-API.md): students and parents send photos of the finished work; teachers see who has sent it and mark it seen. A school can switch them off (Settings → App & features, "Homework photo submissions", `feature_homework_submissions`): the app then shows no Submit buttons and families cannot send, while teachers keep "Submissions" on homework that already has photos, so those still get checked. Nothing is deleted by the switch.

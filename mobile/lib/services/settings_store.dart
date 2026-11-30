@@ -3,12 +3,16 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/models.dart';
+import 'draft_store.dart';
 
 /// Small persisted preferences: the chosen school, push opt-outs and date display.
 class SettingsStore {
   SettingsStore(this._prefs);
 
   final SharedPreferences _prefs;
+
+  /// Unsaved work (roll call) kept on the phone.
+  late final drafts = DraftStore(_prefs);
 
   String? get apiUrl => _prefs.getString('school_api_url');
   String? get schoolName => _prefs.getString('school_name');
@@ -21,19 +25,6 @@ class SettingsStore {
       await _prefs.remove('school_name');
     }
   }
-
-  Future<void> clearSchool() async {
-    await _prefs.remove('school_api_url');
-    await _prefs.remove('school_name');
-    await _prefs.remove('subscribed_topics');
-    await _prefs.remove('browse_as_guest');
-  }
-
-  /// The user chose to browse the school without signing in to the portal.
-  bool get browseAsGuest => _prefs.getBool('browse_as_guest') ?? false;
-  Future<void> setBrowseAsGuest(bool v) => v
-      ? _prefs.setBool('browse_as_guest', true)
-      : _prefs.remove('browse_as_guest');
 
   /// Channels the user switched off (notices / news / events). Announcements can't be.
   Set<String> get disabledChannels =>
@@ -70,6 +61,10 @@ class SettingsStore {
       ? _prefs.remove('language')
       : _prefs.setString('language', code);
 
+  /// Colour theme: 'light' (the default), 'dark', or 'system' to follow the phone.
+  String get theme => _prefs.getString('theme') ?? 'light';
+  Future<void> setTheme(String v) => _prefs.setString('theme', v);
+
   /// Ask for fingerprint / face / phone PIN when opening the app while signed in.
   bool get appLock => _prefs.getBool('app_lock') ?? false;
   Future<void> setAppLock(bool v) => _prefs.setBool('app_lock', v);
@@ -83,9 +78,15 @@ class SettingsStore {
   bool get appLockOffered => _prefs.getBool('app_lock_offered') ?? false;
   Future<void> setAppLockOffered() => _prefs.setBool('app_lock_offered', true);
 
-  /// Solid surfaces instead of blur (low-end phones).
-  bool get reduceEffects => _prefs.getBool('reduce_effects') ?? false;
+  /// Solid surfaces instead of blur, as the user chose it (null: never chosen, so the
+  /// phone's default applies, see `AppState.reduceEffects`).
+  bool? get reduceEffects => _prefs.getBool('reduce_effects');
   Future<void> setReduceEffects(bool v) => _prefs.setBool('reduce_effects', v);
+
+  /// The "turn on notifications?" question is asked once, after a sign-in.
+  bool get notificationsAsked => _prefs.getBool('notifications_asked') ?? false;
+  Future<void> setNotificationsAsked() =>
+      _prefs.setBool('notifications_asked', true);
 
   DateMode get dateMode => DateMode.values.firstWhere(
     (m) => m.name == _prefs.getString('date_mode'),

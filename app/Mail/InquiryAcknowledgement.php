@@ -19,7 +19,9 @@ class InquiryAcknowledgement extends Mailable
         return new Envelope(
             from: new Address(config('mail.from.address'), $this->site['school_name']),
             replyTo: $this->site['email'] ? [new Address($this->site['email'], $this->site['school_name'])] : [],
-            subject: 'We received your '.($this->inquiry instanceof AdmissionInquiry ? 'admission inquiry' : 'message').' ('.$this->inquiry->reference.')',
+            subject: $this->inquiry instanceof AdmissionInquiry
+                ? __('We received your admission inquiry (:reference)', ['reference' => $this->inquiry->reference])
+                : __('We received your message (:reference)', ['reference' => $this->inquiry->reference]),
         );
     }
 

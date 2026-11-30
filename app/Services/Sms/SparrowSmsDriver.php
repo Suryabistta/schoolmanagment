@@ -15,8 +15,14 @@ class SparrowSmsDriver implements SmsDriverInterface
         protected ?string $token = null,
         protected ?string $identity = null,
     ) {
-        $this->token ??= setting('sparrow_token') ?: config('services.sparrow_sms.token');
-        $this->identity ??= setting('sparrow_identity') ?: config('services.sparrow_sms.identity', 'TheAlert');
+        $settings = app(SmsSettings::class);
+        $this->token ??= $settings->secret('sparrow_token') ?: config('services.sparrow_sms.token');
+        $this->identity ??= $settings->get('sparrow_identity') ?: config('services.sparrow_sms.identity', 'TheAlert');
+    }
+
+    public function isConfigured(): bool
+    {
+        return filled($this->token);
     }
 
     public function send(string $phone, string $message): array
@@ -26,7 +32,8 @@ class SparrowSmsDriver implements SmsDriverInterface
         }
 
         try {
-            $response = Http::asForm()->timeout(10)->post('http://api.sparrowsms.com/v2/sms/', [
+            // HTTPS only: the token travels in the request body.
+            $response = Http::asForm()->connectTimeout(5)->timeout(10)->post('https://api.sparrowsms.com/v2/sms/', [
                 'token' => $this->token,
                 'from' => $this->identity,
                 'to' => $phone,

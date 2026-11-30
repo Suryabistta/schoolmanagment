@@ -42,6 +42,27 @@ it('lists defaulters biggest first with days overdue and a guardian to call', fu
     expect($g5b)->toBe(2);
 });
 
+it('searches defaulters on the server and pages through them, with totals over every match', function () {
+    Sanctum::actingAs(accountant(), ['portal']);
+
+    $found = $this->getJson('/api/v1/portal/accounts/defaulters?q=Mina')->assertOk()->json('data');
+    expect($found['count'])->toBe(1)
+        ->and($found['total'])->toBe(Money::format(300000))
+        ->and($found['students'])->toHaveCount(1)
+        ->and($found['students'][0]['name'])->toBe($this->mina->fullName())
+        ->and($found)->toMatchArray(['page' => 1, 'last_page' => 1, 'per_page' => 50]);
+
+    $byAdmission = $this->getJson('/api/v1/portal/accounts/defaulters?q='.$this->sita->admission_no)->json('data');
+    expect($byAdmission['count'])->toBe(1)->and($byAdmission['students'][0]['name'])->toBe($this->sita->fullName());
+
+    $pastTheEnd = $this->getJson('/api/v1/portal/accounts/defaulters?page=2')->assertOk()->json('data');
+    expect($pastTheEnd['count'])->toBe(2)
+        ->and($pastTheEnd['students'])->toBe([])
+        ->and($pastTheEnd['last_page'])->toBe(1);
+
+    $this->getJson('/api/v1/portal/accounts/defaulters?page=0')->assertUnprocessable()->assertJsonValidationErrors('page');
+});
+
 it('summarises a day\'s collection by method and shows pending deposits', function () {
     app(SettingsService::class)->set(['fees_bank_requires_approval' => '1']);
     $acc = accountant();

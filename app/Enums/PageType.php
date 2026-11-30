@@ -13,11 +13,11 @@ enum PageType: string
     public function label(): string
     {
         return match ($this) {
-            self::About => 'About Us',
-            self::Academic => 'Academics',
-            self::Admission => 'Admissions',
-            self::Policy => 'School policy',
-            self::General => 'General page',
+            self::About => __('About Us'),
+            self::Academic => __('Academics'),
+            self::Admission => __('Admissions'),
+            self::Policy => __('School policy'),
+            self::General => __('General page'),
         };
     }
 }

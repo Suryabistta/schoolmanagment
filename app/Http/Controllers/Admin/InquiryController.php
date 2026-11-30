@@ -7,8 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AdmissionInquiry;
 use App\Models\ContactInquiry;
 use App\Services\AuditLogger;
-use App\Support\Csv;
 use App\Services\InquiryService;
+use App\Support\Csv;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -77,7 +77,7 @@ class InquiryController extends Controller
         $inquiry->update([...$data, 'handled_by' => $request->user()->id]);
         $this->audit->log($type.'_inquiry.updated', $inquiry, ['status' => $data['status']]);
 
-        return back()->with('success', 'Saved. Status: '.$inquiry->status->label().'.');
+        return back()->with('success', __('Saved. Status: :status.', ['status' => $inquiry->status->label()]));
     }
 
     public function resend(Request $request, InquiryService $service): RedirectResponse
@@ -87,7 +87,7 @@ class InquiryController extends Controller
 
         return back()->with(...($service->notify($inquiry)
             ? ['success', 'Notification email sent.']
-            : ['error', 'The email could not be sent. Check the notification email in Website settings and the mail server settings.']));
+            : ['error', 'The email could not be sent. Check the notification email in School settings and the mail server settings.']));
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -98,7 +98,7 @@ class InquiryController extends Controller
         $inquiry->delete();
         $this->audit->log($type.'_inquiry.deleted', $inquiry, ['reference' => $inquiry->reference]);
 
-        return redirect()->route($config['route'].'.index')->with('success', "{$inquiry->reference} deleted permanently.");
+        return redirect()->route($config['route'].'.index')->with('success', __(':reference deleted permanently.', ['reference' => $inquiry->reference]));
     }
 
     /** CSV for follow-up in a spreadsheet. School admins only (personal data). */

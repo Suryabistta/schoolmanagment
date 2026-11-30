@@ -35,6 +35,9 @@ class SettingsService
         'messages_quiet_from' => ['group' => 'general', 'value' => '20:00'],
         'messages_quiet_to' => ['group' => 'general', 'value' => '07:00'],
         'weekly_off_days' => ['group' => 'general', 'value' => '6'], // Carbon day numbers, see App\Support\SchoolWeek
+        // sequential | random (App\Enums\AdmissionNumberFormat). Schools that existed before the choice keep
+        // sequential; SchoolProvisioner::NEW_SCHOOL_SETTINGS starts new schools on random.
+        'admission_number_format' => ['group' => 'general', 'value' => 'sequential'],
         // Contact
         'address' => ['group' => 'contact', 'value' => null],
         'phone' => ['group' => 'contact', 'value' => null],
@@ -59,6 +62,14 @@ class SettingsService
         'push_auto_notices' => ['group' => 'push', 'value' => '1'],
         'push_auto_news' => ['group' => 'push', 'value' => '0'],
         'push_auto_events' => ['group' => 'push', 'value' => '1'],
+
+        // The school's own feature switches ('1' / '0'), read through App\Services\SchoolFeatures. Staff check-in
+        // starts off: it changes how staff attendance is recorded, so the office opts in.
+        'feature_leave' => ['group' => 'features', 'value' => '1'],
+        'feature_homework_submissions' => ['group' => 'features', 'value' => '1'],
+        'feature_staff_checkin' => ['group' => 'features', 'value' => '0'],
+        'feature_event_replies' => ['group' => 'features', 'value' => '1'],
+        'feature_staff_alerts' => ['group' => 'features', 'value' => '1'],
 
         'footer_about' => ['group' => 'footer', 'value' => null],
         'copyright_text' => ['group' => 'footer', 'value' => null],

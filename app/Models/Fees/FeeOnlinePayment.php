@@ -8,16 +8,26 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/** One attempt to pay an invoice through eSewa or Khalti. Only server-side verification completes it. */
+/**
+ * One attempt to pay a student's dues through eSewa or Khalti. Only server-side verification completes it.
+ * Status: pending (not confirmed yet, re-checked by fees:reconcile-online) | completed (receipt issued, final)
+ * | failed (gateway said it did not happen) | review (gateway confirmed a different amount: an admin must look).
+ */
 class FeeOnlinePayment extends Model
 {
     use BelongsToSchool;
 
-    protected $fillable = ['student_id', 'gateway', 'mode', 'transaction_uuid', 'gateway_ref', 'gateway_txn', 'amount', 'fine', 'status', 'response', 'verified_at'];
+    protected $fillable = ['student_id', 'gateway', 'mode', 'transaction_uuid', 'gateway_ref', 'gateway_txn', 'amount', 'fine', 'status', 'status_note', 'response', 'verified_at', 'checked_at'];
 
     protected function casts(): array
     {
-        return ['amount' => 'integer', 'fine' => 'integer', 'response' => 'array', 'verified_at' => 'datetime'];
+        return ['amount' => 'integer', 'fine' => 'integer', 'response' => 'array', 'verified_at' => 'datetime', 'checked_at' => 'datetime'];
+    }
+
+    /** Made against the gateway's sandbox: no real money moves. */
+    public function isTest(): bool
+    {
+        return $this->mode === 'sandbox';
     }
 
     public function student(): BelongsTo

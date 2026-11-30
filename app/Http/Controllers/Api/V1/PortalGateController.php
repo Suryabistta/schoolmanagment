@@ -31,19 +31,22 @@ class PortalGateController extends Controller
         return response()->json(['data' => $passes->map(fn (StudentOutpass $o) => $this->json($o))->values()]);
     }
 
-    /** Next step at the gate: approved -> departed -> returned. */
+    /**
+     * Next step at the gate: approved -> departed -> returned. The status it must have is part of the update
+     * itself (as in the web's OutpassController::moveAtGate()), so two phones at the gate, or the app and the
+     * web at the same moment, cannot apply one step twice.
+     */
     public function step(Request $request, StudentOutpass $outpass): JsonResponse
     {
         $user = $this->staff($request);
         abort_unless($this->roster->canViewStudent($user, $outpass->student()->firstOrFail()), 403, 'You can only handle gate passes for students in your classes.');
         $data = $request->validate(['to' => ['required', 'in:departed,returned']]);
 
-        $allowed = ['departed' => 'approved', 'returned' => 'departed'];
-        abort_unless($outpass->status === $allowed[$data['to']], 422, 'This pass has already moved on.');
-
-        $outpass->update($data['to'] === 'returned'
+        $from = ['departed' => 'approved', 'returned' => 'departed'][$data['to']];
+        $moved = StudentOutpass::whereKey($outpass->id)->where('status', $from)->update($data['to'] === 'returned'
             ? ['status' => 'returned', 'actual_return_at' => now()]
-            : ['status' => 'departed']);
+            : ['status' => 'departed']) === 1;
+        abort_unless($moved, 422, 'This pass has already moved on.');
 
         return response()->json(['data' => $this->json($outpass->fresh('student.currentEnrollment.section.schoolClass'))]);
     }

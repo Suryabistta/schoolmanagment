@@ -8,6 +8,7 @@ use App\Tenancy\BelongsToSchool;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Daily Homework & Digital Diary.
@@ -68,9 +69,22 @@ class Homework extends Model
         return $this->belongsTo(StaffMember::class, 'staff_id');
     }
 
+    /** Photos of the finished work sent from the app, one per student (HomeworkSubmissions). */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(HomeworkSubmission::class);
+    }
+
+    /** For the admin panel: served to signed-in staff (see routes/admin/homework.php). */
     public function attachmentUrl(): ?string
     {
-        return MediaService::url($this->attachment);
+        return $this->attachment ? route('admin.homework.attachment', $this) : null;
+    }
+
+    /** For the mobile app: a short-lived signed link (no sign-in needed). */
+    public function signedAttachmentUrl(): ?string
+    {
+        return $this->attachment ? MediaService::signedRoute('media.homework', ['homework' => $this->id]) : null;
     }
 
     public function formattedDue(): string

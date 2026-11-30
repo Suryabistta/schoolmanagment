@@ -7,6 +7,7 @@ use App\Models\AcademicYear;
 use App\Models\Enrollment;
 use App\Models\ExamTerm;
 use App\Models\Section;
+use App\Services\Exams\MissingMarks;
 use App\Services\Exams\ResultService;
 use App\Services\Exams\StudentResult;
 use App\Services\SchoolManagement\Roster;
@@ -19,10 +20,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Section results (one term or the weighted annual result), printable marksheets and CSV export.
  * "?term=<id>" for one exam, "?term=annual" for the weighted combination of all terms.
+ * Each student is shown on the subjects they take; a term view also lists missing marks.
  */
 class ResultController extends Controller
 {
-    public function __construct(private Roster $roster, private ResultService $results) {}
+    public function __construct(private Roster $roster, private ResultService $results, private MissingMarks $missing) {}
 
     public function index(Request $request): View
     {
@@ -37,6 +39,7 @@ class ResultController extends Controller
         if ($section && $year && ($term || $annual)) {
             $data = $term ? $this->results->forTerm($term, $section) : $this->results->annual($year, $section);
         }
+        $missing = $data && $term ? $this->missing->forTerm($term, $section) : null;
 
         return view('admin.exams.results.index', [
             'years' => $years->pluck('name', 'id')->all(),
@@ -48,6 +51,8 @@ class ResultController extends Controller
             'sections' => $sections->mapWithKeys(fn ($s) => [$s->id => $s->label()])->all(),
             'section' => $section,
             'data' => $data,
+            'missing' => $missing,
+            'missingBySubject' => collect($missing['marks'] ?? [])->mapWithKeys(fn (array $row) => [$row['subject']->id => $row['missing']]),
         ]);
     }
 
@@ -71,14 +76,14 @@ class ResultController extends Controller
                 /** @var StudentResult $r */
                 $row = [$r->enrollment->roll_no, $r->enrollment->student->admission_no, $r->enrollment->student->fullName()];
                 foreach ($data['subjects'] as $subject) {
-                    $cell = $r->subjects[$subject->id];
-                    $row[] = $cell['absent'] ? 'Abs' : $cell['theory'];
+                    $cell = $r->subjects[$subject->id] ?? null; // null: an elective this student does not take
+                    $row[] = $cell ? ($cell['absent'] ? 'Abs' : $cell['theory']) : '';
                     if ($subject->hasPractical()) {
-                        $row[] = $cell['absent'] ? 'Abs' : $cell['practical'];
+                        $row[] = $cell ? ($cell['absent'] ? 'Abs' : $cell['practical']) : '';
                     }
-                    $row[] = $cell['grade']->finalGrade->letter;
+                    $row[] = $cell ? $cell['grade']->finalGrade->letter : '';
                 }
-                array_push($row, $r->obtained, $r->full, $r->percent(), $r->gpa === null ? '' : number_format($r->gpa, 2), $r->grade->letter, $r->rank ?? '');
+                array_push($row, $r->obtained, $r->full, $r->percent(), $r->gpa === null ? '' : number_format($r->gpa, 2), $r->isWithheld() ? 'Withheld' : $r->grade->letter, $r->rank ?? '');
                 $write($row);
             }
         });

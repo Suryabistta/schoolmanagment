@@ -8,9 +8,10 @@ import '../../api/api_client.dart';
 import '../../api/models.dart';
 import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/bs_date.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
-import 'feature_screens.dart' show portalLoad;
+import 'feature_screens.dart' show passStatusLabel, passTypeLabel, portalLoad;
 
 String _snackError(BuildContext context, ApiException e) =>
     apiErrorText(context, e);
@@ -411,7 +412,7 @@ class GatePassesScreen extends StatelessWidget {
                                 ),
                               ),
                               StatusPill(
-                                p.status,
+                                passStatusLabel(l, p.status),
                                 color: p.status == 'returned'
                                     ? StatusColors.success
                                     : (p.status == 'departed'
@@ -422,15 +423,18 @@ class GatePassesScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            p.type,
+                            passTypeLabel(l, p.type),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           if (p.departure != null)
-                            InfoRow(l.leftAt, p.departure!),
+                            InfoRow(l.leftAt, bsText(context, p.departure)),
                           if (p.expectedReturn != null)
-                            InfoRow(l.dueBack, p.expectedReturn!),
+                            InfoRow(
+                              l.dueBack,
+                              bsText(context, p.expectedReturn),
+                            ),
                           if (p.returned != null)
-                            InfoRow(l.cameBack, p.returned!),
+                            InfoRow(l.cameBack, bsText(context, p.returned)),
                         ],
                       ),
                     ),
@@ -538,13 +542,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
       body: LoadView<MessageInbox>(
         key: ValueKey(_reload),
         load: () => portalLoad(context, (c) => c.inbox()),
-        builder: (context, inbox) => ListView(
+        builder: (context, inbox) => LazyList(
           padding: listPadding(context, top: 4),
-          children: [
+          rows: [
             if (!widget.isTeacher &&
                 inbox.quietFrom != null &&
                 inbox.canStart.isNotEmpty)
-              Padding(
+              (_) => Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                 child: Text(
                   l.quietHoursNote(inbox.quietFrom!, inbox.quietTo ?? ''),
@@ -559,7 +563,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 if (!inbox.conversations.any(
                   (c) => c.student == s.$2 && c.withName == t.$2,
                 ))
-                  AppCard(
+                  (_) => AppCard(
                     key: Key('start-${s.$1}-${t.$1}'),
                     onTap: () => _start(
                       s.$1,
@@ -589,7 +593,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   ),
             for (final s in inbox.canStart)
               if (s.$3 == null && (inbox.teachers[s.$1]?.isEmpty ?? true))
-                AppCard(
+                (_) => AppCard(
                   child: Row(
                     children: [
                       const IconBadge(Icons.info_outline),
@@ -599,12 +603,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   ),
                 ),
             if (inbox.conversations.isEmpty && inbox.canStart.isEmpty)
-              EmptyState(
+              (_) => EmptyState(
                 icon: Icons.chat_bubble_outline,
                 title: l.messagesNone,
               ),
             for (final c in inbox.conversations)
-              AppCard(
+              (_) => AppCard(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 onTap: () => _open(c.id),
                 child: ListTile(
@@ -628,7 +632,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       ? Badge(label: Text('${c.unread}'))
                       : (c.lastBs != null
                             ? Text(
-                                c.lastBs!,
+                                bsText(context, c.lastBs),
                                 style: Theme.of(context).textTheme.bodySmall,
                               )
                             : null),
@@ -768,8 +772,8 @@ class _ContactPickerState extends State<_ContactPicker> {
                     c.guardians.any((g) => g.$2.toLowerCase().contains(_q)),
               )
               .toList();
-          return ListView(
-            padding: listPadding(context),
+          // The search stays on top; only the rows on screen are built.
+          return Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -783,40 +787,47 @@ class _ContactPickerState extends State<_ContactPicker> {
                   onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
                 ),
               ),
-              if (shown.isEmpty)
-                EmptyState(
-                  icon: Icons.person_search_outlined,
-                  title: l.noParentsFound,
-                  compact: true,
-                ),
-              for (final c in shown)
-                AppCard(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ListTile(
-                        dense: true,
-                        title: Text(
-                          c.student,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        subtitle: Text(c.className),
+              Expanded(
+                child: LazyList(
+                  padding: listPadding(context),
+                  rows: [
+                    if (shown.isEmpty)
+                      (_) => EmptyState(
+                        icon: Icons.person_search_outlined,
+                        title: l.noParentsFound,
+                        compact: true,
                       ),
-                      for (final g in c.guardians)
-                        ListTile(
-                          key: Key('parent-${c.studentId}-${g.$1}'),
-                          leading: const Icon(Icons.person_outline),
-                          title: Text(g.$2),
-                          subtitle: Text(g.$3),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(
-                            context,
-                          ).pop((c.studentId, g.$1, c.student, g.$2)),
+                    for (final c in shown)
+                      (_) => AppCard(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ListTile(
+                              dense: true,
+                              title: Text(
+                                c.student,
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              subtitle: Text(c.className),
+                            ),
+                            for (final g in c.guardians)
+                              ListTile(
+                                key: Key('parent-${c.studentId}-${g.$1}'),
+                                leading: const Icon(Icons.person_outline),
+                                title: Text(g.$2),
+                                subtitle: Text(g.$3),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => Navigator.of(
+                                  context,
+                                ).pop((c.studentId, g.$1, c.student, g.$2)),
+                              ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
+              ),
             ],
           );
         },
@@ -933,16 +944,16 @@ class _ChatScreenState extends State<ChatScreen> {
           Expanded(
             child: RefreshIndicator(
               onRefresh: _fetch,
-              child: ListView(
+              child: LazyList(
                 reverse: true,
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
                 ),
-                children: [
+                rows: [
                   for (final m in t.messages.reversed)
-                    Align(
+                    (context) => Align(
                       alignment: m.mine
                           ? Alignment.centerRight
                           : Alignment.centerLeft,
@@ -978,6 +989,13 @@ class _ChatScreenState extends State<ChatScreen> {
                                     m.photoUrl!,
                                     key: const Key('message-photo'),
                                     width: 220,
+                                    // Decoded at its shown width, not the camera's.
+                                    cacheWidth:
+                                        (220 *
+                                                MediaQuery.devicePixelRatioOf(
+                                                  context,
+                                                ))
+                                            .round(),
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, _, _) =>
                                         const Icon(Icons.broken_image_outlined),
@@ -995,7 +1013,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                             const SizedBox(height: 2),
                             Text(
-                              m.sentBs,
+                              bsText(context, m.sentBs),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: m.mine

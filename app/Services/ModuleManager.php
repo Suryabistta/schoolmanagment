@@ -10,8 +10,9 @@ use InvalidArgumentException;
 
 /**
  * Decides which modules a school can use:
- * core modules + the plan's modules, then per-school overrides, then dependency
- * checks. Modules not built yet ("available" => false) are never enabled.
+ * core modules + the plan's modules (every module for a plan with all_modules, see
+ * Plan::includesModule()), then per-school overrides, then dependency checks.
+ * Modules not built yet ("available" => false) are never enabled.
  */
 class ModuleManager
 {
@@ -58,7 +59,7 @@ class ModuleManager
             }
 
             $wanted = ($module['core'] ?? false)
-                || ($overrides[$key] ?? in_array($key, $school->plan?->modules ?? [], true));
+                || ($overrides[$key] ?? $school->plan?->includesModule($key) ?? false);
 
             if ($wanted) {
                 $on[$key] = true;

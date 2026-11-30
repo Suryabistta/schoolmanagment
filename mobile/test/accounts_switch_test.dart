@@ -52,7 +52,7 @@ void main() {
       final childAlerts = app.childTopics;
       expect(childAlerts, contains('school-1-student-1-abc'));
 
-      await _tap(tester, find.byKey(const Key('greeting-switch')));
+      await _tap(tester, find.byKey(const Key('header-avatar')));
       await _tap(
         tester,
         find.byKey(
@@ -63,7 +63,7 @@ void main() {
       // The children's absence alerts keep coming while in the teacher view.
       expect(app.childTopics, containsAll(childAlerts));
 
-      await _tap(tester, find.byKey(const Key('greeting-switch')));
+      await _tap(tester, find.byKey(const Key('header-avatar')));
       await _tap(
         tester,
         find.byKey(
@@ -85,7 +85,7 @@ void main() {
       await app.addAccount('9801234567', '246810');
       expect(app.accounts, hasLength(2));
 
-      await _tap(tester, find.byKey(const Key('greeting-switch')));
+      await _tap(tester, find.byKey(const Key('header-avatar')));
       final teacherIndex = app.accounts.indexWhere((a) => a.role == 'teacher');
       await _tap(tester, find.byKey(Key('account-menu-$teacherIndex')));
       await _tap(tester, find.text('Sign out this account'));

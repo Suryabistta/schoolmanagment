@@ -3,6 +3,7 @@
 namespace App\Services\Leave;
 
 use App\Enums\AttendanceStatus;
+use App\Jobs\SendLeaveDecisionPush;
 use App\Models\Guardian;
 use App\Models\LeaveRequest;
 use App\Models\Section;
@@ -15,6 +16,7 @@ use App\Services\AuditLogger;
 use App\Services\ModuleManager;
 use App\Services\Push\FcmClient;
 use App\Services\Push\PushService;
+use App\Services\Push\StaffAlerts;
 use App\Services\SchoolManagement\Roster;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,8 +33,9 @@ use Throwable;
  * - Student leave is decided by the class teacher of the child's section (Roster) or a school admin;
  *   staff leave only by a school admin. Nobody decides their own leave.
  * - Approving student leave marks the register "Leave" for those school days (days already marked
- *   are left alone), and the parents get a push.
+ *   are left alone), and the parents get a push (from the queue worker, SendLeaveDecisionPush).
  * - The requester may cancel while it is still pending.
+ * - A new request alerts the phones of those who may decide it (StaffAlerts).
  */
 class LeaveService
 {
@@ -46,6 +49,7 @@ class LeaveService
         private AuditLogger $audit,
         private ModuleManager $modules,
         private FcmClient $fcm,
+        private StaffAlerts $alerts,
     ) {}
 
     public function requestForStudent(Guardian $guardian, Student $student, Carbon $from, Carbon $to, string $reason): LeaveRequest
@@ -56,6 +60,7 @@ class LeaveService
         $leave = new LeaveRequest(['type' => LeaveRequest::TYPE_STUDENT, 'student_id' => $student->id, 'from_date' => $from, 'to_date' => $to, 'reason' => trim($reason), 'status' => 'pending']);
         $leave->requestedBy()->associate($guardian);
         $leave->save();
+        $this->alerts->leaveRequested($leave);
 
         return $leave;
     }
@@ -72,6 +77,7 @@ class LeaveService
         $leave->requestedBy()->associate($user);
         $leave->save();
         $this->audit->log('leave.requested', $leave);
+        $this->alerts->leaveRequested($leave);
 
         return $leave;
     }
@@ -121,8 +127,8 @@ class LeaveService
             }
         });
         $this->audit->log($approve ? 'leave.approved' : 'leave.rejected', $leave);
-        if ($leave->type === LeaveRequest::TYPE_STUDENT) {
-            $this->notifyParents($leave);
+        if ($leave->type === LeaveRequest::TYPE_STUDENT && $this->modules->enabled('push') && $this->fcm->isConfigured()) {
+            SendLeaveDecisionPush::dispatch($leave->school_id, $leave->id)->afterCommit();
         }
 
         return $leave;
@@ -176,9 +182,13 @@ class LeaveService
         }
     }
 
-    private function notifyParents(LeaveRequest $leave): void
+    /**
+     * The family's push about a decided student leave request, sent by the queue worker (SendLeaveDecisionPush).
+     * Never throws: a failed push is logged, and the decision shows in the app anyway.
+     */
+    public function pushDecision(LeaveRequest $leave): void
     {
-        $student = $leave->student;
+        $student = $leave->type === LeaveRequest::TYPE_STUDENT && in_array($leave->status, ['approved', 'rejected'], true) ? $leave->student : null;
         if (! $student || ! $this->modules->enabled('push') || ! $this->fcm->isConfigured()) {
             return;
         }

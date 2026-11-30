@@ -38,7 +38,7 @@ class HeroSlideRequest extends FormRequest
                 || (str_starts_with($value, 'https://') && filter_var($value, FILTER_VALIDATE_URL));
 
             if (! $ok) {
-                $fail('Use a page on this site starting with "/" (e.g. /admissions) or a full link starting with https://.');
+                $fail(__('Use a page on this site starting with "/" (e.g. /admissions) or a full link starting with https://.'));
             }
         };
     }

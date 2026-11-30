@@ -42,3 +42,23 @@ it('keeps teachers to their own students and parents out', function () {
     Sanctum::actingAs($this->mine, ['portal']);
     $this->getJson('/api/v1/portal/gate')->assertForbidden();
 });
+
+it('does not apply a gate step twice when another phone took it first', function () {
+    Sanctum::actingAs($this->user, ['portal']);
+    $this->pass->update(['status' => 'departed']);
+    $returnedAt = now()->subMinutes(5)->startOfSecond();
+    // Another phone marks the return right after this request loaded the pass.
+    $raced = false;
+    StudentOutpass::retrieved(function (StudentOutpass $outpass) use (&$raced, $returnedAt) {
+        if (! $raced && $outpass->is($this->pass)) {
+            $raced = true;
+            StudentOutpass::whereKey($outpass->id)->update(['status' => 'returned', 'actual_return_at' => $returnedAt]);
+        }
+    });
+
+    $this->postJson("/api/v1/portal/gate/{$this->pass->id}", ['to' => 'returned'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'This pass has already moved on.');
+
+    expect($this->pass->fresh()->actual_return_at->equalTo($returnedAt))->toBeTrue();
+});

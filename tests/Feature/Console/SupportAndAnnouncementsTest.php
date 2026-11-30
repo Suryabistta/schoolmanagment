@@ -25,6 +25,20 @@ it('lets the platform owner open a school admin once, recorded in the school\'s 
     $this->get(str_replace('signature=', 'signature=x', $path))->assertForbidden();
 });
 
+it('emails a platform announcement to each school admin in their own language', function () {
+    Mail::fake();
+    schoolAdmin(['email' => 'head@test.np', 'locale' => 'ne']);
+    schoolAdmin(['email' => 'deputy@test.np']);
+
+    $this->actAsConsole();
+    $this->actingAs(platformOwner())->post('/announcements', ['title' => 'Maintenance Saturday', 'body' => 'Short downtime 6–8 AM.', 'level' => 'warning', 'email' => '1'])
+        ->assertSessionHas('success');
+
+    Mail::assertQueued(PlatformAnnouncementMail::class, 2);
+    Mail::assertQueued(PlatformAnnouncementMail::class, fn ($m) => $m->hasBcc('head@test.np') && ! $m->hasBcc('deputy@test.np') && $m->locale === 'ne');
+    Mail::assertQueued(PlatformAnnouncementMail::class, fn ($m) => $m->hasBcc('deputy@test.np') && $m->locale === 'en');
+});
+
 it('shows platform announcements to school admins and can email them', function () {
     Mail::fake();
     schoolAdmin(['email' => 'head@test.np']);

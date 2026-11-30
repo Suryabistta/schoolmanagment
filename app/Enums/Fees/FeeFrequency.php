@@ -11,9 +11,9 @@ enum FeeFrequency: string
     public function label(): string
     {
         return match ($this) {
-            self::Monthly => 'Monthly',
-            self::Annual => 'Annual',
-            self::OneTime => 'One-time',
+            self::Monthly => __('Monthly'),
+            self::Annual => __('Annual'),
+            self::OneTime => __('One-time'),
         };
     }
 

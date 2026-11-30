@@ -1,9 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widgets (SchoolWidgetProvider). Neutral surfaces; the status colours are the
+     app's (lib/theme/app_theme.dart) and only ever mean a status. Dark: values-night. -->
 <resources>
     <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_tile">#FFF2F4F7</color>
     <color name="widget_ink">#FF111827</color>
-    <color name="widget_muted">#FF4B5563</color>
+    <color name="widget_muted">#FF5B6472</color>
+    <color name="widget_good">#FF15803D</color>
+    <color name="widget_good_soft">#FFDCFCE7</color>
+    <color name="widget_warning">#FFB45309</color>
+    <color name="widget_warning_soft">#FFFEF3C7</color>
+    <color name="widget_bad">#FFC8102E</color>
+    <color name="widget_bad_soft">#FFFDE2E4</color>
+    <color name="widget_info">#FF0369A1</color>
+    <color name="widget_info_soft">#FFE0F2FE</color>
+    <color name="widget_neutral">#FF5B6472</color>
+    <color name="widget_neutral_soft">#FFE7EAEF</color>
+    <!-- The default school colour (Nepal flag blue), for the previews. -->
+    <color name="widget_brand">#FF003893</color>
+
+    <dimen name="widget_radius">20dp</dimen>
+    <dimen name="widget_inner_radius">12dp</dimen>
+
+    <!-- The widget picker. What a placed widget says comes translated from the app. -->
     <string name="today_widget_name">School today</string>
     <string name="today_widget_description">Your child\'s attendance, fees and next exam</string>
+    <string name="staff_widget_name">School day</string>
+    <string name="staff_widget_description">Teachers: next class, roll calls to take, messages. Admins: attendance, inbox, fees collected today.</string>
+    <!-- Shown before the app has run, or after signing out. -->
     <string name="today_widget_signed_out">Sign in to the school app</string>
+
+    <!-- Sample content of the picker previews. -->
+    <string name="widget_preview_child">Aarav Sharma</string>
+    <string name="widget_preview_child_initials">AS</string>
+    <string name="widget_preview_school">Your school</string>
+    <string name="widget_preview_date">Friday, 5 Mangsir</string>
+    <string name="widget_preview_updated">Updated 7:45 AM</string>
+    <string name="widget_preview_attendance">Attendance</string>
+    <string name="widget_preview_in_school">In school today</string>
+    <string name="widget_preview_fees">Fees</string>
+    <string name="widget_preview_fees_due">Rs. 2,500 due</string>
+    <string name="widget_preview_exam">Next exam</string>
+    <string name="widget_preview_exam_in">Science exam in 3 days</string>
+    <string name="widget_preview_class">Next class</string>
+    <string name="widget_preview_class_at">10:15 · Grade 7 – A · Science</string>
+    <string name="widget_preview_roll_call">Roll call</string>
+    <string name="widget_preview_roll_call_due">2 classes to mark</string>
+    <string name="widget_preview_messages">Messages</string>
+    <string name="widget_preview_unread">3 unread</string>
 </resources>

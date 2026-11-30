@@ -1,97 +1,76 @@
 @extends('layouts.admin')
 
-@section('title', 'Hostel & Boarding Management')
+@section('title', __('Hostel'))
 @section('breadcrumbs')
-    <x-admin.crumbs :items="[
-        ['label' => 'Hostel']
-    ]" />
+    <x-admin.crumbs :items="[['label' => __('Hostel')]]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Hostel &amp; Boarding Management" description="Manage boarding buildings, room configurations, and student bed allocations.">
-        <div class="flex items-center gap-2">
-            <a href="{{ route('admin.hostel.allocations') }}" class="btn btn-secondary">
-                <x-heroicon-o-user-group class="size-4 mr-1.5" />
-                <span>Bed Allocations</span>
-            </a>
-            <a href="{{ route('admin.hostel.buildings.create') }}" class="btn btn-primary">
-                <x-heroicon-o-plus class="size-4 mr-1.5" />
-                <span>Add Hostel Building</span>
-            </a>
-        </div>
+    @php($hostelTypes = ['boys' => __('Boys Hostel'), 'girls' => __('Girls Hostel'), 'co-ed' => __('Co-Ed Hostel')])
+    <x-admin.page-header :title="__('Hostel')" :description="__('Boarding buildings, their rooms and beds, and who sleeps where.')">
+        <a href="{{ route('admin.hostel.buildings.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Add building') }}</a>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
+    <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div class="card kpi">
+            <p class="kpi-label">{{ __('Buildings') }}</p>
+            <p class="kpi-value">{{ number_format($stats['total_buildings']) }}</p>
+            <p class="kpi-note">{{ trans_choice(':count room|:count rooms', $stats['total_rooms'], ['count' => number_format($stats['total_rooms'])]) }}</p>
+        </div>
+        <div class="card kpi">
+            <p class="kpi-label">{{ __('Beds') }}</p>
+            <p class="kpi-value">{{ number_format($stats['total_beds']) }}</p>
+        </div>
+        <div class="card kpi">
+            <p class="kpi-label">{{ __('Occupied') }}</p>
+            <p class="kpi-value">{{ number_format($stats['occupied_beds']) }}</p>
+            <p class="kpi-note">{{ __('Boarders living there now') }}</p>
+        </div>
+        <div class="card kpi">
+            <p class="kpi-label">{{ __('Vacant') }}</p>
+            <p class="kpi-value">{{ number_format($stats['vacant_beds']) }}</p>
+            <p class="kpi-note">{{ __('Beds free to allocate') }}</p>
+        </div>
+    </div>
+
+    @if ($buildings->isEmpty())
+        <x-admin.empty :title="__('No hostel buildings yet')" icon="home-modern" :action="route('admin.hostel.buildings.create')" :action-label="__('Add a building')">{{ __('Add each boarding house, then its rooms and beds.') }}</x-admin.empty>
+    @else
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            @foreach ($buildings as $b)
+                <section class="card flex flex-col" aria-labelledby="building-{{ $b->id }}">
+                    <div class="flex-1 p-5">
+                        <div class="flex items-start justify-between gap-3">
+                            <h2 id="building-{{ $b->id }}" class="card-title">
+                                <a href="{{ route('admin.hostel.rooms', $b) }}" class="hover:text-brand">{{ $b->name }}</a>
+                            </h2>
+                            <span class="badge badge-neutral">{{ $hostelTypes[$b->type] ?? __(':type Hostel', ['type' => $b->type]) }}</span>
+                        </div>
+                        <p class="mt-0.5 text-sm text-muted">{{ $b->address ?? __('On Campus') }}</p>
+                        <dl class="mt-4 divide-y divide-line-soft border-t border-line-soft text-sm">
+                            <div class="flex justify-between gap-4 py-2">
+                                <dt class="text-muted">{{ __('Warden') }}</dt>
+                                <dd class="text-right text-ink">{{ $b->warden_name }}</dd>
+                            </div>
+                            <div class="flex justify-between gap-4 py-2">
+                                <dt class="text-muted">{{ __('Phone') }}</dt>
+                                <dd class="text-right text-ink tabular-nums">{{ $b->warden_phone }}</dd>
+                            </div>
+                            <div class="flex justify-between gap-4 pt-2">
+                                <dt class="text-muted">{{ __('Rooms') }}</dt>
+                                <dd class="text-right text-ink tabular-nums">{{ number_format($b->rooms_count) }}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-5 py-3">
+                        <a href="{{ route('admin.hostel.rooms', $b) }}" class="card-link">{{ __('Rooms & beds') }} <x-heroicon-m-arrow-right class="size-4" aria-hidden="true" /></a>
+                        <div class="flex items-center gap-3">
+                            <a href="{{ route('admin.hostel.buildings.edit', $b) }}" class="link-action">{{ __('Edit') }}</a>
+                            <x-admin.delete-button :action="route('admin.hostel.buildings.destroy', $b)" what="“{{ $b->name }}”" :confirm="__('Delete this hostel and its rooms?')" />
+                        </div>
+                    </div>
+                </section>
+            @endforeach
         </div>
     @endif
-
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-        <div class="card p-4">
-            <p class="text-xs font-medium text-muted">Hostel Buildings</p>
-            <p class="text-2xl font-bold text-slate-800 mt-1">{{ number_format($stats['total_buildings']) }}</p>
-        </div>
-        <div class="card p-4">
-            <p class="text-xs font-medium text-muted">Total Rooms</p>
-            <p class="text-2xl font-bold text-slate-800 mt-1">{{ number_format($stats['total_rooms']) }}</p>
-        </div>
-        <div class="card p-4">
-            <p class="text-xs font-medium text-muted">Total Bed Capacity</p>
-            <p class="text-2xl font-bold text-slate-800 mt-1">{{ number_format($stats['total_beds']) }}</p>
-        </div>
-        <div class="card p-4">
-            <p class="text-xs font-medium text-muted">Boarders (Occupied)</p>
-            <p class="text-2xl font-bold text-sky-600 mt-1">{{ number_format($stats['occupied_beds']) }}</p>
-        </div>
-        <div class="card p-4">
-            <p class="text-xs font-medium text-muted">Vacant Beds</p>
-            <p class="text-2xl font-bold text-emerald-600 mt-1">{{ number_format($stats['vacant_beds']) }}</p>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        @forelse ($buildings as $b)
-            <div class="card p-6 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold uppercase {{ $b->type === 'boys' ? 'bg-blue-50 text-blue-700' : ($b->type === 'girls' ? 'bg-pink-50 text-pink-700' : 'bg-purple-50 text-purple-700') }}">
-                            {{ $b->type }} Hostel
-                        </span>
-                        <span class="text-xs text-muted font-mono">{{ $b->rooms_count }} Rooms</span>
-                    </div>
-
-                    <h3 class="text-lg font-bold text-slate-800 mb-1">{{ $b->name }}</h3>
-                    <p class="text-xs text-slate-600 mb-4">{{ $b->address ?? 'On Campus' }}</p>
-
-                    <div class="border-t border-border pt-3 text-xs space-y-1.5 text-slate-700">
-                        <div class="flex justify-between">
-                            <span class="text-muted">Warden:</span>
-                            <span class="font-medium">{{ $b->warden_name }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-muted">Contact:</span>
-                            <span class="font-mono">{{ $b->warden_phone }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mt-6 pt-4 border-t border-border">
-                    <a href="{{ route('admin.hostel.rooms', $b) }}" class="btn btn-secondary w-full text-xs">
-                        Manage Rooms &amp; Beds →
-                    </a>
-                    <div class="mt-3 flex justify-center gap-4">
-                        <a href="{{ route('admin.hostel.buildings.edit', $b) }}" class="text-xs font-medium text-link hover:underline">Edit</a>
-                        <form method="POST" action="{{ route('admin.hostel.buildings.destroy', $b) }}" class="inline" onsubmit="return confirm('Delete this hostel and its rooms?')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Delete</button></form>
-                    </div>
-                </div>
-            </div>
-        @empty
-            <div class="col-span-full card p-12 text-center text-muted">
-                <x-heroicon-o-home-modern class="size-12 mx-auto text-slate-300 mb-3" />
-                <p class="font-medium text-slate-700">No hostel buildings configured yet.</p>
-                <a href="{{ route('admin.hostel.buildings.create') }}" class="btn btn-primary mt-4">Add First Hostel</a>
-            </div>
-        @endforelse
-    </div>
 @endsection

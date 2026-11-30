@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\SchoolStatus;
 use App\Services\Platform\SchoolBilling;
+use App\Tenancy\SchoolScope;
+use App\Tenancy\UserScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,7 +20,7 @@ class School extends Model
 
     protected function casts(): array
     {
-        return ['status' => SchoolStatus::class, 'trial_ends_at' => 'date'];
+        return ['status' => SchoolStatus::class, 'trial_ends_at' => 'date', 'closed_at' => 'datetime', 'purge_after' => 'datetime'];
     }
 
     public function plan(): BelongsTo
@@ -41,10 +43,27 @@ class School extends Model
         return $this->hasMany(SchoolModule::class);
     }
 
-    /** Suspended schools, and trials past their grace period (even before the nightly job suspends them), are closed. */
+    /** Suspended and closed schools, and trials past their grace period (even before the nightly job suspends them), are not served. */
     public function isAccessible(): bool
     {
-        return $this->status !== SchoolStatus::Suspended && ! SchoolBilling::trialLapsed($this);
+        return ! in_array($this->status, [SchoolStatus::Suspended, SchoolStatus::Closed], true) && ! SchoolBilling::trialLapsed($this);
+    }
+
+    /** Offboarded from the console; its data is deleted for good once purge_after has passed (schools:purge-closed). */
+    public function isClosed(): bool
+    {
+        return $this->status === SchoolStatus::Closed;
+    }
+
+    /** The platform user who closed the school. */
+    public function closer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'closed_by')->withoutGlobalScope(UserScope::class);
+    }
+
+    public function dataExports(): HasMany
+    {
+        return $this->hasMany(DataExport::class)->withoutGlobalScope(SchoolScope::class);
     }
 
     public function invoices(): HasMany

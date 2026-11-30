@@ -11,9 +11,9 @@ enum InvoiceStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Unpaid => 'Unpaid',
-            self::Partial => 'Part paid',
-            self::Paid => 'Paid',
+            self::Unpaid => __('Unpaid'),
+            self::Partial => __('Part paid'),
+            self::Paid => __('Paid'),
         };
     }
 

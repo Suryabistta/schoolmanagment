@@ -25,10 +25,10 @@
         <article>
             @if ($isPrincipal)
                 <div class="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end">
-                    <x-site.image :src="$page->imageUrl()" :alt="$page->datum('name', __('Principal'))" icon="user" class="aspect-[4/5] w-48 shrink-0 rounded-(--radius-card)" eager />
+                    <x-site.image :src="$page->imageUrl()" :alt="$page->datum('name', __('Principal'))" icon="user" :initials="$page->datum('name')" class="aspect-[4/5] w-48 shrink-0 rounded-(--radius-card)" eager />
                     <div>
                         @if ($page->datum('name'))<p class="text-xl font-semibold text-ink">{{ $page->datum('name') }}</p>@endif
-                        <p class="text-gold">{{ $page->datum('designation', __('Principal')) }}</p>
+                        <p class="font-medium text-gold-ink">{{ $page->datum('designation', __('Principal')) }}</p>
                         @if ($page->datum('qualification'))<p class="mt-1 text-sm text-muted">{{ $page->datum('qualification') }}</p>@endif
                     </div>
                 </div>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PublishStatus;
 use App\Models\Event;
 use App\Models\NewsArticle;
 use App\Models\Notice;
@@ -81,8 +82,8 @@ it('announces each item only once, even when it is re-published', function () {
     fakeFirebase();
     $notice = publishNotice();
 
-    app(ContentService::class)->setStatus($notice, \App\Enums\PublishStatus::Draft);
-    app(ContentService::class)->setStatus($notice->fresh(), \App\Enums\PublishStatus::Published);
+    app(ContentService::class)->setStatus($notice, PublishStatus::Draft);
+    app(ContentService::class)->setStatus($notice->fresh(), PublishStatus::Published);
 
     expect(PushMessage::count())->toBe(1);
 });

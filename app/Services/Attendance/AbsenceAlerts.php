@@ -2,6 +2,7 @@
 
 namespace App\Services\Attendance;
 
+use App\Jobs\SendAbsenceAlerts;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Services\ModuleManager;
@@ -9,45 +10,80 @@ use App\Services\Push\FcmClient;
 use App\Services\Push\PushService;
 use App\Services\Sms\SmsService;
 use App\Support\NepaliDate;
+use App\Tenancy\CurrentSchool;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
  * Tells parents when their child is marked absent: a push to the child's private topic (parents'
  * phones subscribe after signing in) and, if the school switched it on, an SMS. Only for children
- * who have just become absent, so re-saving a register never alerts twice.
+ * who have just become absent, and at most once per child per day, so re-saving never alerts twice.
+ * Saving a register only queues the alerts (queue()); the queue worker sends them (send()).
  */
 class AbsenceAlerts
 {
-    public function __construct(private ModuleManager $modules, private FcmClient $fcm) {}
+    public function __construct(private ModuleManager $modules, private FcmClient $fcm, private SmsService $sms) {}
 
-    /** @param  list<int>  $enrollmentIds  enrollments that were just marked absent */
-    public function send(array $enrollmentIds, Carbon $date): void
+    /**
+     * Queue the alerts for a register that was just saved. They go out once the save has committed,
+     * so a slow push or SMS provider never holds up the teacher.
+     *
+     * @param  list<int>  $enrollmentIds  enrollments that were just marked absent
+     */
+    public function queue(array $enrollmentIds, Carbon $date): void
     {
         if ($enrollmentIds === [] || ! $date->isToday()) {
             return; // corrections to past days do not alert anyone
         }
 
+        SendAbsenceAlerts::dispatch(app(CurrentSchool::class)->getOrFail()->id, array_values($enrollmentIds), $date->toDateString())
+            ->afterCommit();
+    }
+
+    /**
+     * Send the alerts now (from the SendAbsenceAlerts job). Stops at $deadline if one is given.
+     *
+     * @param  list<int>  $enrollmentIds  enrollments that were just marked absent
+     * @return list<int> enrollments not reached before the deadline
+     */
+    public function send(array $enrollmentIds, Carbon $date, ?CarbonInterface $deadline = null): array
+    {
+        if ($enrollmentIds === [] || ! $date->isToday()) {
+            return []; // a job that waited past midnight must not say "absent today"
+        }
+
         $push = $this->modules->enabled('push') && $this->fcm->isConfigured();
         $sms = $this->modules->enabled('messaging') && setting('sms_absence_enabled', false);
         if (! $push && ! $sms) {
-            return;
+            return [];
         }
 
-        $students = Enrollment::with('student', 'section.schoolClass')->whereIn('id', $enrollmentIds)->get();
-        foreach ($students as $enrollment) {
+        $enrollments = Enrollment::with('student', 'section.schoolClass')->whereIn('id', $enrollmentIds)->orderBy('id')->get()->values();
+        $smsIds = [];
+        $left = [];
+        foreach ($enrollments as $index => $enrollment) {
+            if ($deadline && now()->gte($deadline)) {
+                $left = $enrollments->slice($index)->pluck('id')->values()->all();
+                break;
+            }
             $student = $enrollment->student;
-            if (! $student) {
+            if (! $student || ! Cache::add("absence-alert:{$enrollment->school_id}:{$enrollment->id}:{$date->toDateString()}", true, now()->addDays(2))) {
                 continue;
             }
             if ($push) {
                 $this->push($student, $enrollment, $date);
             }
-            if ($sms) {
-                app(SmsService::class)->sendAbsenceAlert($student, $date);
+            if ($sms && ($log = $this->sms->queueAbsenceAlert($student, $date)) && $log->status === 'queued') {
+                $smsIds[] = $log->id;
             }
         }
+
+        $this->sms->dispatchQueued($smsIds);
+
+        return $left;
     }
 
     private function push(Student $student, Enrollment $enrollment, Carbon $date): void

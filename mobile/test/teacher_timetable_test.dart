@@ -24,7 +24,13 @@ void main() {
       await tester.tap(find.byKey(const Key('sign-in-submit')));
       await tester.pumpAndSettle();
 
+      // Below the check-in card and shortcuts: rows further down build as they scroll in.
       final week = find.text('Full week');
+      await tester.scrollUntilVisible(
+        week,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       await Scrollable.ensureVisible(tester.element(week), alignment: 0.5);
       await tester.pumpAndSettle();
       await tester.tap(week);

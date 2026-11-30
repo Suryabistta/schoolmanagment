@@ -21,7 +21,7 @@ trait EnrollmentRules
                     ->when($ignoreStudentId, fn ($q) => $q->where('student_id', '!=', $ignoreStudentId))
                     ->exists();
                 if ($taken) {
-                    $fail('Roll number '.$value.' is already taken in this section for that year.');
+                    $fail(__('Roll number :roll is already taken in this section for that year.', ['roll' => $value]));
                 }
             }],
         ];

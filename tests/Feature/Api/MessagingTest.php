@@ -94,7 +94,7 @@ it('counts unread messages for the overview badge', function () {
 });
 
 it('lets a parent write to a subject teacher and attach a photo', function () {
-    Storage::fake('public');
+    Storage::fake('local');
     $subjectUser = teacher(['name' => 'Hari Sir']);
     $staff = StaffMember::create(['name' => 'Hari Sir', 'user_id' => $subjectUser->id, 'status' => 'active']);
     $subject = Subject::create(['school_class_id' => $this->s['g5']->id, 'name' => 'Science', 'credit_hours' => 4, 'theory_full_marks' => 100, 'theory_pass_marks' => 35]);
@@ -110,6 +110,17 @@ it('lets a parent write to a subject teacher and attach a photo', function () {
 
     $stranger = teacher();
     $this->postJson('/api/v1/portal/messages', ['student' => $this->child->id, 'teacher' => $stranger->id, 'body' => 'x'])->assertForbidden();
+});
+
+it('rejects a chat photo with more pixels than can be decoded, however small the file', function () {
+    Storage::fake('local');
+    Sanctum::actingAs($this->parent, ['portal']);
+
+    $this->post('/api/v1/portal/messages', ['student' => $this->child->id, 'photo' => pngDeclaring(8000, 8000)], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['photo' => 'The photo is too large to process.']);
+
+    expect(Conversation::count())->toBe(0)->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 
 it('does not buzz teachers in quiet hours', function () {

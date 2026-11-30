@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -101,28 +103,41 @@ class AlbumScreen extends StatelessWidget {
                 itemCount: album.items.length,
                 itemBuilder: (context, i) {
                   final item = album.items[i];
-                  return GestureDetector(
-                    onTap: () => item.isVideo
-                        ? openExternal(context, item.url ?? item.embedUrl)
-                        : Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  PhotoViewer(items: album.items, initial: i),
-                            ),
+                  void open() => item.isVideo
+                      ? openExternal(context, item.url ?? item.embedUrl)
+                      : Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                PhotoViewer(items: album.items, initial: i),
                           ),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        NetImage(item.thumbUrl ?? item.url, cacheWidth: 300),
-                        if (item.isVideo)
-                          const Center(
-                            child: Icon(
-                              Icons.play_circle_fill,
-                              color: Colors.white,
-                              size: 40,
+                        );
+                  final n = i + 1, total = album.items.length;
+                  final kind = item.isVideo
+                      ? l.galleryVideoLabel(n, total)
+                      : l.galleryPhotoLabel(n, total);
+                  final caption = item.caption?.trim() ?? '';
+                  // One button per tile for screen readers: "Photo 3 of 12, Sports day".
+                  return Semantics(
+                    button: true,
+                    label: caption.isEmpty ? kind : '$kind, $caption',
+                    excludeSemantics: true,
+                    onTap: open,
+                    child: GestureDetector(
+                      onTap: open,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          NetImage(item.thumbUrl ?? item.url, cacheWidth: 300),
+                          if (item.isVideo)
+                            const Center(
+                              child: Icon(
+                                Icons.play_circle_fill,
+                                color: Colors.white,
+                                size: 40,
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -166,6 +181,13 @@ class _PhotoViewerState extends State<PhotoViewer> {
   @override
   Widget build(BuildContext context) {
     final caption = _images.isEmpty ? null : _images[_index].caption;
+    // Decoded no larger than the screen's long side in pixels (at most 2048): a 12 MP
+    // photo would otherwise take ~48 MB of memory per page.
+    final media = MediaQuery.of(context);
+    final decode = min(
+      2048,
+      (media.size.longestSide * media.devicePixelRatio).round(),
+    );
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -182,7 +204,12 @@ class _PhotoViewerState extends State<PhotoViewer> {
             itemBuilder: (_, i) => InteractiveViewer(
               maxScale: 5,
               child: Center(
-                child: NetImage(_images[i].url, fit: BoxFit.contain),
+                child: NetImage(
+                  _images[i].url,
+                  fit: BoxFit.contain,
+                  cacheWidth: decode,
+                  cacheHeight: decode,
+                ),
               ),
             ),
           ),

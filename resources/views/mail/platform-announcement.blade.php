@@ -3,6 +3,6 @@
 
 {{ $announcement->body }}
 
-Thank you,<br>
+{{ __('Thank you,') }}<br>
 {{ config('app.name') }}
 </x-mail::message>

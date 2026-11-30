@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Models\PushMessage;
 use App\Models\SocialLink;
 use App\Services\MediaService;
 use App\Services\ModuleManager;
+use App\Services\Push\PushService;
 use App\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
 
@@ -42,10 +44,10 @@ class SchoolController extends ApiController
             'modules' => array_values(array_filter($sections, fn ($m) => $modules->enabled($m))),
             // FCM topics the app subscribes to (user may opt out per channel; "announcements" should stay on).
             'push' => $modules->enabled('push') ? [
-                'topics' => collect(\App\Models\PushMessage::CHANNELS)
+                'topics' => collect(PushMessage::CHANNELS)
                     ->keys()
                     ->filter(fn ($c) => $c === 'announcements' || $modules->enabled($c))
-                    ->mapWithKeys(fn ($c) => [$c => \App\Services\Push\PushService::topic(current_school(), $c)]),
+                    ->mapWithKeys(fn ($c) => [$c => PushService::topic(current_school(), $c)]),
             ] : null,
         ]]);
     }

@@ -2,6 +2,8 @@
 
 namespace App\Services\Fees\Gateways;
 
+use App\Services\Fees\FeeSettings;
+
 /** Registry of payment gateway drivers. */
 class GatewayManager
 {
@@ -13,11 +15,19 @@ class GatewayManager
         return isset($this->drivers[$key]) ? app($this->drivers[$key]) : null;
     }
 
-    /** Gateways the current school has switched on and configured. @return array<string, PaymentGateway> */
+    /** A gateway parents can pay with now: switched on, configured, and not in sandbox mode on the live site. */
+    public function usable(string $key): ?PaymentGateway
+    {
+        $driver = $this->driver($key);
+
+        return $driver && $driver->isConfigured() && app(FeeSettings::class)->modeAllowed($key) ? $driver : null;
+    }
+
+    /** Gateways the current school can take payments with right now. @return array<string, PaymentGateway> */
     public function available(): array
     {
         return collect(array_keys($this->drivers))
-            ->mapWithKeys(fn ($key) => [$key => $this->driver($key)])
-            ->filter(fn (PaymentGateway $g) => $g->isConfigured())->all();
+            ->mapWithKeys(fn ($key) => [$key => $this->usable($key)])
+            ->filter()->all();
     }
 }

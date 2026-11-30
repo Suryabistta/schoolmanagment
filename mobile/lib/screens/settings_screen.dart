@@ -5,6 +5,7 @@ import '../widgets/ui.dart';
 import '../l10n/app_localizations.dart';
 import '../api/models.dart';
 import '../app_state.dart';
+import '../services/push_service.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -40,42 +41,6 @@ class SettingsScreen extends StatelessWidget {
             title: l.language,
             children: [LanguageChoices(app: app)],
           ),
-          // Signed-in users get their school from their account; changing it is a sign-out.
-          if (!app.isWhiteLabel && !app.signedIn)
-            AppGroup(
-              title: l.schoolSection,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.swap_horiz),
-                  title: Text(l.changeSchool),
-                  subtitle: Text(app.school?.name ?? app.apiUrl ?? ''),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () async {
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: Text(l.changeSchoolQuestion),
-                        content: Text(l.changeSchoolWarning),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx, false),
-                            child: Text(l.cancel),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(ctx, true),
-                            child: Text(l.change),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (ok == true && context.mounted) {
-                      Navigator.of(context).popUntil((r) => r.isFirst);
-                      await app.switchSchool();
-                    }
-                  },
-                ),
-              ],
-            ),
           if (app.signedIn)
             AppGroup(
               title: l.security,
@@ -88,9 +53,12 @@ class SettingsScreen extends StatelessWidget {
                   value: app.appLock,
                   onChanged: (v) async {
                     final messenger = ScaffoldMessenger.of(context);
+                    // Off needs a fingerprint too, so nobody else can switch it off.
                     final ok = await app.setAppLock(
                       v,
-                      reason: l.appLockEnableReason,
+                      reason: v
+                          ? l.appLockEnableReason
+                          : l.appLockDisableReason,
                     );
                     if (!ok && v) {
                       messenger.showSnackBar(
@@ -128,6 +96,7 @@ class SettingsScreen extends StatelessWidget {
           AppGroup(
             title: l.notifications,
             children: [
+              if (app.push.available) const _PushPermissionTile(),
               if (!app.push.available)
                 ListTile(
                   leading: const Icon(Icons.notifications_off_outlined),
@@ -160,6 +129,33 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
           AppGroup(
+            title: l.appearance,
+            children: [
+              for (final (mode, icon, label) in [
+                (ThemeMode.light, Icons.light_mode_outlined, l.themeLight),
+                (ThemeMode.dark, Icons.dark_mode_outlined, l.themeDark),
+                (
+                  ThemeMode.system,
+                  Icons.brightness_auto_outlined,
+                  l.themeSystem,
+                ),
+              ])
+                ListTile(
+                  key: Key('theme-${mode.name}'),
+                  leading: Icon(icon),
+                  title: Text(label),
+                  trailing: app.themeMode == mode
+                      ? Icon(
+                          Icons.check_circle,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () => app.setThemeMode(mode),
+                ),
+              _ReduceEffectsTile(app: app),
+            ],
+          ),
+          AppGroup(
             title: l.showDatesIn,
             children: [
               for (final m in DateMode.values)
@@ -177,6 +173,78 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Blur on or off. On by default on low-RAM phones; forced on (and fixed) while the phone
+/// asks for reduced motion.
+class _ReduceEffectsTile extends StatelessWidget {
+  const _ReduceEffectsTile({required this.app});
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final byDevice =
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false) &&
+        !app.reduceEffects;
+    return SwitchListTile(
+      key: const Key('reduce-effects'),
+      secondary: const Icon(Icons.blur_off),
+      title: Text(l.reduceEffects),
+      subtitle: Text(
+        byDevice
+            ? l.reduceEffectsDevice
+            : app.reduceEffectsByDefault
+            ? '${l.reduceEffectsHint} ${l.reduceEffectsLowRam}'
+            : l.reduceEffectsHint,
+      ),
+      value: byDevice || app.reduceEffects,
+      onChanged: byDevice ? null : app.setReduceEffects,
+    );
+  }
+}
+
+/// Shown while the phone doesn't let the app notify: tap to ask again.
+class _PushPermissionTile extends StatefulWidget {
+  const _PushPermissionTile();
+
+  @override
+  State<_PushPermissionTile> createState() => _PushPermissionTileState();
+}
+
+class _PushPermissionTileState extends State<_PushPermissionTile> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<AppState>().checkPushPermission();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    if (app.pushPermission == PushPermission.allowed) {
+      return const SizedBox.shrink();
+    }
+    final l = AppLocalizations.of(context);
+    return ListTile(
+      key: const Key('allow-notifications'),
+      leading: Icon(
+        Icons.notifications_off_outlined,
+        color: Theme.of(context).colorScheme.error,
+      ),
+      title: Text(l.notificationsOffTitle),
+      subtitle: Text(l.notificationsOffHint),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        if (!await app.requestPushPermission()) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(l.notificationsBlocked)),
+          );
+        }
+      },
     );
   }
 }

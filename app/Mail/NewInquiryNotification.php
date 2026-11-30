@@ -19,7 +19,9 @@ class NewInquiryNotification extends Mailable
         $isAdmission = $this->inquiry instanceof AdmissionInquiry;
 
         return new Envelope(
-            subject: ($isAdmission ? 'New admission inquiry' : 'New message: '.$this->inquiry->subject).' ('.$this->inquiry->reference.')',
+            subject: $isAdmission
+                ? __('New admission inquiry (:reference)', ['reference' => $this->inquiry->reference])
+                : __('New message: :subject (:reference)', ['subject' => $this->inquiry->subject, 'reference' => $this->inquiry->reference]),
             replyTo: $this->inquiry->email ? [new Address($this->inquiry->email, $isAdmission ? $this->inquiry->guardian_name : $this->inquiry->name)] : [],
         );
     }

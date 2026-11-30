@@ -6,7 +6,9 @@ use App\Enums\PublishStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\EventRequest;
 use App\Models\Event;
+use App\Models\EventReply;
 use App\Services\ContentService;
+use App\Services\SchoolFeatures;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -52,11 +54,20 @@ class EventController extends Controller
         return redirect()->route('admin.events.edit', $event)->with('success', $event->status === PublishStatus::Published ? 'Event published.' : 'Draft saved.');
     }
 
-    public function edit(Event $event): View
+    public function edit(Event $event, SchoolFeatures $features): View
     {
         $this->authorize('update', $event);
 
-        return view('admin.events.form', ['event' => $event]);
+        // Parents' replies from the app (Going / Maybe / Not going). With replies switched off in Settings only
+        // replies already given are shown; an event without any shows no panel.
+        $replies = EventReply::countsFor([$event->id])[$event->id];
+        $repliesOpen = $features->enabled(SchoolFeatures::EVENT_REPLIES);
+
+        return view('admin.events.form', [
+            'event' => $event,
+            'replies' => $repliesOpen || $replies['replies'] > 0 ? $replies : null,
+            'repliesOpen' => $repliesOpen,
+        ]);
     }
 
     public function update(EventRequest $request, Event $event): RedirectResponse

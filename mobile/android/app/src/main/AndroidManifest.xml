@@ -2,10 +2,17 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Plain http is refused (release; debug builds allow a local dev server, see
+         src/debug). Nothing is backed up or moved to another phone by Android: the app
+         holds children's records and sign-in tokens (secure storage) that must not leave
+         this device. -->
     <application
-        android:label="School"
+        android:label="${appLabel}"
         android:name="${applicationName}"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -37,7 +44,8 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="school_updates" />
-        <!-- "Today" home-screen widget (data written by the app via home_widget). -->
+        <!-- Home-screen widgets (data written by the app via home_widget): the child's day
+             for parents and students, the school day for staff. -->
         <receiver
             android:name=".TodayWidgetProvider"
             android:exported="false"
@@ -48,6 +56,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/today_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".StaffWidgetProvider"
+            android:exported="false"
+            android:label="@string/staff_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/staff_widget_info" />
         </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
@@ -75,6 +94,10 @@
         <intent>
             <action android:name="android.intent.action.SENDTO"/>
             <data android:scheme="mailto"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="sms"/>
         </intent>
         <intent>
             <action android:name="android.intent.action.VIEW"/>

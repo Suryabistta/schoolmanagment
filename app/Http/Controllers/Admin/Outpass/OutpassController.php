@@ -3,16 +3,23 @@
 namespace App\Http\Controllers\Admin\Outpass;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\Concerns\SchoolRules;
 use App\Models\Student;
 use App\Models\StudentOutpass;
 use App\Models\User;
 use App\Services\SchoolManagement\Roster;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class OutpassController extends Controller
 {
+    use SchoolRules;
+
+    /** Gate step => the status a pass must have for it. */
+    private const GATE_STEP_FROM = ['departed' => 'approved', 'returned' => 'departed'];
+
     public function index(Request $request): View
     {
         // Teachers see passes of their own sections' students; admins see all.
@@ -51,19 +58,16 @@ class OutpassController extends Controller
         ]);
     }
 
-    public function create(Request $request): View
+    /** The student is searched as you type (x-admin.student-picker, limited to the user's own sections). */
+    public function create(): View
     {
-        $students = $this->roster()->visibleStudents($request->user())->active()->orderBy('first_name')->get();
-
-        return view('admin.outpass.create', [
-            'students' => $students,
-        ]);
+        return view('admin.outpass.create');
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'student_id' => ['required', 'integer'],
+            'student_id' => ['required', 'integer', $this->existsInSchool('students')->whereNull('deleted_at')],
             'pass_type' => ['required', 'in:day_outpass,homepass,medical,emergency'],
             'reason' => ['required', 'string', 'max:255'],
             'departure_at' => ['required', 'date'],
@@ -71,7 +75,7 @@ class OutpassController extends Controller
             'guardian_name' => ['nullable', 'string', 'max:100'],
             'guardian_phone' => ['nullable', 'string', 'max:20'],
             'notes' => ['nullable', 'string', 'max:500'],
-        ]);
+        ], ['student_id.required' => __('Choose a student from the list.')]);
 
         $this->authorizeStudent($request->user(), Student::findOrFail($validated['student_id']));
         $validated['approved_by'] = $request->user()->id;
@@ -85,7 +89,9 @@ class OutpassController extends Controller
     public function markDeparted(StudentOutpass $outpass): RedirectResponse
     {
         $this->authorizeStudent(request()->user(), $outpass->student()->firstOrFail());
-        $outpass->update(['status' => 'departed']);
+        if (! $this->moveAtGate($outpass, ['status' => 'departed'])) {
+            return back()->with('error', $this->refusal($outpass));
+        }
 
         return back()->with('status', 'Student departure recorded at school gate.');
     }
@@ -93,10 +99,9 @@ class OutpassController extends Controller
     public function markReturned(StudentOutpass $outpass): RedirectResponse
     {
         $this->authorizeStudent(request()->user(), $outpass->student()->firstOrFail());
-        $outpass->update([
-            'status' => 'returned',
-            'actual_return_at' => now(),
-        ]);
+        if (! $this->moveAtGate($outpass, ['status' => 'returned', 'actual_return_at' => now()])) {
+            return back()->with('error', $this->refusal($outpass));
+        }
 
         return back()->with('status', 'Student safely returned to school campus.');
     }
@@ -111,6 +116,32 @@ class OutpassController extends Controller
         ]);
     }
 
+    /**
+     * One step at the gate, the same as the app's gate screen (PortalGateController::step): approved →
+     * departed → returned, nothing after returned, rejected or cancelled. The current status is part
+     * of the update itself, so a double click, or the app at the same moment, cannot apply a step twice.
+     *
+     * @param  array{status: 'departed'|'returned', actual_return_at?: CarbonInterface}  $changes
+     */
+    private function moveAtGate(StudentOutpass $outpass, array $changes): bool
+    {
+        return StudentOutpass::whereKey($outpass->id)
+            ->where('status', self::GATE_STEP_FROM[$changes['status']])
+            ->update($changes) === 1;
+    }
+
+    /** Why the step was refused, from the pass's status now. */
+    private function refusal(StudentOutpass $outpass): string
+    {
+        return match ($outpass->refresh()->status) {
+            'pending' => 'This gate pass has not been approved yet.',
+            'approved' => 'The student has not left on this pass yet: mark the exit first.',
+            'departed' => 'This student has already left on this pass.',
+            'returned' => 'This gate pass is closed: the student has already returned.',
+            default => __('This gate pass was :status and can no longer be used at the gate.', ['status' => __($outpass->status)]),
+        };
+    }
+
     private function roster(): Roster
     {
         return app(Roster::class);
@@ -119,6 +150,6 @@ class OutpassController extends Controller
     /** Teachers may only issue or handle passes for students of their own sections. */
     private function authorizeStudent(User $user, Student $student): void
     {
-        abort_unless($this->roster()->canViewStudent($user, $student), 403, 'You can only handle gate passes for students in your classes.');
+        abort_unless($this->roster()->canViewStudent($user, $student), 403, __('You can only handle gate passes for students in your classes.'));
     }
 }

@@ -12,7 +12,9 @@ it('keeps teachers to gate passes of their own sections, and timetables away fro
     $s['g5a']->update(['class_teacher_id' => $staff->id]);
     $base = ['pass_type' => 'medical', 'reason' => 'Doctor', 'departure_at' => now(), 'expected_return_at' => now()->addHours(2)];
 
-    $this->actingAs($user)->get(route('admin.outpass.create'))->assertOk()->assertSee('Sita')->assertDontSee('Mina');
+    $this->actingAs($user)->get(route('admin.outpass.create'))->assertOk();
+    $this->actingAs($user)->getJson(route('admin.students.search', ['for' => 'outpass', 'q' => 'Testkumar']))
+        ->assertOk()->assertJsonPath('results.*.name', ['Sita Testkumar']);
     $this->actingAs($user)->post(route('admin.outpass.store'), [...$base, 'student_id' => $other->id])->assertForbidden();
     $this->actingAs($user)->post(route('admin.outpass.store'), [...$base, 'student_id' => $mine->id])->assertRedirect();
 

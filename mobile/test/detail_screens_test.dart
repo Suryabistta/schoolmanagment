@@ -69,6 +69,18 @@ void main() {
       expect(find.text('Sports day 2083'), findsOneWidget);
       expect(find.textContaining('Races and relays'), findsOneWidget);
       expect(find.byIcon(Icons.play_circle_fill), findsOneWidget);
+      // Screen readers hear each tile as a button with what it is.
+      final semantics = tester.ensureSemantics();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Photo 1 of 2, Relay')),
+        matchesSemantics(
+          isButton: true,
+          hasTapAction: true,
+          label: 'Photo 1 of 2, Relay',
+        ),
+      );
+      expect(find.bySemanticsLabel('Video 2 of 2'), findsOneWidget);
+      semantics.dispose();
 
       await tester.pumpWidget(
         harness(const NoticeDetailScreen(slug: 'missing'), app: app),

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\Homework\HomeworkController;
+use App\Http\Controllers\Admin\PrivateMediaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -21,5 +22,6 @@ Route::middleware('module:homework')->prefix('homework')->name('homework.')->gro
     Route::middleware('can:view-students')->group(function () {
         Route::get('/', [HomeworkController::class, 'index'])->name('index');
         Route::get('{homework}', [HomeworkController::class, 'show'])->name('show');
+        Route::get('{homework}/attachment', [PrivateMediaController::class, 'homeworkAttachment'])->name('attachment');
     });
 });

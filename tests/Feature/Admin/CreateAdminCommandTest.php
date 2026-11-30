@@ -7,7 +7,7 @@ it('creates a platform owner from the console', function () {
     $this->artisan('platform:create-owner')
         ->expectsQuestion('Full name', 'Platform Owner')
         ->expectsQuestion('Email address', 'owner@example.com')
-        ->expectsQuestion('Password (min 10 chars, upper & lower case, a number)', 'StrongPass123')
+        ->expectsQuestion('Password (at least 6 characters)', 'StrongPass123')
         ->assertSuccessful();
 
     $owner = User::withoutGlobalScopes()->firstWhere('email', 'owner@example.com');
@@ -18,7 +18,7 @@ it('refuses a weak password', function () {
     $this->artisan('platform:create-owner')
         ->expectsQuestion('Full name', 'X')
         ->expectsQuestion('Email address', 'x@example.com')
-        ->expectsQuestion('Password (min 10 chars, upper & lower case, a number)', 'weak')
+        ->expectsQuestion('Password (at least 6 characters)', 'weak')
         ->assertFailed();
 
     expect(User::withoutGlobalScopes()->count())->toBe(0);

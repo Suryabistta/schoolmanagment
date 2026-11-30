@@ -9,6 +9,7 @@ use App\Models\PushMessage;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\User;
+use App\Rules\ImagePixelLimit;
 use App\Services\MediaService;
 use App\Services\Messaging\ConversationService;
 use App\Services\Mobile\PortalAccess;
@@ -27,7 +28,7 @@ class PortalMessageController extends ApiController
     public function index(Request $request): JsonResponse
     {
         $role = $this->access->role($request);
-        abort_if($role === 'student' || $role === 'accountant', 403, 'Messages are between parents and teachers.');
+        abort_if(in_array($role, ['student', 'accountant', 'editor'], true), 403, 'Messages are between parents and teachers.');
         $account = $request->user();
         // Admins see every conversation in the school (read-only, for safeguarding).
         $list = Conversation::with(['student', 'guardian', 'teacher'])
@@ -88,7 +89,7 @@ class PortalMessageController extends ApiController
                 'mine' => $m->sender === $side,
                 'from' => $m->sender === 'guardian' ? $conversation->guardian?->name : $conversation->teacher?->name,
                 'body' => $m->body,
-                'photo_url' => $m->attachmentUrl(),
+                'photo_url' => $m->signedAttachmentUrl(),
                 'sent_bs' => NepaliDate::bs($m->created_at, 'Y-m-d').' '.$m->created_at->format('H:i'),
             ])->values(),
         ]]);
@@ -100,7 +101,7 @@ class PortalMessageController extends ApiController
         $role = $this->access->role($request);
         $data = $request->validate([
             'student' => ['required', 'integer'], 'guardian' => ['nullable', 'integer'], 'teacher' => ['nullable', 'integer'],
-            'body' => ['required_without:photo', 'nullable', 'string', 'max:2000'], 'photo' => self::PHOTO_RULES,
+            'body' => ['required_without:photo', 'nullable', 'string', 'max:2000'], 'photo' => $this->photoRules(),
         ]);
         $student = Student::findOrFail($data['student']);
         $account = $request->user();
@@ -120,7 +121,7 @@ class PortalMessageController extends ApiController
         $this->access->role($request);
         $side = $this->messages->sideOf($request->user(), $conversation) ?? abort(403, 'Only the parent and teacher in this conversation can write.');
         abort_unless($this->messages->isOpen($conversation), 422, 'This conversation is closed because the student, parent or teacher has changed. Start a new message instead.');
-        $data = $request->validate(['body' => ['required_without:photo', 'nullable', 'string', 'max:2000'], 'photo' => self::PHOTO_RULES]);
+        $data = $request->validate(['body' => ['required_without:photo', 'nullable', 'string', 'max:2000'], 'photo' => $this->photoRules()]);
         $this->messages->send($conversation, $side, $data['body'] ?? null, $this->storePhoto($request));
 
         return response()->json(['data' => ['sent' => true]], 201);
@@ -153,17 +154,21 @@ class PortalMessageController extends ApiController
         if (PushMessage::where('sent_by', $user->id)->where('created_at', '>=', now()->startOfDay())->count() >= self::BROADCASTS_PER_DAY) {
             throw ValidationException::withMessages(['body' => 'You have sent '.self::BROADCASTS_PER_DAY.' class notices today. Try again tomorrow.']);
         }
-        $message = $push->sendAnnouncement($data['title'], $data['body'], $user, section: $section);
+        // Delivered by the queue worker; "pending" here means accepted for sending.
+        $message = $push->queueAnnouncement($data['title'], $data['body'], $user, section: $section);
 
         return response()->json(['data' => ['status' => $message->status, 'audience' => $message->audienceLabel()]], 201);
     }
 
-    /** One photo per message: JPG/PNG/WebP/HEIC up to 5 MB, re-encoded (strips location data). */
-    private const PHOTO_RULES = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+    /** One photo per message: JPG/PNG/WebP up to 5 MB and 16 megapixels, re-encoded (strips location data). */
+    private function photoRules(): array
+    {
+        return ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', new ImagePixelLimit];
+    }
 
     private function storePhoto(Request $request): ?string
     {
-        return $request->hasFile('photo') ? app(MediaService::class)->storeImage($request->file('photo'), 'messages', 1600, 80) : null;
+        return $request->hasFile('photo') ? app(MediaService::class)->storeImage($request->file('photo'), 'messages', 1600, 80, MediaService::PRIVATE_DISK) : null;
     }
 
     /** @return array<string, mixed> */

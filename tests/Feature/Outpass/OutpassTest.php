@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\Gender;
+use App\Enums\StudentStatus;
 use App\Models\Student;
 use App\Models\StudentOutpass;
 use App\Services\ModuleManager;
@@ -22,14 +24,14 @@ it('allows admin to issue a student gate outpass', function () {
         'admission_no' => 'ADM-990',
         'first_name' => 'Pradeep',
         'last_name' => 'Karki',
-        'gender' => \App\Enums\Gender::Male,
-        'status' => \App\Enums\StudentStatus::Active,
+        'gender' => Gender::Male,
+        'status' => StudentStatus::Active,
         'admitted_on' => '2026-04-14',
     ]);
 
     $this->get(route('admin.outpass.create'))
         ->assertOk()
-        ->assertSee('Issue Student Gate Pass');
+        ->assertSee('Issue gate pass');
 
     $this->post(route('admin.outpass.store'), [
         'student_id' => $student->id,
@@ -40,7 +42,7 @@ it('allows admin to issue a student gate outpass', function () {
         'guardian_name' => 'Dipak Karki',
         'guardian_phone' => '9841555555',
     ])->assertRedirect(route('admin.outpass.index'))
-      ->assertSessionHas('status');
+        ->assertSessionHas('status');
 
     $this->assertDatabaseHas('student_outpasses', [
         'student_id' => $student->id,
@@ -57,8 +59,8 @@ it('tracks gate exit and return', function () {
         'admission_no' => 'ADM-991',
         'first_name' => 'Binod',
         'last_name' => 'Chaudhary',
-        'gender' => \App\Enums\Gender::Male,
-        'status' => \App\Enums\StudentStatus::Active,
+        'gender' => Gender::Male,
+        'status' => StudentStatus::Active,
         'admitted_on' => '2026-04-14',
     ]);
 
@@ -94,3 +96,28 @@ it('tracks gate exit and return', function () {
         ->assertSee('Binod Chaudhary')
         ->assertSee('Family visit');
 });
+
+it('refuses a gate step that does not follow approved, then left, then returned', function (string $status, string $step, string $message) {
+    $this->actingAs(schoolAdmin());
+    $student = makeStudent('Binod', $this->s['g5a'], $this->s['year']);
+    $outpass = StudentOutpass::create([
+        'student_id' => $student->id, 'pass_type' => 'day_outpass', 'reason' => 'Family visit', 'status' => $status,
+        'departure_at' => now()->subHours(3), 'expected_return_at' => now()->subHour(),
+        'actual_return_at' => $status === 'returned' ? now()->subHour() : null,
+    ]);
+    $before = $outpass->fresh()->only(['status', 'actual_return_at']);
+
+    $this->from(route('admin.outpass.index'))->post(route($step, $outpass))
+        ->assertRedirect(route('admin.outpass.index'))
+        ->assertSessionHas('error', $message);
+
+    expect($outpass->fresh()->only(['status', 'actual_return_at']))->toEqual($before);
+})->with([
+    'leave again after returning' => ['returned', 'admin.outpass.depart', 'This gate pass is closed: the student has already returned.'],
+    'leave twice' => ['departed', 'admin.outpass.depart', 'This student has already left on this pass.'],
+    'leave before approval' => ['pending', 'admin.outpass.depart', 'This gate pass has not been approved yet.'],
+    'leave on a rejected pass' => ['rejected', 'admin.outpass.depart', 'This gate pass was rejected and can no longer be used at the gate.'],
+    'return before leaving' => ['approved', 'admin.outpass.return', 'The student has not left on this pass yet: mark the exit first.'],
+    'return twice' => ['returned', 'admin.outpass.return', 'This gate pass is closed: the student has already returned.'],
+    'return on a cancelled pass' => ['cancelled', 'admin.outpass.return', 'This gate pass was cancelled and can no longer be used at the gate.'],
+]);

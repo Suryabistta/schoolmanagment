@@ -1,14 +1,17 @@
+{{-- Sent to whatever address the form gave, so it repeats nothing the sender wrote (no phishing text from "the school"). --}}
 <x-mail::message>
-# Thank you, {{ $isAdmission ? $inquiry->guardian_name : $inquiry->name }}
+# {{ __('Thank you for contacting :school', ['school' => $site['school_name']]) }}
 
-We have received your {{ $isAdmission ? 'admission inquiry for '.$inquiry->student_name : 'message' }}.
-Your reference number is **{{ $inquiry->reference }}**. Please mention it if you contact us.
+{{ $isAdmission ? __('We have received your admission inquiry.') : __('We have received your message.') }}
+{{ __('Your reference number is **:reference**. Please mention it if you contact us.', ['reference' => $inquiry->reference]) }}
 
-Our office will get back to you as soon as possible{{ $site['office_hours'] ? ' during office hours ('.$site['office_hours'].')' : '' }}.
+{{ $site['office_hours'] ? __('Our office will get back to you as soon as possible during office hours (:hours).', ['hours' => $site['office_hours']]) : __('Our office will get back to you as soon as possible.') }}
 
 @if ($site['phone'])
-If it is urgent, call us on {{ $site['phone'] }}.
+{{ __('If it is urgent, call us on :phone.', ['phone' => $site['phone']]) }}
 @endif
+
+{{ __('If you did not contact us, you can ignore this email.') }}
 
 {{ $site['school_name'] }}
 </x-mail::message>

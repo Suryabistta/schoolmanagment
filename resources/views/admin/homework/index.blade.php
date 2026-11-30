@@ -1,148 +1,99 @@
 @extends('layouts.admin')
 
-@section('title', 'Daily Homework & Digital Diary')
+@section('title', __('Homework'))
 @section('breadcrumbs')
-    <x-admin.crumbs :items="[['label' => 'Homework']]" />
+    <x-admin.crumbs :items="[['label' => __('Homework')]]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Daily Homework & Digital Diary" description="Assign and review daily class homework with Nepali BS due dates and attachments.">
+    @php $filtered = request()->hasAny(['school_class_id', 'status', 'search']); @endphp
+
+    <x-admin.page-header :title="__('Homework')">
         @can('manage-homework')
-            <a href="{{ route('admin.homework.create') }}" class="btn btn-primary">
-                <x-heroicon-o-plus class="size-4" aria-hidden="true" />
-                <span>Assign Homework</span>
-            </a>
+            <a href="{{ route('admin.homework.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Assign homework') }}</a>
         @endcan
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-4 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800 border border-emerald-200">
-            {{ session('status') }}
+    <form method="GET" action="{{ route('admin.homework.index') }}" class="toolbar" role="search">
+        <div class="toolbar-search">
+            <x-heroicon-o-magnifying-glass class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <label for="search" class="sr-only">{{ __('Search title / instruction') }}</label>
+            <input type="search" name="search" id="search" value="{{ request('search') }}" placeholder="{{ __('Search title / instruction') }}" maxlength="100" class="form-input">
         </div>
-    @endif
-
-    {{-- Filters --}}
-    <div class="card mb-6 p-4">
-        <form method="GET" action="{{ route('admin.homework.index') }}" class="flex flex-wrap items-end gap-3">
-            <div class="w-full sm:w-48">
-                <label for="school_class_id" class="form-label">Class</label>
-                <select name="school_class_id" id="school_class_id" class="form-select w-full" onchange="this.form.submit()">
-                    <option value="">All Classes</option>
-                    @foreach ($classes as $c)
-                        <option value="{{ $c->id }}" @selected(request('school_class_id') == $c->id)>
-                            {{ $c->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="w-full sm:w-48">
-                <label for="status" class="form-label">Status</label>
-                <select name="status" id="status" class="form-select w-full" onchange="this.form.submit()">
-                    <option value="">All Statuses</option>
-                    <option value="assigned" @selected(request('status') === 'assigned')>Assigned</option>
-                    <option value="reviewed" @selected(request('status') === 'reviewed')>Reviewed</option>
-                    <option value="closed" @selected(request('status') === 'closed')>Closed</option>
-                </select>
-            </div>
-
-            <div class="w-full sm:w-64">
-                <label for="search" class="form-label">Search title / instruction</label>
-                <input type="text" name="search" id="search" value="{{ request('search') }}" placeholder="Search..." class="form-input w-full">
-            </div>
-
-            <div>
-                <button type="submit" class="btn btn-secondary">Filter</button>
-                @if (request()->hasAny(['school_class_id', 'status', 'search']))
-                    <a href="{{ route('admin.homework.index') }}" class="btn btn-ghost text-xs">Clear</a>
-                @endif
-            </div>
-        </form>
-    </div>
+        <label for="school_class_id" class="sr-only">{{ __('Class') }}</label>
+        <select name="school_class_id" id="school_class_id" class="form-select" data-auto-submit>
+            <option value="">{{ __('All classes') }}</option>
+            @foreach ($classes as $c)
+                <option value="{{ $c->id }}" @selected(request('school_class_id') == $c->id)>{{ $c->name }}</option>
+            @endforeach
+        </select>
+        <label for="status" class="sr-only">{{ __('Status') }}</label>
+        <select name="status" id="status" class="form-select" data-auto-submit>
+            <option value="">{{ __('Any status') }}</option>
+            <option value="assigned" @selected(request('status') === 'assigned')>{{ __('Assigned') }}</option>
+            <option value="reviewed" @selected(request('status') === 'reviewed')>{{ __('Reviewed') }}</option>
+            <option value="closed" @selected(request('status') === 'closed')>{{ __('Closed') }}</option>
+        </select>
+        <button type="submit" class="btn btn-secondary">{{ __('Filter') }}</button>
+        @if ($filtered)
+            <a href="{{ route('admin.homework.index') }}" class="btn btn-ghost">{{ __('Clear') }}</a>
+        @endif
+    </form>
 
     @if ($homeworkList->isEmpty())
-        <x-admin.empty title="No homework assigned yet" description="Click 'Assign Homework' to publish daily assignments." icon="book-open" />
+        @if ($filtered)
+            <x-admin.empty :title="__('No homework matches these filters')" icon="book-open" />
+        @else
+            <x-admin.empty :title="__('No homework assigned yet')" icon="book-open" :action="auth()->user()->can('manage-homework') ? route('admin.homework.create') : null" :action-label="__('Assign homework')" />
+        @endif
     @else
-        <div class="card overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full border-collapse text-left text-sm">
-                    <thead>
-                        <tr class="border-b border-border bg-slate-50 text-xs font-semibold uppercase tracking-wider text-muted">
-                            <th class="px-4 py-3">Class & Section</th>
-                            <th class="px-4 py-3">Subject</th>
-                            <th class="px-4 py-3">Assignment Title</th>
-                            <th class="px-4 py-3">Due Date (BS / AD)</th>
-                            <th class="px-4 py-3">Teacher</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border">
-                        @foreach ($homeworkList as $item)
-                            <tr class="hover:bg-slate-50/50">
-                                <td class="px-4 py-3 font-semibold text-ink whitespace-nowrap">
-                                    {{ $item->schoolClass->name }} (Sec {{ $item->section->name }})
-                                </td>
-                                <td class="px-4 py-3 text-ink">
-                                    <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800">
-                                        {{ $item->subject->name }}
-                                    </span>
-                                </td>
-                                <td class="px-4 py-3">
-                                    <a href="{{ route('admin.homework.show', $item) }}" class="font-medium text-primary hover:underline">
-                                        {{ $item->title }}
-                                    </a>
-                                    @if ($item->attachment)
-                                        <span class="inline-flex items-center text-xs text-muted ml-1" title="Has attachment">
-                                            📎
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3 whitespace-nowrap text-xs">
-                                    <div class="font-medium text-ink">{{ $item->due_on_bs ?? '—' }} BS</div>
-                                    <div class="text-2xs text-muted">{{ $item->due_on->format('Y-m-d') }} AD</div>
-                                </td>
-                                <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
-                                    {{ $item->teacher->name }}
-                                </td>
-                                <td class="px-4 py-3 whitespace-nowrap">
-                                    @if ($item->status === 'reviewed')
-                                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
-                                            Reviewed
-                                        </span>
-                                    @elseif ($item->status === 'closed')
-                                        <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                                            Closed
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 border border-amber-200">
-                                            Assigned
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <div class="flex items-center justify-end gap-2">
-                                        <a href="{{ route('admin.homework.show', $item) }}" class="text-xs font-medium text-primary hover:underline">
-                                            View
-                                        </a>
-                                        @can('manage-homework')
-                                            <a href="{{ route('admin.homework.edit', $item) }}" class="text-xs font-medium text-slate-600 hover:underline">
-                                                Edit
-                                            </a>
-                                        @endcan
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-
-            @if ($homeworkList->hasPages())
-                <div class="border-t border-border px-4 py-3">
-                    {{ $homeworkList->links() }}
-                </div>
-            @endif
-        </div>
+        <x-admin.table>
+            <x-slot:head>
+                <tr>
+                    <th class="px-4 py-3 font-medium">{{ __('Title') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Class and section') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Subject') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Due by') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Teacher') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Status') }}</th>
+                    <th class="px-4 py-3 font-medium"><span class="sr-only">{{ __('Actions') }}</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($homeworkList as $item)
+                <tr>
+                    <td class="px-4 py-3">
+                        <a href="{{ route('admin.homework.show', $item) }}" class="font-medium text-ink hover:text-brand">{{ $item->title }}</a>
+                        @if ($item->attachment)
+                            <x-heroicon-o-paper-clip class="ml-1 inline size-4 align-text-bottom text-muted" aria-hidden="true" /><span class="sr-only">{{ __('Has attachment') }}</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-ink">{{ __(':class (Sec :section)', ['class' => $item->schoolClass->name, 'section' => $item->section->name]) }}</td>
+                    <td class="px-4 py-3 text-ink">{{ $item->subject->name }}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="block text-ink">{{ \App\Support\NepaliDate::format($item->due_on, 'bs') }}</span>
+                        <span class="block text-xs text-muted">{{ \App\Support\NepaliDate::format($item->due_on, 'ad') }}</span>
+                    </td>
+                    <td class="px-4 py-3 text-muted">{{ $item->teacher->name }}</td>
+                    <td class="px-4 py-3">
+                        @if ($item->status === 'reviewed')
+                            <span class="badge badge-success">{{ __('Reviewed') }}</span>
+                        @elseif ($item->status === 'closed')
+                            <span class="badge badge-neutral">{{ __('Closed') }}</span>
+                        @else
+                            <span class="badge badge-warning">{{ __('Assigned') }}</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex justify-end gap-3">
+                            <a href="{{ route('admin.homework.show', $item) }}" class="link-action">{{ __('View') }}</a>
+                            @can('manage-homework')
+                                <a href="{{ route('admin.homework.edit', $item) }}" class="link-action">{{ __('Edit') }}</a>
+                            @endcan
+                        </div>
+                    </td>
+                </tr>
+            @endforeach
+        </x-admin.table>
+        <div class="mt-6">{{ $homeworkList->links() }}</div>
     @endif
 @endsection

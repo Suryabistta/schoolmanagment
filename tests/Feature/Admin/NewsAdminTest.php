@@ -75,6 +75,15 @@ it('validates input', function () {
     $this->post('/admin/news', ['title' => 'X', 'slug' => 'taken', 'status' => 'draft'])->assertSessionHasErrors('slug');
 });
 
+it('rejects a featured image with more pixels than can be decoded, however small the file', function () {
+    Storage::fake('public');
+
+    $this->post('/admin/news', ['title' => 'Sports week', 'status' => 'draft', 'featured_image' => pngDeclaring(8000, 8000)])
+        ->assertSessionHasErrors(['featured_image' => 'The featured image is too large to process. Use an image of at most 16 megapixels (for example 4000 × 4000 pixels), with no side longer than 8000 pixels.']);
+
+    expect(NewsArticle::count())->toBe(0)->and(Storage::disk('public')->allFiles())->toBeEmpty();
+});
+
 it('updates an article and replaces its image', function () {
     Storage::fake('public');
     $this->post('/admin/news', ['title' => 'Original', 'status' => 'draft', 'featured_image' => UploadedFile::fake()->image('a.jpg')]);

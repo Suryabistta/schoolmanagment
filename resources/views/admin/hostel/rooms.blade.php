@@ -1,111 +1,80 @@
 @extends('layouts.admin')
 
-@section('title', 'Rooms in ' . $building->name)
+@section('title', __('Rooms in :building', ['building' => $building->name]))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Hostel', 'url' => route('admin.hostel.index')],
+        ['label' => __('Hostel'), 'url' => route('admin.hostel.index')],
         ['label' => $building->name]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="{{ $building->name }} - Rooms &amp; Beds" description="Warden: {{ $building->warden_name }} ({{ $building->warden_phone }})">
-        <a href="{{ route('admin.hostel.index') }}" class="btn btn-secondary">Back to Hostels</a>
+    @php($roomTypes = ['single' => __('Single Bed'), 'double' => __('Double Sharing (2 Beds)'), 'triple' => __('Triple Sharing (3 Beds)'), 'dormitory' => __('Dormitory (4+ Beds)')])
+    <x-admin.page-header :title="$building->name" :description="__('Warden: :name (:phone)', ['name' => $building->warden_name, 'phone' => $building->warden_phone])">
+        <a href="{{ route('admin.hostel.buildings.edit', $building) }}" class="btn btn-secondary">{{ __('Edit building') }}</a>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
+    <form method="POST" action="{{ route('admin.hostel.rooms.store', $building) }}" class="card mb-6 flex flex-wrap items-end gap-3 p-5">
+        @csrf
+        <div class="w-[calc(50%-0.375rem)] sm:w-32">
+            <label for="room_no" class="form-label required">{{ __('Room no.') }}</label>
+            <input type="text" name="room_no" id="room_no" value="{{ old('room_no') }}" maxlength="20" placeholder="101" class="form-input tabular-nums" required @error('room_no') aria-invalid="true" @enderror>
         </div>
+        <div class="w-[calc(50%-0.375rem)] sm:w-28">
+            <label for="total_beds" class="form-label required">{{ __('Beds') }}</label>
+            <input type="number" name="total_beds" id="total_beds" value="{{ old('total_beds', 4) }}" min="1" max="20" class="form-input tabular-nums" required @error('total_beds') aria-invalid="true" @enderror>
+        </div>
+        <div class="w-full sm:w-auto sm:min-w-56 sm:flex-1">
+            <label for="room_type" class="form-label required">{{ __('Arrangement') }}</label>
+            <select name="room_type" id="room_type" class="form-select w-full" required>
+                @foreach ($roomTypes as $value => $label)
+                    <option value="{{ $value }}" @selected(old('room_type', 'dormitory') === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="w-full sm:w-44">
+            <label for="monthly_fee" class="form-label required">{{ __('Monthly fee (NPR)') }}</label>
+            <input type="number" step="0.01" min="0" name="monthly_fee" id="monthly_fee" value="{{ old('monthly_fee', '8000.00') }}" class="form-input tabular-nums" required @error('monthly_fee') aria-invalid="true" @enderror>
+        </div>
+        <button type="submit" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Add room') }}</button>
+    </form>
+
+    @if ($building->rooms->isEmpty())
+        <x-admin.empty :title="__('No rooms yet')" icon="home-modern">{{ __('Add the first room with the form above.') }}</x-admin.empty>
+    @else
+        <x-admin.table>
+            <x-slot:head>
+                <tr>
+                    <th class="px-4 py-3 font-medium">{{ __('Room') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Arrangement') }}</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ __('Beds taken') }}</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ __('Monthly fee') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Occupants') }}</th>
+                    <th class="px-4 py-3 font-medium"><span class="sr-only">{{ __('Actions') }}</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($building->rooms as $rm)
+                @php($activeAllocs = $rm->allocations->where('status', 'allocated'))
+                <tr>
+                    <td class="px-4 py-3 font-medium text-ink tabular-nums">{{ $rm->room_no }}</td>
+                    <td class="px-4 py-3 text-muted">{{ __(ucfirst($rm->room_type)) }}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                        <span @class(['font-medium', 'text-red-700' => $activeAllocs->count() >= $rm->total_beds, 'text-ink' => $activeAllocs->count() < $rm->total_beds])>{{ $activeAllocs->count() }}</span>
+                        <span class="text-muted">/ {{ $rm->total_beds }}</span>
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ \App\Services\Fees\Money::rupees($rm->monthly_fee) }}</td>
+                    <td class="px-4 py-3">
+                        @forelse ($activeAllocs as $alloc)
+                            <span class="block">{{ __('Bed :bed: :name', ['bed' => $alloc->bed_no, 'name' => $alloc->student?->fullName()]) }}</span>
+                        @empty
+                            <span class="text-muted">{{ __('All beds vacant') }}</span>
+                        @endforelse
+                    </td>
+                    <td class="px-4 py-3">@if ($activeAllocs->isEmpty())<div class="flex justify-end gap-3">
+                            <x-admin.delete-button :action="route('admin.hostel.rooms.destroy', [$building, $rm])" :label="__('Remove')" what="{{ __('Room :room', ['room' => $rm->room_no]) }}" :confirm="__('Remove this room?')" />
+                        </div>@endif</td>
+                </tr>
+            @endforeach
+        </x-admin.table>
     @endif
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="card p-6 h-fit">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">Add Room to Building</h3>
-
-            <form method="POST" action="{{ route('admin.hostel.rooms.store', $building) }}" class="space-y-4">
-                @csrf
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="room_no" class="form-label required">Room Number</label>
-                        <input type="text" name="room_no" id="room_no" placeholder="101" class="form-input w-full font-mono font-bold" required>
-                    </div>
-                    <div>
-                        <label for="total_beds" class="form-label required">Total Beds</label>
-                        <input type="number" name="total_beds" id="total_beds" value="4" min="1" max="20" class="form-input w-full font-mono" required>
-                    </div>
-                </div>
-
-                <div>
-                    <label for="room_type" class="form-label required">Room Arrangement</label>
-                    <select name="room_type" id="room_type" class="form-select w-full" required>
-                        <option value="single">Single Bed</option>
-                        <option value="double">Double Sharing (2 Beds)</option>
-                        <option value="triple">Triple Sharing (3 Beds)</option>
-                        <option value="dormitory" selected>Dormitory (4+ Beds)</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label for="monthly_fee" class="form-label required">Monthly Boarding Fee (NPR)</label>
-                    <input type="number" step="0.01" name="monthly_fee" id="monthly_fee" value="8000.00" class="form-input w-full font-mono font-bold" required>
-                </div>
-
-                <button type="submit" class="btn btn-primary w-full mt-2">
-                    Add Room
-                </button>
-            </form>
-        </div>
-
-        <div class="lg:col-span-2 card p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">Room List</h3>
-
-            @if ($building->rooms->isEmpty())
-                <p class="text-xs text-muted">No rooms added to this building yet.</p>
-            @else
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">
-                                <th class="py-2.5 px-3">Room No</th>
-                                <th class="py-2.5 px-3">Type</th>
-                                <th class="py-2.5 px-3 text-center">Beds (Occ / Tot)</th>
-                                <th class="py-2.5 px-3 text-right">Fee (NPR)</th>
-                                <th class="py-2.5 px-3">Occupants</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border">
-                            @foreach ($building->rooms as $rm)
-                                @php
-                                    $activeAllocs = $rm->allocations->where('status', 'allocated');
-                                @endphp
-                                <tr>
-                                    <td class="py-2.5 px-3 font-mono font-bold text-slate-800">{{ $rm->room_no }}</td>
-                                    <td class="py-2.5 px-3 text-xs capitalize text-slate-600">{{ $rm->room_type }}</td>
-                                    <td class="py-2.5 px-3 text-center text-xs font-mono">
-                                        <span class="{{ $activeAllocs->count() >= $rm->total_beds ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold' }}">
-                                            {{ $activeAllocs->count() }}
-                                        </span>
-                                        <span class="text-muted">/ {{ $rm->total_beds }}</span>
-                                    </td>
-                                    <td class="py-2.5 px-3 text-right font-mono text-xs font-semibold">
-                                        Rs. {{ number_format($rm->monthly_fee, 2) }}
-                                    </td>
-                                    <td class="py-2.5 px-3 text-2xs text-muted">
-                                        @forelse ($activeAllocs as $alloc)
-                                            <div>&bull; Bed {{ $alloc->bed_no }}: {{ $alloc->student?->fullName() }}</div>
-                                        @empty
-                                            <span class="text-emerald-600 font-medium">All beds vacant</span>
-                                            <div><form method="POST" action="{{ route('admin.hostel.rooms.destroy', [$building, $rm]) }}" class="inline" onsubmit="return confirm('Remove this room?')">@csrf @method('DELETE')<button class="text-xs font-medium text-red-700 hover:underline">Remove room</button></form></div>
-                                        @endforelse
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </div>
-    </div>
 @endsection

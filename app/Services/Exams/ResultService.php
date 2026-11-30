@@ -18,12 +18,16 @@ use Illuminate\Support\Collection;
  *  - annual(): every term of the year with weightage > 0, combined per component as
  *    Σ(weightage × percentage) / Σ(weightage). Missing marks count as 0.
  *
+ * Each student is graded only on the subjects they take: compulsory ones plus their chosen
+ * electives (Electives). A student still missing a required elective choice has the result
+ * withheld (no GPA, no rank) and listed in StudentResult::$missingElectives.
+ *
  * Rank is within the section: by GPA, then percentage; equal results share a rank (1, 1, 3).
  * Students with any NG subject have no GPA and no rank.
  */
 class ResultService
 {
-    public function __construct(private Roster $roster, private GradeCalculator $grades) {}
+    public function __construct(private Roster $roster, private GradeCalculator $grades, private Electives $electives) {}
 
     /** @return Collection<int, Subject> */
     public function subjectsFor(Section $section): Collection
@@ -65,19 +69,23 @@ class ResultService
         $subjects = $this->subjectsFor($section);
         $enrollments = $this->roster->enrollmentsIn($section, $year);
         $totalWeight = $terms->count() === 1 ? 1 : max(1, $terms->sum('weightage'));
+        $choices = $subjects->contains(fn (Subject $s) => $s->isElective()) ? $this->electives->choicesFor($enrollments->pluck('id')) : [];
 
         $marks = $terms->isEmpty() || $enrollments->isEmpty() ? collect() : Mark::whereIn('exam_term_id', $terms->pluck('id'))
             ->whereIn('enrollment_id', $enrollments->pluck('id'))
             ->get()
             ->groupBy(fn (Mark $m) => $m->enrollment_id.':'.$m->subject_id);
 
-        $results = $enrollments->map(function (Enrollment $enrollment) use ($subjects, $terms, $marks, $totalWeight) {
+        $results = $enrollments->map(function (Enrollment $enrollment) use ($subjects, $terms, $marks, $totalWeight, $choices) {
+            $chosen = $choices[$enrollment->id] ?? [];
+            $taken = $this->electives->subjectsTaken($subjects, $chosen);
+            $missingElectives = $this->electives->missingChoices($subjects, $chosen);
             $rows = [];
             $obtained = 0.0;
             $full = 0.0;
             $complete = $terms->isNotEmpty();
 
-            foreach ($subjects as $subject) {
+            foreach ($taken as $subject) {
                 $byTerm = ($marks[$enrollment->id.':'.$subject->id] ?? collect())->keyBy('exam_term_id');
                 $theoryPct = 0.0;
                 $practicalPct = 0.0;
@@ -85,7 +93,7 @@ class ResultService
                 foreach ($terms as $term) {
                     $weight = $terms->count() === 1 ? 1 : $term->weightage;
                     $mark = $byTerm[$term->id] ?? null;
-                    if (! $mark || (! $mark->absent && $mark->theory === null)) {
+                    if (! $mark?->isCompleteFor($subject)) {
                         $complete = false;
                     }
                     $absent = $absent || (bool) $mark?->absent;
@@ -109,9 +117,12 @@ class ResultService
                 $full += $subject->fullMarks();
             }
 
-            $gpa = $subjects->isEmpty() ? null : $this->grades->gpa($subjects->map(fn (Subject $s) => [$rows[$s->id]['grade'], $s->credit_hours]));
+            $gpa = $taken->isEmpty() || $missingElectives !== [] ? null : $this->grades->gpa($taken->map(fn (Subject $s) => [$rows[$s->id]['grade'], $s->credit_hours]));
 
-            return new StudentResult($enrollment, $rows, round($obtained, 2), $full, $gpa, $this->grades->forGpa($gpa), $complete && $subjects->isNotEmpty());
+            return new StudentResult(
+                $enrollment, $rows, round($obtained, 2), $full, $gpa, $this->grades->forGpa($gpa),
+                $complete && $taken->isNotEmpty() && $missingElectives === [], missingElectives: $missingElectives,
+            );
         });
 
         $this->rank($results);

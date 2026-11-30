@@ -3,6 +3,8 @@
 use App\Enums\SchoolStatus;
 use App\Models\SchoolDomain;
 use App\Tenancy\HostResolver;
+use Illuminate\Cache\Events\KeyWritten;
+use Illuminate\Support\Facades\Event;
 
 it('serves a school on its subdomain', function () {
     $this->get('http://test.localhost/')->assertOk()->assertSee('Test School');
@@ -19,6 +21,30 @@ it('serves a school on a verified custom domain only', function () {
     $domain->update(['verified_at' => now()]);
     HostResolver::forget('www.test-school.edu.np');
     $this->get('http://www.test-school.edu.np/')->assertOk()->assertSee('Test School');
+});
+
+it('does not cache unknown hosts, so a domain works as soon as it is verified', function () {
+    $domain = SchoolDomain::create(['school_id' => $this->school->id, 'domain' => 'new-school.edu.np']);
+    Event::fake([KeyWritten::class]);
+
+    $this->get('http://new-school.edu.np/')->assertNotFound();
+    $this->get('http://random-host.example.com/')->assertNotFound();
+    $this->get('http://nope.localhost/')->assertNotFound();
+    Event::assertNotDispatched(KeyWritten::class);
+
+    $domain->update(['verified_at' => now()]);
+    $this->get('http://new-school.edu.np/')->assertOk()->assertSee('Test School');
+});
+
+it('keeps serving a known host from the cache until it is forgotten', function () {
+    $domain = SchoolDomain::create(['school_id' => $this->school->id, 'domain' => 'cached-school.edu.np', 'verified_at' => now()]);
+    $this->get('http://cached-school.edu.np/')->assertOk();
+
+    $domain->delete();
+    $this->get('http://cached-school.edu.np/')->assertOk();
+
+    HostResolver::forget('Cached-School.edu.np.');
+    $this->get('http://cached-school.edu.np/')->assertNotFound();
 });
 
 it('redirects the subdomain to the primary custom domain', function () {

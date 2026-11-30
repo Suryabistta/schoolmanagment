@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - Console host → no school; only console routes will accept the request.
  * - School subdomain / verified custom domain → that school.
  * - Subdomain of a school that has a verified primary custom domain → 301 to the custom domain.
- * - Suspended school → 503 page. Unknown host → 404.
+ * - Suspended school → 503 page. Closed school → 410 "closed" page (503 on the API). Unknown host → 404.
  */
 class IdentifyTenant
 {
@@ -36,6 +36,16 @@ class IdentifyTenant
         }
 
         $isApi = $request->is('api/*');
+
+        // Closed from the console (offboarding): nothing of the school is served while it waits to be purged.
+        // The API keeps 503, which the app already shows as "unavailable"; school_status tells it why.
+        if ($resolved->isClosed()) {
+            if ($isApi) {
+                return response()->json(['message' => __('This school has closed its account.'), 'school_status' => 'closed'], 503);
+            }
+
+            return response()->view('errors.school-closed', ['school' => $resolved], 410);
+        }
 
         if (! $resolved->isAccessible()) {
             if ($isApi) {

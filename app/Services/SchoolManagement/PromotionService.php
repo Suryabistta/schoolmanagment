@@ -9,6 +9,8 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
 use App\Services\AuditLogger;
+use App\Services\Exams\Electives;
+use App\Services\Push\PushService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -17,10 +19,11 @@ use Illuminate\Validation\ValidationException;
  * (to-year, class[, section]). Without a target section, each student goes to the
  * section with the same name in the target class (A → A), else the class's first section.
  * Passing no target class graduates them instead (status "graduated", no new enrollment).
+ * Elective choices carry over to matching electives of the target class (Electives::carryOver).
  */
 class PromotionService
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private Electives $electives) {}
 
     /**
      * @param  list<int>|null  $studentIds  null = every active student in the source
@@ -56,6 +59,7 @@ class PromotionService
         DB::transaction(function () use ($sources, $toYear, $toClass, $toSection, $keepRollNumbers, &$result) {
             if (! $toClass) {
                 Student::whereIn('id', $sources->pluck('student_id'))->update(['status' => StudentStatus::Graduated->value]);
+                PushService::rotateStudentTopics($sources->pluck('student_id'));
                 $result['graduated'] = $sources->count();
 
                 return;
@@ -65,6 +69,7 @@ class PromotionService
             if ($targetSections->isEmpty()) {
                 throw ValidationException::withMessages(['to_class_id' => 'The target class has no sections yet. Add a section first.']);
             }
+            $promoted = [];
             $alreadyEnrolled = Enrollment::inYear($toYear)->whereIn('student_id', $sources->pluck('student_id'))->pluck('student_id')->flip();
             $usedRolls = Enrollment::inYear($toYear)->whereIn('section_id', $targetSections->pluck('id'))->whereNotNull('roll_no')
                 ->get(['section_id', 'roll_no'])->groupBy('section_id')->map(fn ($g) => $g->pluck('roll_no')->flip()->all())->all();
@@ -90,7 +95,7 @@ class PromotionService
                     $usedRolls[$section->id][$roll] = true;
                 }
 
-                Enrollment::create([
+                $promoted[$source->id] = Enrollment::create([
                     'student_id' => $source->student_id,
                     'academic_year_id' => $toYear->id,
                     'school_class_id' => $toClass->id,
@@ -99,6 +104,9 @@ class PromotionService
                 ]);
                 $result['promoted']++;
             }
+
+            // Elective subjects carry over when the new class has the same subject (docs/07-EXAMS.md).
+            $this->electives->carryOver($promoted, $toClass);
         });
 
         $this->audit->log('students.promoted', $toYear, [

@@ -44,6 +44,19 @@ return [
             'after_commit' => false,
         ],
 
+        // Whole-school data exports (App\Jobs\BuildSchoolDataExport) can run for many minutes, longer than the
+        // default worker's 75 seconds: they get their own queue and worker (DATA_EXPORT_QUEUE_CONNECTION=exports,
+        // see docs/02-SETUP.md). retry_after stays above privacy.export_timeout so a running export is never
+        // handed to a second worker.
+        'exports' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'exports',
+            'retry_after' => (int) env('DATA_EXPORT_QUEUE_RETRY_AFTER', 3900),
+            'after_commit' => false,
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),

@@ -36,17 +36,21 @@ class AnnouncementController extends Controller
 
         $sent = 0;
         if ($request->boolean('email')) {
+            // Bcc batches per language, so each admin gets the email in their own (User::preferredLocale()).
             User::withoutGlobalScope(UserScope::class)->whereNotNull('school_id')
-                ->where('role', Role::SchoolAdmin->value)->where('is_active', true)
+                ->where('role', Role::SchoolAdmin->value)->where('is_active', true)->whereNotNull('email')
                 ->whereHas('school', fn ($q) => $q->where('status', '!=', 'suspended'))
-                ->pluck('email')->unique()->chunk(50)
-                ->each(function ($emails) use ($announcement, &$sent) {
-                    Mail::to(config('mail.from.address'))->bcc($emails->all())->queue(new PlatformAnnouncementMail($announcement));
-                    $sent += $emails->count();
+                ->get(['id', 'email', 'locale'])
+                ->groupBy(fn (User $admin) => $admin->preferredLocale())
+                ->each(function ($admins, string $locale) use ($announcement, &$sent) {
+                    $admins->pluck('email')->unique()->chunk(50)->each(function ($emails) use ($announcement, $locale, &$sent) {
+                        Mail::to(config('mail.from.address'))->bcc($emails->all())->locale($locale)->queue(new PlatformAnnouncementMail($announcement));
+                        $sent += $emails->count();
+                    });
                 });
         }
 
-        return back()->with('success', 'Announcement published'.($sent ? " and emailed to {$sent} school admins." : '.'));
+        return back()->with('success', $sent ? __('Announcement published and emailed to :count school admins.', ['count' => $sent]) : __('Announcement published.'));
     }
 
     public function destroy(PlatformAnnouncement $announcement): RedirectResponse

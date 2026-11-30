@@ -5,7 +5,6 @@ namespace App\Http\Requests\Admin\Exams;
 use App\Http\Requests\Admin\Concerns\AcceptsBsDates;
 use App\Http\Requests\Admin\Concerns\SchoolRules;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class ExamTermRequest extends FormRequest
 {
@@ -22,7 +21,7 @@ class ExamTermRequest extends FormRequest
 
         return [
             'academic_year_id' => [$term ? 'prohibited' : 'required', 'integer', $this->existsInSchool('academic_years')],
-            'name' => ['required', 'string', 'max:100', Rule::unique('exam_terms')->where('academic_year_id', $term?->academic_year_id ?? $this->integer('academic_year_id'))->ignore($term)],
+            'name' => ['required', 'string', 'max:100', $this->uniqueInSchool('exam_terms', 'name', $term)->where('academic_year_id', $term?->academic_year_id ?? $this->integer('academic_year_id'))],
             'name_np' => ['nullable', 'string', 'max:100'],
             'weightage' => ['required', 'integer', 'min:0', 'max:100'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
@@ -33,6 +32,6 @@ class ExamTermRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['name.unique' => 'This year already has an exam with that name.', ...$this->bsDateMessages(['starts_on', 'result_on'])];
+        return ['name.unique' => __('This year already has an exam with that name.'), ...$this->bsDateMessages(['starts_on', 'result_on'])];
     }
 }

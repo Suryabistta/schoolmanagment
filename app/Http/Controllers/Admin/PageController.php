@@ -97,7 +97,7 @@ class PageController extends Controller
     public function destroy(Page $page): RedirectResponse
     {
         $this->authorize('delete', $page);
-        abort_if(self::isCore($page), 403, 'This page is used by the website and cannot be deleted. Move it to drafts instead.');
+        abort_if(self::isCore($page), 403, __('This page is used by the website and cannot be deleted. Move it to drafts instead.'));
 
         $this->content->delete($page);
 

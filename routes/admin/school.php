@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\PrivateMediaController;
 use App\Http\Controllers\Admin\School\AcademicYearController;
 use App\Http\Controllers\Admin\School\CertificateController;
 use App\Http\Controllers\Admin\School\GuardianAppPinController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Admin\School\StudentAppPinController;
 use App\Http\Controllers\Admin\School\StudentController;
 use App\Http\Controllers\Admin\School\StudentIdCardController;
 use App\Http\Controllers\Admin\School\StudentImportController;
+use App\Http\Controllers\Admin\School\StudentSearchController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -46,6 +48,11 @@ Route::middleware('module:students')->group(function () {
         Route::post('students/promote', [PromotionController::class, 'store'])->name('students.promote.store');
         Route::put('students/{student}/enrollment', [StudentController::class, 'enroll'])->name('students.enroll');
 
+        // Privacy Act requests: everything held about one student, and erasing a former student's personal data.
+        // POST, so a read-only platform support session can do neither.
+        Route::post('students/{student}/data-export', [StudentController::class, 'exportData'])->middleware('throttle:10,1')->name('students.data-export');
+        Route::post('students/{student}/erase', [StudentController::class, 'erase'])->middleware('throttle:10,1')->name('students.erase');
+
         // Student's own app access (admission number + PIN)
         Route::post('students/{student}/app-pin', [StudentAppPinController::class, 'store'])->name('students.app-pin');
         Route::delete('students/{student}/app-pin', [StudentAppPinController::class, 'destroy'])->name('students.app-pin.destroy');
@@ -65,7 +72,11 @@ Route::middleware('module:students')->group(function () {
         Route::get('certificates/{certificate}', [CertificateController::class, 'show'])->name('certificates.show');
     });
 
+    // Student picker typeahead (x-admin.student-picker). Permission depends on the asking form ("for"); see the controller.
+    Route::get('students/search', StudentSearchController::class)->middleware('throttle:120,1')->name('students.search');
+
     // Index and show are open to teachers/accountants (scoped by StudentPolicy + Roster); the rest is admin-only via the policy.
+    Route::get('students/{student}/photo', [PrivateMediaController::class, 'studentPhoto'])->name('students.photo');
     Route::resource('students', StudentController::class);
 });
 

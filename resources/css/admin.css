@@ -11,23 +11,167 @@
 @source '../views/components/admin/**/*.blade.php';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
-@layer components {
-    .btn {
-        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-(--radius-control) px-4 text-sm font-semibold transition-colors disabled:opacity-60;
-    }
-    .btn-primary { @apply bg-brand text-white hover:bg-brand-900; }
-    .btn-secondary { @apply border border-line bg-white text-ink hover:bg-surface; }
-    .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+/*
+ * The admin panel and console design system. One set of pieces for every page:
+ *   page frame ........ x-admin.shell (sidebar, top bar, fluid content up to 100rem)
+ *   page header ....... .page-header / .page-title / .page-description + module tabs (.subnav)
+ *   cards ............. .card (= .panel), .card-header, .card-title, .card-subtitle, .kpi
+ *   controls .......... .btn (+ -primary, -secondary, -ghost, -danger, -sm), .btn-icon, .link-action
+ *   status ............ .badge (+ -success, -warning, -danger, -info, -neutral, -brand)
+ *   lists ............. .toolbar (filter bar), x-admin.table, .empty-state
+ *   forms ............. .form-input/-select/-textarea, .form-label, .form-help, .form-error, .form-actions
+ * Type scale (rem): 0.75 meta · 0.8125 labels · 0.875 body · 0.9375 card titles · 1.5 page title · 1.75 figures.
+ * Radii: 1rem bands, 0.75rem cards, 0.5rem controls, full for pills. Motion: 150–250 ms, off under
+ * prefers-reduced-motion (theme.css).
+ */
 
-    .form-input {
-        @apply block w-full rounded-(--radius-control) border border-slate-300 bg-white px-3 py-2 text-sm text-ink shadow-xs
-            placeholder:text-slate-400 focus:border-link focus:ring-2 focus:ring-link/20 focus:outline-none;
+/* Names used by module views (library, hostel, transport …), mapped onto the shared tokens. */
+@theme {
+    --color-border: #e2e8f0; /* same as --color-line */
+    --color-primary: var(--brand-primary, #15365b);
+    --color-canvas: #f3f5f8;
+    --color-line-soft: #e8ecf2;
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
+    --radius-band: 1rem;
+    --shadow-soft: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
+    --shadow-lift: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 24px -8px rgb(16 24 40 / 0.12);
+}
+
+@layer base {
+    body { @apply bg-canvas; }
+    .tabular-nums, td, .kpi-value { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+    /* Buttons press in slightly (150 ms). */
+    .btn {
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-(--radius-control) px-4 text-sm font-semibold whitespace-nowrap
+            transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out
+            active:scale-[0.98] disabled:opacity-60 disabled:active:scale-100 aria-busy:cursor-progress;
     }
+    .btn-primary { @apply bg-brand text-white shadow-(--shadow-soft) hover:bg-brand-900 active:bg-brand-900; }
+    .btn-secondary { @apply border border-slate-300/80 bg-white text-ink shadow-(--shadow-soft) hover:border-slate-400/70 hover:bg-surface active:bg-slate-100; }
+    .btn-ghost { @apply text-muted hover:bg-slate-100 hover:text-ink active:bg-slate-200/70; }
+    .btn-danger { @apply bg-red-600 text-white hover:bg-red-700 active:bg-red-800; }
+    .btn-sm { @apply min-h-8 px-3 text-xs; }
+    /* Square icon-only button (calendar arrows, toolbar actions). Always give it an aria-label. */
+    .btn-icon {
+        @apply grid size-8 shrink-0 place-items-center rounded-(--radius-control) text-muted transition-[color,background-color,transform] duration-150
+            hover:bg-slate-100 hover:text-ink active:scale-95 disabled:opacity-30;
+    }
+    /* Text-style action in tables and cards ("Edit", "View"). */
+    .link-action { @apply rounded text-sm font-medium text-link transition-colors duration-150 hover:underline active:opacity-70; }
+
+    /* Status pill; add a tone (.badge-success …) or colour classes (e.g. an enum's badgeClasses()). */
+    .badge { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap; }
+    .badge-success { @apply bg-emerald-50 text-emerald-800 ring-1 ring-emerald-600/15 ring-inset; }
+    .badge-warning { @apply bg-amber-50 text-amber-900 ring-1 ring-amber-600/20 ring-inset; }
+    .badge-danger { @apply bg-red-50 text-red-800 ring-1 ring-red-600/15 ring-inset; }
+    .badge-info { @apply bg-sky-50 text-sky-800 ring-1 ring-sky-600/15 ring-inset; }
+    .badge-neutral { @apply bg-slate-100 text-slate-700 ring-1 ring-slate-500/10 ring-inset; }
+    .badge-brand { @apply bg-brand-50 text-brand ring-1 ring-brand/15 ring-inset; }
+
+    /* Dropdown menus and popovers. */
+    .menu-panel { @apply rounded-(--radius-control) border border-line bg-white shadow-(--shadow-lift); }
+    .menu-item { @apply flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-ink transition-colors duration-150 hover:bg-surface active:bg-slate-100; }
+    .menu-item > svg { @apply size-4 shrink-0 text-muted; }
+
+    /* Modal dialogs: .dialog-backdrop (fixed, centres) > .dialog-panel. */
+    .dialog-backdrop { @apply fixed inset-0 z-50 grid place-items-center bg-brand-900/40 p-4; }
+    .dialog-panel { @apply w-full max-w-sm rounded-(--radius-card) bg-white p-6 text-left shadow-xl; }
+
+    /* Page header: title, one-line description, actions at the right (x-admin.page-header). */
+    .page-header { @apply mb-6; }
+    .page-title { @apply text-2xl leading-tight font-semibold tracking-tight text-ink; }
+    .page-description { @apply mt-1 max-w-3xl text-sm text-muted; }
+
+    /* Module tabs under the page header (x-admin.subnav) and in-page tabs share one look: a row of labels on a
+       hairline, the current one underlined in the brand colour. .subnav > .subnav-list > .subnav-link[aria-current]
+       (tabs that do not fit move into a "More" menu, subnav in admin.js); .tab-list > .tab[aria-selected]. */
+    .subnav { @apply mt-5 flex items-stretch shadow-[inset_0_-1px_0_var(--color-line)]; }
+    .subnav-list, .tab-list { @apply flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden; }
+    .tab-list { @apply shadow-[inset_0_-1px_0_var(--color-line)]; }
+    .subnav-link[hidden] { display: none; }
+    .subnav-link, .tab {
+        @apply shrink-0 border-b-2 border-transparent px-3 py-2.5 text-sm font-medium whitespace-nowrap text-muted
+            transition-colors duration-150 hover:border-slate-300 hover:text-ink
+            aria-[current=page]:border-brand aria-[current=page]:text-ink aria-selected:border-brand aria-selected:text-ink;
+    }
+
+    /* Two-way switch (the date picker's BS | AD). */
+    .segmented { @apply inline-flex overflow-hidden rounded-(--radius-control) border border-slate-300 bg-white text-xs font-semibold; }
+    .segmented > button {
+        @apply px-2.5 text-muted transition-colors duration-150 hover:text-ink active:bg-surface
+            aria-pressed:bg-brand aria-pressed:text-white;
+    }
+
+    /* Date picker day cell: BS day large, AD day small in the corner. */
+    .calendar-day {
+        @apply relative grid h-9 w-full place-items-center rounded-(--radius-control) text-sm tabular-nums text-ink
+            transition-[background-color,color,transform] duration-150 hover:bg-brand-50 active:scale-95;
+    }
+    .calendar-day.is-today { @apply font-semibold ring-1 ring-brand/40 ring-inset; }
+    .calendar-day.is-selected { @apply bg-brand text-white hover:bg-brand; }
+    .calendar-day-ad { @apply absolute top-0.5 right-1 text-[0.5625rem] leading-none text-muted; }
+    .calendar-day.is-selected .calendar-day-ad { @apply text-white/75; }
+
+    /* Placeholder bars while something loads (search results, charts). */
+    .skeleton { @apply animate-pulse rounded bg-slate-200/80; }
+
+    /* .form-select and .form-textarea are the same box as .form-input (many module views use them).
+       A .form-select keeps its natural width unless the view adds w-full, so filter rows stay on one line. */
+    .form-input, .form-select, .form-textarea {
+        @apply block min-h-10 rounded-(--radius-control) border border-slate-300 bg-white px-3 py-2 text-sm text-ink shadow-xs
+            transition-[border-color,box-shadow] duration-150
+            placeholder:text-slate-400 hover:border-slate-400/80 focus:border-link focus:ring-2 focus:ring-link/20 focus:outline-none
+            disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted aria-[invalid=true]:border-red-400;
+    }
+    .form-input, .form-textarea { @apply w-full; }
+    .form-select { @apply max-w-full; }
+    .form-textarea { @apply min-h-20; }
     .form-label { @apply mb-1.5 block text-sm font-medium text-ink; }
-    .form-help { @apply mt-1 text-xs text-muted; }
-    .form-error { @apply mt-1 text-xs font-medium text-red-600; }
+    /* <label class="form-label required">: the same red asterisk as the Blade form components. */
+    .form-label.required::after { content: ' *'; @apply text-red-600; }
+    .form-help { @apply mt-1.5 text-xs text-muted; }
+    .form-error { @apply mt-1.5 text-xs font-medium text-red-600; }
+    /* A titled group of fields inside a form card. */
+    .form-section-title { @apply text-[0.9375rem] font-semibold text-ink; }
+    .form-section-help { @apply mt-0.5 text-sm text-muted; }
+    /* The bar at the bottom of a form: primary action first, then Cancel, aligned left (x-admin.form-actions). */
+    .form-actions {
+        @apply sticky bottom-0 z-10 -mx-4 mt-8 flex flex-wrap items-center gap-3 border-t border-line bg-white/95 px-4 py-3 backdrop-blur
+            sm:mx-0 sm:rounded-(--radius-card) sm:border sm:shadow-(--shadow-soft);
+    }
+
     /* One card style everywhere: .card and .panel are the same box. */
-    .panel, .card { @apply rounded-(--radius-card) border border-line bg-white; }
+    .panel, .card { @apply rounded-(--radius-card) border border-line-soft bg-white shadow-(--shadow-soft); }
+    .card-header { @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line-soft px-5 py-4; }
+    .card-title { @apply text-[0.9375rem] font-semibold text-ink; }
+    .card-subtitle { @apply mt-0.5 text-xs text-muted; }
+    .card-link { @apply inline-flex items-center gap-1 text-sm font-medium text-link hover:underline; }
+    /* A card that is one big link (KPI tiles, quick actions): lifts on hover. */
+    .card-interactive {
+        @apply transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-slate-300 hover:shadow-(--shadow-lift)
+            focus-visible:border-slate-300 active:scale-[0.99];
+    }
+
+    /* Figure tiles (dashboard). */
+    .kpi { @apply flex min-w-0 flex-col gap-3 p-5; }
+    .kpi-label { @apply flex items-center gap-2 text-[0.8125rem] font-medium text-muted; }
+    .kpi-value { @apply text-[1.75rem] leading-none font-semibold tracking-tight text-ink; }
+    .kpi-note { @apply text-xs text-muted; }
+    .icon-chip { @apply grid size-9 shrink-0 place-items-center rounded-(--radius-control) bg-brand-50 text-brand; }
+
+    /* Filter bar above lists (x-admin.filters, or any GET form with .toolbar). */
+    .toolbar { @apply mb-4 flex flex-wrap items-center gap-2; }
+    .toolbar .form-input, .toolbar .form-select { @apply w-auto; }
+    .toolbar .toolbar-search { @apply relative w-full sm:w-72; }
+    .toolbar .toolbar-search .form-input { @apply w-full pl-9; }
+
+    /* Nothing to show yet: icon, one line, what to do next (x-admin.empty). */
+    .empty-state { @apply flex flex-col items-center px-6 py-14 text-center; }
+    .empty-state-icon { @apply grid size-12 place-items-center rounded-full bg-brand-50 text-brand; }
 
     .prose-site { @apply text-[0.9375rem] leading-relaxed text-ink; }
     .prose-site :where(p, ul, ol, blockquote, pre) { @apply mt-3 first:mt-0; }
@@ -39,25 +183,60 @@
     .prose-site :where(blockquote) { @apply border-l-2 border-gold pl-4 italic; }
 
     trix-editor { @apply min-h-48 rounded-b-(--radius-control) border-slate-300 bg-white; }
+
+    /* Edit pages: a form placed straight in the page keeps a comfortable reading width and lines up with the
+       page header on the left, however wide the screen. Forms around tables or grids (marks, registers,
+       timetables) keep the full width, and so does any form marked data-wide; a form's own max-w-* wins. */
+    .admin-main > form:where([method='POST' i]):not(:has(table, [data-wide])):not([data-wide]) { max-width: 72rem; }
 }
 
-/* Focus rings are global (theme.css); on the dark sidebar / console header the link blue barely shows, so use white. */
-.admin-sidebar :focus-visible, .console-header :focus-visible { outline-color: #fff; outline-offset: -2px; }
+/* Sidebar (admin panel and console). Focus rings: the link blue barely shows on the dark sidebar, so use white. */
+.admin-sidebar :focus-visible { outline-color: #fff; outline-offset: -2px; }
+/* A thin, dark scrollbar when the menu is taller than the window (instead of the light system one). */
+.admin-sidebar-nav { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.18) transparent; scrollbar-gutter: stable; }
+.admin-sidebar-nav::-webkit-scrollbar { width: 8px; }
+.admin-sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+.admin-sidebar-nav::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.18); border-radius: 9999px; border: 2px solid transparent; background-clip: padding-box; }
 
-/* Phones: tables marked .table-stack show each row as a labelled card (labels come from the header, see admin.js). */
+/* Phones: tables marked .table-stack show each row as a labelled card (labels come from the header, see admin.js).
+   The label floats left and the cell's content sits on the right, so "2 / 3" stays on one line while a number with
+   a note under it, or a badge and a date, stack. Cells without a label (actions, messages across the whole row)
+   run left to right and wrap. Totals in a tfoot become a card of their own. */
 @media (max-width: 639px) {
-    .table-stack { overflow-x: visible; border: 0; background: transparent; }
-    .table-stack table { min-width: 0; }
+    .table-stack { overflow-x: visible; border: 0; background: transparent; box-shadow: none; }
+    .table-stack table { display: block; min-width: 0; }
     .table-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .table-stack tbody { display: grid; gap: 0.75rem; border: 0; }
-    .table-stack tbody > tr { display: block; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: #fff; padding: 0.5rem 0.75rem; }
-    .table-stack tbody > tr > td { display: flex; gap: 0.75rem; justify-content: space-between; align-items: baseline; padding: 0.375rem 0; text-align: right; border: 0; }
-    .table-stack tbody > tr > td[data-label]::before { content: attr(data-label); flex: none; max-width: 45%; text-align: left; font-size: 0.75rem; color: var(--color-muted); }
-    .table-stack tbody > tr > td:not([data-label]), .table-stack tbody > tr > td[colspan] { justify-content: flex-start; text-align: left; }
+    .table-stack tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; border: 0; }
+    .table-stack tbody > tr, .table-stack tfoot > tr { display: block; border: 1px solid var(--color-line-soft); border-radius: var(--radius-card); background: #fff; padding: 0.5rem 0.75rem; box-shadow: var(--shadow-soft); }
+    .table-stack tfoot { display: block; margin-top: 0.75rem; }
+    .table-stack :is(tbody, tfoot) > tr > :is(td, th) { display: block; padding: 0.375rem 0; text-align: right; white-space: normal; border: 0; overflow-wrap: anywhere; }
+    .table-stack :is(tbody, tfoot) > tr > :is(td, th)::after { content: ''; display: table; clear: both; }
+    .table-stack :is(tbody, tfoot) > tr > [data-label]::before {
+        content: attr(data-label); float: left; max-width: 45%; margin-right: 0.75rem; padding-top: 0.125rem;
+        text-align: left; font-size: 0.75rem; font-weight: 400; color: var(--color-muted);
+    }
+    .table-stack :is(tbody, tfoot) > tr > :is(td, th):not([data-label]), .table-stack :is(tbody, tfoot) > tr > [colspan] {
+        display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; justify-content: flex-start; align-items: center; text-align: left;
+    }
+    .table-stack :is(tbody, tfoot) > tr > :is(td, th):not([data-label])::after { content: none; }
+    .table-stack :is(tbody, tfoot) > tr > :is(td, th):empty { display: none; }
 }
+
+/* Alpine x-transition classes for popovers (x-transition:enter="motion-pop-enter" x-transition:enter-start="motion-pop-from"
+   x-transition:leave="motion-pop-leave" x-transition:leave-end="motion-pop-from"). Durations stay within 150–250 ms. */
+.motion-pop-enter { transition: opacity 200ms ease-out, transform 200ms ease-out; }
+.motion-pop-leave { transition: opacity 150ms ease-in, transform 150ms ease-in; }
+.motion-pop-from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+/* Entrance without waiting for scripts (flash messages). */
+@keyframes motion-in { from { opacity: 0; transform: translateY(-4px); } }
+.motion-in { animation: motion-in 200ms ease-out both; }
 
 /* Outside the layer so it beats trix.css: uploads go through image fields, not the editor. */
 trix-toolbar .trix-button-group--file-tools { display: none; }
+/* Phones: the toolbar wraps instead of widening the form past the screen. */
+trix-toolbar .trix-button-row { flex-wrap: wrap; gap: 0.25rem 0; overflow-x: visible; }
+trix-toolbar .trix-button-group { margin-bottom: 0; }
+trix-toolbar .trix-button-group-spacer { display: none; }
 
 /* Chart palette (validated categorical order + status; see dataviz reference palette). */
 :root {
@@ -71,4 +250,6 @@ trix-toolbar .trix-button-group--file-tools { display: none; }
     --viz-serious: #e34948;
     --viz-grid: #e7e5e4;
     --viz-text-secondary: #52514e;
+    /* The school's own colour for single-series dashboard charts. */
+    --viz-brand: var(--brand-primary, #15365b);
 }

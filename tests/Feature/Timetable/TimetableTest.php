@@ -40,7 +40,7 @@ it('renders class routine index for school admin and teachers', function () {
 
     $this->get(route('admin.timetable.index'))
         ->assertOk()
-        ->assertSee('Class Routine & Timetable')
+        ->assertSee('Class routine')
         ->assertSee('Sunday')
         ->assertSee('Friday')
         ->assertSee('Period 1')
@@ -55,7 +55,7 @@ it('allows school admin to view and edit section routine', function () {
         'academic_year_id' => $this->s['year']->id,
     ]))
         ->assertOk()
-        ->assertSee('Edit Routine')
+        ->assertSee('Edit routine')
         ->assertSee('Science & Technology')
         ->assertSee('Bikram Adhikari');
 });
@@ -98,6 +98,35 @@ it('saves weekly routine for a section', function () {
         ->and($slot->staff_id)->toBe($this->teacherStaff->id)
         ->and($slot->room_no)->toBe('Room 201');
 });
+
+it('rejects a routine that uses another school\'s year, subject or teacher', function (string $field, string $foreignKey) {
+    $this->actAsSchool($this->makeSchool('everest'));
+    $os = schoolStructure();
+    $foreign = [
+        'year' => $os['year']->id,
+        'subject' => Subject::create(['school_class_id' => $os['g5']->id, 'name' => 'Foreign Science', 'credit_hours' => 4, 'theory_full_marks' => 100, 'theory_pass_marks' => 35])->id,
+        'staff' => StaffMember::create(['name' => 'Foreign Teacher', 'status' => 'active'])->id,
+    ];
+    $this->actAsSchool($this->school);
+    $payload = [
+        'academic_year_id' => $this->s['year']->id,
+        'slots' => ['1_1' => [
+            'day_of_week' => 1, 'period_number' => 1, 'subject_id' => $this->subject->id, 'staff_id' => $this->teacherStaff->id,
+            'starts_at' => '10:00', 'ends_at' => '10:45',
+        ]],
+    ];
+    data_set($payload, $field, $foreign[$foreignKey]);
+
+    $this->actingAs(schoolAdmin())
+        ->put(route('admin.timetable.update', $this->s['g5a']), $payload)
+        ->assertSessionHasErrors($field);
+
+    expect(TimetableSlot::withoutGlobalScopes()->count())->toBe(0);
+})->with([
+    'year' => ['academic_year_id', 'year'],
+    'subject' => ['slots.1_1.subject_id', 'subject'],
+    'teacher' => ['slots.1_1.staff_id', 'staff'],
+]);
 
 it('prevents teacher scheduling clashes across sections on the same day and period', function () {
     $this->actingAs(schoolAdmin());

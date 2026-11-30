@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Fees\FeeFrequency;
+use App\Enums\Fees\InvoiceStatus;
 use App\Enums\Fees\PaymentMethod;
 use App\Models\Fees\FeeDiscount;
 use App\Models\Fees\FeeHead;
@@ -8,7 +9,6 @@ use App\Models\Fees\FeeInvoice;
 use App\Models\Fees\FeePayment;
 use App\Models\Fees\FeeStructure;
 use App\Services\Fees\FeeSettings;
-use App\Services\Fees\Money;
 use App\Services\ModuleManager;
 
 beforeEach(function () {
@@ -143,7 +143,7 @@ it('generates monthly fee invoices for active students', function () {
     $invoice = FeeInvoice::where('student_id', $this->asha->id)->first();
     expect($invoice)->not->toBeNull()
         ->and($invoice->amount)->toBe(200000)
-        ->and($invoice->status)->toBe(\App\Enums\Fees\InvoiceStatus::Unpaid);
+        ->and($invoice->status)->toBe(InvoiceStatus::Unpaid);
 });
 
 it('collects fees at the counter and issues numbered receipts', function () {
@@ -183,7 +183,7 @@ it('collects fees at the counter and issues numbered receipts', function () {
         ->and($payment->method)->toBe(PaymentMethod::Cash)
         ->and($payment->tendered)->toBe(200000)
         ->and($payment->change())->toBe(50000)
-        ->and($invoice->fresh()->status)->toBe(\App\Enums\Fees\InvoiceStatus::Paid)
+        ->and($invoice->fresh()->status)->toBe(InvoiceStatus::Paid)
         ->and($invoice->fresh()->paid)->toBe(150000);
 });
 
@@ -201,7 +201,7 @@ it('allows school admin to cancel receipts and reverts invoice paid amount', fun
 
     $payment = FeePayment::where('student_id', $this->asha->id)->first();
     $invoice = FeeInvoice::where('student_id', $this->asha->id)->first();
-    expect($invoice->fresh()->status)->toBe(\App\Enums\Fees\InvoiceStatus::Paid);
+    expect($invoice->fresh()->status)->toBe(InvoiceStatus::Paid);
 
     // Cancel receipt
     $this->post("/admin/fees/receipts/{$payment->id}/cancel", [
@@ -209,7 +209,7 @@ it('allows school admin to cancel receipts and reverts invoice paid amount', fun
     ])->assertRedirect();
 
     expect($payment->fresh()->status)->toBe('cancelled')
-        ->and($invoice->fresh()->status)->toBe(\App\Enums\Fees\InvoiceStatus::Unpaid)
+        ->and($invoice->fresh()->status)->toBe(InvoiceStatus::Unpaid)
         ->and($invoice->fresh()->paid)->toBe(0);
 });
 
@@ -252,6 +252,7 @@ it('updates fee and gateway settings securely with encryption', function () {
         'fees_khalti_enabled' => 1,
         'fees_khalti_mode' => 'sandbox',
         'fees_khalti_secret_key' => 'secret_khalti_key_456',
+        'current_password' => 'password',
     ])->assertRedirect(route('admin.fees.settings.edit'));
 
     $settings = app(FeeSettings::class);
@@ -268,11 +269,11 @@ it('handles public fee lookup, dues viewing, and session forget', function () {
     // Guest searches for student
     $this->get('/pay-fees')->assertOk()->assertSee('Pay School Fees Online');
 
-    // Wrong DOB
+    // Wrong DOB: the same generic message as an unknown admission number
     $this->post('/pay-fees', [
         'admission_no' => $this->asha->admission_no,
         'date_of_birth' => '2010-01-01',
-    ])->assertSessionHasErrors('date_of_birth');
+    ])->assertSessionHasErrors(['admission_no' => 'We could not find a student with these details. Check the admission number and the date of birth or guardian phone.']);
 
     // Correct DOB
     $this->post('/pay-fees', [
@@ -286,4 +287,14 @@ it('handles public fee lookup, dues viewing, and session forget', function () {
     // Forget session
     $this->post('/pay-fees/forget')->assertRedirect(route('fees.pay.show'));
     expect(session('fee_student_id'))->toBeNull();
+});
+
+it('searches the discount list by student or reason', function () {
+    foreach ([[$this->asha, 'Two siblings enrolled'], [$this->bimal, 'District topper']] as [$student, $reason]) {
+        FeeDiscount::create(['student_id' => $student->id, 'academic_year_id' => $this->s['year']->id, 'kind' => 'discount', 'type' => 'percent', 'value' => 10, 'reason' => $reason]);
+    }
+    $this->actingAs(accountant());
+
+    $this->get('/admin/fees/discounts?q=Bimal')->assertOk()->assertSee('District topper')->assertDontSee('Two siblings enrolled');
+    $this->get('/admin/fees/discounts?q=siblings')->assertOk()->assertSee('Two siblings enrolled')->assertDontSee('District topper');
 });

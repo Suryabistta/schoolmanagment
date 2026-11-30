@@ -58,7 +58,7 @@ class PlatformAnalytics
     /** How many open schools use each module (most used first). */
     private function moduleUsage(): array
     {
-        $schools = School::with(['plan', 'moduleOverrides'])->where('status', '!=', SchoolStatus::Suspended)->get();
+        $schools = School::with(['plan', 'moduleOverrides'])->whereNotIn('status', [SchoolStatus::Suspended, SchoolStatus::Closed])->get();
         $catalogue = collect($this->modules->catalogue())->reject(fn ($m) => ($m['core'] ?? false) || ($m['available'] ?? true) === false);
         $counts = $catalogue->map(fn ($m, $key) => $schools->filter(fn ($s) => in_array($key, $this->modules->resolve($s), true))->count())
             ->sortDesc()->take(15);

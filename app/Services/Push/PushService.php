@@ -2,7 +2,9 @@
 
 namespace App\Services\Push;
 
+use App\Jobs\DeliverPushAnnouncement;
 use App\Models\Event;
+use App\Models\Guardian;
 use App\Models\NewsArticle;
 use App\Models\Notice;
 use App\Models\PushMessage;
@@ -42,20 +44,75 @@ class PushService
     }
 
     /**
-     * Private topic for one student's family (absence alerts). Contains a keyed hash, so it cannot be
-     * guessed from the student id; only the signed-in parents get it from the portal API.
+     * Private topic for one student's family (absence, leave and fee alerts). Contains a keyed hash, so it
+     * cannot be guessed from the student id; only the signed-in parents get it from the portal API.
+     * The hash includes the student's push_topic_version, so rotateStudentTopics() can retire a name.
      */
     public static function studentTopic(Student $student): string
     {
-        $hash = substr(hash_hmac('sha256', 'student-topic|'.$student->school_id.'|'.$student->id, (string) config('app.key')), 0, 20);
+        $hash = self::topicHash('student-topic|'.$student->school_id.'|'.$student->id, (int) $student->push_topic_version);
 
         return 'school-'.$student->school_id.'-student-'.$student->id.'-'.$hash;
     }
 
-    /** Private topic for one section's families (class announcements). Same idea as studentTopic(). */
+    /**
+     * Gives these students' private topics new names, so a phone that kept an old name (a guardian who
+     * was unlinked, a sign-in the school reset or removed, a student who left) stops getting the
+     * child's alerts; FCM cannot unsubscribe a phone for us. The family's phones get the new name from
+     * the portal API (/me, /portal/overview) the next time the app loads it, and miss alerts until then.
+     *
+     * @param  iterable<int>  $studentIds
+     */
+    public static function rotateStudentTopics(iterable $studentIds): void
+    {
+        $ids = collect($studentIds)->filter()->unique()->values();
+        if ($ids->isNotEmpty()) {
+            Student::whereKey($ids)->increment('push_topic_version');
+        }
+    }
+
+    /**
+     * A parent's app sign-in was reset or removed: a new name for their own topic (messages, see
+     * ConversationService::guardianTopic()) and for each of their children's.
+     */
+    public static function rotateGuardianTopics(Guardian $guardian): void
+    {
+        Guardian::whereKey($guardian->id)->increment('push_topic_version');
+        self::rotateStudentTopics($guardian->students()->pluck('students.id'));
+    }
+
+    /**
+     * Staff accounts that were switched off, changed role or left: a new name for their private topic
+     * (new parent messages, see ConversationService::userTopic()), so a phone that kept the old name stops
+     * getting them. A phone still signed in gets the new name from /portal/overview when the app next loads it.
+     *
+     * @param  iterable<int>  $userIds
+     */
+    public static function rotateUserTopics(iterable $userIds): void
+    {
+        $ids = collect($userIds)->filter()->unique()->values();
+        if ($ids->isNotEmpty()) {
+            User::whereKey($ids)->increment('push_topic_version');
+        }
+    }
+
+    /**
+     * The keyed hash in a private topic name. Version 0 keeps the names phones subscribed to before
+     * topics had versions.
+     */
+    public static function topicHash(string $subject, int $version = 0): string
+    {
+        return substr(hash_hmac('sha256', $subject.($version > 0 ? '|v'.$version : ''), (string) config('app.key')), 0, 20);
+    }
+
+    /**
+     * Private topic for one section's families (class announcements). Same idea as studentTopic(), but
+     * without a version: it carries only class-wide announcements, never one child's news, and renaming
+     * it would make every family of the class miss them until their app refreshes.
+     */
     public static function sectionTopic(Section $section): string
     {
-        $hash = substr(hash_hmac('sha256', 'section-topic|'.$section->school_id.'|'.$section->id, (string) config('app.key')), 0, 20);
+        $hash = self::topicHash('section-topic|'.$section->school_id.'|'.$section->id);
 
         return 'school-'.$section->school_id.'-section-'.$section->id.'-'.$hash;
     }
@@ -110,13 +167,27 @@ class PushService
     }
 
     /**
-     * A message written by school staff, e.g. "School closed tomorrow due to heavy rain".
-     * Optional: a link opened on tap, an image shown in the notification, and one class or section
-     * as the audience (default: everyone with the app).
+     * A message written by school staff, e.g. "School closed tomorrow due to heavy rain". Optional: a link
+     * opened on tap, an image shown in the notification, and one class or section as the audience (default:
+     * everyone with the app). The queue worker delivers it (DeliverPushAnnouncement): the message is returned
+     * "pending" straight away, so the sender's request never waits on Firebase.
      */
-    public function sendAnnouncement(string $title, string $body, User $sender, ?string $link = null, ?string $image = null, ?SchoolClass $class = null, ?Section $section = null): PushMessage
+    public function queueAnnouncement(string $title, string $body, User $sender, ?string $link = null, ?string $image = null, ?SchoolClass $class = null, ?Section $section = null): PushMessage
     {
-        $message = PushMessage::create([
+        $message = $this->createAnnouncement($title, $body, $sender, $link, $image, $class, $section);
+        DeliverPushAnnouncement::dispatch($message->school_id, $message->id)->afterCommit();
+
+        return $message;
+    }
+
+    public function deliverAnnouncement(PushMessage $message): PushMessage
+    {
+        return $this->deliver($message, array_filter(['type' => 'announcement', 'id' => (string) $message->id, 'url' => $message->link_url]));
+    }
+
+    private function createAnnouncement(string $title, string $body, User $sender, ?string $link, ?string $image, ?SchoolClass $class, ?Section $section): PushMessage
+    {
+        return PushMessage::create([
             'channel' => 'announcements',
             'title' => $title,
             'body' => $body,
@@ -125,9 +196,8 @@ class PushService
             'school_class_id' => $section?->school_class_id ?? $class?->id,
             'section_id' => $section?->id,
             'sent_by' => $sender->id,
+            'status' => 'pending',
         ]);
-
-        return $this->deliver($message, array_filter(['type' => 'announcement', 'id' => (string) $message->id, 'url' => $link]));
     }
 
     public function announcementsSentToday(): int

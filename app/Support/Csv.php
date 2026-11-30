@@ -35,6 +35,35 @@ final class Csv
     }
 
     /**
+     * Write the same UTF-8 CSV (BOM, formula-safe cells) to a file, one row at a time.
+     *
+     * @param  list<string>  $header
+     * @param  callable(callable(array): void): void  $rows  receives a writer to call once per row
+     * @return int the number of rows written (not counting the header)
+     */
+    public static function writeFile(string $path, array $header, callable $rows): int
+    {
+        $out = fopen($path, 'xb');
+        if (! $out) {
+            throw new \RuntimeException("Cannot create {$path}");
+        }
+
+        $count = 0;
+        try {
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $header, escape: '');
+            $rows(function (array $row) use ($out, &$count) {
+                fputcsv($out, array_map([self::class, 'safe'], $row), escape: '');
+                $count++;
+            });
+        } finally {
+            fclose($out);
+        }
+
+        return $count;
+    }
+
+    /**
      * Read a CSV file into rows keyed by its (lower-cased, trimmed) header row.
      * Strips a UTF-8 BOM, skips blank lines and undoes the "'" prefix added by safe().
      *

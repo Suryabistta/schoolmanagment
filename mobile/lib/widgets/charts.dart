@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/services.dart';
 
 /// Small, dependency-free charts for the portal. One hue (the school's brand colour) for
@@ -130,6 +131,7 @@ class _ColumnChartState extends State<ColumnChart> {
                   final gutter = widget.targetLabel != null ? 34.0 : 0.0;
                   final slot = (c.maxWidth - gutter) / pts.length;
                   final barW = (slot * 0.56).clamp(10.0, 36.0);
+                  final valueW = c.maxWidth < 96 ? c.maxWidth : 96.0;
                   double y(double v) =>
                       labelBand + plotH * (1 - (v / widget.max).clamp(0, 1));
                   return Stack(
@@ -188,19 +190,27 @@ class _ColumnChartState extends State<ColumnChart> {
                             ),
                           ),
                           if (shown == i)
+                            // Wider than one slot ("Rs. 12,500" over a 14-day chart), centred
+                            // on the column and kept inside the chart; never wraps.
                             Positioned(
-                              left: slot * i,
-                              width: slot,
+                              left: (slot * i + slot / 2 - valueW / 2).clamp(
+                                0.0,
+                                c.maxWidth - valueW,
+                              ),
+                              width: valueW,
                               top: y(pts[i].$2!) - 18,
-                              child: Text(
-                                pts[i].$3,
-                                key: Key('chart-value-$i'),
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.visible,
-                                style: t.labelSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSurface,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  pts[i].$3,
+                                  key: Key('chart-value-$i'),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: t.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.onSurface,
+                                  ),
                                 ),
                               ),
                             ),
@@ -229,25 +239,46 @@ class _ColumnChartState extends State<ColumnChart> {
               ),
             ),
             const SizedBox(height: 6),
-            Row(
-              children: [
-                for (var i = 0; i < pts.length; i++)
-                  Expanded(
-                    child: Text(
-                      pts[i].$1,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.labelSmall?.copyWith(
-                        color: shown == i
-                            ? scheme.onSurface
-                            : scheme.onSurfaceVariant,
-                        fontWeight: shown == i ? FontWeight.w700 : null,
+            // Every column keeps its slot, but only every n-th label is written (plus the
+            // selected one) when the columns are too narrow for all of them.
+            LayoutBuilder(
+              builder: (context, box) {
+                final room =
+                    box.maxWidth - (widget.targetLabel != null ? 34 : 0);
+                final every =
+                    (pts.length / (room / 40).floor().clamp(1, pts.length))
+                        .ceil()
+                        .clamp(1, pts.length);
+                return Row(
+                  children: [
+                    for (var i = 0; i < pts.length; i++)
+                      Expanded(
+                        child: OverflowBox(
+                          fit: OverflowBoxFit.deferToChild,
+                          maxWidth: every > 1
+                              ? room / pts.length * every
+                              : null,
+                          child: Text(
+                            (i % every == 0 && (shown - i).abs() >= every) ||
+                                    shown == i
+                                ? pts[i].$1
+                                : '',
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.labelSmall?.copyWith(
+                              color: shown == i
+                                  ? scheme.onSurface
+                                  : scheme.onSurfaceVariant,
+                              fontWeight: shown == i ? FontWeight.w700 : null,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                if (widget.targetLabel != null) const SizedBox(width: 34),
-              ],
+                    if (widget.targetLabel != null) const SizedBox(width: 34),
+                  ],
+                );
+              },
             ),
           ],
         ),

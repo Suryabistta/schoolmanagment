@@ -39,7 +39,7 @@ class HomepageRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['reasons.*.title' => 'reason title', 'reasons.*.text' => 'reason text', 'reasons.*.icon' => 'icon'];
+        return ['reasons.*.title' => __('reason title'), 'reasons.*.text' => __('reason text'), 'reasons.*.icon' => __('icon')];
     }
 
     /** Only known section keys are kept. */

@@ -2,7 +2,7 @@
 
 use App\Models\Certificate;
 use App\Models\Guardian;
-use App\Services\ModuleManager;
+use App\Models\StaffMember;
 
 beforeEach(function () {
     $this->s = schoolStructure();
@@ -122,7 +122,7 @@ it('restricts certificate creation and ID cards to users with manage-students', 
 it('renders faculty and staff ID cards with QR codes and department filter', function () {
     $this->actingAs(schoolAdmin());
 
-    $staff1 = \App\Models\StaffMember::create([
+    $staff1 = StaffMember::create([
         'name' => 'Narayan Pradhan',
         'designation' => 'Senior Mathematics Teacher',
         'department' => 'Mathematics',
@@ -130,7 +130,7 @@ it('renders faculty and staff ID cards with QR codes and department filter', fun
         'status' => 'active',
     ]);
 
-    $staff2 = \App\Models\StaffMember::create([
+    $staff2 = StaffMember::create([
         'name' => 'Sunita Rai',
         'designation' => 'Science Teacher',
         'department' => 'Science',
@@ -152,4 +152,13 @@ it('renders faculty and staff ID cards with QR codes and department filter', fun
     $filtered->assertOk()
         ->assertSee('Narayan Pradhan')
         ->assertDontSee('Sunita Rai');
+});
+
+it('prints a section\'s batch of ID cards without loading the section once per card', function () {
+    makeStudent('Bimal', $this->s['g5a'], $this->s['year'], 2); // lazy loading is only caught when several cards load together
+
+    $this->actingAs(schoolAdmin())
+        ->get('/admin/students/id-cards?section='.$this->s['g5a']->id)
+        ->assertOk()
+        ->assertSee($this->asha->first_name);
 });

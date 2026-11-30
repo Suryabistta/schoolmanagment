@@ -2,6 +2,7 @@
 
 namespace App\Services\Messaging;
 
+use App\Jobs\SendMessagePush;
 use App\Models\Conversation;
 use App\Models\Guardian;
 use App\Models\StaffMember;
@@ -10,6 +11,7 @@ use App\Models\SubjectTeacher;
 use App\Models\User;
 use App\Services\ModuleManager;
 use App\Services\Push\FcmClient;
+use App\Services\Push\PushService;
 use App\Services\SchoolManagement\Roster;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -23,24 +25,31 @@ use Throwable;
  * - a parent writes to the class teacher of their own child's section
  * - a teacher writes to parents of students in sections the Roster gives them
  * - each side sees only its own conversations; school admins may read all (safeguarding)
- * New messages push to the other side (child's family topic, or the teacher's private user topic).
+ * New messages push to the other side (the parent's own topic, or the teacher's private user topic),
+ * from the queue worker (SendMessagePush), so writing a message never waits on Firebase.
  */
 class ConversationService
 {
     public function __construct(private Roster $roster, private ModuleManager $modules, private FcmClient $fcm) {}
 
-    /** Private topic for one staff member's phone (new messages). */
+    /**
+     * Private topic for one staff member's phone (new messages). Renamed when they are switched off, their
+     * role changes or they leave (PushService::rotateUserTopics()).
+     */
     public static function userTopic(User $user): string
     {
-        $hash = substr(hash_hmac('sha256', 'user-topic|'.$user->school_id.'|'.$user->id, (string) config('app.key')), 0, 20);
+        $hash = PushService::topicHash('user-topic|'.$user->school_id.'|'.$user->id, (int) $user->push_topic_version);
 
         return 'school-'.$user->school_id.'-user-'.$user->id.'-'.$hash;
     }
 
-    /** Private topic for one parent's phone (messages meant only for them, not the whole family). */
+    /**
+     * Private topic for one parent's phone (messages meant only for them, not the whole family).
+     * Renamed when their app sign-in is reset or removed (PushService::rotateGuardianTopics()).
+     */
     public static function guardianTopic(Guardian $guardian): string
     {
-        $hash = substr(hash_hmac('sha256', 'guardian-topic|'.$guardian->school_id.'|'.$guardian->id, (string) config('app.key')), 0, 20);
+        $hash = PushService::topicHash('guardian-topic|'.$guardian->school_id.'|'.$guardian->id, (int) $guardian->push_topic_version);
 
         return 'school-'.$guardian->school_id.'-guardian-'.$guardian->id.'-'.$hash;
     }
@@ -166,7 +175,10 @@ class ConversationService
             $c->forceFill(['last_message_at' => now(), 'last_message_preview' => $body !== '' ? mb_strimwidth($body, 0, 140, '…') : '📷 Photo'])->save();
             $c->increment($side === 'guardian' ? 'staff_unread' : 'guardian_unread');
         });
-        $this->notify($c, $side, $body);
+
+        if ($this->pushes()) {
+            SendMessagePush::dispatch($c->school_id, $c->id, $side)->afterCommit();
+        }
     }
 
     public function markRead(Conversation $c, string $side): void
@@ -174,10 +186,16 @@ class ConversationService
         $c->update([$side === 'guardian' ? 'guardian_unread' : 'staff_unread' => 0]);
     }
 
-    private function notify(Conversation $c, string $side, string $body): void
+    /**
+     * The push for a new message, sent by the queue worker (SendMessagePush). Never throws: a failed push is
+     * logged, and the message is there when the app is next opened.
+     *
+     * @param  'guardian'|'staff'  $side  who wrote the message
+     */
+    public function pushNewMessage(Conversation $c, string $side): void
     {
-        if (! $this->modules->enabled('push') || ! $this->fcm->isConfigured()) {
-            return;
+        if (! $this->pushes()) {
+            return; // also when the school switched messages (chat) off after the message was written
         }
         $c->loadMissing(['student', 'guardian', 'teacher']);
         try {
@@ -195,5 +213,11 @@ class ConversationService
         } catch (Throwable $e) {
             Log::warning('Message push failed', ['conversation' => $c->id, 'error' => $e->getMessage()]);
         }
+    }
+
+    /** New messages push only while the school uses both messages (chat) and push, and Firebase is set up. */
+    private function pushes(): bool
+    {
+        return $this->modules->enabled('chat') && $this->modules->enabled('push') && $this->fcm->isConfigured();
     }
 }

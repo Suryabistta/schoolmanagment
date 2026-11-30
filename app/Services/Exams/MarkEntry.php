@@ -16,12 +16,13 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Saving marks (web and app share these rules): only the teacher assigned to the subject+section
- * (or an admin), never for a published term, within full marks, and only for students of that section.
+ * (or an admin), never for a published term, within full marks, and only for students of that section
+ * who take the subject (every student for a compulsory subject, those who chose it for an elective).
  * Blank theory + practical (not absent) removes the mark.
  */
 class MarkEntry
 {
-    public function __construct(private Roster $roster, private ExamAccess $access, private AuditLogger $audit) {}
+    public function __construct(private Roster $roster, private ExamAccess $access, private AuditLogger $audit, private Electives $electives) {}
 
     /** @param  array<int|string, array{theory?: mixed, practical?: mixed, absent?: mixed}>  $marks  keyed by enrollment id */
     public function save(User $user, AcademicYear $year, ExamTerm $term, Section $section, Subject $subject, array $marks): int
@@ -42,10 +43,15 @@ class MarkEntry
             'marks.*.practical.max' => 'Practical marks cannot be more than :max.',
         ])->validate();
 
-        $enrollmentIds = $this->roster->enrollmentsIn($section, $year)->pluck('id')->flip();
+        $inSection = $this->roster->enrollmentsIn($section, $year);
+        $enrollmentIds = $inSection->pluck('id')->flip();
+        $takerIds = $this->electives->takers($subject, $inSection)->pluck('id')->flip();
         $rows = collect($data['marks'] ?? [])->filter(fn ($row, $id) => $enrollmentIds->has((int) $id));
         if ($rows->count() !== count($data['marks'] ?? [])) {
             throw ValidationException::withMessages(['marks' => 'Some students are not in this section.']);
+        }
+        if ($rows->keys()->contains(fn ($id) => ! $takerIds->has((int) $id))) {
+            throw ValidationException::withMessages(['marks' => __('Some students do not take :subject. Tick it for them under Electives first.', ['subject' => $subject->name])]);
         }
 
         DB::transaction(function () use ($rows, $term, $subject, $user) {

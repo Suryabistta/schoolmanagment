@@ -1,13 +1,18 @@
 <?php
 
+use App\Enums\Role;
 use App\Models\Guardian;
 use App\Models\Homework;
 use App\Models\StaffMember;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\TimetableSlot;
+use App\Models\User;
+use App\Services\Mobile\MobileAuthService;
 use App\Services\ModuleManager;
+use App\Support\Totp;
 use App\Tenancy\CurrentSchool;
+use Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -72,15 +77,128 @@ it('rejects a wrong PIN, an unknown phone and a parent without app access the sa
     }
 });
 
-it('signs staff in with email and password; editors get no app access', function () {
+it('signs staff in with email and password, content editors included', function () {
     schoolAdmin(['email' => 'head@test.np', 'password' => 'secret-pass']);
     teacher(['email' => 'teacher@test.np', 'password' => 'secret-pass']);
     editor(['email' => 'editor@test.np', 'password' => 'secret-pass']);
 
     mobileLogin('head@test.np', 'secret-pass')->assertOk()->assertJsonPath('data.accounts.0.role', 'admin');
     mobileLogin('Teacher@Test.np', 'secret-pass')->assertOk()->assertJsonPath('data.accounts.0.role', 'teacher');
-    mobileLogin('editor@test.np', 'secret-pass')->assertStatus(422);
+    // The owner decided editors get the app (notices and the website's inquiries; see PortalEditorTest).
+    mobileLogin('editor@test.np', 'secret-pass')->assertOk()
+        ->assertJsonPath('data.accounts.0.role', 'editor')
+        ->assertJsonPath('data.accounts.0.subtitle', 'Content editor');
     mobileLogin('teacher@test.np', 'wrong')->assertStatus(422);
+});
+
+describe('staff who sign in with their mobile number', function () {
+    it('signs a phone-only teacher in with their number, however it is written', function () {
+        $teacher = teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+
+        mobileLogin('+977 984-1234567', 'secret-pass')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.accounts')
+            ->assertJsonPath('data.accounts.0.role', 'teacher')
+            ->assertJsonPath('data.accounts.0.school.code', 'test');
+        expect($teacher->tokens()->count())->toBe(1);
+    });
+
+    it('rejects a wrong password, a switched-off account and an account without the app the same way', function () {
+        teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+        teacher(['email' => null, 'phone' => '9841234568', 'password' => 'secret-pass', 'is_active' => false]);
+        platformOwner(['email' => null, 'phone' => '9841234569', 'password' => 'secret-pass']); // no school: the console only
+
+        foreach ([['9841234567', 'wrong-pass'], ['9841234568', 'secret-pass'], ['9841234569', 'secret-pass']] as [$phone, $secret]) {
+            mobileLogin($phone, $secret)->assertStatus(422)->assertJsonPath('message', 'Those details did not match. Check them and try again.');
+        }
+    });
+
+    it('returns both accounts when a parent also teaches and the secret fits both', function () {
+        parentWithPin(makeStudent('Sita', $this->s['g5a'], $this->s['year']), '9801234567', 'same-secret');
+        teacher(['email' => null, 'phone' => '9801234567', 'password' => 'same-secret']);
+
+        $roles = collect(mobileLogin('9801234567', 'same-secret')->assertOk()->json('data.accounts'))->pluck('role')->sort()->values()->all();
+
+        expect($roles)->toBe(['guardian', 'teacher']);
+    });
+
+    it('applies the staff rules to a number sign-in: two-factor code and no temporary password', function () {
+        User::factory()->withTwoFactor()->create(['role' => Role::SchoolAdmin, 'email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+        $new = teacher(['email' => null, 'phone' => '9841234568', 'password' => 'Temporary-pass-1', 'must_change_password' => true]);
+
+        mobileLogin('9841234567', 'secret-pass')->assertUnprocessable()->assertJsonPath('reason', 'two_factor_required');
+        mobileLogin('9841234568', 'Temporary-pass-1')->assertUnprocessable()->assertJsonPath('reason', 'password_change_required');
+        expect($new->tokens()->count())->toBe(0);
+    });
+
+    it('only checks the picked school\'s staff when the app sends a school', function () {
+        teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+        $other = $this->makeSchool('everest');
+        $this->actAsSchool($other);
+        teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+        test()->actAsConsole();
+
+        test()->postJson('/api/v1/auth/login', ['login' => '9841234567', 'secret' => 'secret-pass', 'school' => 'everest'])
+            ->assertOk()
+            ->assertJsonCount(1, 'data.accounts')
+            ->assertJsonPath('data.accounts.0.school.code', 'everest');
+    });
+
+    it('locks a staff number sign-in after repeated failures, however the number is written', function () {
+        teacher(['email' => null, 'phone' => '9841234567', 'password' => 'secret-pass']);
+
+        foreach (range(1, 5) as $attempt) {
+            mobileLogin('9841234567', 'wrong-pass')->assertStatus(422);
+        }
+
+        mobileLogin('+977-984-1234567', 'secret-pass')->assertTooManyRequests();
+    });
+});
+
+it('asks staff with two-factor sign-in for their authenticator code, once per code', function () {
+    $head = User::factory()->withTwoFactor()->create(['role' => Role::SchoolAdmin, 'email' => 'head@test.np', 'password' => 'secret-pass']);
+    $signIn = function (?string $code) {
+        test()->actAsConsole();
+        $response = test()->postJson('/api/v1/auth/login', array_filter(['login' => 'head@test.np', 'secret' => 'secret-pass', 'code' => $code]));
+        app('auth')->forgetGuards();
+
+        return $response;
+    };
+
+    $signIn(null)->assertUnprocessable()->assertJsonPath('errors.code.0', 'Enter the 6-digit code from your authenticator app.')
+        ->assertJsonPath('reason', 'two_factor_required');
+    $signIn('000000')->assertUnprocessable()->assertJsonValidationErrors('code')->assertJsonPath('reason', 'two_factor_invalid');
+    expect($head->tokens()->count())->toBe(0);
+
+    $code = Totp::code(UserFactory::TWO_FACTOR_SECRET, Totp::timeStep());
+    $signIn($code)->assertOk()->assertJsonPath('data.accounts.0.role', 'admin');
+    $signIn($code)->assertUnprocessable()->assertJsonValidationErrors('code'); // a used code never works twice
+    expect($head->tokens()->count())->toBe(1);
+});
+
+it('counts wrong authenticator codes towards the sign-in lockout', function () {
+    User::factory()->withTwoFactor()->create(['role' => Role::Teacher, 'email' => 'teacher@test.np', 'password' => 'secret-pass']);
+    test()->actAsConsole();
+
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson('/api/v1/auth/login', ['login' => 'teacher@test.np', 'secret' => 'secret-pass', 'code' => '000000'])->assertUnprocessable();
+    }
+
+    $this->postJson('/api/v1/auth/login', ['login' => 'teacher@test.np', 'secret' => 'secret-pass', 'code' => Totp::code(UserFactory::TWO_FACTOR_SECRET, Totp::timeStep())])
+        ->assertTooManyRequests();
+});
+
+it('refuses an app sign-in with a temporary password until it is changed on the website', function () {
+    $teacher = teacher(['email' => 'new@test.np', 'password' => 'Temporary-pass-1', 'must_change_password' => true]);
+
+    mobileLogin('new@test.np', 'Temporary-pass-1')->assertUnprocessable()
+        ->assertJsonPath('errors.login.0', 'Set a new password on the school website first, then sign in to the app.')
+        ->assertJsonPath('reason', 'password_change_required')
+        ->assertJsonPath('website_url', $teacher->school->url('admin/login'));
+    expect($teacher->tokens()->count())->toBe(0);
+
+    $teacher->forceFill(['must_change_password' => false])->save();
+    mobileLogin('new@test.np', 'Temporary-pass-1')->assertOk();
 });
 
 it('returns one account per school for a parent with children in two schools', function () {
@@ -119,6 +237,51 @@ it('locks an account after repeated failures from many addresses', function () {
         test()->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.$i])->postJson('/api/v1/auth/login', ['login' => '9801234567', 'secret' => '111111'])->assertStatus(422);
     }
     test()->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])->postJson('/api/v1/auth/login', ['login' => '9801234567', 'secret' => '246810'])->assertStatus(429);
+});
+
+it('shares one lockout between different spellings of the same phone', function () {
+    parentWithPin(makeStudent('Sita', $this->s['g5a'], $this->s['year']));
+
+    foreach (['9801234567', '980 1234567', '+977-9801234567', '980.123.4567', '(980) 123-4567'] as $spelling) {
+        mobileLogin($spelling, '111111')->assertStatus(422);
+    }
+    mobileLogin('+977 980 123 4567', '246810')->assertStatus(429)->assertHeader('Retry-After');
+});
+
+it('shares the per-account lockout between spellings sent from many addresses', function () {
+    parentWithPin(makeStudent('Sita', $this->s['g5a'], $this->s['year']));
+    test()->actAsConsole();
+
+    foreach (range(1, 15) as $i) {
+        test()->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.$i])
+            ->postJson('/api/v1/auth/login', ['login' => substr_replace('9801234567', str_repeat(' ', $i % 4 + 1), $i % 9 + 1, 0), 'secret' => '111111'])
+            ->assertStatus(422);
+    }
+    test()->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])->postJson('/api/v1/auth/login', ['login' => '+9779801234567', 'secret' => '246810'])->assertStatus(429);
+});
+
+it('only checks the picked school\'s parent when the app sends a school', function () {
+    parentWithPin(makeStudent('Sita', $this->s['g5a'], $this->s['year']), '9801234567', '246810');
+    $other = $this->makeSchool('everest');
+    $this->actAsSchool($other);
+    $s2 = schoolStructure();
+    parentWithPin(makeStudent('Gita', $s2['g5a'], $s2['year']), '9801234567', '246810');
+    test()->actAsConsole();
+
+    test()->postJson('/api/v1/auth/login', ['login' => '9801234567', 'secret' => '246810', 'school' => 'everest'])
+        ->assertOk()
+        ->assertJsonCount(1, 'data.accounts')
+        ->assertJsonPath('data.accounts.0.school.code', 'everest');
+});
+
+it('checks at most five accounts for a phone shared by many schools', function () {
+    foreach (['one', 'two', 'three', 'four', 'five', 'six'] as $code) {
+        $this->actAsSchool($this->makeSchool($code));
+        $s = schoolStructure();
+        parentWithPin(makeStudent('Sita', $s['g5a'], $s['year']), '9801234567', '246810');
+    }
+
+    mobileLogin('9801234567', '246810')->assertOk()->assertJsonCount(MobileAuthService::MAX_CANDIDATES, 'data.accounts');
 });
 
 it('counts pending gate passes and hides stats of modules the school does not use', function () {

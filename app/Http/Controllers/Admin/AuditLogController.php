@@ -15,7 +15,7 @@ class AuditLogController extends Controller
         // AuditLog is not globally scoped (the console reads all schools), so filter explicitly.
         $logs = AuditLog::query()
             ->where('school_id', current_school()->id)
-            ->with('user:id,name')
+            ->with(['user:id,name', 'supportUser:id,name'])
             ->when($request->query('user'), fn ($q, $u) => $q->where('user_id', $u))
             // Prefix match "area." as a range ('/' sorts right after '.'): no LIKE escaping differences between MySQL and SQLite.
             ->when((string) $request->query('area'), fn ($q, $a) => $q->where('action', '>=', $a.'.')->where('action', '<', $a.'/'))

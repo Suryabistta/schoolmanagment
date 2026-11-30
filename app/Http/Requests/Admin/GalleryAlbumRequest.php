@@ -26,6 +26,6 @@ class GalleryAlbumRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['category_id' => 'category', 'event_id' => 'event', 'album_date' => 'date'];
+        return ['category_id' => __('category'), 'event_id' => __('event'), 'album_date' => __('date')];
     }
 }

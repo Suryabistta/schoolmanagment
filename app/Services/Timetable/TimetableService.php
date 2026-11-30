@@ -3,10 +3,8 @@
 namespace App\Services\Timetable;
 
 use App\Models\AcademicYear;
-use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffMember;
-use App\Models\Subject;
 use App\Models\TimetableSlot;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;

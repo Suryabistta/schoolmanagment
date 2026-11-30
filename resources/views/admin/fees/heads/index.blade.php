@@ -1,65 +1,54 @@
 @extends('layouts.admin')
 
-@section('title', 'Fee Heads')
+@section('title', __('Fee Heads'))
 @section('breadcrumbs')
-    <x-admin.crumbs :items="[['label' => 'Fees', 'url' => route('admin.fees.index')], ['label' => 'Fee Heads']]" />
+    <x-admin.crumbs :items="[['label' => __('Fees'), 'url' => route('admin.fees.index')], ['label' => __('Fee Heads')]]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Fee Heads" description="Fee categories such as Tuition Fee, Exam Fee, Transport, and Annual Charges.">
-        <a href="{{ route('admin.fees.heads.create') }}" class="btn btn-primary">
-            <x-heroicon-o-plus class="size-4" aria-hidden="true" />
-            <span>Add Fee Head</span>
-        </a>
+    <x-admin.page-header :title="__('Fee Heads')" :description="__('Fee categories such as Tuition Fee, Exam Fee, Transport, and Annual Charges.')">
+        <a href="{{ route('admin.fees.heads.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Add Fee Head') }}</a>
     </x-admin.page-header>
 
-    @include('admin.fees._nav')
-
     @if ($heads->isEmpty())
-        <x-admin.empty title="No fee heads defined" icon="banknotes">
-            Define your school's fee heads (e.g. Monthly Tuition, Annual Fee) to build fee structures and generate invoices.
+        <x-admin.empty :title="__('No fee heads defined')" icon="banknotes" :action="route('admin.fees.heads.create')" :action-label="__('Add Fee Head')">
+            {{ __('Define your school\'s fee heads (e.g. Monthly Tuition, Annual Fee) to build fee structures and generate invoices.') }}
         </x-admin.empty>
     @else
-        <div class="panel overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="border-b border-line bg-surface text-xs font-medium uppercase text-muted">
-                        <tr>
-                            <th scope="col" class="px-4 py-3">Order</th>
-                            <th scope="col" class="px-4 py-3">Fee Head Name</th>
-                            <th scope="col" class="px-4 py-3">Frequency</th>
-                            <th scope="col" class="px-4 py-3">Status</th>
-                            <th scope="col" class="px-4 py-3 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-line">
-                        @foreach ($heads as $head)
-                            <tr class="hover:bg-surface/50">
-                                <td class="px-4 py-3 text-muted text-xs font-mono">{{ $head->sort_order }}</td>
-                                <td class="px-4 py-3 font-semibold text-ink">{{ $head->name }}</td>
-                                <td class="px-4 py-3 text-muted capitalize">{{ $head->frequency->label() }}</td>
-                                <td class="px-4 py-3">
-                                    @if ($head->is_active)
-                                        <span class="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">Active</span>
-                                    @else
-                                        <span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">Inactive</span>
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3 text-right">
-                                    <div class="inline-flex items-center gap-2">
-                                        <a href="{{ route('admin.fees.heads.edit', $head) }}" class="text-link hover:underline text-xs">Edit</a>
-                                        <form method="POST" action="{{ route('admin.fees.heads.destroy', $head) }}" onsubmit="return confirm('Delete this fee head?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-rose-600 hover:text-rose-800 text-xs">Delete</button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <x-admin.table>
+            <x-slot:head>
+                <tr>
+                    <th class="w-20 px-4 py-3 font-medium">{{ __('Order') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Fee Head Name') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Frequency') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Status') }}</th>
+                    <th class="px-4 py-3 font-medium"><span class="sr-only">{{ __('Actions') }}</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($heads as $head)
+                <tr>
+                    <td class="px-4 py-3 tabular-nums text-muted">{{ $head->sort_order }}</td>
+                    <td class="px-4 py-3"><a href="{{ route('admin.fees.heads.edit', $head) }}" class="font-medium text-ink hover:underline">{{ $head->name }}</a></td>
+                    <td class="px-4 py-3 text-muted">{{ $head->frequency->label() }}</td>
+                    <td class="px-4 py-3">
+                        @if ($head->is_active)
+                            <span class="badge badge-success">{{ __('Active') }}</span>
+                        @else
+                            <span class="badge badge-neutral">{{ __('Inactive') }}</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex justify-end gap-3">
+                            <a href="{{ route('admin.fees.heads.edit', $head) }}" class="link-action">{{ __('Edit') }}</a>
+                            <form method="POST" action="{{ route('admin.fees.heads.destroy', $head) }}" data-confirm="{{ __('Delete this fee head?') }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="link-action text-red-700">{{ __('Delete') }}</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            @endforeach
+        </x-admin.table>
     @endif
 @endsection

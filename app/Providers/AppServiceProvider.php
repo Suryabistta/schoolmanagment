@@ -35,20 +35,27 @@ use App\Policies\StudentPolicy;
 use App\Services\ModuleManager;
 use App\Services\SchoolManagement\Roster;
 use App\Services\SettingsService;
+use App\Services\Sms\SmsRecipients;
 use App\Tenancy\CurrentSchool;
+use App\View\Composers\ConsoleNavigationComposer;
 use App\View\Composers\SiteComposer;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** Commands allowed to run with an unsafe production config, so it can be repaired. */
+    private const CONFIG_REPAIR_COMMANDS = ['key:generate', 'config:clear', 'config:cache', 'optimize:clear', 'optimize', 'env:decrypt'];
+
     public function register(): void
     {
         $this->app->singleton(SettingsService::class);
@@ -58,9 +65,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->ensureSafeProductionConfig();
+
         Model::shouldBeStrict(! $this->app->isProduction());
 
-        Password::defaults(fn () => Password::min(10)->letters()->mixedCase()->numbers());
+        Password::defaults(fn () => Password::min(6));
+
+        // Values echoed into Markdown mail ({{ }}) stay plain text: a visitor's "[Pay here](https://...)" never becomes a link.
+        Markdown::withSecuredEncoding();
 
         // All website content shares one policy; see ContentPolicy.
         foreach ([
@@ -104,6 +116,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-payroll', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Accountant));
         Gate::define('manage-hostel', fn (User $user) => $user->is_active && $user->isSchoolAdmin());
         Gate::define('manage-outpass', fn (User $user) => $user->is_active && $user->hasRole(Role::SchoolAdmin, Role::Teacher));
+        // SMS broadcasts: school admins to anyone; class teachers to the guardians of their own sections (docs/13-SMS.md).
+        Gate::define('send-sms', fn (User $user) => $user->is_active && ($user->isSchoolAdmin() || app(SmsRecipients::class)->classTeacherSectionIds($user) !== []));
         // Platform console.
         Gate::define('manage-platform', fn (User $user) => $user->isPlatformUser());
 
@@ -143,5 +157,30 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         View::composer(['layouts.*', 'site.*', 'admin.*', 'auth.*', 'console.*', 'errors.404'], SiteComposer::class);
+        View::composer('layouts.console', ConsoleNavigationComposer::class);
+    }
+
+    /**
+     * Refuse to run production with debug pages on (they show secrets and children's data)
+     * or without an encryption key. The artisan commands that repair the configuration
+     * still run, so a bad cached config or a missing key can be fixed on the server.
+     *
+     * @throws RuntimeException
+     */
+    private function ensureSafeProductionConfig(): void
+    {
+        if (! $this->app->isProduction() || $this->app->runningConsoleCommand(self::CONFIG_REPAIR_COMMANDS)) {
+            return;
+        }
+
+        if (config('app.debug')) {
+            config(['app.debug' => false]); // so the refusal itself is not rendered as a debug page
+
+            throw new RuntimeException('Refusing to start: APP_DEBUG is true in production. Set APP_DEBUG=false in .env, then run "php artisan config:cache".');
+        }
+
+        if (blank(config('app.key'))) {
+            throw new RuntimeException('Refusing to start: APP_KEY is empty in production. Run "php artisan key:generate --force" (on a new install only: changing the key makes existing encrypted data unreadable), then "php artisan config:cache".');
+        }
     }
 }

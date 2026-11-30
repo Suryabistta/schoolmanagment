@@ -1,83 +1,87 @@
 @extends('layouts.admin')
 
-@section('title', 'Staff Salary Structures')
+@php
+    $rupees = fn ($amount) => \App\Services\Fees\Money::rupees($amount);
+@endphp
+
+@section('title', __('Staff Salary Structures'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Payroll', 'url' => route('admin.payroll.index')],
-        ['label' => 'Salary Structures']
+        ['label' => __('Payroll'), 'url' => route('admin.payroll.index')],
+        ['label' => __('Salary Structures')]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Staff Salary Structures" description="Set basic pay, allowances (dearness, HRA), and standard deductions (PF, CIT, TDS) per staff member.">
-        <a href="{{ route('admin.payroll.index') }}" class="btn btn-secondary">Back to Payroll</a>
-    </x-admin.page-header>
+    <x-admin.page-header :title="__('Staff Salary Structures')" :description="__('Basic pay, allowances, SSF, tax assessment and bank account for each staff member.')" />
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
-        </div>
+    @if ($staffMembers->isEmpty())
+        <x-admin.empty :title="__('No staff members found.')" icon="briefcase" />
+    @else
+        <x-admin.table>
+            <x-slot:head>
+                <tr>
+                    <th class="px-4 py-3 font-medium">{{ __('Staff Member') }}</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ __('Basic Salary') }}</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ __('Allowances') }}</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ __('Est. deductions') }}</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ __('Est. Net Salary') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Bank account') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Status') }}</th>
+                    <th class="px-4 py-3 font-medium"><span class="sr-only">{{ __('Actions') }}</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($staffMembers as $staff)
+                @php
+                    $st = $structures->get($staff->id);
+                    $estimate = $estimates->get($staff->id);
+                @endphp
+                <tr>
+                    <td class="px-4 py-3">
+                        <span class="font-medium text-ink">{{ $staff->name }}</span>
+                        <span class="block text-xs text-muted">{{ $staff->designation }}@if ($staff->department) · {{ $staff->department }}@endif</span>
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                        @if ($st){{ $rupees($st->basic_salary) }}@else<span class="text-muted">{{ __('Not configured') }}</span>@endif
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ $estimate ? '+ '.$rupees($estimate['total_allowance']) : '—' }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums">
+                        @if ($estimate)
+                            <span class="whitespace-nowrap">− {{ $rupees($estimate['total_deduction']) }}</span>
+                            <span class="mt-0.5 block text-xs whitespace-nowrap text-muted">
+                                @if ($st->ssf_enrolled){{ __('SSF') }} {{ $rupees($estimate['ssf_employee']) }} · @endif
+                                {{ __('TDS') }} {{ $rupees($estimate['tds']) }}
+                            </span>
+                        @else
+                            —
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums text-ink">{{ $estimate ? $rupees($estimate['net_salary']) : '—' }}</td>
+                    <td class="px-4 py-3">
+                        @if ($st && filled($st->bank_account_no))
+                            <span class="text-ink">{{ $st->bank_name }}</span>
+                            <span class="block font-mono text-xs text-muted">{{ $st->bank_account_no }}</span>
+                        @elseif ($st)
+                            <span class="badge badge-warning">{{ __('Not set') }}</span>
+                        @else
+                            <span class="text-muted">—</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3">
+                        @if ($st && $st->status === 'active')
+                            <span class="badge badge-success">{{ __('Active') }}</span>
+                        @elseif ($st)
+                            <span class="badge badge-neutral">{{ __('On hold') }}</span>
+                        @else
+                            <span class="badge badge-warning">{{ __('Pending') }}</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex justify-end gap-3"><a href="{{ route('admin.payroll.structures.edit', $staff) }}" class="link-action whitespace-nowrap">{{ $st ? __('Edit Structure') : __('Set Salary') }}</a></div>
+                    </td>
+                </tr>
+            @endforeach
+        </x-admin.table>
+        <p class="mt-4 text-xs text-muted">{{ __('Estimates use the tax slabs and SSF rates under SSF & tax settings, assuming the same pay every month of the fiscal year.') }}</p>
     @endif
-
-    <div class="card p-6">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm border-collapse">
-                <thead>
-                    <tr class="bg-slate-50 text-xs font-semibold text-muted uppercase border-b border-border">
-                        <th class="py-3 px-4">Staff Member</th>
-                        <th class="py-3 px-4">Designation</th>
-                        <th class="py-3 px-4 text-right">Basic Salary</th>
-                        <th class="py-3 px-4 text-right">Allowances</th>
-                        <th class="py-3 px-4 text-right">Deductions</th>
-                        <th class="py-3 px-4 text-right">Est. Net Salary</th>
-                        <th class="py-3 px-4 text-center">Status</th>
-                        <th class="py-3 px-4 text-right">Action</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                    @forelse ($staffMembers as $staff)
-                        @php
-                            $st = $structures->get($staff->id);
-                        @endphp
-                        <tr class="hover:bg-slate-50/50">
-                            <td class="py-3 px-4 font-medium text-slate-800">
-                                {{ $staff->name }}
-                            </td>
-                            <td class="py-3 px-4 text-xs text-muted">
-                                {{ $staff->designation }} ({{ $staff->department }})
-                            </td>
-                            <td class="py-3 px-4 text-right font-mono text-xs">
-                                {{ $st ? 'Rs. ' . number_format($st->basic_salary, 2) : 'Not configured' }}
-                            </td>
-                            <td class="py-3 px-4 text-right font-mono text-xs text-emerald-700">
-                                {{ $st ? '+ Rs. ' . number_format($st->dearness_allowance + $st->hra_allowance + $st->other_allowance, 2) : '—' }}
-                            </td>
-                            <td class="py-3 px-4 text-right font-mono text-xs text-rose-700">
-                                {{ $st ? '- Rs. ' . number_format($st->pf_deduction + $st->cit_deduction + $st->tax_deduction, 2) : '—' }}
-                            </td>
-                            <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">
-                                {{ $st ? 'Rs. ' . number_format($st->netSalary(), 2) : '—' }}
-                            </td>
-                            <td class="py-3 px-4 text-center">
-                                @if ($st && $st->status === 'active')
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700">Active</span>
-                                @else
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">Pending</span>
-                                @endif
-                            </td>
-                            <td class="py-3 px-4 text-right">
-                                <a href="{{ route('admin.payroll.structures.edit', $staff) }}" class="btn btn-secondary text-xs py-1 px-2.5">
-                                    {{ $st ? 'Edit Structure' : 'Set Salary' }}
-                                </a>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="8" class="text-center py-8 text-muted">No staff members found.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
 @endsection

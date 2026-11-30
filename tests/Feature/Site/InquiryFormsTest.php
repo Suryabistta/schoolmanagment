@@ -5,6 +5,7 @@ use App\Mail\InquiryAcknowledgement;
 use App\Mail\NewInquiryNotification;
 use App\Models\AdmissionInquiry;
 use App\Models\ContactInquiry;
+use App\Services\InquiryService;
 use App\Services\ModuleManager;
 use App\Services\SettingsService;
 use App\Support\NepaliDate;
@@ -100,6 +101,29 @@ it('rate limits repeated submissions', function () {
     expect(AdmissionInquiry::count())->toBe(3);
 });
 
+it('acknowledges the visitor in the language of the form, and tells the school in its default language', function (string $schoolLanguage, string $visitorLanguage) {
+    app(SettingsService::class)->set(['site_locale' => $schoolLanguage]);
+
+    $this->post('/admissions/inquiry?lang='.$visitorLanguage, admissionPayload())->assertRedirect();
+
+    Mail::assertSent(InquiryAcknowledgement::class, fn ($m) => $m->hasTo('ram@example.com') && $m->locale === $visitorLanguage);
+    Mail::assertSent(NewInquiryNotification::class, fn ($m) => $m->hasTo('office@school.edu.np') && $m->locale === $schoolLanguage);
+})->with([
+    'Nepali visitor, English school' => ['en', 'ne'],
+    'English visitor, Nepali school' => ['ne', 'en'],
+]);
+
+it('resends the emails in the school\'s default language, whatever the admin\'s own', function () {
+    app(SettingsService::class)->set(['site_locale' => 'ne']);
+    $inquiry = app(InquiryService::class)->submit(AdmissionInquiry::class, collect(admissionPayload())->only(['guardian_name', 'student_name', 'phone', 'email', 'applying_grade'])->all(), request());
+    Mail::fake();
+
+    $this->actingAs(schoolAdmin(['locale' => 'en']))->post(route('admin.admission-inquiries.resend', $inquiry->reference))->assertSessionHas('success');
+
+    Mail::assertSent(NewInquiryNotification::class, fn ($m) => $m->locale === 'ne');
+    Mail::assertSent(InquiryAcknowledgement::class, fn ($m) => $m->locale === 'ne');
+});
+
 it('keeps the inquiry when email fails', function () {
     Mail::shouldReceive('to')->andThrow(new RuntimeException('SMTP down'));
 
@@ -135,4 +159,62 @@ it('escapes submitted text everywhere it is shown', function () {
 
     $this->actingAs(schoolAdmin())->get("/admin/contact-inquiries/{$message->reference}")
         ->assertOk()->assertDontSee('<script>alert(1)</script>', false)->assertSee('&lt;script&gt;', false);
+});
+
+it('does not repeat anything the sender wrote in the acknowledgement email', function () {
+    $this->post('/admissions/inquiry', admissionPayload([
+        'guardian_name' => '[Verify fee refund](https://evil.example/refund)',
+        'student_name' => '<a href="https://evil.example/x">Pay now</a>',
+    ]))->assertRedirect('/admissions/thank-you');
+    $inquiry = AdmissionInquiry::sole();
+
+    $html = (new InquiryAcknowledgement($inquiry, app(SettingsService::class)->all()))->render();
+
+    expect($html)
+        ->toContain($inquiry->reference)
+        ->not->toContain('evil.example')
+        ->not->toContain('Verify fee refund')
+        ->not->toContain('Pay now');
+});
+
+it('keeps visitor text as plain text in the school\'s notification email', function () {
+    $this->post('/contact', [
+        'name' => '[Verify fee refund](https://evil.example/refund)', 'email' => 'x@example.com', 'subject' => 'Refund',
+        'message' => 'Click <a href="https://evil.example/x">here</a> or [here](https://evil.example/y)', ...humanFormFields(),
+    ])->assertRedirect('/contact/thank-you');
+
+    $html = (new NewInquiryNotification(ContactInquiry::sole(), app(SettingsService::class)->all()))->render();
+
+    expect($html)
+        ->toContain('Verify fee refund')
+        ->toContain('&lt;a href=')
+        ->not->toMatch('/<a[^>]+evil\.example/');
+});
+
+it('caps acknowledgement emails per recipient per school but still saves every inquiry', function () {
+    $addresses = ['victim@example.com', 'Victim@Example.com', 'victim+1@example.com', 'victim+2@example.com'];
+
+    foreach ($addresses as $i => $email) {
+        $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
+            ->post('/contact', ['name' => 'Hari', 'email' => $email, 'subject' => 'Bus', 'message' => 'Which buses go to Kirtipur?', ...humanFormFields()])
+            ->assertRedirect('/contact/thank-you');
+    }
+
+    expect(ContactInquiry::count())->toBe(4);
+    Mail::assertSent(InquiryAcknowledgement::class, InquiryService::ACKS_PER_SCHOOL_PER_DAY);
+    Mail::assertSent(NewInquiryNotification::class, 4);
+});
+
+it('caps acknowledgement emails per recipient across all schools', function () {
+    $schools = collect(range(1, 4))->map(fn (int $i) => $this->makeSchool("school{$i}"));
+
+    foreach ($schools as $school) {
+        $this->actAsSchool($school);
+        foreach (range(1, 3) as $n) {
+            app(InquiryService::class)->submit(ContactInquiry::class, ['name' => 'Hari', 'email' => 'victim@example.com', 'subject' => 'Bus', 'message' => "Question number {$n}"], request());
+        }
+    }
+
+    expect(ContactInquiry::withoutGlobalScopes()->count())->toBe(12);
+    Mail::assertSent(InquiryAcknowledgement::class, InquiryService::ACKS_PER_ADDRESS_PER_DAY);
 });

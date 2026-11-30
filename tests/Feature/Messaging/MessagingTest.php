@@ -1,11 +1,15 @@
 <?php
 
 use App\Enums\AttendanceStatus;
+use App\Enums\Gender;
+use App\Enums\StudentStatus;
 use App\Models\Enrollment;
 use App\Models\Guardian;
+use App\Models\SmsLog;
 use App\Models\Student;
 use App\Services\ModuleManager;
 use App\Services\SettingsService;
+use App\Services\Sms\SmsSettings;
 
 beforeEach(function () {
     $this->s = schoolStructure();
@@ -23,8 +27,8 @@ it('renders messaging dashboard and compose form for admin', function () {
 
     $this->get(route('admin.messaging.index'))
         ->assertOk()
-        ->assertSee('SMS &amp; Messaging Gateway', false)
-        ->assertSee('Compose SMS');
+        ->assertSee('Recent messages')
+        ->assertSee('Send SMS');
 
     $this->get(route('admin.messaging.compose'))
         ->assertOk()
@@ -39,8 +43,8 @@ it('sends broadcast SMS and records in sms_logs', function () {
         'admission_no' => 'ADM-999',
         'first_name' => 'Aayush',
         'last_name' => 'Shrestha',
-        'gender' => \App\Enums\Gender::Male,
-        'status' => \App\Enums\StudentStatus::Active,
+        'gender' => Gender::Male,
+        'status' => StudentStatus::Active,
         'admitted_on' => '2026-04-14',
     ]);
 
@@ -62,8 +66,8 @@ it('sends broadcast SMS and records in sms_logs', function () {
         'target' => 'all_guardians',
         'purpose' => 'announcement',
         'message' => 'Dear Parents, school remains closed tomorrow on public holiday.',
-    ])->assertRedirect(route('admin.messaging.logs'))
-      ->assertSessionHas('status');
+    ])->assertRedirect(route('admin.messaging.logs', ['batch' => SmsLog::sole()->batch_id]))
+        ->assertSessionHas('status');
 
     $this->assertDatabaseHas('sms_logs', [
         'recipient_phone' => '9841234567',
@@ -81,13 +85,30 @@ it('updates SMS gateway settings', function () {
         'sms_absence_enabled' => 1,
         'sms_fee_due_enabled' => 1,
     ])->assertRedirect(route('admin.messaging.settings'))
-      ->assertSessionHas('status');
+        ->assertSessionHas('status');
 
     expect(setting('sms_gateway'))->toBe('sparrow');
-    expect(setting('sparrow_token'))->toBe('test-sparrow-token');
+    expect(app(SmsSettings::class)->secret('sparrow_token'))->toBe('test-sparrow-token');
 });
 
+it('encodes old form input as a JavaScript string in Alpine state', function (string $route, string $field, string $key) {
+    $breakout = "',x:alert(document.domain),y:'";
+
+    $response = $this->actingAs(schoolAdmin())
+        ->withSession(['_old_input' => [$field => $breakout]])
+        ->get(route($route));
+
+    $response->assertOk()
+        ->assertSee("{$key}: '\\u0027,x:alert(document.domain),y:\\u0027'", false)
+        ->assertDontSee($breakout, false);
+})->with([
+    'compose target' => ['admin.messaging.compose', 'target', 'target'],
+    'compose message' => ['admin.messaging.compose', 'message', 'message'],
+    'settings gateway' => ['admin.messaging.settings', 'sms_gateway', 'gateway'],
+]);
+
 it('sends absence alert SMS when student is marked absent', function () {
+    $this->travelTo('2026-11-26 10:00'); // a school day, not the weekly day off
     $this->actingAs(schoolAdmin());
 
     app(SettingsService::class)->set([
@@ -99,8 +120,8 @@ it('sends absence alert SMS when student is marked absent', function () {
         'admission_no' => 'ADM-888',
         'first_name' => 'Rohan',
         'last_name' => 'Khadka',
-        'gender' => \App\Enums\Gender::Male,
-        'status' => \App\Enums\StudentStatus::Active,
+        'gender' => Gender::Male,
+        'status' => StudentStatus::Active,
         'admitted_on' => '2026-04-14',
     ]);
 

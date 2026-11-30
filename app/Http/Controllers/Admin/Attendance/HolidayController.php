@@ -38,19 +38,19 @@ class HolidayController extends Controller
         $data = $request->validate([
             'date' => ['required', 'date', function (string $attribute, mixed $value, \Closure $fail) {
                 if (strtotime((string) $value) && Holiday::whereDate('date', Carbon::parse($value)->toDateString())->exists()) {
-                    $fail('That day is already a holiday.');
+                    $fail(__('That day is already a holiday.'));
                 }
             }],
             'title' => ['required', 'string', 'max:150'],
         ], [
-            'date.date' => 'Enter a valid date. BS dates are written YYYY-MM-DD, e.g. 2083-06-24.',
+            'date.date' => __('Enter a valid date. BS dates are written YYYY-MM-DD, e.g. 2083-06-24.'),
         ]);
         $data['date'] = Carbon::parse($data['date'])->toDateString();
 
         $holiday = Holiday::create($data);
         $this->audit->log('holiday.created', $holiday, ['date' => $data['date'], 'title' => $data['title']]);
 
-        return back()->with('success', 'Holiday added for '.NepaliDate::format($holiday->date).'.');
+        return back()->with('success', __('Holiday added for :date.', ['date' => NepaliDate::format($holiday->date)]));
     }
 
     public function destroy(Holiday $holiday): RedirectResponse

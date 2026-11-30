@@ -95,7 +95,7 @@ it('denies accountants and editors', function () {
 
 it('locks marks once a term is published and unlocks on unpublish', function () {
     $this->actingAs(schoolAdmin());
-    $this->post("/admin/exams/terms/{$this->first->id}/publish")->assertRedirect();
+    $this->post("/admin/exams/terms/{$this->first->id}/publish", ['publish_anyway' => 1])->assertRedirect(); // no marks yet
     expect($this->first->fresh()->isPublished())->toBeTrue();
 
     $payload = ['term' => $this->first->id, 'section' => $this->s['g5a']->id, 'subject' => $this->eng->id, 'marks' => [enrollmentOf($this->asha)->id => ['theory' => 50]]];
@@ -174,6 +174,34 @@ it('keeps exam data separate between schools', function () {
     $this->actingAs(schoolAdmin())->get("/admin/exams/subjects/{$this->sci->id}/edit")->assertNotFound();
 });
 
+it('rejects a subject for another school\'s class without revealing that school\'s subject names', function () {
+    $this->actAsSchool($this->makeSchool('everest'));
+    $foreignClass = schoolStructure()['g5'];
+    Subject::create(['school_class_id' => $foreignClass->id, 'name' => 'Maths', 'credit_hours' => 5, 'theory_full_marks' => 100, 'theory_pass_marks' => 35]);
+    $this->actAsSchool($this->school);
+
+    $this->actingAs(schoolAdmin())
+        ->post('/admin/exams/subjects', ['school_class_id' => $foreignClass->id, 'name' => 'Maths', 'credit_hours' => 5, 'theory_full_marks' => 100, 'theory_pass_marks' => 35])
+        ->assertSessionHasErrors('school_class_id')
+        ->assertSessionDoesntHaveErrors('name');
+
+    expect(Subject::count())->toBe(2);
+});
+
+it('rejects an exam term for another school\'s year without revealing that school\'s term names', function () {
+    $this->actAsSchool($this->makeSchool('everest'));
+    $foreignYear = schoolStructure()['year'];
+    ExamTerm::create(['academic_year_id' => $foreignYear->id, 'name' => 'Mid-term', 'weightage' => 20]);
+    $this->actAsSchool($this->school);
+
+    $this->actingAs(schoolAdmin())
+        ->post('/admin/exams/terms', ['academic_year_id' => $foreignYear->id, 'name' => 'Mid-term', 'weightage' => 20])
+        ->assertSessionHasErrors('academic_year_id')
+        ->assertSessionDoesntHaveErrors('name');
+
+    expect(ExamTerm::count())->toBe(2);
+});
+
 it('lets an assigned teacher enter marks from the app, but not for other subjects or published terms', function () {
     $user = teacher();
     $staff = StaffMember::create(['name' => 'T', 'user_id' => $user->id, 'status' => 'active']);
@@ -193,4 +221,12 @@ it('lets an assigned teacher enter marks from the app, but not for other subject
     $this->putJson('/api/v1/portal/marks', [...$q, 'section' => $this->s['g5b']->id, 'marks' => []])->assertForbidden();
     $term->forceFill(['published_at' => now()])->save();
     $this->putJson('/api/v1/portal/marks', [...$q, 'marks' => [$child->currentEnrollment->id => ['theory' => 50]]])->assertJsonValidationErrors('marks');
+});
+
+it('opens the exams page for a school that has no current academic year yet', function () {
+    $this->s['year']->update(['is_current' => false]);
+
+    $this->actingAs(schoolAdmin())->get('/admin/exams')
+        ->assertOk()
+        ->assertSee('No current academic year');
 });

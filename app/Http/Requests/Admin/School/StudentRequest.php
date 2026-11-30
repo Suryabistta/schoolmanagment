@@ -63,10 +63,10 @@ class StudentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'admission_no.regex' => 'Use letters, numbers, "/" and "-" only.',
-            'guardians.*.name.required_with' => 'Enter the guardian\'s name.',
-            'guardians.*.phone.required_with' => 'Enter the guardian\'s phone number.',
-            'guardians.*.relation.required_with' => 'Choose the relation.',
+            'admission_no.regex' => __('Use letters, numbers, "/" and "-" only.'),
+            'guardians.*.name.required_with' => __('Enter the guardian\'s name.'),
+            'guardians.*.phone.required_with' => __('Enter the guardian\'s phone number.'),
+            'guardians.*.relation.required_with' => __('Choose the relation.'),
             ...$this->bsDateMessages(['date_of_birth', 'admitted_on']),
         ];
     }

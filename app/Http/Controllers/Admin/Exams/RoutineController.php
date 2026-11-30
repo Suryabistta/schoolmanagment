@@ -10,6 +10,7 @@ use App\Models\Section;
 use App\Models\Subject;
 use App\Services\AuditLogger;
 use App\Services\Documents\PdfRenderer;
+use App\Services\Exams\ExamRoutine;
 use App\Services\IdCards\StudentIdLink;
 use App\Services\SchoolManagement\Roster;
 use App\Support\NepaliDate;
@@ -63,7 +64,7 @@ class RoutineController extends Controller
 
             if (! $date) {
                 if (filled($row['date_bs'] ?? null)) {
-                    $errors["rows.{$subject->id}.date_bs"] = "Check the BS date for {$subject->name}.";
+                    $errors["rows.{$subject->id}.date_bs"] = __('Check the BS date for :subject.', ['subject' => $subject->name]);
                 }
                 ExamSchedule::where($match)->delete(); // empty row = no paper for this subject
 
@@ -72,7 +73,7 @@ class RoutineController extends Controller
             $start = $row['starts_at'] ?? null;
             $end = $row['ends_at'] ?? null;
             if (! $start || ! $end || $end <= $start) {
-                $errors["rows.{$subject->id}.ends_at"] = "Give {$subject->name} a start and a later end time.";
+                $errors["rows.{$subject->id}.ends_at"] = __('Give :subject a start and a later end time.', ['subject' => $subject->name]);
 
                 continue;
             }
@@ -91,7 +92,7 @@ class RoutineController extends Controller
 
     public function publish(ExamTerm $term): RedirectResponse
     {
-        abort_unless($term->schedules()->exists(), 422, 'Add the routine before publishing it.');
+        abort_unless($term->schedules()->exists(), 422, __('Add the routine before publishing it.'));
         $term->forceFill(['routine_published_at' => now()])->save();
         $this->audit->log('exam_routine.published', $term);
 
@@ -107,16 +108,18 @@ class RoutineController extends Controller
     }
 
     /** Admit cards for a whole section, two per A4 page, ready to print. */
-    public function admitCards(Request $request, ExamTerm $term, Section $section, PdfRenderer $pdf, StudentIdLink $link): Response
+    public function admitCards(Request $request, ExamTerm $term, Section $section, PdfRenderer $pdf, StudentIdLink $link, ExamRoutine $routine): Response
     {
         $year = $this->roster->currentYear();
         $enrollments = $this->roster->enrollmentsIn($section, $year)->load('student');
-        abort_if($enrollments->isEmpty(), 404, 'No students in this section.');
+        abort_if($enrollments->isEmpty(), 404, __('No students in this section.'));
+        $schedule = ExamSchedule::with('subject')->where('exam_term_id', $term->id)->where('school_class_id', $section->school_class_id)->orderBy('exam_date')->orderBy('starts_at')->get();
 
         return $pdf->download('pdf.admit-card', [
             'term' => $term,
-            'cards' => $enrollments->map(fn ($e) => ['enrollment' => $e->setRelation('section', $section->load('schoolClass')), 'qr' => $link->url($e)]),
-            'schedule' => ExamSchedule::with('subject')->where('exam_term_id', $term->id)->where('school_class_id', $section->school_class_id)->orderBy('exam_date')->orderBy('starts_at')->get(),
+            // Each card lists only the papers of the subjects that student takes.
+            'cards' => $enrollments->map(fn ($e) => ['enrollment' => $e->setRelation('section', $section->load('schoolClass')), 'qr' => $link->url($e), 'schedule' => $routine->onlyTaken($schedule, $e)]),
+            'schedule' => $schedule,
         ], 'admit-cards-'.str($term->name)->slug().'-'.str($section->label())->slug());
     }
 }

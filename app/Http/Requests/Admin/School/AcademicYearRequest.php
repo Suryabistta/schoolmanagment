@@ -27,6 +27,6 @@ class AcademicYearRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['name.regex' => 'Use the BS year, e.g. 2083 (or 2083/84).', 'name.unique' => 'This academic year already exists.', ...$this->bsDateMessages(['starts_on', 'ends_on'])];
+        return ['name.regex' => __('Use the BS year, e.g. 2083 (or 2083/84).'), 'name.unique' => __('This academic year already exists.'), ...$this->bsDateMessages(['starts_on', 'ends_on'])];
     }
 }

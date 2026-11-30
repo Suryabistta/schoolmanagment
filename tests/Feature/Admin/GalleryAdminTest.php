@@ -78,6 +78,15 @@ it('validates photo uploads', function () {
     expect(GalleryImage::count())->toBe(0)->and(Storage::disk('public')->allFiles())->toBeEmpty();
 });
 
+it('rejects photos with more pixels than can be decoded, however small the file', function () {
+    $album = album();
+
+    $this->post("/admin/gallery/{$album->slug}/items/photos", ['photos' => [pngDeclaring(9000, 9000)]])
+        ->assertSessionHasErrors(['photos.0' => 'The photos.0 is too large to process. Use an image of at most 16 megapixels (for example 4000 × 4000 pixels), with no side longer than 8000 pixels.']);
+
+    expect(GalleryImage::count())->toBe(0)->and(Storage::disk('public')->allFiles())->toBeEmpty();
+});
+
 it('adds videos only from YouTube or Vimeo', function () {
     $album = album();
 

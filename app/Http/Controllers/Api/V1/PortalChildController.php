@@ -13,7 +13,6 @@ use App\Models\Student;
 use App\Models\StudentAttendance;
 use App\Models\StudentOutpass;
 use App\Models\StudentTransport;
-use App\Models\Subject;
 use App\Services\Attendance\AttendanceService;
 use App\Services\Exams\ExamRoutine;
 use App\Services\Exams\ResultService;
@@ -145,6 +144,9 @@ class PortalChildController extends ApiController
             'student' => $this->access->childJson($student),
             'total_due' => $total,
             'total_due_formatted' => Money::format($total),
+            // Paid ahead and held for later invoices (FeeCreditEntry ledger).
+            'advance' => $advance = $payments->advance($student),
+            'advance_formatted' => Money::format($advance),
             // This academic year's bills vs what's paid, for the progress meter.
             'year_billed' => $billed = (int) FeeInvoice::where('student_id', $student->id)
                 ->where('academic_year_id', $student->currentEnrollment?->academic_year_id)->sum(DB::raw('amount + fine')),
@@ -172,6 +174,8 @@ class PortalChildController extends ApiController
                 'amount_formatted' => Money::format($p->amount),
                 'method' => $p->method?->value,
                 'is_pending' => $p->isPending(),
+                'is_test' => $p->isTest(),
+                'excess' => (int) $p->unallocated,
                 'pdf_url' => URL::temporarySignedRoute('documents.receipt', now()->addMinutes(30), ['payment' => $p->id]),
             ])->values(),
             // Opens the school's own eSewa/Khalti payment page for this child, already identified.
@@ -181,7 +185,7 @@ class PortalChildController extends ApiController
         ]]);
     }
 
-    /** Published exam results of the current year, one entry per term, with subject grades. */
+    /** Published exam results of the current year, one entry per term, with grades for the subjects the child takes. */
     public function results(Request $request, ResultService $results): JsonResponse
     {
         $this->access->requireModule('exams');
@@ -206,8 +210,11 @@ class PortalChildController extends ApiController
                 'pdf_url' => URL::temporarySignedRoute('documents.report-card', now()->addMinutes(30), ['enrollment' => $enrollment->id, 'term' => $term->id]),
                 'result_on' => $term->result_on?->toDateString(),
                 'gpa' => $r->gpa,
-                'grade' => $r->grade->letter,
-                'remark' => $r->grade->remark,
+                // Withheld: an elective choice is still missing, so there is no overall grade yet (not NG).
+                'grade' => $r->isWithheld() ? '–' : $r->grade->letter,
+                'remark' => $r->isWithheld() ? 'Result withheld: elective subject not chosen yet' : $r->grade->remark,
+                'withheld' => $r->isWithheld(),
+                'missing_electives' => array_keys($r->missingElectives),
                 'percent' => $r->percent(),
                 'obtained' => $r->obtained,
                 'full' => $r->full,
@@ -357,7 +364,7 @@ class PortalChildController extends ApiController
         return response()->json(['data' => [
             'name' => $student->fullName(),
             'name_np' => $student->name_np,
-            'photo_url' => $student->photoUrl(),
+            'photo_url' => $student->signedPhotoUrl(),
             'admission_no' => $student->admission_no,
             'class' => $enrollment->section?->schoolClass?->name,
             'section' => $enrollment->section?->name,

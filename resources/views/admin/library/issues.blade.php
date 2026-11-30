@@ -1,125 +1,95 @@
 @extends('layouts.admin')
 
-@section('title', 'Library Circulation & Issues')
+@section('title', __('Circulation'))
 @section('breadcrumbs')
     <x-admin.crumbs :items="[
-        ['label' => 'Library', 'url' => route('admin.library.index')],
-        ['label' => 'Circulation & Issues']
+        ['label' => __('Library'), 'url' => route('admin.library.index')],
+        ['label' => __('Circulation')]
     ]" />
 @endsection
 
 @section('content')
-    <x-admin.page-header title="Circulation &amp; Issues" description="Issue books to students or faculty, mark returns, and manage overdue fines.">
-        <div class="flex items-center gap-2">
-            <a href="{{ route('admin.library.index') }}" class="btn btn-secondary">
-                <x-heroicon-o-academic-cap class="size-4 mr-1.5" />
-                <span>Book Catalog</span>
-            </a>
-            <a href="{{ route('admin.library.issues.create') }}" class="btn btn-primary">
-                <x-heroicon-o-plus class="size-4 mr-1.5" />
-                <span>Issue a Book</span>
-            </a>
-        </div>
+    {{-- Dates in table cells: the AD date on one line, the BS date in brackets under it (when both are shown). --}}
+    @php
+        $dateLines = fn ($date, bool $withTime = false) => str_replace(' (', '<br>(', e(\App\Support\NepaliDate::format($date, withTime: $withTime)));
+    @endphp
+    <x-admin.page-header :title="__('Circulation')" :description="__('Books lent to students and staff, with their return dates and fines.')">
+        <a href="{{ route('admin.library.issues.create') }}" class="btn btn-primary"><x-heroicon-o-plus class="size-4" aria-hidden="true" /> {{ __('Issue a book') }}</a>
     </x-admin.page-header>
 
-    @if (session('status'))
-        <div class="mb-6 rounded-lg bg-emerald-50 p-4 border border-emerald-200 text-sm text-emerald-800">
-            {{ session('status') }}
-        </div>
-    @endif
-
-    <div class="card p-6">
-        <div class="flex items-center gap-3 mb-6">
-            <a href="{{ route('admin.library.issues') }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ !request('status') ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">All</a>
-            <a href="{{ route('admin.library.issues', ['status' => 'issued']) }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ request('status') === 'issued' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">Currently Issued</a>
-            <a href="{{ route('admin.library.issues', ['status' => 'overdue']) }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ request('status') === 'overdue' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 hover:bg-rose-100' }}">Overdue</a>
-            <a href="{{ route('admin.library.issues', ['status' => 'returned']) }}" class="text-xs font-medium px-3 py-1.5 rounded-full {{ request('status') === 'returned' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">Returned</a>
-        </div>
-
-        @if ($issues->isEmpty())
-            <div class="text-center py-12 text-muted">
-                <x-heroicon-o-book-open class="size-12 mx-auto text-slate-300 mb-3" />
-                <p class="font-medium text-slate-700">No circulation records found.</p>
-                <a href="{{ route('admin.library.issues.create') }}" class="btn btn-primary mt-4">Issue a Book Now</a>
-            </div>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm border-collapse">
-                    <thead>
-                        <tr class="border-b border-border bg-slate-50 text-xs font-semibold text-muted uppercase tracking-wider">
-                            <th class="py-3 px-4">Book Title</th>
-                            <th class="py-3 px-4">Borrower</th>
-                            <th class="py-3 px-4">Issued On</th>
-                            <th class="py-3 px-4">Due Date</th>
-                            <th class="py-3 px-4">Status</th>
-                            <th class="py-3 px-4">Fine (NPR)</th>
-                            <th class="py-3 px-4 text-right">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border">
-                        @foreach ($issues as $issue)
-                            @php
-                                $isOverdue = $issue->status === 'issued' && $issue->due_at->lt(today());
-                            @endphp
-                            <tr class="hover:bg-slate-50/50">
-                                <td class="py-3 px-4">
-                                    <div class="font-medium text-slate-800">{{ $issue->book?->title ?? '—' }}</div>
-                                    <div class="text-xs font-mono text-muted">{{ $issue->book?->accession_no }}</div>
-                                </td>
-                                <td class="py-3 px-4">
-                                    @if ($issue->student)
-                                        <div class="font-medium text-slate-800">{{ $issue->student->fullName() }}</div>
-                                        <div class="text-xs text-muted">Student ({{ $issue->student->admission_no }})</div>
-                                    @elseif ($issue->staff)
-                                        <div class="font-medium text-slate-800">{{ $issue->staff->name }}</div>
-                                        <div class="text-xs text-muted">Staff ({{ $issue->staff->designation }})</div>
-                                    @else
-                                        <span class="text-muted">—</span>
-                                    @endif
-                                </td>
-                                <td class="py-3 px-4 text-xs font-mono">
-                                    {{ $issue->issued_at->format('Y-m-d') }}
-                                    <div class="text-2xs text-muted">{{ \App\Support\NepaliDate::bs($issue->issued_at) }} BS</div>
-                                </td>
-                                <td class="py-3 px-4 text-xs font-mono">
-                                    <span class="{{ $isOverdue ? 'text-rose-700 font-bold' : '' }}">
-                                        {{ $issue->due_at->format('Y-m-d') }}
-                                    </span>
-                                    <div class="text-2xs text-muted">{{ \App\Support\NepaliDate::bs($issue->due_at) }} BS</div>
-                                </td>
-                                <td class="py-3 px-4">
-                                    @if ($issue->status === 'returned')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700">Returned</span>
-                                    @elseif ($isOverdue)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-rose-50 text-rose-700 font-semibold animate-pulse">Overdue</span>
-                                    @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-700">Issued</span>
-                                    @endif
-                                </td>
-                                <td class="py-3 px-4 text-xs font-mono">
-                                    {{ $issue->fine_amount > 0 ? 'Rs. ' . number_format($issue->fine_amount, 2) : '—' }}
-                                </td>
-                                <td class="py-3 px-4 text-right">
-                                    @if ($issue->status === 'issued')
-                                        <form method="POST" action="{{ route('admin.library.issues.return', $issue) }}" onsubmit="return confirm('Mark this book as returned today?')">
-                                            @csrf
-                                            <button type="submit" class="btn btn-secondary text-xs py-1 px-2.5">
-                                                Mark Returned
-                                            </button>
-                                        </form>
-                                    @else
-                                        <span class="text-xs text-muted">Completed</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="mt-4">
-                {{ $issues->links() }}
-            </div>
+    <form method="GET" action="{{ route('admin.library.issues') }}" class="toolbar">
+        <label for="issues-status" class="sr-only">{{ __('Status') }}</label>
+        <select id="issues-status" name="status" class="form-select" data-auto-submit>
+            @foreach (['' => __('All statuses'), 'issued' => __('On loan'), 'overdue' => __('Overdue'), 'returned' => __('Returned')] as $value => $label)
+                <option value="{{ $value }}" @selected((string) request('status') === (string) $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        <button type="submit" class="btn btn-secondary">{{ __('Filter') }}</button>
+        @if (request()->filled('status'))
+            <a href="{{ route('admin.library.issues') }}" class="btn btn-ghost">{{ __('Clear') }}</a>
         @endif
-    </div>
+    </form>
+
+    @if ($issues->isEmpty())
+        @if (request()->filled('status'))
+            <x-admin.empty :title="__('No books match this filter')" icon="book-open" />
+        @else
+            <x-admin.empty :title="__('No books issued yet')" icon="book-open" :action="route('admin.library.issues.create')" :action-label="__('Issue a book')">{{ __('Each loan shows here until the book comes back.') }}</x-admin.empty>
+        @endif
+    @else
+        <x-admin.table>
+            <x-slot:head>
+                <tr>
+                    <th class="px-4 py-3 font-medium">{{ __('Book') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Borrower') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Issued on') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Return by') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('Status') }}</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ __('Fine') }}</th>
+                    <th class="px-4 py-3 font-medium"><span class="sr-only">{{ __('Actions') }}</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($issues as $issue)
+                @php($isOverdue = $issue->status === 'issued' && $issue->due_at->lt(today()))
+                <tr>
+                    <td class="min-w-44 px-4 py-3">
+                        <span class="block font-medium text-ink">{{ $issue->book?->title ?? '—' }}</span>
+                        <span class="block text-xs text-muted tabular-nums">{{ $issue->book?->accession_no }}</span>
+                    </td>
+                    <td class="min-w-44 px-4 py-3">
+                        @if ($issue->student)
+                            <span class="block font-medium text-ink">{{ $issue->student->fullName() }}</span>
+                            <span class="block text-xs whitespace-nowrap text-muted">{{ __('Student (:number)', ['number' => $issue->student->admission_no]) }}</span>
+                        @elseif ($issue->staff)
+                            <span class="block font-medium text-ink">{{ $issue->staff->name }}</span>
+                            <span class="block text-xs text-muted">{{ __('Staff (:designation)', ['designation' => $issue->staff->designation]) }}</span>
+                        @else
+                            <span class="text-muted">—</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-muted tabular-nums">{!! $dateLines($issue->issued_at) !!}</td>
+                    <td @class(['px-4 py-3 whitespace-nowrap tabular-nums', 'font-medium text-red-700' => $isOverdue, 'text-muted' => ! $isOverdue])>{!! $dateLines($issue->due_at) !!}</td>
+                    <td class="px-4 py-3">
+                        @if ($issue->status === 'returned')
+                            <span class="badge badge-success">{{ __('Returned') }}</span>
+                        @elseif ($isOverdue)
+                            <span class="badge badge-danger">{{ __('Overdue') }}</span>
+                        @else
+                            <span class="badge badge-info">{{ __('Issued') }}</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ $issue->fine_amount > 0 ? \App\Services\Fees\Money::rupees($issue->fine_amount) : '—' }}</td>
+                    {{-- No whitespace inside when empty, so the phone layout drops the cell (:empty). --}}
+                    <td class="px-4 py-3">@if ($issue->status === 'issued')<div class="flex justify-end gap-3">
+                            <form method="POST" action="{{ route('admin.library.issues.return', $issue) }}" data-confirm="{{ __('Mark this book as returned today?') }}">
+                                @csrf
+                                <button type="submit" class="link-action whitespace-nowrap">{{ __('Mark returned') }}</button>
+                            </form>
+                        </div>@endif</td>
+                </tr>
+            @endforeach
+        </x-admin.table>
+
+        <div class="mt-6">{{ $issues->links() }}</div>
+    @endif
 @endsection

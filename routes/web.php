@@ -14,9 +14,11 @@ use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\NewsController;
 use App\Http\Controllers\Site\NoticeController;
 use App\Http\Controllers\Site\PageController;
+use App\Http\Controllers\Site\PrivateMediaController;
 use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\Site\TeamController;
 use App\Http\Controllers\Site\VerifyIdController;
+use App\Http\Middleware\ValidateSchoolSignature;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -68,14 +70,26 @@ require __DIR__.'/fees-public.php';
 
 Route::get('page/{page:slug}', PageController::class)->name('page.show');
 
-// Student ID card QR: any phone camera can check a card (signature checked in the controller).
+// ID card QR: any phone camera can check a card. No route-model binding: the controller checks the
+// signature (path only, so cards survive a change of domain) before it looks anything up.
 Route::get('verify/student/{enrollment}', [VerifyIdController::class, 'student'])->middleware('throttle:60,1')->name('verify.student');
 Route::get('verify/staff/{staff}', [VerifyIdController::class, 'staff'])->middleware('throttle:60,1')->name('verify.staff');
 
-// PDF documents from the mobile app: short-lived signed links (see PortalChildController).
-Route::middleware(['signed', 'throttle:30,1'])->prefix('documents')->name('documents.')->group(function () {
+// PDF documents from the mobile app: short-lived signed links (see PortalChildController). ValidateSchoolSignature:
+// a link the app made on the subdomain still opens after the redirect to the school's primary domain.
+Route::middleware([ValidateSchoolSignature::class, 'throttle:30,1'])->prefix('documents')->name('documents.')->group(function () {
     Route::get('receipt/{payment}', [DocumentController::class, 'receipt'])->middleware('module:fees')->name('receipt');
     Route::get('report-card/{enrollment}/{term}', [DocumentController::class, 'reportCard'])->middleware('module:exams')->name('report-card');
     Route::get('payslip/{payroll}', [DocumentController::class, 'payslip'])->middleware('module:payroll')->name('payslip');
     Route::get('admit-card/{enrollment}/{term}', [DocumentController::class, 'admitCard'])->middleware('module:exams')->name('admit-card');
+});
+
+// Children's photos, chat photos and homework files for the app and the ID-card check page: short-lived
+// signed links (MediaService::signedRoute), valid on every host of the school. The admin panel uses its own signed-in routes instead.
+Route::middleware([ValidateSchoolSignature::class, 'throttle:120,1'])->prefix('media')->name('media.')->group(function () {
+    Route::get('student-photo/{student}', [PrivateMediaController::class, 'studentPhoto'])->middleware('module:students')->name('student-photo');
+    Route::get('message-photo/{message}', [PrivateMediaController::class, 'messagePhoto'])->middleware('module:chat')->name('message-photo');
+    Route::get('homework/{homework}', [PrivateMediaController::class, 'homeworkAttachment'])->middleware('module:homework')->name('homework');
+    Route::get('homework-submission/{submission}/{photo}', [PrivateMediaController::class, 'homeworkSubmissionPhoto'])
+        ->whereNumber('photo')->middleware(['module:homework', 'module:portal'])->name('homework-submission');
 });

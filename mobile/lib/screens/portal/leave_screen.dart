@@ -24,6 +24,22 @@ class LeaveScreen extends StatefulWidget {
 class _LeaveScreenState extends State<LeaveScreen> {
   int _reload = 0;
 
+  /// From the server: "Request leave" and "Withdraw" show only when this account may use
+  /// them (the school can switch leave requests from the app off; waiting ones are still
+  /// decided here).
+  bool _canRequest = false;
+
+  Future<Loaded<LeaveOverview>> _load() async {
+    final r = await portalLoad(
+      context,
+      (c) => c.leave(student: widget.studentId),
+    );
+    if (mounted && r.data.canRequest != _canRequest) {
+      setState(() => _canRequest = r.data.canRequest);
+    }
+    return r;
+  }
+
   void _refresh() => setState(() => _reload++);
 
   /// Runs [action]; true when it went through (the list reloads).
@@ -107,14 +123,13 @@ class _LeaveScreenState extends State<LeaveScreen> {
       title: Text(l.leaveTitle),
       body: LoadView<LeaveOverview>(
         key: ValueKey(_reload),
-        load: () =>
-            portalLoad(context, (c) => c.leave(student: widget.studentId)),
-        builder: (context, data) => ListView(
+        load: _load,
+        builder: (context, data) => LazyList(
           padding: const EdgeInsets.only(bottom: 96),
-          children: [
+          rows: [
             if (data.toReview.isNotEmpty) ...[
-              SectionHeader(l.leaveToReview),
-              Padding(
+              (_) => SectionHeader(l.leaveToReview),
+              (_) => Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
                 child: Text(
                   l.swipeHint,
@@ -122,7 +137,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
                 ),
               ),
               for (final item in data.toReview)
-                SwipeRow(
+                (_) => SwipeRow(
                   key: Key('swipe-leave-${item.id}'),
                   id: 'leave-${item.id}',
                   start: SwipeSide(
@@ -154,19 +169,19 @@ class _LeaveScreenState extends State<LeaveScreen> {
                   ),
                 ),
             ],
-            SectionHeader(widget.isStaff ? l.myLeave : l.leaveRequests),
+            (_) => SectionHeader(widget.isStaff ? l.myLeave : l.leaveRequests),
             if (data.mine.isEmpty)
-              EmptyState(
+              (_) => EmptyState(
                 icon: Icons.event_busy_outlined,
                 title: l.leaveNone,
                 compact: true,
               )
             else
               for (final item in data.mine)
-                _LeaveCard(
+                (_) => _LeaveCard(
                   item: item,
                   actions: [
-                    if (item.isPending)
+                    if (item.isPending && data.canRequest)
                       TextButton(
                         key: Key('withdraw-${item.id}'),
                         onPressed: () => _withdraw(item),
@@ -177,18 +192,20 @@ class _LeaveScreenState extends State<LeaveScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: AppButton(
-            key: const Key('request-leave'),
-            primary: true,
-            icon: Icons.add,
-            label: l.requestLeave,
-            onPressed: _request,
-          ),
-        ),
-      ),
+      bottomNavigationBar: _canRequest
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: AppButton(
+                  key: const Key('request-leave'),
+                  primary: true,
+                  icon: Icons.add,
+                  label: l.requestLeave,
+                  onPressed: _request,
+                ),
+              ),
+            )
+          : null,
     );
   }
 }
@@ -227,7 +244,7 @@ class _LeaveCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${item.fromBs}${item.days > 1 ? ' → ${item.toBs}' : ''} · ${l.daysCount(item.days)}',
+            '${bsText(context, item.fromBs)}${item.days > 1 ? ' → ${bsText(context, item.toBs)}' : ''} · ${l.daysCount(item.days)}',
             style: t.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -384,13 +401,39 @@ class _ExpandableText extends StatefulWidget {
 class _ExpandableTextState extends State<_ExpandableText> {
   bool _open = false;
 
+  void _toggle() => setState(() => _open = !_open);
+
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: () => setState(() => _open = !_open),
-    child: Text(
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final text = Text(
       widget.text,
       maxLines: _open ? null : 3,
       overflow: _open ? null : TextOverflow.ellipsis,
-    ),
-  );
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Only text that is actually cut off is a button ("Show more" / "Show less").
+        final painter = TextPainter(
+          text: TextSpan(
+            text: widget.text,
+            style: DefaultTextStyle.of(context).style,
+          ),
+          maxLines: 3,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: box.maxWidth);
+        final long = painter.didExceedMaxLines;
+        painter.dispose();
+        if (!long) return text;
+        return Semantics(
+          container: true,
+          button: true,
+          expanded: _open,
+          onTapHint: _open ? l.showLess : l.showMore,
+          child: GestureDetector(onTap: _toggle, child: text),
+        );
+      },
+    );
+  }
 }

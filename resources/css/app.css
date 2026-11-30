@@ -7,12 +7,40 @@
 @source '../views/errors/**/*.blade.php';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
+/* Public-site tokens derived from the school's three colours. The primary and link colours are made readable
+   with white text when they are saved (App\Support\ColorContrast); the accent is not, so text never uses it
+   raw: gold-ink is the accent dark enough for white backgrounds, gold-bright light enough for dark bands, and
+   on-gold is the text colour on an accent fill. The values here are fallbacks for browsers without relative
+   colours; the @supports block below computes exact ones from the accent's lightness. */
+@theme {
+    --color-brand-deep: color-mix(in oklab, var(--color-brand) 72%, black);
+    --color-gold-ink: color-mix(in oklab, var(--color-gold) 55%, black);
+    --color-gold-bright: color-mix(in oklab, var(--color-gold) 80%, white);
+    --color-on-gold: var(--color-brand-900);
+    --ease-out-soft: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+@supports (color: oklch(from red l c h)) {
+    :root {
+        --color-gold-ink: oklch(from var(--color-gold) min(l, 0.5) c h);
+        --color-gold-bright: oklch(from var(--color-gold) max(l, 0.8) c h);
+        /* Near-black in the accent's hue on a light accent, white on a dark one (switches at L 0.58). */
+        --color-on-gold: oklch(from var(--color-gold) calc(0.16 + clamp(0, (0.58 - l) * 1000, 0.84)) calc(c * 0.4) h);
+    }
+}
+
+:root {
+    /* Dhaka-weave lattice (the woven pattern of the Nepali topi) in faint white, for dark brand surfaces. A plain
+       tiled background with the alpha baked in: far cheaper to paint than a mask or an opacity layer. */
+    --dhaka: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.08' stroke-width='1.6'%3E%3Cpath d='M24 0 48 24 24 48 0 24Z'/%3E%3Cpath d='M24 12 36 24 24 36 12 24Z'/%3E%3C/g%3E%3Cpath fill='%23fff' fill-opacity='.08' d='M24 20.5 27.5 24 24 27.5 20.5 24ZM0 0h3.5v3.5H0ZM44.5 0H48v3.5h-3.5ZM0 44.5h3.5V48H0ZM44.5 44.5H48V48h-3.5Z'/%3E%3C/svg%3E");
+}
+
 @layer components {
     .btn {
         @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-(--radius-control) px-5 text-sm font-semibold transition-colors;
     }
     .btn-primary { @apply bg-brand text-white hover:bg-brand-900; }
-    .btn-gold { @apply bg-gold text-brand-900 hover:brightness-95; }
+    .btn-gold { @apply bg-gold text-on-gold hover:brightness-95; }
     .btn-outline { @apply border border-brand/25 text-brand hover:border-brand hover:bg-brand-50; }
     .btn-light { @apply border border-white/40 text-white hover:bg-white/10; }
 
@@ -32,4 +60,201 @@
     .prose-site :where(a) { @apply text-link underline underline-offset-2; }
     .prose-site :where(ul) { @apply list-disc pl-6; }
     .prose-site :where(ol) { @apply list-decimal pl-6; }
+
+    /* Cards that rise a little under the pointer. Uses `transform`, so it never fights the reveal animation
+       (which moves `translate`). */
+    .card-lift {
+        transition: transform 0.3s var(--ease-out-soft), box-shadow 0.3s var(--ease-out-soft), border-color 0.2s;
+    }
+    @media (hover: hover) {
+        .card-lift:hover {
+            transform: translateY(-4px);
+            border-color: color-mix(in oklab, var(--color-brand) 22%, white);
+            box-shadow: 0 18px 36px -18px color-mix(in oklab, var(--color-brand) 45%, transparent);
+        }
+    }
+    .card-lift:focus-within { border-color: color-mix(in oklab, var(--color-brand) 30%, white); }
+
+    /* Dark brand surfaces: the default focus ring (link colour) would vanish on them, so it turns white. */
+    .on-dark :focus-visible { outline-color: white; }
+    .on-dark :where(.bg-white) :focus-visible { outline-color: var(--color-link); }
+
+    /* ── Branded backdrop: deep brand gradient, drifting light, Dhaka lattice, Himalayan ridges ── */
+    .brand-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+        pointer-events: none;
+        background: linear-gradient(155deg, color-mix(in oklab, var(--color-brand) 94%, black) 0%, var(--color-brand-deep) 58%, color-mix(in oklab, var(--color-brand-deep) 82%, black) 100%);
+    }
+    /* Sized from the backdrop's own box (never the viewport), so layers stay small on tall screens. */
+    .brand-backdrop-glow {
+        position: absolute;
+        aspect-ratio: 1;
+        border-radius: 9999px;
+    }
+    .brand-backdrop-glow-a {
+        width: max(70%, 28rem); top: -55%; right: -20%;
+        background: radial-gradient(closest-side, color-mix(in oklab, var(--color-link) 60%, transparent), transparent);
+    }
+    .brand-backdrop-glow-b {
+        width: max(40%, 18rem); bottom: -52%; right: 4%;
+        background: radial-gradient(closest-side, color-mix(in oklab, var(--color-gold) 42%, transparent), transparent);
+    }
+    .brand-backdrop-glow-c {
+        width: max(60%, 24rem); bottom: -70%; left: -22%;
+        background: radial-gradient(closest-side, color-mix(in oklab, var(--color-brand) 55%, rgb(255 255 255 / 0.35)), transparent);
+    }
+    .brand-backdrop.is-animated .brand-backdrop-glow { will-change: transform; }
+    .brand-backdrop.is-animated .brand-backdrop-glow-a { animation: glow-drift-a 22s ease-in-out infinite alternate; }
+    .brand-backdrop.is-animated .brand-backdrop-glow-b { animation: glow-drift-b 17s ease-in-out infinite alternate; }
+    .brand-backdrop.is-animated .brand-backdrop-glow-c { animation: glow-drift-c 27s ease-in-out infinite alternate; }
+
+    .brand-backdrop-pattern {
+        position: absolute;
+        inset: 0;
+        background: var(--dhaka) 0 0 / 44px 44px repeat;
+        -webkit-mask-image: linear-gradient(105deg, transparent 35%, black 95%);
+        mask-image: linear-gradient(105deg, transparent 35%, black 95%);
+    }
+    .brand-backdrop-ridges {
+        position: absolute;
+        inset-inline: 0;
+        bottom: 0;
+        width: 100%;
+        height: clamp(9rem, 26vw, 19rem);
+    }
+    .ridge-far { fill: white; opacity: 0.07; }
+    .ridge-snow { fill: white; opacity: 0.3; }
+    .ridge-mid { fill: color-mix(in oklab, var(--color-brand-deep) 70%, black); opacity: 0.55; }
+
+    /* The hero's bottom edge: a ridgeline in the page colour, so the hero melts into the page. */
+    .ridge-edge { fill: var(--color-surface); }
+
+    /* ── Image fallback: brand gradient, lattice and a large icon badge or initials ── */
+    .img-fallback {
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        container-type: inline-size;
+        color: white;
+        background:
+            var(--dhaka) 0 0 / 36px 36px repeat,
+            radial-gradient(circle at var(--fallback-glow-at, 90% 0%), var(--fallback-glow, color-mix(in oklab, var(--color-link) 70%, transparent)) 0, transparent 55%),
+            linear-gradient(var(--fallback-angle, 140deg), var(--color-brand) 0%, var(--color-brand-deep) 100%);
+    }
+    .img-fallback-1 { --fallback-angle: 200deg; --fallback-glow-at: 5% 100%; }
+    .img-fallback-2 { --fallback-angle: 115deg; --fallback-glow: color-mix(in oklab, var(--color-gold) 45%, transparent); --fallback-glow-at: 100% 100%; }
+    .img-fallback-3 { --fallback-angle: 25deg; --fallback-glow-at: 0% 0%; }
+    .img-fallback-badge {
+        display: grid;
+        place-items: center;
+        width: clamp(3.5rem, 30cqi, 7rem);
+        aspect-ratio: 1;
+        border-radius: 9999px;
+        background: rgb(255 255 255 / 0.1);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+    }
+    .img-fallback-badge > svg { width: 48%; height: 48%; stroke-width: 1.25; }
+    .img-fallback-initials {
+        font-size: clamp(1.75rem, 24cqi, 5rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        color: rgb(255 255 255 / 0.92);
+    }
+
+    /* ── Hero slider ── */
+    .hero-slide {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity 1.2s ease;
+    }
+    .hero-slide.is-active { opacity: 1; }
+    .hero-slide img {
+        transform-origin: var(--kb-origin, 50% 50%);
+        animation: ken-burns 16s ease-in-out infinite alternate;
+    }
+    .hero-slide:not(.is-active) img { animation-play-state: paused; }
+    .hero-shade {
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(0deg, color-mix(in oklab, var(--color-brand-deep) 70%, transparent) 0%, transparent 45%),
+            linear-gradient(180deg, color-mix(in oklab, var(--color-brand-deep) 55%, transparent), color-mix(in oklab, var(--color-brand-deep) 80%, transparent));
+        @media (width >= 64rem) {
+            background:
+                linear-gradient(0deg, color-mix(in oklab, var(--color-brand-deep) 60%, transparent) 0%, transparent 40%),
+                linear-gradient(90deg, color-mix(in oklab, var(--color-brand-deep) 94%, transparent) 0%, color-mix(in oklab, var(--color-brand-deep) 72%, transparent) 42%, color-mix(in oklab, var(--color-brand-deep) 10%, transparent) 80%);
+        }
+    }
+    /* Slide text hands over in sequence (old out, then new in) so two headlines never overlap. */
+    .hero-copy { transition: opacity 0.45s ease 0.3s, translate 0.7s var(--ease-out-soft) 0.3s, visibility 0s linear 0.3s; }
+    .hero-copy.invisible { transition: opacity 0.25s ease, translate 0.25s ease, visibility 0s linear 0.25s; }
+    .hero-rise > * { animation: rise 0.8s var(--ease-out-soft) backwards; }
+    .hero-rise > :nth-child(2) { animation-delay: 0.08s; }
+    .hero-rise > :nth-child(3) { animation-delay: 0.16s; }
+    .hero-rise > :nth-child(4) { animation-delay: 0.24s; }
+    .hero-progress { transform-origin: left; transform: scaleX(0); }
+    .hero-dot.is-current .hero-progress { animation: progress var(--hero-interval, 7s) linear forwards; }
+    .hero-dot.is-current.is-static .hero-progress { animation: none; transform: none; }
+    .is-paused .hero-dot.is-current .hero-progress { animation-play-state: paused; }
+
+    /* ── Notice ticker: a CSS marquee of two identical lists; pauses on hover, focus or the pause button ── */
+    .ticker-viewport {
+        -webkit-mask-image: linear-gradient(90deg, transparent, black 1.5rem, black calc(100% - 2.5rem), transparent);
+        mask-image: linear-gradient(90deg, transparent, black 1.5rem, black calc(100% - 2.5rem), transparent);
+    }
+    .ticker-track { animation: ticker var(--ticker-duration, 60s) linear infinite; }
+    .ticker:hover .ticker-track,
+    .ticker:focus-within .ticker-track,
+    .ticker.is-paused .ticker-track { animation-play-state: paused; }
+    .ticker-live {
+        position: relative;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 9999px;
+        background: var(--color-gold-bright);
+    }
+    .ticker-live::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: inherit;
+        animation: pulse-ring 2s ease-out infinite;
+    }
+
+    /* ── Scroll reveal (JS adds .reveal-pending only to elements below the fold, so nothing hides without JS) ── */
+    .reveal-pending { opacity: 0; }
+    .reveal-in { animation: rise 0.55s var(--ease-out-soft) backwards; }
+
+    /* Testimonial carousel track: native swipe and scroll-snap, no visible scrollbar. */
+    .carousel-track { scrollbar-width: none; }
+    .carousel-track::-webkit-scrollbar { display: none; }
+}
+
+@keyframes rise { from { opacity: 0; translate: 0 1.25rem; } }
+@keyframes ken-burns { from { transform: scale(1); } to { transform: scale(1.1); } }
+@keyframes progress { to { transform: scaleX(1); } }
+@keyframes ticker { to { transform: translateX(-50%); } }
+@keyframes pulse-ring { from { transform: scale(1); opacity: 0.7; } to { transform: scale(2.6); opacity: 0; } }
+@keyframes glow-drift-a { to { transform: translate3d(-12%, 14%, 0) scale(1.15); } }
+@keyframes glow-drift-b { to { transform: translate3d(-8%, -12%, 0) scale(1.22); } }
+@keyframes glow-drift-c { to { transform: translate3d(16%, -8%, 0) scale(1.1); } }
+
+/* Reduced motion: no drifting, zooming, scrolling text or entrances; the ticker becomes a list you can swipe. */
+@media (prefers-reduced-motion: reduce) {
+    .brand-backdrop-glow,
+    .hero-slide img,
+    .hero-rise > *,
+    .reveal-in,
+    .ticker-live::after,
+    .hero-progress { animation: none !important; }
+    .ticker-track { animation: none !important; }
+    .ticker-copy { display: none; }
+    .ticker-viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+    .card-lift:hover { transform: none; }
 }

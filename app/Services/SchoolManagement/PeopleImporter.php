@@ -3,6 +3,7 @@
 namespace App\Services\SchoolManagement;
 
 use App\Enums\GuardianRelation;
+use App\Enums\Role;
 use App\Enums\StaffStatus;
 use App\Http\Controllers\Admin\School\GuardianAppPinController;
 use App\Models\Guardian;
@@ -10,9 +11,12 @@ use App\Models\StaffMember;
 use App\Models\Student;
 use App\Models\User;
 use App\Rules\NepalPhone;
+use App\Services\AccountInvitations;
 use App\Services\AuditLogger;
+use App\Services\Sms\SmsService;
 use App\Support\Csv;
 use App\Support\NepaliDate;
+use App\Tenancy\UserScope;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -25,21 +29,35 @@ class PeopleImporter
 {
     public const MAX_ROWS = 2000;
 
-    public const STAFF_COLUMNS = ['name', 'designation', 'department', 'phone', 'email', 'joined_on', 'joined_on_bs', 'status', 'login_email'];
+    public const STAFF_COLUMNS = ['name', 'designation', 'department', 'phone', 'email', 'joined_on', 'joined_on_bs', 'status', 'login_email', 'login_role'];
 
     public const GUARDIAN_COLUMNS = ['admission_no', 'guardian_name', 'relation', 'phone', 'email', 'occupation', 'is_primary'];
 
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private AccountInvitations $invitations) {}
 
-    /** @return array{imported: int, errors: list<string>} */
+    /**
+     * login_email links an existing account; login_role instead creates a new account (signing in with the
+     * row's email and/or mobile number) and sends it a "set your password" link.
+     *
+     * @return array{imported: int, errors: list<string>, logins: int, not_sent: int}
+     */
     public function importStaff(string $path): array
     {
         [$rows, $error] = $this->rows($path, ['name']);
         if ($error) {
-            return ['imported' => 0, 'errors' => [$error]];
+            return ['imported' => 0, 'errors' => [$error], 'logins' => 0, 'not_sent' => 0];
         }
         $users = User::whereNotNull('email')->get(['id', 'email'])->keyBy(fn ($u) => mb_strtolower($u->email));
         $linked = StaffMember::whereNotNull('user_id')->pluck('user_id')->flip();
+        $roles = array_map(fn (Role $r) => $r->value, Role::schoolRoles());
+        // Sign-in emails are unique on the whole platform, mobile numbers within the school.
+        // Email => whether it is this school's (only those are named as taken; see SignInEmailAvailable).
+        $takenEmails = User::withoutGlobalScope(UserScope::class)
+            ->whereIn('email', collect($rows)->pluck('email')->map(fn ($v) => trim((string) $v))->filter()->all())
+            ->get(['email', 'school_id'])
+            ->mapWithKeys(fn (User $u) => [mb_strtolower($u->email) => $u->school_id !== null && (int) $u->school_id === current_school()->id]);
+        $takenPhones = User::whereNotNull('phone')->pluck('phone')->flip();
+        $smsReady = $this->invitations->canSendSms();
         $errors = $prepared = [];
 
         foreach ($rows as $i => $row) {
@@ -58,12 +76,33 @@ class PeopleImporter
                 StaffStatus::tryFrom($status) === null ? 'status must be one of: '.implode(', ', array_column(StaffStatus::cases(), 'value')).'.' : null,
                 $joined === false ? 'joined_on / joined_on_bs is not a valid date.' : null,
             ]);
-            if ($login = mb_strtolower(trim($row['login_email'] ?? ''))) {
-                $userId = $users->get($login)?->id;
+            $loginRole = mb_strtolower(trim($row['login_role'] ?? ''));
+            $loginEmail = mb_strtolower(trim($row['login_email'] ?? ''));
+            $newLogin = null;
+            if ($loginRole !== '') {
+                $email = mb_strtolower(trim($row['email'] ?? ''));
+                $mobile = SmsService::mobileNumber($phone);
+                $problems = [...$problems, ...array_filter([
+                    ! in_array($loginRole, $roles, true) ? 'login_role must be one of: '.implode(', ', $roles).'.' : null,
+                    $loginEmail !== '' ? 'use login_email (link an existing account) or login_role (make a new one), not both.' : null,
+                    $email === '' && $mobile === null ? 'a new login needs an email or a mobile phone number.' : null,
+                    $email !== '' && isset($takenEmails[$email]) ? ($takenEmails[$email] ? "{$email} already has a sign-in account." : "{$email} can't be used. Use another address or ask platform support.") : null,
+                    $mobile !== null && isset($takenPhones[$mobile]) ? "{$mobile} already has a sign-in account in this school." : null,
+                    $email === '' && $mobile !== null && ! $smsReady ? 'SMS is not set up, so a phone-only login cannot get its sign-in link. Add an email.' : null,
+                ])];
+                if ($email !== '') {
+                    $takenEmails[$email] = true;
+                }
+                if ($mobile !== null) {
+                    $takenPhones[$mobile] = true;
+                }
+                $newLogin = ['name' => $name, 'email' => $email !== '' ? trim($row['email']) : null, 'phone' => $mobile, 'role' => $loginRole];
+            } elseif ($loginEmail !== '') {
+                $userId = $users->get($loginEmail)?->id;
                 if (! $userId) {
-                    $problems[] = "no user account with login_email {$login} in this school.";
+                    $problems[] = "no user account with login_email {$loginEmail} in this school.";
                 } elseif ($linked->has($userId)) {
-                    $problems[] = "{$login} is already linked to a staff record.";
+                    $problems[] = "{$loginEmail} is already linked to a staff record.";
                 } else {
                     $linked[$userId] = true;
                 }
@@ -74,7 +113,7 @@ class PeopleImporter
             $prepared[] = [
                 'name' => $name, 'designation' => $this->opt($row, 'designation'), 'department' => $this->opt($row, 'department'),
                 'phone' => $phone !== '' ? NepalPhone::normalize($phone) : null, 'email' => $this->opt($row, 'email'),
-                'joined_on' => $joined ?: null, 'status' => $status, 'user_id' => $userId,
+                'joined_on' => $joined ?: null, 'status' => $status, 'user_id' => $userId, 'new_login' => $newLogin,
             ];
             if (count($errors) >= 50) {
                 $errors[] = 'Stopped after 50 errors.';
@@ -82,13 +121,24 @@ class PeopleImporter
             }
         }
         if ($errors) {
-            return ['imported' => 0, 'errors' => $errors];
+            return ['imported' => 0, 'errors' => $errors, 'logins' => 0, 'not_sent' => 0];
         }
 
-        DB::transaction(fn () => collect($prepared)->each(fn ($data) => StaffMember::create($data)));
-        $this->audit->log('staff.imported', null, ['count' => count($prepared)]);
+        $logins = $notSent = 0;
+        DB::transaction(function () use ($prepared, &$logins, &$notSent) {
+            foreach ($prepared as $data) {
+                $staff = StaffMember::create(collect($data)->except('new_login')->all());
+                if ($data['new_login']) {
+                    [$user, $channels] = $this->invitations->createAccount($data['new_login']);
+                    $staff->update(['user_id' => $user->id]);
+                    $logins++;
+                    $notSent += $channels === [] ? 1 : 0;
+                }
+            }
+        });
+        $this->audit->log('staff.imported', null, ['count' => count($prepared), 'logins' => $logins]);
 
-        return ['imported' => count($prepared), 'errors' => []];
+        return ['imported' => count($prepared), 'errors' => [], 'logins' => $logins, 'not_sent' => $notSent];
     }
 
     /**

@@ -72,6 +72,10 @@ class KhaltiGateway implements PaymentGateway
 
     public function verify(FeeOnlinePayment $payment): VerificationResult
     {
+        if (! $payment->gateway_ref) {
+            return VerificationResult::failed('The payment was never started at Khalti.');
+        }
+
         try {
             $response = $this->client($payment->mode)->post('lookup/', ['pidx' => $payment->gateway_ref]);
         } catch (Throwable) {

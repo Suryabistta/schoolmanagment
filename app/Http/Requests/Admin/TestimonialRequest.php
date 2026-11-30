@@ -25,6 +25,6 @@ class TestimonialRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['body' => 'testimonial'];
+        return ['body' => __('testimonial')];
     }
 }

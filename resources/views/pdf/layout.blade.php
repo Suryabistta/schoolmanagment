@@ -21,10 +21,10 @@
     <div class="head">
         <div class="school">{{ setting('school_name') ?: current_school()?->name }}</div>
         @if (setting('school_name_np'))<div>{{ setting('school_name_np') }}</div>@endif
-        <div class="muted">{{ collect([setting('address'), setting('phone') ? 'Tel: '.setting('phone') : null])->filter()->implode(' · ') }}</div>
+        <div class="muted">{{ collect([setting('address'), setting('phone') ? __('Tel: :phone', ['phone' => setting('phone')]) : null])->filter()->implode(' · ') }}</div>
         <div class="title">@yield('title')</div>
     </div>
     @yield('content')
-    <p class="muted" style="margin-top: 24px;">Generated on {{ \App\Support\NepaliDate::format(now(), 'both') }}.</p>
+    <p class="muted" style="margin-top: 24px;">{{ __('Generated on :date.', ['date' => \App\Support\NepaliDate::format(now(), 'both')]) }}</p>
 </body>
 </html>

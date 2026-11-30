@@ -13,6 +13,32 @@ String bsDateLabel(BuildContext context, DateTime date) {
   return NepaliDateFormat('d MMMM yyyy', lang).format(date.toNepaliDateTime());
 }
 
+final _bsPattern = RegExp(
+  r'^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}:\d{2}))?$',
+);
+
+/// A BS date as the portal API sends it ("2083-08-05", or "2083-08-05 10:00") in words:
+/// "5 Mangsir 2083" / "५ मंसिर २०८३", with the time after a comma. [pattern] picks parts,
+/// e.g. 'd' or 'MMMM' for a calendar chip. Anything else (empty, already words) comes back
+/// unchanged, so it is safe on any date field.
+String bsText(
+  BuildContext context,
+  String? value, {
+  String pattern = 'd MMMM yyyy',
+}) {
+  if (value == null) return '';
+  final m = _bsPattern.firstMatch(value.trim());
+  if (m == null) return value;
+  final lang = _nepali(context) ? Language.nepali : Language.english;
+  final date = NepaliDateTime(
+    int.parse(m[1]!),
+    int.parse(m[2]!),
+    int.parse(m[3]!),
+  );
+  final text = NepaliDateFormat(pattern, lang).format(date);
+  return m[4] == null ? text : '$text, ${m[4]}';
+}
+
 /// "7 Mangsir 2083 (23 Nov 2026)" — BS first, AD for reference.
 String bsWithAd(BuildContext context, DateTime date) =>
     '${bsDateLabel(context, date)} (${MaterialLocalizations.of(context).formatMediumDate(date)})';
