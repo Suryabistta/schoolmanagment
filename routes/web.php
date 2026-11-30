@@ -5,6 +5,7 @@ use App\Http\Controllers\Site\AcademicController;
 use App\Http\Controllers\Site\AchievementController;
 use App\Http\Controllers\Site\AdmissionController;
 use App\Http\Controllers\Site\AdmissionInquiryController;
+use App\Http\Controllers\Site\AppDownloadController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\DocumentController;
 use App\Http\Controllers\Site\EventController;
@@ -61,6 +62,7 @@ Route::get('gallery', [GalleryController::class, 'index'])->name('gallery.index'
 Route::get('gallery/{album:slug}', [GalleryController::class, 'show'])->name('gallery.show')->middleware('module:gallery');
 
 Route::get('achievements', AchievementController::class)->name('achievements')->middleware('module:achievements');
+Route::get('app', AppDownloadController::class)->name('app.download')->middleware('module:portal');
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:public-forms')->name('contact.store');
 Route::get('contact/thank-you', [ContactController::class, 'thanks'])->name('contact.thanks');
